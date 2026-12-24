@@ -21,6 +21,8 @@ Open http://localhost:8000 (needs internet for three.js and the fonts).
 | `js/saga.js` | Story mode: the nine nights, their rules, choices, gifts and endings |
 | `js/story.js` | Cutscene dialogue and the grandmother's tales, in both languages |
 | `js/ai.js` | Computer opponent |
+| `js/input.js` | Keyboard, gamepad and touch, the ready-made layouts, and `keyLabel()`: what to print for a key |
+| `js/settings.js` | The settings screen, and how settings are saved and checked |
 | `js/view.js`, `stage.js`, `fx.js`, `toon.js` | Camera, places, effects, cel shading |
 | `js/toon.js` | The cel shader: how skin, cloth, metal, fur, hide and leather take light, and the smear on fast moves |
 | `blender/shade.py` | The Blender shader nodes for each material, and the bake that turns them into textures |
