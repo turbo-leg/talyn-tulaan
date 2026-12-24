@@ -1,0 +1,173 @@
+// Cel shading by material. Blender bakes the surface (folds, plates, strands, ink lines); this decides how each kind of surface takes light.
+import * as THREE from 'three';
+const ramp = new THREE.DataTexture(new Uint8Array([84, 84, 160, 232, 255, 255].flatMap((v) => [v, v, v, 255])), 6, 1);
+ramp.minFilter = ramp.magFilter = THREE.LinearFilter;
+ramp.needsUpdate = true;
+export const toonUniforms = {
+  rimColor: { value: new THREE.Color('#ffc98a') },
+  rimDir: { value: new THREE.Vector3(-0.5, 0.55, -0.65).normalize() },
+  shadowTint: { value: new THREE.Color('#5a4a9a') },
+};
+const KIND = { cloth: 0, skin: 1, metal: 2, plate: 2, hair: 3, fur: 4, leather: 5, horn: 5, wood: 5, hide: 6, rope: 0, none: 7, coat: 8 },
+  FOLD = { cloth: 1.55, skin: 1, metal: 0.55, plate: 0.9, hair: 1, fur: 1, leather: 0.9, horn: 1, wood: 1, hide: 1.15, rope: 1, coat: 1 };
+// Smear: vertices on the trailing side of a fast move are pulled back to where the body was a moment ago, like a drawn smear frame.
+const SMEAR_V = `
+      #if defined(USE_SMEAR) && defined(USE_SKINNING)
+        if (smear > 0.) {
+          mat4 pX = pastMat(skinIndex.x), pY = pastMat(skinIndex.y), pZ = pastMat(skinIndex.z), pW = pastMat(skinIndex.w);
+          vec4 sv0 = bindMatrix * vec4(position, 1.); vec3 was = (bindMatrixInverse * (pX * sv0 * skinWeight.x + pY * sv0 * skinWeight.y + pZ * sv0 * skinWeight.z + pW * sv0 * skinWeight.w)).xyz;
+          vec3 dl = was - transformed; float len = length(dl); dl *= min(1., .30 / (len + 1e-4)); float k = smoothstep(.13, .40, len) * max(0., dot(normalize(dl + 1e-5), normalize(objectNormal)) + .05);
+          float st = .55 + .45 * sin(position.x * 61. + position.z * 47. + position.y * 53.); transformed += dl * k * st * smear;
+        }
+      #endif`;
+const SMEAR_P = `
+      #if defined(USE_SMEAR) && defined(USE_SKINNING)
+        uniform highp sampler2D pastTex; uniform float smear;
+        mat4 pastMat(const in float i) { int size = textureSize(pastTex, 0).x, j = int(i) * 4, x = j % size, y = j / size; return mat4(texelFetch(pastTex, ivec2(x, y), 0), texelFetch(pastTex, ivec2(x + 1, y), 0), texelFetch(pastTex, ivec2(x + 2, y), 0), texelFetch(pastTex, ivec2(x + 3, y), 0)); }
+      #endif`;
+const smearVertex = (s) => {
+  s.vertexShader = s.vertexShader
+    .replace('#include <common>', '#include <common>' + SMEAR_P)
+    .replace('#include <skinning_vertex>', '#include <skinning_vertex>' + SMEAR_V);
+};
+
+export function toonMaterial(src, local, smear) {
+  const gloss = src.userData.gloss ?? 0,
+    kd = src.userData.kind,
+    kind = KIND[kd] ?? (gloss > 0.5 ? 2 : 0),
+    baked = !!(src.normalMap && src.aoMap);
+  const m = new THREE.MeshToonMaterial({ color: src.color, map: src.map, gradientMap: ramp, vertexColors: true, side: src.side });
+  m.name = src.name;
+  m.defines = { ...m.defines, KIND: kind };
+  if (smear) m.defines.USE_SMEAR = 1;
+  if (src.emissiveIntensity && src.emissive.r + src.emissive.g + src.emissive.b > 0) {
+    m.emissive = src.emissive.clone();
+    m.emissiveIntensity = 1.4;
+    m.emissiveMap = src.emissiveMap;
+  }
+  if (m.map) m.map.anisotropy = 8;
+  if (baked) {
+    m.normalMap = src.normalMap;
+    m.normalScale.setScalar(FOLD[kd] ?? 1);
+    m.normalMap.anisotropy = 4;
+    m.defines.BAKED = 1;
+  }
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, toonUniforms, local, { gloss: { value: gloss } });
+    if (baked) s.uniforms.maskMap = { value: src.aoMap };
+    if (smear) smearVertex(s);
+    s.fragmentShader = s.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+      uniform vec3 rimColor, rimDir, shadowTint, flashColor; uniform float gloss, flash, spirit;
+      #ifdef BAKED
+        uniform sampler2D maskMap;
+      #endif`,
+      )
+      .replace(
+        '#include <color_fragment>',
+        `vec3 mask = vec3(1., 0., 0.); float ao = vColor.r;
+        #ifdef BAKED
+          mask = texture2D(maskMap, vNormalMapUv).rgb; ao = min(ao * 1.25 + .1, mix(.3, 1., mask.r));
+        #endif
+        diffuseColor.rgb *= mix(mix(shadowTint * 1.1, vec3(.62, .46, .5), KIND == 1 ? .75 : .35), vec3(1.), smoothstep(.16, .74, ao));`,
+      )
+      .replace(
+        '#include <opaque_fragment>',
+        `
+        vec3 V = normalize(vViewPosition), N = normalize(normal), G = normalize(vNormal) * faceDirection; float fr = 1. - saturate(dot(N, V)), nl = 0.;
+        #if NUM_DIR_LIGHTS > 0
+          nl = dot(N, directionalLights[0].direction);
+        #endif
+        vec3 H = normalize(V + normalize(vec3(.45, .7, .6))), base = diffuseColor.rgb; float nh = dot(N, H);
+        #if KIND == 0 // cloth and silk: soft sheen on the crest of each fold, velvet edge
+          outgoingLight += base * (smoothstep(.80, .90, nh) * .16 + smoothstep(.945, .965, nh) * .20) + (base * .7 + .08) * smoothstep(.55, .95, fr) * .22;
+        #elif KIND == 1 // skin: warm blood in the edge of the shadow, a small oily highlight
+          outgoingLight += base * vec3(.24, -.02, -.07) * smoothstep(-.12, .10, nl) * smoothstep(.42, .16, nl); outgoingLight += smoothstep(.965, .978, nh) * .07 + base * smoothstep(.84, .90, nh) * .05;
+        #elif KIND == 2 // metal: a drawn sky and ground reflected in it
+          vec3 R = reflect(-V, N); float y = R.y + N.x * .18; vec3 sky = mix(vec3(.50, .56, .66), vec3(1.5, 1.52, 1.5), smoothstep(.30, .36, y)); sky = mix(sky, vec3(.98, 1., 1.06), smoothstep(.74, .78, y));
+          vec3 env = mix(vec3(.62, .48, .40) * (.8 + .4 * smoothstep(-.7, -.3, y)), vec3(.20, .19, .25), smoothstep(-.30, -.22, y)); env = mix(env, sky, smoothstep(.02, .06, y));
+          outgoingLight = mix(outgoingLight, base * env * mix(.55, 1.12, smoothstep(.05, .4, nl)) , .30 + .52 * gloss); outgoingLight += (base * .5 + .5) * (smoothstep(.972, .984, nh) * .9 * gloss + mask.b * .22 * gloss);
+        #elif KIND == 3 // hair: one drawn band of light, broken by the strands
+          float band = N.y * .8 + N.z * .35; outgoingLight += (base * 2.2 + vec3(.16, .15, .20)) * smoothstep(.62, .70, band) * smoothstep(.90, .80, band) * smoothstep(-.1, .3, nl);
+        #elif KIND == 4 // fur: glows at the edge
+          outgoingLight += base * smoothstep(.35, .9, 1. - saturate(dot(G, V))) * .38;
+        #elif KIND == 5 // leather, horn, wood: worn shine
+          outgoingLight += (base * .7 + .25) * (smoothstep(.90, .94, nh) * .22 + smoothstep(.965, .98, nh) * .28) + base * mask.b * .35;
+        #elif KIND == 8 // horse coat: a satin sheen that runs along the muscle
+          outgoingLight += base * (smoothstep(.74, .86, nh) * .30 + smoothstep(.93, .955, nh) * .42) + base * vec3(.30, .06, -.04) * smoothstep(-.12, .1, nl) * smoothstep(.42, .16, nl);
+        #elif KIND == 6 // the Mangas: cracked hide, cold wet light on every ridge
+          outgoingLight += vec3(.42, .34, .62) * (smoothstep(.86, .92, nh) * .20 + smoothstep(.955, .97, nh) * .30) + vec3(.55, .14, .04) * smoothstep(.05, -.25, nl) * .10;
+        #endif
+        outgoingLight = mix(outgoingLight, outgoingLight * vec3(.20, .11, .15), mask.g * .86);
+        float rim = smoothstep(.52, .66, 1. - saturate(dot(mix(G, N, .35), V))) * smoothstep(-.1, .35, dot(G, rimDir)) * smoothstep(.3, .7, ao);
+        outgoingLight += rimColor * rim * (.5 + .5 * base);
+        outgoingLight = mix(outgoingLight, flashColor * (.55 + fr), flash);
+        if (spirit > 0.) { outgoingLight = mix(outgoingLight, flashColor * (.25 + 1.5 * fr * fr), spirit); diffuseColor.a *= mix(1., .25 + .75 * fr, spirit); }
+        #include <opaque_fragment>`,
+      );
+  };
+  m.customProgramCacheKey = () => `toon${kind}${baked}${!!smear}`;
+  return m;
+}
+export function inkMaterial(width, color = '#160c12') {
+  const m = new THREE.MeshBasicMaterial({ color, side: THREE.BackSide });
+  m.userData.w = { value: width };
+  m.onBeforeCompile = (s) => {
+    s.uniforms.inkW = m.userData.w;
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float inkW;')
+      .replace('#include <begin_vertex>', 'vec3 transformed = position + normal * inkW;');
+  };
+  return m;
+}
+/** Give a loaded GLB scene the game look. Returns the per-character uniforms (hit flash, spirit form, smear). */
+export function toonify(root, ink = 0.0052) {
+  const local = { flash: { value: 0 }, flashColor: { value: new THREE.Color('#fff') }, spirit: { value: 0 } };
+  let sk = null;
+  root.traverse((o) => {
+    if (o.isSkinnedMesh && !sk) sk = o.skeleton;
+  });
+  let smear = null;
+  if (sk) {
+    if (!sk.boneTexture) sk.computeBoneTexture();
+    const t = sk.boneTexture,
+      past = new THREE.DataTexture(
+        new Float32Array(sk.boneMatrices.length),
+        t.image.width,
+        t.image.height,
+        THREE.RGBAFormat,
+        THREE.FloatType,
+      );
+    past.needsUpdate = true;
+    smear = { pastTex: { value: past }, smear: { value: 0 } };
+    Object.assign(local, smear);
+  }
+  const inkM = inkMaterial(ink),
+    cache = new Map(),
+    add = [];
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    const src = o.material;
+    o.frustumCulled = false;
+    o.castShadow = true;
+    o.receiveShadow = false;
+    if (src.userData.outline !== 0) add.push(o);
+    if (!cache.has(src)) cache.set(src, toonMaterial(src, local, o.isSkinnedMesh && smear));
+    o.material = cache.get(src);
+  });
+  for (const o of add) {
+    const k = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, inkM) : new THREE.Mesh(o.geometry, inkM);
+    if (o.isSkinnedMesh) k.bind(o.skeleton, o.bindMatrix);
+    k.frustumCulled = false;
+    k.userData.ink = true;
+    if (o.isSkinnedMesh) {
+      k.position.copy(o.position);
+      k.quaternion.copy(o.quaternion);
+      k.scale.copy(o.scale);
+      o.parent.add(k);
+    } else o.add(k);
+  }
+  return { ...local, ink: inkM, materials: [...cache.values()], skeleton: sk };
+}

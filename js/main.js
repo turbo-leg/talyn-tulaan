@@ -1,0 +1,1670 @@
+// Screens, HUD and the main loop.
+import { View } from './view.js';
+import { Fight } from './sim.js';
+import { AI } from './ai.js';
+import { Input } from './input.js';
+import { Sound } from './audio.js';
+import { CHARS, ORDER, STAGES, PROLOGUE, T } from './data.js';
+import { duel, NIGHTS, voice, fill } from './story.js';
+import { SAGA, TURN, FINAL, FINAL_RULE, ENDS, BOONS, SHADE } from './saga.js';
+import { ROUTES } from './data.js';
+const $ = (s) => document.querySelector(s),
+  $$ = (s) => [...document.querySelectorAll(s)],
+  store = {
+    get: (k, d) => {
+      try {
+        return localStorage.getItem('tt.' + k) ?? d;
+      } catch {
+        return d;
+      }
+    },
+    set: (k, v) => {
+      try {
+        localStorage.setItem('tt.' + k, v);
+      } catch {}
+    },
+  };
+let L = +store.get('lang', (navigator.language || '').startsWith('mn') ? 1 : 0);
+const t = (k) => T[k][L],
+  tx = (a) => a[L];
+const view = new View($('#c')),
+  inp = new Input(),
+  snd = new Sound();
+view.mouth = () => snd.mouth();
+let faces = {},
+  F = null,
+  ai = [null, null],
+  G = { screen: 'load', mode: 'cpu', p: ['khuder', 'nomin'], stage: 'naadam', level: +store.get('level', 1) },
+  paused = false,
+  slow = 0,
+  acc = 0,
+  last = 0;
+const LV = [0.28, 0.55, 0.86],
+  touch = matchMedia('(pointer:coarse)').matches;
+inp.touch($('#pads'));
+
+function show(id) {
+  G.screen = id;
+  if (id !== 'hud') {
+    view?.boxes(null, false);
+    $('#fd').classList.remove('on');
+  }
+  $$('.scr').forEach((e) => e.classList.toggle('on', e.id === id));
+  $('#corner').classList.toggle('on', id !== 'hud' && id !== 'load' && id !== 'cut');
+  $('#pads').classList.toggle('on', touch && id === 'hud');
+  inp.active = id === 'hud';
+  inp.tp && Object.keys(inp.tp).forEach((k) => (inp.tp[k] = 0));
+}
+function btns() {
+  const s = $('#over').classList.contains('on') ? '#sheet button' : { title: '#menu button', select: '#opts button' }[G.screen];
+  return s ? $$(s).filter((b) => b.offsetParent) : [];
+}
+function hot(b) {
+  if (!b) return;
+  btns().forEach((x) => x.classList.toggle('hot', x === b));
+}
+function texts() {
+  document.documentElement.lang = L ? 'mn' : 'en';
+  $$('[data-t]').forEach((e) => (e.textContent = t(e.dataset.t)));
+  $('#lang').textContent = L ? 'English' : 'Монгол';
+  $('#snd').textContent = `${t('sound')}: ${t(snd.on ? 'on' : 'off')}`;
+}
+$('#lang').onclick = () => {
+  L = 1 - L;
+  store.set('lang', L);
+  texts();
+  if (G.screen === 'title') title(1);
+  if (G.screen === 'select') drawSelect();
+  if ($('#over').classList.contains('on')) G.sheet?.();
+};
+$('#snd').onclick = () => {
+  snd.start();
+  snd.toggle();
+  texts();
+};
+
+// ---------- title
+const MENU = ['story', 'arcade', 'cpu', 'two', 'train', 'lore', 'how'];
+function title(keep) {
+  show('title');
+  texts();
+  $('#menu').innerHTML = MENU.map(
+    (k, i) => `<button data-k="${k}" class="${i === 0 ? 'hot' : ''}"><b>${t(k)}</b><small>${T[k + 'D'] ? t(k + 'D') : ''}</small></button>`,
+  ).join('');
+  $$('#menu button').forEach((b) => {
+    b.onpointerenter = () => hot(b);
+    b.onclick = () => pick(b.dataset.k);
+  });
+  if (keep === 1) return;
+  F = null;
+  view.F = null;
+  view.stage.set('orkhon');
+  view.stage.hero(true);
+  view.setActors([{ id: 'tomor' }, { id: 'nomin' }, { id: 'khuder' }, { id: 'tselmeg' }]);
+  [
+    [0.55, 0.5],
+    [1.6, -0.1],
+    [2.75, 0.45],
+    [3.95, -0.1],
+  ].forEach(([x, z], i) => Object.assign(view.actors[i], { px: x - 0.3, pz: z, pf: -1, show: 'idle', tt: i * 23 }));
+  view.mode = 'title';
+  view.cut = keep !== 2;
+  snd.music('title');
+}
+function pick(k) {
+  snd.start();
+  snd.play('ui_ok');
+  if (k === 'how') return moves('khuder');
+  if (k === 'lore') return tales();
+  if (k === 'story') return story();
+  G.mode = k;
+  G.turn = 0;
+  if (k === 'arcade') G.p[1] = null;
+  else G.p[1] ??= 'nomin';
+  select();
+}
+
+// ---------- character select
+const solo = () => G.mode === 'arcade' || G.mode === 'story';
+function select() {
+  show('select');
+  view.stage.set(CHARS[G.p[0]].stage);
+  view.stage.hero(false);
+  view.mode = 'select';
+  view.cut = true;
+  $('#grid').innerHTML = ORDER.map(
+    (id) => `<button data-id="${id}" aria-label="${CHARS[id].name[0]}"><img src="${faces[id]}" alt=""></button>`,
+  ).join('');
+  $$('#grid button').forEach((b) => {
+    b.onclick = () => {
+      if (G.p[G.turn] === b.dataset.id) confirmPick();
+      else setPick(b.dataset.id);
+    };
+  });
+  selActors();
+  drawSelect();
+}
+function selActors() {
+  const two = !solo();
+  view.setActors([{ id: G.p[0] }, two && G.p[1] ? { id: G.p[1], tint: G.p[0] === G.p[1] ? '#9fb0ff' : null } : null]);
+  const x = view.cam.aspect < 1 ? 0.85 : 1.35;
+  view.actors.forEach((a, i) =>
+    Object.assign(a, { px: !two ? 0 : i ? x : -x, pf: i ? -1 : 1, show: G.p[i] === 'salkhi' ? 'idle' : 'win', tt: 0 }),
+  );
+}
+function setPick(id) {
+  G.p[G.turn] = id;
+  snd.play('ui_move');
+  if (G.turn === 0) view.stage.set(CHARS[id].stage);
+  selActors();
+  if (G.turn === 0) G.stage = CHARS[id].stage;
+  drawSelect();
+}
+function drawSelect() {
+  const two = !solo();
+  $('#pickT').textContent = G.turn === 0 ? t('pick') : G.mode === 'two' ? t('p2pick') : t('pick2');
+  const info = (id) => {
+    if (!id) return '';
+    const c = CHARS[id];
+    return `<div class="big">${tx(c.name)}</div><div class="t">${tx(c.title)}</div><div class="s">${tx(c.style)}</div><dl>${['power', 'reach', 'speed'].map((k, i) => `<dt>${t(k)}</dt><dd>${[1, 2, 3, 4, 5].map((n) => `<i class="${n <= c.stats[i] ? 'f' : ''}"></i>`).join('')}</dd>`).join('')}<dt>${t('health')}</dt><dd>${c.hp}</dd></dl>`;
+  };
+  $('#w0').innerHTML = info(G.p[0]);
+  $('#w1').innerHTML = two ? info(G.p[1]) : '';
+  $$('#grid button').forEach((b) => {
+    b.style.display = G.mode === 'story' && b.dataset.id === 'mangas' ? 'none' : '';
+    b.classList.toggle('p1', b.dataset.id === G.p[0]);
+    b.classList.toggle('p2', two && b.dataset.id === G.p[1]);
+  });
+  const o = [`<button class="btn" data-a="back">${t('back')}</button>`];
+  if (two) o.push(`<button class="btn" data-a="stage">${t('stage')}: <b>${tx(STAGES[G.stage].name)}</b></button>`);
+  if (G.mode !== 'two' && G.mode !== 'train')
+    o.push(`<button class="btn" data-a="level">${t('level')}: <b>${t(['easy', 'normal', 'hard'][G.level])}</b></button>`);
+  o.push(`<button class="btn go" data-a="go">${two && G.turn === 0 ? t('next') : t('fight')}</button>`);
+  $('#opts').innerHTML = o.join('');
+  $$('#opts button').forEach(
+    (b) =>
+      (b.onclick = () => {
+        const a = b.dataset.a;
+        if (a === 'back') {
+          snd.play('ui_move');
+          if (G.turn) {
+            G.turn = 0;
+            drawSelect();
+          } else title();
+        }
+        if (a === 'stage') {
+          const k = Object.keys(STAGES);
+          G.stage = k[(k.indexOf(G.stage) + 1) % k.length];
+          view.stage.set(G.stage);
+          snd.play('ui_move');
+          drawSelect();
+        }
+        if (a === 'level') {
+          G.level = (G.level + 1) % 3;
+          store.set('level', G.level);
+          snd.play('ui_move');
+          drawSelect();
+        }
+        if (a === 'go') confirmPick();
+      }),
+  );
+}
+function confirmPick() {
+  snd.play('ui_ok');
+  if (!solo() && G.turn === 0) {
+    G.turn = 1;
+    drawSelect();
+    return;
+  }
+  if (G.mode === 'arcade') return arcade();
+  if (G.mode === 'story') return newStory();
+  if (G.mode === 'train') return fight();
+  opening(fight);
+}
+
+// ---------- cutscenes: a list of shots, each with a set, a camera move and maybe a spoken line
+let cut = null;
+const fade = (on) => $('#fade').classList.toggle('on', on);
+function play(shots, done) {
+  show('cut');
+  snd.hush();
+  $('#cutB').textContent = t('skipAll');
+  $('#cutB').style.visibility = '';
+  $('#cutH').textContent = t(touch ? 'hintT' : 'hint');
+  cut = { shots, i: -1, done, wait: 0 };
+  view.mode = 'cut';
+  nextShot();
+}
+function nextShot() {
+  const c = cut;
+  if (!c || c.busy) return;
+  snd.hush();
+  if (++c.i >= c.shots.length) return endCut();
+  const s = c.shots[c.i];
+  const go = () => {
+    if (cut !== c) return;
+    s.set?.();
+    const [p0, t0, p1 = p0, t1 = t0] = s.cam();
+    view.shot = { p0, t0, p1, t1, t: 0, dur: s.move || 9, close: s.close, shift: s.shift, focus: s.focus };
+    const S = $('#cutS'),
+      H = $('#cutT');
+    H.innerHTML = s.title ? `${s.title}${s.sub ? `<small>${s.sub}</small>` : ''}` : '';
+    S.innerHTML = '';
+    c.v = null;
+    c.t = 0;
+    if (s.say) {
+      const b = document.createElement('b'),
+        p = document.createElement('p');
+      b.textContent = tx(CHARS[s.say.who].name);
+      b.style.setProperty('--c', CHARS[s.say.who].color);
+      p.textContent = tx(s.say.text);
+      S.append(b, document.createElement('br'), p);
+      c.v = snd.say(s.say.id, s.say.who, tx(s.say.text), L ? 'mn' : 'en');
+    }
+    view.speaker = s.say || null;
+    c.busy = false;
+    fade(false);
+  };
+  if (s.set) {
+    c.busy = true;
+    fade(true);
+    setTimeout(go, G.auto ? 0 : 190);
+  } else go();
+}
+function tickCut(dt) {
+  const c = cut;
+  if (!c || c.busy) return;
+  c.t += dt;
+  c.T = (c.T || 0) + dt;
+  const s = c.shots[c.i];
+  if (s.each) {
+    c.et = (c.eI === c.i ? c.et : 0) + dt;
+    c.eI = c.i;
+    s.each(c.et);
+  }
+  if (c.v?.t0) {
+    c.v.t0 = 0;
+    c.t = 0;
+  }
+  if (c.t > (c.v ? c.v.len : s.dur || 2.4)) nextShot();
+}
+function endCut() {
+  const d = cut?.done;
+  snd.hush();
+  cut = null;
+  view.shot = null;
+  view.speaker = null;
+  fade(false);
+  $('#cutS').innerHTML = '';
+  $('#cutT').innerHTML = '';
+  $('#cutB').style.visibility = 'hidden';
+  d?.();
+}
+$('#cut').onclick = (e) => {
+  if (e.target.id !== 'cutB') nextShot();
+};
+$('#cutB').onclick = () => endCut();
+
+const atHome = (clip) => () => {
+  view.stage.set('home');
+  view.setActors([{ id: 'dolgor' }]);
+  Object.assign(view.actors[0], { px: -0.95, pz: -0.55, pf: 1, turn: 1.12, show: clip || 'talk', tt: Math.random() * 60 });
+};
+const HOME = [
+  [
+    [0.75, 1.25, 2.5],
+    [-0.35, 0.98, -0.9],
+    [0.45, 1.2, 2.0],
+    [-0.5, 1.0, -0.9],
+  ],
+  [
+    [-0.15, 1.12, 1.15],
+    [-0.86, 1.04, -0.6],
+    [-0.25, 1.1, 0.95],
+    [-0.88, 1.05, -0.6],
+  ],
+  [
+    [-2.0, 1.0, 1.3],
+    [-0.75, 1.0, -0.6],
+    [-1.75, 1.02, 1.15],
+    [-0.8, 1.02, -0.6],
+  ],
+  [
+    [1.25, 0.75, 1.0],
+    [-0.7, 0.95, -0.7],
+    [1.05, 0.8, 0.85],
+    [-0.75, 0.98, -0.7],
+  ],
+];
+const told = (id, text, n, clip, title, sub) => ({
+  set: n === 0 || clip ? atHome(clip) : null,
+  cam: () => HOME[n % 4],
+  focus: [-0.93, 0.95, -0.55],
+  move: 12,
+  title,
+  sub,
+  say: { id, who: 'dolgor', text },
+});
+/** grandmother, then the two fighters walk in, then each of them speaks */
+/** a shadow of the Mangas is dark, the real one is not */
+const shade = () => (G.mode === 'story' && G.C?.quiet && G.p[1] === 'mangas' ? '#3a2f5c' : null);
+function opening(done, extra = []) {
+  const [me, op] = G.p,
+    [d, one, two] = duel(me, op),
+    S = G.mode === 'story' && G.S,
+    quiet = S && (G.C.quiet || S.met.includes(op)) && !G.C.o.survive;
+  snd.music(G.p.includes('mangas') ? 'boss' : 'title');
+  view.stage.hero(false);
+  const face = (q) => {
+    const s = q.side ?? 0,
+      c = CHARS[q.who],
+      k = q.who === 'boy' ? 1.32 : c.h / 1.75,
+      x = s ? 1.25 : -1.25,
+      dir = s ? -1 : 1;
+    return {
+      close: 1,
+      move: 7,
+      cam: () => [
+        [x + dir * 1.25, 0.95 * k, 2.35 * k],
+        [x + dir * 0.12, 1.38 * k, 0],
+        [x + dir * 0.95, 1.12 * k, 1.85 * k],
+        [x + dir * 0.08, 1.42 * k, 0],
+      ],
+      say: q,
+    };
+  };
+  play(
+    [
+      ...extra,
+      ...(quiet ? [] : [told(d.id, d.text, 0, 'talk')]),
+      {
+        set: () => {
+          view.stage.set(G.stage);
+          view.stage.hero(false);
+          view.setActors([{ id: me }, { id: op, tint: me === op ? '#9fb0ff' : shade() }]);
+          view.actors.forEach((a, i) => Object.assign(a, { px: i ? 4.6 : -4.6, to: i ? 1.25 : -1.25, pf: i ? -1 : 1 }));
+        },
+        dur: 3.3,
+        move: 3.6,
+        title: tx(STAGES[G.stage].name),
+        cam: () => [
+          [-2.4, 2.9, 10.5],
+          [0, 1.7, -2],
+          [0, 1.25, 7.2],
+          [0, 1.1, 0],
+        ],
+      },
+      ...(quiet ? [] : [face(one), face(two)]),
+      {
+        dur: 1.1,
+        move: 1.2,
+        cam: () => [
+          [0, 0.5, 5.2],
+          [0, 1.05, 0],
+          [0, 0.7, 6.4],
+          [0, 1.08, 0],
+        ],
+      },
+    ],
+    done,
+  );
+}
+function arcade() {
+  const me = G.p[0],
+    rest = ORDER.filter((c) => c !== me && c !== 'mangas')
+      .sort(() => Math.random() - 0.5)
+      .slice(0, 3);
+  G.path = me === 'mangas' ? ['nomin', 'salkhi', 'khuder', 'tomor'] : [...rest, 'mangas'];
+  G.step = 0;
+  snd.music('title');
+  play(
+    [
+      ...PROLOGUE.map((p, i) => told('prologue_' + i, p, i, i ? null : 'talk', i ? '' : t('legend'))),
+      {
+        ...told('story_' + me, CHARS[me].story, 0),
+        focus: null,
+        set: () => {
+          view.stage.set(CHARS[me].stage);
+          view.stage.hero(false);
+          view.setActors([{ id: me }]);
+          Object.assign(view.actors[0], { px: 0, pf: 1, show: 'win' });
+        },
+        cam: () => {
+          const k = CHARS[me].h / 1.75;
+          return [
+            [1.6, 0.7, 3.4 * k],
+            [0.1, 1.2 * k, 0],
+            [0.9, 1.2 * k, 2.4 * k],
+            [0.05, 1.3 * k, 0],
+          ];
+        },
+        title: tx(CHARS[me].name),
+        sub: tx(CHARS[me].title),
+      },
+    ],
+    bout,
+  );
+}
+function bout() {
+  if (G.mode === 'story') {
+    const S = G.S,
+      op = (G.p[1] = S.queue[G.leg]);
+    G.stage = G.C.stage;
+    if (G.half || G.leg) return fight();
+    return opening(fight);
+  }
+  const op = (G.p[1] = G.path[G.step]);
+  G.stage = CHARS[op].stage;
+  const boss = op === 'mangas' ? [told('story_mangas', CHARS.mangas.story, 0, 'sip')] : [];
+  opening(fight, boss);
+}
+function ending() {
+  const id = G.p[0],
+    c = CHARS[id],
+    k = c.h / 1.75;
+  snd.music('title');
+  play(
+    [
+      {
+        set: () => {
+          view.stage.set(id === 'mangas' ? 'waste' : c.stage);
+          view.stage.hero(false);
+          view.setActors([{ id }]);
+          Object.assign(view.actors[0], { px: 0, pf: 1, show: 'win' });
+        },
+        title: t(id === 'mangas' ? 'lose' : 'end'),
+        move: 16,
+        cam: () => [
+          [0.6, 1.1 * k, 2.6 * k],
+          [0.05, 1.3 * k, 0],
+          [2.6, 2.2, 8.4],
+          [0.4, 1.6, 0],
+        ],
+        say: { id: 'end_' + id, who: 'dolgor', text: c.end },
+      },
+      { ...told('', c.end, 1, 'sip'), say: null, dur: 3.2 },
+    ],
+    () => title(),
+  );
+}
+// ---------- story mode: nine nights
+const save = {
+  get: () => {
+    try {
+      return JSON.parse(store.get('saga', 'null'));
+    } catch {
+      return null;
+    }
+  },
+  set: (v) => store.set('saga', v ? JSON.stringify(v) : 'null'),
+};
+function story() {
+  const S = save.get();
+  if (S?.flags?.road === 'plane') S.flags.road = 'smoke';
+  G.mode = 'story';
+  const pick = () => {
+    G.turn = 0;
+    G.p[1] = null;
+    if (G.p[0] === 'mangas') G.p[0] = 'khuder';
+    select();
+  };
+  if (!S || !CHARS[S.me]) return pick();
+  sheet(
+    () =>
+      `<h2 class="big">${t('story')}</h2><p>${t('savedAt')} <b>${tx(CHARS[S.me].name)}</b>, ${chName(S.ch)}: ${tx(SAGA[S.ch].t)}</p>${nine(S.ch)}`,
+    [
+      [
+        'cont',
+        () => {
+          G.S = S;
+          G.p[0] = S.me;
+          chapter();
+        },
+      ],
+      ['fresh', pick],
+      ['back', null],
+    ],
+  );
+}
+const chName = (i) => (L ? `${i + 1}${t('chapter')}` : `${t('chapter')} ${i + 1}`),
+  nine = (n) => `<div class="nine">${SAGA.map((_, i) => `<i class="${i < n ? 'f' : ''}"></i>`).join('')}</div>`;
+function newStory() {
+  G.S = { me: G.p[0], ch: 0, got: [], met: [], flags: {} };
+  save.set(G.S);
+  const me = G.p[0];
+  play(
+    [
+      ...PROLOGUE.slice(0, 2).map((p, i) => told('prologue_' + i, p, i, i ? null : 'talk', i ? '' : t('legend'))),
+      {
+        ...told('story_' + me, CHARS[me].story, 0),
+        focus: null,
+        set: () => {
+          view.stage.set(CHARS[me].stage);
+          view.stage.hero(false);
+          view.setActors([{ id: me }]);
+          Object.assign(view.actors[0], { px: 0, pf: 1, show: me === 'salkhi' ? 'idle' : 'win' });
+        },
+        cam: () => {
+          const k = CHARS[me].h / 1.75;
+          return [
+            [1.6, 0.7, 3.4 * k],
+            [0.1, 1.2 * k, 0],
+            [0.9, 1.2 * k, 2.4 * k],
+            [0.05, 1.3 * k, 0],
+          ];
+        },
+        title: tx(CHARS[me].name),
+        sub: tx(CHARS[me].title),
+      },
+    ],
+    chapter,
+  );
+}
+const tell = (id, x, n, clip, title, sub) => {
+  const q = fill(x, G.S.me);
+  return told(/\{(me|say)/.test(x[0] + x[1]) ? `${id}--${G.S.me}` : id, q, n, clip, title, sub);
+};
+function chapter() {
+  const S = G.S,
+    i = S.ch;
+  let C = SAGA[i];
+  G.S.queue = null;
+  if (C.fork && !S.flags[C.fork.key])
+    return ask(C.fork, (v) => {
+      S.flags[C.fork.key] = v;
+      if (v === 'drum') S.flags.name = 1;
+      else S.flags.box = 1;
+      save.set(S);
+      chapter();
+    });
+  const alt = C.fork && S.flags.road === 'smoke' ? 'b' : '';
+  if (alt) C = { ...C, ...C.alt };
+  G.C = C;
+  G.Cid = `saga_${i + 1}${alt}`;
+  const own = C.foe === S.me,
+    list =
+      C.foe === 'gauntlet' ? S.met.filter((c) => c !== S.me && CHARS[c]).slice(-2) : [C.foe === 'self' ? S.me : own ? 'mangas' : C.foe];
+  let a = C.a.map((x, j) => [`${G.Cid}_${j}`, x]),
+    z = [G.Cid + '_z', C.z];
+  if (own) {
+    a = [...a.slice(0, i ? 1 : 2), ...SHADE.a.map((x, j) => ['home_' + j, x])];
+    if (i !== 5) z = ['home_z', SHADE.z];
+    G.C = { ...C, o: SHADE.o, rule: SHADE.rule, quiet: 1 };
+  }
+  G.Cz = z;
+  S.queue = list;
+  G.leg = 0;
+  G.carry = null;
+  G.half = 0;
+  const shots = a.map(([id, x], j) => tell(id, x, j + (i % 3), j ? null : j % 2 ? 'sip' : 'talk', j ? '' : chName(i), j ? '' : tx(C.t)));
+  shots[0].set = atHome('talk');
+  snd.music('title');
+  play(shots, () => bannerThen(bout));
+}
+/** the rule of the night, if it has one */
+function bannerThen(go) {
+  const C = G.C;
+  if (!C.rule || G.leg) return go();
+  show('cut');
+  sheet(
+    () =>
+      `<h2 class="big">${tx(C.t)}</h2>${nine(G.S.ch)}<p>${tx(C.rule)}</p><p>${t('yours')}: ${[...new Set(G.S.got)].map((b) => tx(BOONS[b].t) + (G.S.got.filter((q) => q === b).length > 1 ? ' ×2' : '')).join(', ') || t('nothing')}</p>`,
+    [['begin', go]],
+  );
+}
+function rules() {
+  const S = G.S,
+    C = G.C,
+    o = { ...C.o },
+    has = (b) => S.got.filter((x) => x === b).length,
+    fin = G.half ? FINAL_RULE[S.flags.end] : {},
+    f = { ...o, ...fin };
+  return {
+    need: f.need || 2,
+    time: f.time,
+    survive: f.survive,
+    noWind: f.noWind,
+    hp: [(G.carry ?? 1) * (1 + 0.12 * has('curd') + (S.flags.boy === 'no' ? 0.08 : 0)), (f.foeHp ?? 1) * (S.ch < 2 ? 0.9 : 1)],
+    dmg: [1 + 0.08 * has('fat'), (f.foeDmg ?? 1) * [0.72, 0.88, 1.06][G.level]],
+    st: [Math.min(9, 4 + 2 * has('hair') + (S.ch === 8 && S.flags.box ? 3 : 0)), f.foeSt ?? 4],
+    floor: 3 + has('bone'),
+    regen: has('bone') ? 150 : 300,
+    meter: Math.min(300, 100 * has('milk') + (S.flags.boy === 'yes' ? 50 : 0)),
+    freeWind: has('silk'),
+    half: f.half,
+  };
+}
+/** what happens when a story fight is over */
+function storyWon() {
+  const S = G.S,
+    C = G.C;
+  if (G.leg + 1 < S.queue.length) {
+    G.leg++;
+    const p = F.p[0];
+    G.carry = Math.max(0.35, Math.min(1, p.hp / p.hp0 + 0.25));
+    return bout();
+  }
+  if (S.ch === 8 && !G.half && S.me !== 'mangas') {
+    G.half = 1;
+    return play(turnShots(), () =>
+      ask(FINAL, (v) => {
+        S.flags.end = v;
+        save.set(S);
+        bout();
+      }),
+    );
+  }
+  if (S.ch === 8) return finale();
+  for (const c of S.queue) if (!S.met.includes(c) && c !== S.me && c !== 'mangas') S.met.push(c);
+  const shots = G.Cz[1][0] ? [tell(G.Cz[0], G.Cz[1], 1, 'sip')] : [];
+  play(shots, () => {
+    const on = () =>
+      boon(() => {
+        S.ch++;
+        save.set(S);
+        chapter();
+      });
+    if (C.pick && !S.flags[C.pick.key] && S.me !== 'salkhi')
+      ask(C.pick, (v) => {
+        S.flags[C.pick.key] = v;
+        on();
+      });
+    else on();
+  });
+}
+function turnShots() {
+  const me = G.S.me;
+  return TURN.map((q, i) => {
+    const x = fill(q.x, me),
+      id = /\{(me|say)/.test(q.x[0]) ? `turn_${i}--${me}` : 'turn_' + i;
+    return q.who === 'dolgor'
+      ? {
+          ...told(id, x, 0),
+          focus: null,
+          set: null,
+          cam: () => [
+            [-2.6, 1.0, 4.4],
+            [0.7, 1.2, 0],
+            [-2.2, 1.2, 5.2],
+            [0.6, 1.3, 0],
+          ],
+        }
+      : {
+          set: () => {
+            view.stage.set('waste');
+            view.stage.hero(false);
+            view.setActors([{ id: me }, { id: 'mangas' }]);
+            Object.assign(view.actors[0], { px: -1.5, pf: 1, show: 'idle' });
+            Object.assign(view.actors[1], { px: 1.4, pf: -1, show: 'crouch' });
+          },
+          move: 6,
+          cam: () => [
+            [0.2, 0.7, 3.4],
+            [1.35, 1.5, 0],
+            [-0.1, 0.9, 2.8],
+            [1.3, 1.6, 0],
+          ],
+          say: { id, who: 'mangas', side: 1, text: x },
+        };
+  });
+}
+function boon(done) {
+  const S = G.S,
+    keys = Object.keys(BOONS)
+      .filter((k) => S.got.filter((g) => g === k).length < (k === 'silk' || k === 'bone' ? 1 : 2))
+      .sort(() => Math.random() - 0.5)
+      .slice(0, 3);
+  choice(
+    t('boonT'),
+    keys.map((k) => ({ v: k, t: BOONS[k].t, d: BOONS[k].d })),
+    (v) => {
+      S.got.push(v);
+      snd.play('full');
+      done();
+    },
+  );
+}
+function ask(q, done) {
+  choice(
+    tx(fill(q.q, G.S.me)),
+    q.c.filter((c) => !c.need || G.S.flags[c.need]),
+    done,
+    t('choose'),
+  );
+}
+function choice(head, list, done, small) {
+  show('cut');
+  $('#cutB').style.visibility = 'hidden';
+  $('#cutS').innerHTML = '';
+  $('#cutT').innerHTML = '';
+  G.sheet = () => {
+    $('#sheet').innerHTML =
+      `${small ? `<h3>${small}</h3>` : ''}<h2 class="big" style="${head.length > 40 ? 'font-size:clamp(26px,4.6vh,40px);line-height:1.02' : ''}">${head}</h2>${nine(G.S.ch)}<div class="ch">${list.map((c, i) => `<button class="${i ? '' : 'hot'}" data-i="${i}"><b>${tx(c.t)}</b><span>${tx(c.d)}</span></button>`).join('')}</div>`;
+    $$('#sheet .ch button').forEach((b) => {
+      b.onpointerenter = () => hot(b);
+      b.onclick = () => {
+        snd.play('ui_ok');
+        closeSheet();
+        done(list[+b.dataset.i].v);
+      };
+    });
+  };
+  $('#over').classList.add('on');
+  inp.active = false;
+  G.sheet();
+}
+function finale() {
+  const S = G.S,
+    k = S.me === 'mangas' ? null : S.flags.end,
+    id = S.me,
+    h = CHARS[id].h / 1.75;
+  snd.music('title');
+  save.set(null);
+  const wide = () => [
+    [0.6, 1.1 * h, 2.6 * h],
+    [0.05, 1.3 * h, 0],
+    [2.6, 2.2, 8.4],
+    [0.4, 1.6, 0],
+  ];
+  play(
+    [
+      ...(k ? ENDS[k].map((x, i) => tell(`fin_${k}_${i}`, x, i, i ? null : 'talk', i ? '' : t('end'))) : []),
+      {
+        set: () => {
+          view.stage.set(id === 'mangas' ? 'waste' : CHARS[id].stage);
+          view.stage.hero(false);
+          view.setActors([{ id }]);
+          Object.assign(view.actors[0], { px: 0, pf: 1, show: id === 'salkhi' ? 'gallop' : 'win' });
+        },
+        title: k ? tx(CHARS[id].name) : t('lose'),
+        move: 16,
+        cam: wide,
+        say: { id: 'end_' + id, who: 'dolgor', text: CHARS[id].end },
+      },
+      { ...told('', CHARS[id].end, 1, 'sip'), say: null, dur: 3.2 },
+    ],
+    () => title(),
+  );
+}
+function sheetWin() {
+  const p = F.p[0];
+  show('cut');
+  snd.say('win_' + p.id, voice(p.id), tx(p.c.win), L ? 'mn' : 'en');
+  sheet(() => `<h2 class="big">${tx(p.c.name)} ${t('wins')}</h2><p>${tx(p.c.win)}</p>`, [['next', storyWon]]);
+}
+function tales() {
+  snd.music('title');
+  sheet(
+    () =>
+      `<h2 class="big">${t('tales')}</h2>${snd.hasVoice ? '' : `<p>${t('novoice')}</p>`}<div class="nights">${NIGHTS.map((n, i) => `<button data-n="${i}">${i + 1}. ${tx(n.t)}</button>`).join('')}</div>`,
+    [['back', null]],
+    () =>
+      $$('.nights button').forEach(
+        (b) =>
+          (b.onclick = () => {
+            closeSheet();
+            night(+b.dataset.n);
+          }),
+      ),
+  );
+}
+function night(i) {
+  play(
+    NIGHTS[i].p.map((p, j) => told(`night_${i + 1}_${j}`, p, j + (i % 3 && j ? 1 : 0), j ? null : 'talk', j ? '' : tx(NIGHTS[i].t))),
+    () => {
+      title(2);
+      tales();
+    },
+  );
+}
+
+// ---------- the fight
+function fight() {
+  snd.hush();
+  view.stage.set(G.stage);
+  view.stage.hero(false);
+  view.setActors([{ id: G.p[0] }, { id: G.p[1], tint: G.p[0] === G.p[1] ? '#9fb0ff' : shade() }]);
+  F = new Fight(G.p[0], G.p[1], view.frames, {
+    ...(G.mode === 'story' ? rules() : {}),
+    training: G.mode === 'train',
+    seed: (Date.now() % 1e6) + 3,
+  });
+  view.cheerer(G.mode === 'story' && G.S.flags.boy === 'yes');
+  G.dummy = 0;
+  G.best = [0, 0];
+  view.boxes(null, false);
+  $('#fd').classList.toggle('on', G.mode === 'train');
+  $$('.pips').forEach((e) => {
+    e.children[1].style.display = F.need > 1 ? '' : 'none';
+  });
+  if (G.demo) ai = [new AI(0, F, 0.7), new AI(1, F, 0.7)];
+  else
+    ai = [
+      null,
+      G.mode === 'two'
+        ? null
+        : G.mode === 'train'
+          ? null
+          : new AI(
+              1,
+              F,
+              G.mode === 'arcade'
+                ? Math.min(0.95, LV[G.level] + G.step * 0.06)
+                : G.mode === 'story'
+                  ? Math.min(0.96, LV[G.level] - 0.06 + G.S.ch * 0.035)
+                  : LV[G.level],
+            ),
+    ];
+  inp.two = G.mode === 'two';
+  view.mode = 'fight';
+  view.superT = 0;
+  acc = 0;
+  slow = 0;
+  paused = false;
+  show('hud');
+  snd.music(G.p.includes('mangas') ? 'boss' : 'fight');
+  $$('.nm .big').forEach((e, i) => (e.textContent = tx(F.p[i].c.name)));
+  hudState = {};
+  newRound();
+}
+function newRound() {
+  $$('.cmb').forEach((e) => e.classList.remove('on'));
+  if (G.mode === 'train') {
+    F.phase = 'fight';
+    F.pt = 0;
+    return;
+  }
+  const fin = F.need > 1 && F.p[0].wins === F.need - 1 && F.p[1].wins === F.need - 1;
+  announce(fin ? t('final') : L ? `${F.round}${t('round')}` : `${t('round')} ${F.round}`, 1100, '');
+  snd.play(F.round === 1 ? 'horn' : 'gong');
+}
+let annT;
+function announce(s, ms = 900, sub = '') {
+  const e = $('#ann');
+  e.className = 'big';
+  void e.offsetWidth;
+  e.textContent = s;
+  if (sub) {
+    const q = document.createElement('small');
+    q.textContent = sub;
+    e.append(q);
+  }
+  e.classList.add('on');
+  clearTimeout(annT);
+  annT = setTimeout(() => {
+    e.classList.remove('on');
+    e.classList.add('off');
+  }, ms);
+}
+let hudState = {};
+const el = {
+  v: $$('.hp .v'),
+  g: $$('.hp .g'),
+  k: $$('.kh'),
+  ki: $$('.kh').map((e) => [...e.querySelectorAll('i')]),
+  pip: $$('.pips'),
+  cmb: $$('.cmb'),
+  st: $$('.str'),
+};
+function hud() {
+  F.p.forEach((p, i) => {
+    const s = (hudState[i] ??= {}),
+      set = (k, v, f) => {
+        if (s[k] !== v) {
+          s[k] = v;
+          f(v);
+        }
+      };
+    set('hp', p.hp, (v) => (el.v[i].style.transform = `scaleX(${Math.min(1, v / Math.max(p.c.hp, p.hp0))})`));
+    set('gh', p.ghost, (v) => (el.g[i].style.transform = `scaleX(${Math.min(1, v / Math.max(p.c.hp, p.hp0))})`));
+    set('m', Math.round(p.meter), (v) => {
+      el.ki[i].forEach((e, n) => {
+        const q = Math.max(0, Math.min(1, v / 100 - n));
+        e.style.transform = `scaleX(${q})`;
+        e.parentElement.classList.toggle('f', q >= 1);
+      });
+      if (v >= 300 && !el.k[i].classList.contains('full')) snd.play('full', 0.8);
+      el.k[i].classList.toggle('full', v >= 300);
+      const n = Math.floor(v / 100);
+      el.k[i].firstElementChild.innerHTML = `${t('khii')}<b>${n || ''}</b>`;
+    });
+    set('st', p.st, (v) => {
+      const e = el.st[i],
+        was = s.stW ?? v;
+      [...e.children].forEach((q, n) => q.classList.toggle('f', n < v));
+      e.classList.toggle('all', v >= 9);
+      if (v < was) {
+        e.classList.remove('cut');
+        void e.offsetWidth;
+        e.classList.add('cut');
+      }
+      s.stW = v;
+    });
+    set('w', p.wins, (v) => [...el.pip[i].children].forEach((e, n) => e.classList.toggle('w', n < v)));
+  });
+  const c = G.mode === 'train' ? '∞' : Math.max(0, Math.ceil(F.clock / 60));
+  if (hudState.c !== c) $('#clock').textContent = hudState.c = c;
+}
+function combo(i, n, note) {
+  const e = el.cmb[i];
+  e.firstElementChild.innerHTML = n > 1 ? `${n}<small>${t('hits')}</small>` : '';
+  e.lastElementChild.textContent = note || '';
+  e.classList.add('on');
+  clearTimeout(e._t);
+  e._t = setTimeout(() => e.classList.remove('on'), 1300);
+}
+const X = (e) => {
+  const x = e?.x ?? e?.p?.x;
+  return x === undefined ? 0 : (x - view.camP.x) / 3.2;
+};
+/** what a blow sounds like: how it was struck, then what it landed on */
+function impact(e, heavy) {
+  const p = X(e),
+    o = e.o?.id,
+    mv = e.p?.move || '',
+    kick = /k$/.test(mv);
+  if (e.fx === 'slash') snd.play('slash', heavy ? 1 : 0.8, p);
+  else if (e.fx === 'fire') {
+    snd.play('fire', 0.8, p);
+    snd.play('punch_l', 0.8, p);
+  } else snd.play(heavy ? (kick ? 'kick_h' : 'punch_h') : 'punch_l', 1, p);
+  if (e.p?.id === 'salkhi' && heavy) snd.play('hoof', 1, p);
+  if (o === 'tomor') snd.play('armor', heavy ? 1 : 0.6, p);
+  else if (o === 'mangas') snd.play('hide', heavy ? 0.9 : 0.5, p);
+  else if (o === 'tselmeg') snd.play('jingle', heavy ? 0.8 : 0.5, p);
+  if (heavy && Math.random() < 0.75) snd.play('ow_' + o, 0.8, p, 0.03);
+}
+/** clothes and armour move with the fighter */
+const wear = (p, v) => snd.play({ tomor: 'plates', tselmeg: 'jingle' }[p.id], v, X(p));
+const GROUND = {
+  naadam: 'step_grass',
+  orkhon: 'step_grass',
+  khuvsgul: 'step_grass',
+  altai: 'step_snow',
+  waste: 'step_ash',
+  home: 'step_grass',
+};
+function step(id, v = 1, pan = 0) {
+  if (id === 'salkhi') {
+    snd.play('hoof', v * 0.5, pan);
+    snd.play('hoof', v * 0.35, pan, 0.09);
+    return;
+  }
+  snd.play(GROUND[view.stage.id] || 'step_grass', v, pan);
+  if (id === 'mangas') snd.play('step_heavy', v * 0.7, pan);
+  if (id === 'khuder') snd.play('step_heavy', v * 0.16, pan);
+  if (id === 'tomor') snd.play('plates', v * 0.45, pan);
+  if (id === 'tselmeg') snd.play('jingle', v * 0.3, pan);
+}
+view.onStep = (a) => step(a.id, 1, (a.root.position.x - view.camP.x) / 3.2);
+view.onBoy = () => {
+  snd.play('bodyfall', 0.5);
+};
+function onEvent(e) {
+  switch (e.type) {
+    case 'wind':
+      snd.play('wind', 1, X(e));
+      snd.play('horse', 0.55, X(e));
+      break;
+    case 'gust':
+      snd.play('wind', 1.1, X(e));
+      snd.play('punch_h', 0.5, X(e));
+      break;
+    case 'strand':
+      if (e.from) {
+        snd.play('strand', 1, X(e));
+        combo(e.p.idx, 0, t('stolen'));
+      }
+      if (e.p.st >= 9 && !e.p.nine) {
+        e.p.nine = 1;
+        announce(t('nine'), 900);
+        snd.play('full');
+      }
+      if (e.p.st < 9) e.p.nine = 0;
+      if (e.from && e.from.st === 0) combo(e.from.idx, 0, t('windless'));
+      break;
+    case 'hit': {
+      impact(e, e.heavy || e.big);
+      if (e.n > 1) combo(e.p.idx, e.n);
+      else if (e.counter) combo(e.p.idx, 0, t('counter'));
+      break;
+    }
+    case 'cineHit':
+      impact(e, true);
+      if (e.fx === 'spirit') snd.play('drum');
+      if (e.end) {
+        snd.play('slam');
+        snd.play(e.fx === 'spirit' ? 'bolt' : 'punch_h');
+        snd.play('cheer', 0.8, 0, 0.25);
+      }
+      combo(e.p.idx, e.n);
+      break;
+    case 'ring':
+      snd.play('bolt', 1, X(e));
+      break;
+    case 'roar':
+      snd.play('roar', 1, X(e));
+      snd.play('stomp', 0.6, X(e));
+      break;
+    case 'comboEnd':
+      if (e.n > 2) combo(e.p.idx, e.n, String(e.dmg));
+      break;
+    case 'first':
+      combo(e.p.idx, 0, t('first'));
+      break;
+    case 'tech':
+      announce(t('tech'), 500);
+      snd.play('block');
+      break;
+    case 'block':
+      snd.play(
+        e.o?.id === 'tomor' || (e.p?.id === 'tomor' && /^(hp|chp|jp|s\d|sup)/.test(e.p.move || '')) ? 'block_steel' : 'block',
+        1,
+        X(e),
+      );
+      break;
+    case 'clash':
+      snd.play('block_steel');
+      break;
+    case 'swing': {
+      const p = e.p,
+        b = p?.id === 'tomor' && /^(hp|chp|jp|s\d|sup)/.test(p.move || '');
+      snd.play(b ? 'swing_blade' : e.heavy ? 'swing_h' : 'swing_l', 1, X(e));
+      if (p && e.heavy) {
+        wear(p, 0.8);
+        if (Math.random() < 0.7) snd.play('hey_' + p.id, 0.8, X(e));
+        if (p.id === 'nomin' && p.move === 's1') snd.play('bow_draw', 0.8, X(e));
+      }
+      break;
+    }
+    case 'fall':
+      snd.play('bodyfall', e.big ? 1.1 : 0.8, X(e));
+      if (e.p) wear(e.p, 1);
+      break;
+    case 'land':
+      snd.play(e.p?.id === 'mangas' ? 'step_heavy' : 'land', 0.7, X(e));
+      if (e.p) wear(e.p, 0.6);
+      break;
+    case 'jump':
+      snd.play('cloth', 0.8, X(e));
+      if (e.p) wear(e.p, 0.6);
+      break;
+    case 'quake':
+      snd.play('stomp', e.big ? 1.1 : 0.85, X(e));
+      break;
+    case 'slam':
+      snd.play('slam', e.big ? 1.1 : 0.9, X(e));
+      snd.play('ooh', 0.5, 0, 0.12);
+      break;
+    case 'drum':
+      snd.play('drum', 1, X(e));
+      break;
+    case 'breath':
+      if (F.t % 9 === 0) snd.play('fire', 1, X(e));
+      break;
+    case 'vanish':
+      snd.play('vanish', 1, X(e));
+      break;
+    case 'dash':
+      snd.play('cloth', 0.9, X(e));
+      if (e.p) {
+        wear(e.p, 0.9);
+        step(e.p.id, 0.9, X(e));
+      }
+      break;
+    case 'shoot': {
+      const k = e.kind;
+      snd.play(
+        { herd: 'horse', arrow: 'bow', wolf: 'wolf', bolt: 'bolt', falcon: 'falcon', rider: 'horse', meteor: 'swing_h' }[k],
+        1,
+        X(e.q || e),
+      );
+      break;
+    }
+    case 'gone':
+      if (e.q.kind === 'meteor') snd.play('stomp', 0.8, X(e.q));
+      break;
+    case 'super': {
+      snd.play('super' + e.lv);
+      snd.play('hey_' + e.p.id, 1, 0, 0.1);
+      if (e.p.id === 'tomor') snd.play('sheath', 0.9, 0, 0.12);
+      if (e.p.id === 'tselmeg') snd.play('jingle', 1, 0, 0.1);
+      if (e.p.id === 'salkhi') snd.play('neigh', 1, 0, 0.12);
+      if (e.p.id === 'mangas' && e.lv > 1) snd.play('roar', 0.7, 0, 0.15);
+      const s = $('#sup');
+      s.className = 'big' + (e.p.idx ? ' r' : '');
+      s.style.setProperty('--c', e.p.c.color);
+      s.innerHTML = `<small>${t('lv')} ${e.lv}</small>${tx(e.p.c.moves[e.m].name)}`;
+      void s.offsetWidth;
+      s.classList.add('on');
+      setTimeout(() => s.classList.remove('on'), 950);
+      break;
+    }
+    case 'go':
+      announce(t('go'), 650);
+      snd.play('drum', 1.1);
+      break;
+    case 'ko':
+      slow = 70;
+      snd.play('ko');
+      snd.play('cheer', 1, 0, 0.5);
+      {
+        const l = F.p.find((p) => p.hp <= 0);
+        if (l) snd.play('ow_' + l.id, 1.1);
+      }
+      announce(t('ko'), 1700, e.perfect ? t('perfect') : '');
+      break;
+    case 'time':
+      snd.play('gong');
+      announce(t(F.opt.survive ? 'survived' : e.draw ? 'draw' : 'time'), 1500);
+      break;
+    case 'win':
+      announce(`${tx(e.p.c.name)} ${t('wins')}`, 2200);
+      break;
+  }
+}
+function roundOver() {
+  const [a, b] = F.p;
+  if (a.wins >= F.need || b.wins >= F.need) {
+    const w = a.wins >= F.need ? 0 : 1;
+    return result(w);
+  }
+  F.round++;
+  F.startRound();
+  view.clearProj();
+  view.actors.forEach((q) => {
+    q.resetDyn = 3;
+    q.trail.pts.length = 0;
+  });
+  newRound();
+}
+function result(w) {
+  if (G.mode === 'story' && !G.demo) {
+    G.done = true;
+    F.phase = 'end';
+    if (w === 0) return sheetWin();
+    const q = F.p[1];
+    snd.say('win_' + q.id, voice(q.id), tx(q.c.win), L ? 'mn' : 'en');
+    return sheet(
+      () => `<h2 class="big">${tx(q.c.name)} ${t('wins')}</h2><p>${tx(q.c.win)}</p>`,
+      [
+        [
+          'again',
+          () => {
+            G.carry = null;
+            if (G.leg) G.carry = 0.7;
+            fight();
+          },
+        ],
+        [
+          'level',
+          () => {
+            G.level = (G.level + 2) % 3;
+            store.set('level', G.level);
+            fight();
+          },
+        ],
+        ['menu', () => title()],
+      ],
+    );
+  }
+  const me = G.mode === 'arcade',
+    p = F.p[w];
+  G.done = true;
+  F.phase = 'end';
+  if (G.demo) {
+    G.demo = 0;
+    return title();
+  }
+  const acts = me
+    ? w === 0
+      ? [
+          [
+            'next',
+            () => {
+              G.step++;
+              G.step >= G.path.length ? ending() : bout();
+            },
+          ],
+        ]
+      : [
+          ['again', bout],
+          ['menu', () => title()],
+        ]
+    : [
+        ['rematch', fight],
+        [
+          'select',
+          () => {
+            G.turn = 0;
+            select();
+          },
+        ],
+        ['menu', () => title()],
+      ];
+  snd.say('win_' + p.id, voice(p.id), tx(p.c.win), L ? 'mn' : 'en');
+  sheet(() => `<h2 class="big">${tx(p.c.name)} ${t('wins')}</h2><p>${tx(p.c.win)}</p>`, acts);
+}
+function sheet(html, acts, onDraw) {
+  const d = (G.sheet = () => {
+    $('#sheet').innerHTML =
+      html() +
+      `<div class="row">${acts.map(([k], i) => `<button class="btn ${i ? '' : 'hot'}" data-i="${i}">${t(k)}</button>`).join('')}</div>`;
+    $$('#sheet .row button').forEach((b) => {
+      b.onclick = () => {
+        snd.play('ui_ok');
+        closeSheet();
+        acts[+b.dataset.i][1]?.();
+      };
+    });
+    onDraw?.();
+  });
+  $('#over').classList.add('on');
+  inp.active = false;
+  d();
+  $('#sheet').scrollTop = 0;
+}
+function closeSheet() {
+  snd.hush();
+  $('#over').classList.remove('on');
+  G.sheet = null;
+  inp.active = G.screen === 'hud';
+}
+function pause() {
+  if (G.screen !== 'hud' || !F || F.phase === 'end' || $('#over').classList.contains('on')) return;
+  paused = true;
+  sheet(
+    () => `<h2 class="big">${t('paused')}</h2>`,
+    [
+      [
+        'resume',
+        () => {
+          paused = false;
+        },
+      ],
+      ...(G.mode === 'train'
+        ? [
+            [
+              'boxes',
+              () => {
+                G.boxes = !G.boxes;
+                paused = false;
+                if (!G.boxes) view.boxes(F, false);
+              },
+            ],
+            [
+              'dummy',
+              () => {
+                G.dummy = (G.dummy + 1) % 5;
+                paused = false;
+                announce(`${t('dummy')} ${t(DUM[G.dummy])}`, 1100);
+              },
+            ],
+          ]
+        : []),
+      [
+        'how',
+        () =>
+          moves(F.p[0].id, () => {
+            pause();
+          }),
+      ],
+      ...(solo()
+        ? []
+        : [
+            [
+              'select',
+              () => {
+                paused = false;
+                G.turn = 0;
+                select();
+              },
+            ],
+          ]),
+      [
+        'menu',
+        () => {
+          paused = false;
+          $('#fd').classList.remove('on');
+          view.boxes(null, false);
+          title();
+        },
+      ],
+    ],
+  );
+}
+$('#pauseB').onclick = pause;
+function moves(id, back) {
+  const D = '↓',
+    key = (a, b) => `<div><span>${a}</span><span class="k"><kbd>${b}</kbd></span></div>`;
+  const kb = [
+      ['move', 'W A S D'],
+      ['lp', 'U'],
+      ['hp', 'I'],
+      ['lk', 'J'],
+      ['hk', 'K'],
+      ['sp', 'L'],
+      ['su', 'O'],
+      ['wi', 'H'],
+      ['th', 'P'],
+    ],
+    k2 = [
+      ['move', '← ↑ ↓ →'],
+      ['lp', 'Num 4'],
+      ['hp', 'Num 5'],
+      ['lk', 'Num 1'],
+      ['hk', 'Num 2'],
+      ['sp', 'Num 3'],
+      ['su', 'Num 6'],
+      ['wi', 'Num 7'],
+      ['th', 'Num 0'],
+    ],
+    pad = [
+      ['lp', 'X'],
+      ['hp', 'Y'],
+      ['lk', 'A'],
+      ['hk', 'B'],
+      ['sp', 'RB'],
+      ['su', 'RT'],
+      ['wi', 'Y + B / L3'],
+      ['th', 'LB'],
+    ];
+  const LIST = ['lp', 'lk', 'hp', 'hk', 'clp', 'clk', 'chp', 'chk', 's1', 's2', 's3', 'sup1', 'sup', 'sup3', 'throw'],
+    nm = (m) =>
+      CHARS[id].moves[m]?.name ? tx(CHARS[id].moves[m].name) : m === 'throw' ? t('th') : (m[0] === 'c' ? '↓ ' : '') + t(m.slice(-2));
+  const table = () =>
+    `<div class="ft"><table><tr>${['mvN', 'stU', 'acT', 'reC', 'onH', 'onB', 'dmG', 'reA'].map((k) => `<th>${t(k)}</th>`).join('')}</tr>${LIST.map(
+      (m) => {
+        const q = info(id, m);
+        return `<tr><td>${nm(m)}</td><td>${q?.s ?? '–'}</td><td>${q?.a ?? '–'}</td><td>${q?.r ?? '–'}</td><td>${sg(q?.hit)}</td><td>${sg(q?.blk)}</td><td>${q?.dmg ?? '–'}</td><td>${q?.reach ? q.reach.toFixed(2) + ' m' : '–'}</td></tr>`;
+      },
+    ).join('')}</table></div>`;
+  sheet(
+    () => {
+      const m = CHARS[id].moves;
+      return `<h2 class="big">${t('how')}</h2><div class="tabs">${ORDER.map((c) => `<button data-c="${c}" class="${c === id ? 'hot' : ''}" aria-label="${CHARS[c].name[0]}"><img src="${faces[c]}" alt=""></button>`).join('')}</div><h3>${tx(CHARS[id].name)}</h3><div class="mv">${key(tx(m.s1.name), `L</kbd> ${t('or')} <kbd>↓ ↘ → + U`)}${key(tx(m.s2.name), `→ + L</kbd> ${t('or')} <kbd>→ ↓ ↘ + U`)}${key(tx(m.s3.name), `${D} + L</kbd> ${t('or')} <kbd>↓ ↙ ← + U`)}${key(`${tx(m.sup1.name)} (${t('su')}, ${t('lv')} 1)`, 'O')}${key(`${tx(m.sup.name)} (${t('su')}, ${t('lv')} 2)`, '→ + O')}${key(`${tx(m.sup3.name)} (${t('su')}, ${t('lv')} 3)`, '↓ + O')}</div><p style="margin-top:10px">${t('bars')}</p><h3>${t('strands')}</h3><p>${t('windT')}</p><h3>${t('routes')}</h3><div class="mv">${ROUTES.map((q) => key(tx(q.n), (q.alt?.[id]?.[0] || q.k).split(' ').join('</kbd> <kbd>'))).join('')}</div><h3>${t('frames')}: ${tx(CHARS[id].name)}, ${CHARS[id].hp} ${t('health').toLowerCase()}</h3><p>${t('fdT')}</p>${table()}
+    <h3>${t('pl1')}</h3><div class="keysT">${kb.map(([a, b]) => key(t(a), b)).join('')}</div><p style="margin-top:10px">${t('solo')}</p><h3>${t('pl2')}</h3><div class="keysT">${k2.map(([a, b]) => key(t(a), b)).join('')}</div><h3>Gamepad</h3><div class="keysT">${pad.map(([a, b]) => key(t(a), b)).join('')}</div><p style="margin-top:14px">${t('block')}</p><p>${t('tips')} ${t('dashT')}</p>`;
+    },
+    [['back', back]],
+    () =>
+      $$('.tabs button').forEach(
+        (b) =>
+          (b.onclick = () => {
+            id = b.dataset.c;
+            G.sheet();
+          }),
+      ),
+  );
+}
+
+// ---------- menu navigation
+function nav(k, who = 0) {
+  if (G.screen === 'load') return;
+  const over = $('#over').classList.contains('on'),
+    B = btns();
+  if (k === 'start') {
+    if (G.screen === 'hud' && !over) return pause();
+    k = 'ok';
+  }
+  if (G.screen === 'hud' && !over) {
+    if (k === 'esc') pause();
+    return;
+  }
+  if (G.screen === 'cut' && !over) {
+    if (k === 'esc' || k === 'back') endCut();
+    else if (k === 'ok') nextShot();
+    return;
+  }
+  let i = Math.max(
+    0,
+    B.findIndex((b) => b.classList.contains('hot')),
+  );
+  if (G.screen === 'select' && !over && (k === 'left' || k === 'right')) {
+    const O = G.mode === 'story' ? ORDER.filter((c) => c !== 'mangas') : ORDER,
+      n = O.indexOf(G.p[G.turn]);
+    return setPick(O[(n + (k === 'right' ? 1 : O.length - 1)) % O.length]);
+  }
+  if (G.screen === 'select' && !over && k === 'ok') return confirmPick();
+  if (G.screen === 'select' && !over && (k === 'up' || k === 'down')) return $(k === 'up' ? '[data-a=stage]' : '[data-a=level]')?.click();
+  if (k === 'esc' || k === 'back') {
+    if (over) {
+      const b = B.at(paused && B.length > 2 ? 0 : -1);
+      if (paused || G.screen === 'title') b?.click();
+    } else if (G.screen === 'select') $('[data-a=back]').click();
+    return;
+  }
+  if (k === 'ok') return B[i]?.click();
+  const d = k === 'down' || k === 'right' ? 1 : -1;
+  i = (i + d + B.length) % B.length;
+  hot(B[i]);
+  B[i]?.scrollIntoView({ block: 'nearest' });
+  snd.play('ui_move');
+}
+addEventListener('keydown', (e) => {
+  snd.start();
+  const k = {
+    ArrowUp: 'up',
+    KeyW: 'up',
+    ArrowDown: 'down',
+    KeyS: 'down',
+    ArrowLeft: 'left',
+    KeyA: 'left',
+    ArrowRight: 'right',
+    KeyD: 'right',
+    Enter: 'ok',
+    Escape: 'esc',
+  }[e.code];
+  if (G.screen === 'cut' && (e.code === 'Space' || e.code === 'KeyL')) return nextShot();
+  if (!k || e.repeat) return;
+  if (e.code === 'Enter' && document.activeElement?.tagName === 'BUTTON' && document.activeElement.matches(':focus-visible')) return;
+  if (G.screen !== 'hud' || $('#over').classList.contains('on') || k === 'esc') {
+    e.preventDefault();
+    nav(k);
+  }
+});
+addEventListener('pointerdown', () => snd.start(), { passive: true });
+addEventListener('blur', () => {
+  if (!G.auto) pause();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) pause();
+});
+
+// ---------- loop
+const DUM = ['dStand', 'dBlock', 'dCrouch', 'dJump', 'dFight'];
+function dummy() {
+  const p = F.p[1],
+    away = F.p[0].x < p.x ? 1 : -1;
+  if (G.dummy === 4) return (G.dAI ??= new AI(1, F, LV[G.level])).next();
+  G.dAI = null;
+  return [{}, { x: away }, { y: -1 }, { y: F.t % 70 < 4 ? 1 : 0 }][G.dummy];
+}
+/** numbers for one move: what the training panel and the tables show */
+const MEAS = {}; /** plays a special once against a still opponent: total damage, first frame, frames until free */
+function measure(id, m) {
+  return (MEAS[id + m] ??= (() => {
+    const f = new Fight(id, id === 'nomin' ? 'tomor' : 'nomin', view.frames, { seed: 3 }),
+      [p, o] = f.p;
+    o.hp = o.hp0 = 2000;
+    f.phase = 'fight';
+    p.x = -0.6;
+    o.x = p.x + p.c.w + o.c.w + 0.3;
+    p.meter = 300;
+    p.st = 4;
+    const h = o.hp;
+    let d = 0,
+      s = 0,
+      n = 0;
+    f.start(p, m);
+    for (let i = 1; i < 330; i++) {
+      const was = p.f;
+      f.step([{}, {}]);
+      for (const e of f.events) {
+        if (e.type === 'shoot' && !s) s = p.f || was;
+      }
+      if (!n && p.free) n = i;
+      d = Math.max(d, h - o.hp);
+    }
+    return { d, s, n };
+  })());
+}
+function info(id, m) {
+  const c = CHARS[id],
+    f = new Fight(id, 'nomin', view.frames).p[0],
+    fd = f.fd[m],
+    v = f.mv(m),
+    s = fd?.s,
+    a = fd?.a,
+    box = v.box,
+    proj = !box && !v.grab && m !== 'throw';
+  if (!fd) return null;
+  const big = /^s(\d|up)/.test(m) ? measure(id, m) : null;
+  if (s === undefined)
+    return { s: big?.s || null, a: null, r: big?.s ? fd.n - big.s : null, proj: 1, n: fd.n, hit: null, blk: null, dmg: big?.d || v.dmg };
+  const rest = v.multi ? fd.n - s - a : fd.n - s;
+  return {
+    s,
+    a,
+    r: fd.n - s - a,
+    n: fd.n,
+    proj,
+    hit: proj || v.launch || v.grab || m === 'throw' || v.cine ? null : (v.hs ?? 18) - rest,
+    blk: proj || v.grab || m === 'throw' ? null : (v.bs ?? 14) - rest,
+    dmg: big?.d || (v.dmg ?? (m === 'throw' ? 130 : null)),
+    reach: v.grab || (box ? box[1] : null),
+    multi: v.multi,
+  };
+}
+const sg = (v) =>
+  v === null || v === undefined
+    ? '–'
+    : `<span class="${v >= 0 ? 'up' : 'dn'}" style="opacity:1;font-size:inherit">${v > 0 ? '+' : ''}${v}</span>`;
+function fdPanel() {
+  const p = F.p[0];
+  for (const e of F.events) {
+    if ((e.type === 'swing' || e.type === 'super') && e.p === p) {
+      const q = info(p.id, e.m),
+        nm = p.c.moves[e.m]?.name
+          ? tx(p.c.moves[e.m].name)
+          : (/^c/.test(e.m) ? '↓ ' : /^j/.test(e.m) ? '↑ ' : '') +
+            t(e.m.slice(-2) === 'jp' || e.m === 'jp' ? 'hp' : e.m === 'jk' ? 'hk' : e.m === 'throw' ? 'th' : e.m.slice(-2));
+      G.fdq = [nm, q];
+    }
+    if (e.type === 'comboEnd' && e.p === p && e.n > G.best[0]) G.best = [e.n, e.dmg];
+  }
+  if (F.t % 4 || !G.fdq) {
+    if (!G.fdq && F.t % 30 === 1) $('#fd').innerHTML = `<b>${t('wind')}${touch ? '' : ': H'}</b>`;
+    return;
+  }
+  const [nm, q] = G.fdq;
+  $('#fd').innerHTML =
+    [
+      ['mvN', nm],
+      ['stU', q?.s ?? '–'],
+      ['acT', q?.a ?? '–'],
+      ['reC', q?.r ?? '–'],
+      ['onH', sg(q?.hit)],
+      ['onB', sg(q?.blk)],
+      ['dmG', q?.dmg ?? '–'],
+      ['best', `${G.best[0]} / ${G.best[1]}`],
+    ]
+      .map(([k]) => `<span>${t(k)}</span>`)
+      .join('') +
+    [nm, q?.s ?? '–', q?.a ?? '–', q?.r ?? '–', sg(q?.hit), sg(q?.blk), q?.dmg ?? '–', `${G.best[0]} / ${G.best[1]}`]
+      .map((v) => `<b>${v}</b>`)
+      .join('');
+}
+function tick() {
+  F.step([ai[0] ? ai[0].next() : inp.read(0), ai[1] ? ai[1].next() : G.mode === 'two' ? inp.read(1) : G.mode === 'train' ? dummy() : {}]);
+  if (G.mode === 'train') {
+    fdPanel();
+    view.boxes(F, G.boxes);
+  }
+  view.events(F, onEvent);
+  if (F.phase === 'over') roundOver();
+  if (F) {
+    view.sync(F);
+    hud();
+  }
+}
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.max(0, Math.min(0.1, (now - last) / 1000 || 0));
+  last = now;
+  if (G.auto) return;
+  inp.pads(nav);
+  if (G.screen === 'hud' && F && !paused && F.phase !== 'end') {
+    const sp = slow > 0 ? 0.3 : 1;
+    acc += dt * 60 * sp;
+    let n = 0;
+    while (acc >= 1 && n++ < 5 && G.screen === 'hud' && F.phase !== 'end') {
+      acc--;
+      if (slow > 0) slow--;
+      tick();
+    }
+    if (n >= 5) acc = 0;
+  } else if (G.screen !== 'hud') {
+    view.idleActors(dt);
+    if (!document.hidden) tickCut(dt);
+  }
+  view.render(dt);
+}
+texts();
+$('#loadT').textContent = t('loading');
+view
+  .load((p) => ($('#load .bar i').style.width = p * 100 + '%'))
+  .then(() => {
+    faces = view.portraits();
+    snd.voices();
+    snd.sounds();
+    view.stage.onSet = (id) => snd.place(id);
+    snd.place(view.stage.id);
+    title();
+    requestAnimationFrame(frame);
+  })
+  .catch((e) => {
+    console.error(e);
+    $('#loadT').textContent = L
+      ? 'Дүрүүдийг ачаалж чадсангүй. Хуудсаа дахин ачаална уу.'
+      : 'The fighters could not load. Reload the page to try again.';
+  });
+window.TT = {
+  snd,
+  play,
+  chapter,
+  storyWon,
+  story,
+  newStory,
+  finale,
+  info,
+  ask,
+  tales,
+  night,
+  opening,
+  arcade,
+  nextShot,
+  tickCut,
+  endCut,
+  get cut() {
+    return cut;
+  },
+  G,
+  view,
+  get F() {
+    return F;
+  },
+  fight,
+  tick,
+  title,
+  select,
+  setPick,
+  ending,
+  bout,
+  moves,
+  pause,
+  set lang(v) {
+    L = v;
+    texts();
+  },
+  faces: () => faces,
+};

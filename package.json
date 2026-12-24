@@ -1,0 +1,21 @@
+{
+  "name": "talyn-tulaan",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "npx --yes serve .",
+    "test": "node tests/rules.mjs && node tests/routes.mjs && node tests/bal.mjs 12",
+    "pack": "node blender/pack.mjs",
+    "voice": "node tools/voice.mjs",
+    "format": "npx --yes prettier@3 --print-width 140 --single-quote --write js/*.js tools/*.mjs tests/*.mjs blender/pack.mjs"
+  },
+  "devDependencies": {
+    "@fontsource-variable/sofia-sans-extra-condensed": "^5.3.1",
+    "@fontsource-variable/sofia-sans-semi-condensed": "^5.3.1",
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "sharp": "^0.35.6",
+    "three": "^0.187.0"
+  }
+}

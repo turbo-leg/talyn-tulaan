@@ -1,0 +1,30 @@
+{
+  "dolgor": {
+    "voice_id": "plqfssgPYs0IXcAxdKbY",
+    "description": "An eighty-one-year-old Mongolian grandmother telling a story by the stove at night. Warm, dry, unhurried, slightly raspy, with quiet humour and an old sadness underneath. Close to the microphone. Studio quality."
+  },
+  "khuder": {
+    "voice_id": "F3o7ct6cjBuKXbJCeiiG",
+    "description": "A very large, gentle Mongolian wrestler in his thirties. Deep, slow, soft-spoken bass voice with long pauses. Kind and a little sad, never aggressive. Studio quality."
+  },
+  "nomin": {
+    "voice_id": "4q6mdW6okyyAohF7rl5e",
+    "description": "A young Mongolian woman archer, twenty-four. Clear, cool, precise and low-key, with dry wit. Speaks quickly and quietly, wasting nothing. Studio quality."
+  },
+  "tomor": {
+    "voice_id": "GZcwUoWh4LTdq53MtUBt",
+    "description": "A Mongolian guardsman in his forties who has not slept for months. Hoarse, flat, formal baritone, like someone giving a military report, exhausted but steady. Studio quality."
+  },
+  "tselmeg": {
+    "voice_id": "2CIcxG9uRDRpcidkAPgA",
+    "description": "A Mongolian shaman woman, twenty-six. Light, musical, amused and slightly otherworldly, as if she hears something you cannot. Calm and intimate. Studio quality."
+  },
+  "mangas": {
+    "voice_id": "ROAljyhR8VQN3g8JjkfB",
+    "description": "A colossal ancient mythical giant from Mongolian folklore. Extremely deep, slow, cavernous, gravelly bass voice with heavy weary breaths between words, hiding a trace of a tired, polite young man underneath. Studio quality."
+  },
+  "boy": {
+    "voice_id": "",
+    "description": "A cheerful, breathless nine-year-old Mongolian boy, a race jockey, talking fast, always a little out of breath and proud of his horse. Bright, natural, funny. Studio quality."
+  }
+}

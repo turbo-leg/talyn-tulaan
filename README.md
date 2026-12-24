@@ -1,0 +1,75 @@
+# Талын Тулаан
+
+A 2.5D fighting game: Blender characters, fought on a flat plane in the browser.
+
+## Run it
+    cd talyn-tulaan
+    python -m http.server 8000
+Open http://localhost:8000 (needs internet for three.js and the fonts).
+
+## Where things are
+| Path | What it is |
+|---|---|
+| `blender/*.blend` | The six fighters, Dolgor, Temüülen the boy and the stage props, rigged and animated. Made with Blender 5.3, so open them in 5.3 or newer. |
+| `blender/kit.py` | Modelling tools: sculpting, cloth, texture painting, weights, shading |
+| `blender/chars.py` | The people and the Mangas, one function each |
+| `blender/horse.py` | Salkhi the horse: model, four-legged rig and all her moves |
+| `blender/moves.py` | Every pose and attack |
+| `blender/props.py` | Ger, ovoo, banners, wolf, falcon, horse, crowd |
+| `js/sim.js` | Fight rules: hits, blocks, combos, throws. No graphics in here. |
+| `js/data.js` | Health, damage, reach, special moves, story text in both languages |
+| `js/saga.js` | Story mode: the nine nights, their rules, choices, gifts and endings |
+| `js/story.js` | Cutscene dialogue and the grandmother's tales, in both languages |
+| `js/ai.js` | Computer opponent |
+| `js/view.js`, `stage.js`, `fx.js`, `toon.js` | Camera, places, effects, cel shading |
+| `js/toon.js` | The cel shader: how skin, cloth, metal, fur, hide and leather take light, and the smear on fast moves |
+| `blender/shade.py` | The Blender shader nodes for each material, and the bake that turns them into textures |
+| `js/audio.js`, `sfx.js` | Mixer, music and the synthesised effects |
+| `js/sfxlist.js` | Every sound effect, with the description ElevenLabs gets |
+
+## Record the voices with ElevenLabs
+The 237 lines are in `js/story.js`, `js/saga.js` and `js/data.js`, in English and Mongolian. 77 are recorded in both languages. The other 160 came with story mode and Salkhi, and are hummed by the game until they are recorded. You need Node 18 or newer and an ElevenLabs API key. Six voices are already made and their ids are in `tools/voices.json`, so record with the same account. Temüülen (`boy`) still needs a voice: run `--cast` once, and it makes only that one. The key needs the `text_to_speech` permission (plus `voice_generation` and `voices_write` to make new voices).
+
+    # Windows PowerShell, inside the project folder
+    $env:ELEVENLABS_API_KEY = "your key"
+    node tools/voice.mjs --dry          # counts characters, spends nothing
+    node tools/voice.mjs --who khuder --lang mn   # a short test: Khüder's seven Mongolian lines
+    node tools/voice.mjs                # records everything still missing, in both languages
+
+To replace a voice, clear its `voice_id` in `tools/voices.json`, then run `--cast` and, if you prefer another sample, `--pick dolgor=2`.
+
+Recordings go to `assets/voice`, and the game plays them the next time it loads. Run it again after changing a line and only that line is recorded again. Never put the key in a file you share.
+
+## Change the fight
+Everything is in `js/data.js` and `js/sim.js`; no build step, just reload.
+- `hp` is health. `fd` is frame data per move: `[startup, active, total]`, in sixtieths of a second. The animation stretches to match.
+- `box` is reach: `[near, far, low, high]` in metres. `hs` and `bs` are how long the opponent is stuck after a hit or a block, `dmg` is damage.
+- `STRANDS` at the top of `sim.js` sets how many strands you start with, how fast they grow back and what guarding and stepping cost.
+- `ROUTES` in `data.js` are the practice combos in the move list.
+
+## Record the sound effects with ElevenLabs
+Every effect already works, synthesised by the game. Recordings replace them one by one. The key needs the `sound_generation` permission.
+
+    node tools/sfx.mjs --dry              # what is missing and the most it can cost, spends nothing
+    node tools/sfx.mjs --only punch,hey   # a short test: punches and battle cries
+    node tools/sfx.mjs                    # everything still missing
+    node tools/sfx.mjs --redo slash       # throw these takes away and record new ones
+
+They go to `assets/sfx`. The battle cries (`hey_`) and cries of pain (`ow_`) exist only as recordings.
+
+## Change how a surface looks
+Open `blender/shade.py`. `height()` has one short block per kind of surface: how deep the folds are, how big the dents, where ink lines go. Change a number, then `python blender/build.py nomin` and `node blender/pack.mjs`. In the `.blend` files, press Z and choose Rendered to see the same look, and find the network in the frame called "Surface detail" in the Shader Editor.
+
+## Change a model by hand
+1. Open `blender/khuder.blend` in Blender.
+2. Edit the mesh `khuder_mesh`. Keep the armature `khuder_rig` and its bone names: the game finds animations and cloth by those names. Bones that start with `dyn_` swing by themselves in the game.
+3. For a new body part, give it weights to an existing bone (Weight Paint mode).
+4. Scripting tab, open `blender/export_blend.py`, Run Script.
+5. In the project folder: `npm i @gltf-transform/core @gltf-transform/functions @gltf-transform/extensions sharp`, then `node blender/pack.mjs`.
+
+## Change a model by script
+`pip install bpy scikit-image cairocffi` (Python 3.13), edit `chars.py` or `moves.py`, then
+`python blender/build.py khuder` and `node blender/pack.mjs`. This overwrites hand edits to that `.blend`.
+
+`blender/moves.py` also writes `assets/frames.json`, which holds the timing of each attack.
+`pack.mjs` writes each model twice into `assets/`: a `.glb` for other tools and a `.json` twin that the game loads.

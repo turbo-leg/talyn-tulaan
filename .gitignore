@@ -1,0 +1,10 @@
+node_modules
+tex/
+glb_raw/
+assets/*.glb
+__pycache__/
+*.blend1
+out/
+tests/out/
+tools/samples/
+.env

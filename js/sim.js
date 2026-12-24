@@ -1,0 +1,1037 @@
+// Fight simulation: pure logic at 60 ticks per second, no rendering. Distances in metres, frames in 1/60 s.
+// The view and the sound read `fight.events` after each step.
+import { CHARS, CINE } from './data.js';
+export const WALL = 5.4,
+  G = 0.00625,
+  ROUND_TIME = 75;
+const BTN = ['lp', 'hp', 'lk', 'hk', 'sp', 'su', 'th', 'wi'];
+// The Nine Strands. Each fighter's banner holds up to nine white hairs. Spend them on wind, cut them from the other banner.
+export const STRANDS = { max: 9, start: 4, floor: 3, regen: 300, guard: 2, step: 2 };
+export const SUP = {
+  sup1: { lv: 1, cost: 100, freeze: 26 },
+  sup: { lv: 2, cost: 200, freeze: 46 },
+  sup3: { lv: 3, cost: 300, freeze: 58 },
+};
+const MAXM = 300,
+  GAIN = 1.55,
+  RANK = { lp: 1, clp: 1, lk: 1, clk: 1, hp: 2, hk: 2.2, chp: 2.4, chk: 2.6, jp: 1, jk: 2, s1: 3, s2: 3, s3: 3, sup1: 4, sup: 4, sup3: 4 };
+const FREE = new Set(['idle', 'walkF', 'walkB', 'crouch']);
+
+// shared normals: box = [x near, x far, y low, y high] in front of the fighter
+export const NORMALS = {
+  lp: { dmg: 34, box: [0.1, 0.95, 1.05, 1.6], hs: 17, bs: 11, kb: 0.036, stop: 6, hit: 'H' },
+  clp: { dmg: 31, box: [0.1, 0.95, 0.7, 1.2], hs: 17, bs: 11, kb: 0.036, stop: 6, hit: 'L' },
+  lk: { dmg: 40, box: [0.1, 1.08, 0.55, 1.15], hs: 19, bs: 12, kb: 0.042, stop: 7, hit: 'L' },
+  clk: { dmg: 34, box: [0.1, 1.05, 0, 0.4], hs: 17, bs: 11, kb: 0.038, stop: 6, hit: 'L', low: 1 },
+  hp: { dmg: 72, box: [0.1, 1.08, 0.9, 1.6], hs: 24, bs: 16, kb: 0.06, stop: 10, hit: 'H', heavy: 1 },
+  hk: { dmg: 80, box: [0.1, 1.2, 0.8, 1.8], hs: 27, bs: 17, kb: 0.075, stop: 11, hit: 'H', heavy: 1 },
+  chp: { dmg: 70, box: [0, 0.92, 0.5, 2.35], launch: [0.02, 0.134], bs: 14, kb: 0.05, stop: 12, heavy: 1 },
+  chk: { dmg: 66, box: [0.1, 1.2, 0, 0.5], launch: [0.022, 0.06], bs: 13, kb: 0.06, stop: 9, low: 1, heavy: 1 },
+  jp: { dmg: 48, box: [-0.1, 0.95, 0.2, 1.45], hs: 20, bs: 13, kb: 0.04, stop: 7, hit: 'H', over: 1 },
+  jk: { dmg: 68, box: [-0.1, 1.05, 0.1, 1.35], hs: 24, bs: 16, kb: 0.06, stop: 9, hit: 'H', over: 1, heavy: 1 },
+};
+
+class Fighter {
+  constructor(id, idx, frames) {
+    this.id = id;
+    this.idx = idx;
+    this.c = CHARS[id];
+    this.fd = { ...frames[id] };
+    for (const [k, [st, ac, n]] of Object.entries(this.c.fd || {})) this.fd[k] = { n, s: st, a: ac }; // tuned timing; the view stretches the clip to match
+    this.wins = 0;
+    this.meter = 0;
+    this.reset();
+  }
+  reset() {
+    Object.assign(this, {
+      x: this.idx ? 1.35 : -1.35,
+      y: 0,
+      vx: 0,
+      vy: 0,
+      kv: 0,
+      face: this.idx ? -1 : 1,
+      hp: this.c.hp,
+      ghost: this.c.hp,
+      state: 'idle',
+      clip: 'idle',
+      f: 0,
+      stop: 0,
+      stun: 0,
+      combo: 0,
+      scale: 1,
+      comboDmg: 0,
+      buf: {},
+      prev: {},
+      hist: [],
+      move: null,
+      hitDone: 0,
+      contact: 0,
+      inv: 0,
+      dead: false,
+      juggle: 0,
+      tap: { d: 0, t: 0 },
+      vis: 1,
+      chain: 0,
+      blockT: 0,
+      thrownBy: null,
+      prejump: 0,
+      airAct: 0,
+      tp: 0,
+      st: STRANDS.start,
+      stT: 0,
+      winds: 0,
+      used: {},
+      airN: 0,
+      hp0: 0,
+    });
+  }
+  get air() {
+    return this.y > 0.001 || this.state === 'jump' || this.state === 'launch';
+  }
+  get free() {
+    return FREE.has(this.state) || this.state === 'block';
+  }
+  set(state, clip = state) {
+    this.state = state;
+    this.clip = clip;
+    this.f = 0;
+  }
+  mv(name) {
+    return { ...NORMALS[name], ...(this.c.moves[name] || {}) };
+  }
+  hurt() {
+    if (
+      this.inv > 0 ||
+      (this.state === 'wind' && this.raw && this.f < 11) ||
+      this.state === 'ground' ||
+      this.state === 'getup' ||
+      this.state === 'thrown' ||
+      this.state === 'win' ||
+      this.state === 'cine'
+    )
+      return null;
+    const w = this.c.w,
+      h = this.c.h,
+      low =
+        this.state === 'crouch' ||
+        this.clip === 'crouch' ||
+        this.clip === 'blockC' ||
+        this.clip === 'hitC' ||
+        /^c[lh][pk]$/.test(this.move || '');
+    if (this.state === 'launch') return [this.x - 0.5, this.x + 0.5, this.y + 0.3, this.y + 1.15];
+    return [this.x - w, this.x + w, this.y + (this.state === 'jump' ? 0.3 : 0), this.y + (low ? h * 0.68 : h)];
+  }
+}
+
+export class Fight {
+  constructor(a, b, frames, opt = {}) {
+    this.p = [new Fighter(a, 0, frames), new Fighter(b, 1, frames)];
+    this.opt = opt;
+    this.need = opt.need || 2;
+    this.round = 1;
+    this.seed = opt.seed || 7;
+    this.startRound();
+  }
+  rnd() {
+    this.seed = (this.seed * 1103515245 + 12345) & 0x7fffffff;
+    return this.seed / 0x7fffffff;
+  }
+  startRound() {
+    this.p.forEach((p, i) => {
+      p.reset();
+      const h = this.opt.hp?.[i];
+      if (h) {
+        p.hp = p.ghost = Math.round(p.c.hp * h);
+      }
+      p.hp0 = p.hp;
+      if (this.opt.st) p.st = this.opt.st[i];
+      p.dmgMul = this.opt.dmg?.[i] ?? 1;
+      if (i === 0 && this.opt.meter) p.meter = Math.max(p.meter, this.opt.meter);
+      if (this.opt.noWind) p.st = 0;
+    });
+    this.proj = [];
+    this.events = [];
+    this.t = 0;
+    this.phase = 'intro';
+    this.pt = 0;
+    this.freeze = 0;
+    this.clock = (this.opt.time || ROUND_TIME) * 60;
+    this.winner = null;
+    this.first = true;
+  }
+  ev(type, o = {}) {
+    this.events.push({ type, ...o });
+  }
+  other(p) {
+    return this.p[1 - p.idx];
+  }
+
+  step(inputs) {
+    this.events.length = 0;
+    this.t++;
+    this.pt++;
+    this.p.forEach((p, i) => this.readInput(p, inputs[i] || {}));
+    if (this.phase === 'intro') {
+      this.p.forEach((p) => {
+        p.f++;
+        p.buf = {};
+      });
+      if (this.pt >= 110) {
+        this.phase = 'fight';
+        this.pt = 0;
+        this.ev('go');
+      }
+      return;
+    }
+    if (this.freeze > 0) {
+      this.freeze--;
+      return;
+    }
+    if (this.phase === 'fight')
+      for (const p of this.p) {
+        if (this.opt.noWind) p.st = 0;
+        else if (
+          p.st < ((p.idx === 0 && this.opt.floor) || STRANDS.floor) &&
+          ++p.stT >= ((p.idx === 0 && this.opt.regen) || STRANDS.regen)
+        ) {
+          p.stT = 0;
+          p.st++;
+          this.ev('strand', { p, n: 1 });
+        }
+      }
+    if (this.phase === 'fight' && !this.opt.training && !this.p.some((p) => p.state === 'cine') && --this.clock <= 0) this.timeUp();
+    if (this.opt.half && this.phase === 'fight' && this.t % 420 === 0) {
+      const q = this.p[1];
+      if (q.free && q.hp > 80) {
+        q.hp -= 45;
+        q.set('hit', 'hitH');
+        q.stun = 40;
+        this.ev('hit', { x: q.x, y: 1.7, dir: q.face, dmg: 45, heavy: 1, p: this.p[0], o: q, n: 0, fx: 'spirit' });
+      }
+    }
+    for (const p of this.p) this.tick(p, this.other(p));
+    this.pushApart();
+    this.projectiles();
+    for (const p of this.p) this.strike(p, this.other(p));
+    for (const p of this.p) if (p.ghost > p.hp && p.stun <= 0 && p.state !== 'launch') p.ghost = Math.max(p.hp, p.ghost - 8);
+    if (this.opt.training)
+      for (const p of this.p) {
+        if (p.free && this.other(p).combo === 0) {
+          p.hp = Math.min(p.c.hp, p.hp + 12);
+          p.ghost = p.hp;
+        }
+        p.meter = MAXM;
+        if (p.free && p.combo === 0) p.st = Math.max(p.st, 7);
+      }
+    if (this.phase === 'ko') {
+      const w = this.winner;
+      if (w && this.pt > 70 && w.free && w.state !== 'win') {
+        w.set('win');
+        w.wins++;
+        this.ev('win', { p: w });
+        this.pt = 71;
+        w.counted = 1;
+      }
+      if (this.pt > 260 || (!w && this.pt > 150)) {
+        this.phase = 'over';
+      }
+    }
+  }
+  timeUp() {
+    const [a, b] = this.p,
+      ra = a.hp / a.hp0,
+      rb = b.hp / b.hp0;
+    this.phase = 'ko';
+    this.pt = 0;
+    this.winner = this.opt.survive ? a : ra === rb ? null : ra > rb ? a : b;
+    this.ev('time', { draw: !this.winner });
+  }
+  ko(loser) {
+    if (this.phase !== 'fight') return;
+    if (this.opt.training) {
+      loser.hp = 1;
+      return;
+    }
+    const w = this.other(loser);
+    loser.dead = true;
+    this.phase = 'ko';
+    this.pt = 0;
+    this.winner = w;
+    this.ev('ko', { p: loser, perfect: w.hp >= w.hp0 });
+  }
+
+  // ---- input: directions are relative to facing (numpad notation), buttons are buffered for a few frames
+  readInput(p, i) {
+    const fx = (i.x || 0) * p.face,
+      dir = 5 + (fx > 0 ? 1 : fx < 0 ? -1 : 0) + ((i.y || 0) > 0 ? 3 : (i.y || 0) < 0 ? -3 : 0);
+    p.dir = dir;
+    p.ix = i.x || 0;
+    p.iy = i.y || 0;
+    if (p.hist.length === 0 || p.hist[0].d !== dir) {
+      if ((dir === 6 || dir === 4) && p.tap.d === dir && this.t - p.tap.t < 14) p.dashReq = { d: dir, t: this.t };
+      if (dir === 6 || dir === 4) p.tap = { d: dir, t: this.t };
+      p.hist.unshift({ d: dir, t: this.t });
+      if (p.hist.length > 14) p.hist.pop();
+    }
+    for (const b of BTN) {
+      if (i[b] && !p.prev[b]) p.buf[b] = this.t;
+      p.prev[b] = !!i[b];
+    }
+    if (i.dash && !p.prevDash) p.dashReq = { d: fx < 0 ? 4 : 6, t: this.t };
+    p.prevDash = i.dash;
+  }
+  has(p, b, n = 7) {
+    return p.buf[b] !== undefined && this.t - p.buf[b] <= n;
+  }
+  use(p, ...b) {
+    b.forEach((k) => delete p.buf[k]);
+  }
+  motion(p, seq, win = 26) {
+    let k = seq.length - 1;
+    for (const h of p.hist) {
+      if (this.t - h.t > win) break;
+      if (h.d === seq[k] && --k < 0) return true;
+    }
+    return false;
+  }
+
+  // ---- the Nine Strands
+  strand(p, n, from) {
+    // give p n strands, cut from another banner when `from` is set
+    if (this.opt.noWind) return;
+    if (from) {
+      n = Math.min(n, from.st);
+      from.st -= n;
+    }
+    const got = Math.min(n, STRANDS.max - p.st);
+    p.st += got;
+    if (n > 0) this.ev('strand', { p, n, from });
+  }
+  wantWind(p) {
+    return this.has(p, 'wi', 9) || (this.has(p, 'hp', 3) && this.has(p, 'hk', 3));
+  }
+  wind(p, o, raw) {
+    this.use(p, 'wi', 'hp', 'hk');
+    p.face = o.x >= p.x ? 1 : -1;
+    const air = p.y > 0.05,
+      hit = !raw && (o.state === 'hit' || o.state === 'launch');
+    p.raw = raw;
+    p.move = null;
+    p.set('wind', 'dashF');
+    p.contact = 0;
+    p.hitDone = 0;
+    p.stop = 0;
+    p.used = {};
+    p.chain = 0;
+    p.airN = 0;
+    p.airAct = 0;
+    p.vx = p.vy = p.kv = 0;
+    if (air) p.y = Math.max(p.y, 0.02);
+    p.windAir = air;
+    if (hit) {
+      o.stop = 0;
+      o.kv *= 0.2;
+      if (o.state === 'launch') {
+        o.vy = Math.max(o.vy, 0.072);
+        o.vx *= 0.25;
+        o.juggle = Math.max(0, o.juggle - 2.5);
+      } else o.stun = Math.max(o.stun, 26);
+    } else if (o.state === 'guard') o.stun = Math.max(o.stun, 13);
+    this.freeze = raw ? 0 : 5;
+    this.ev('wind', { p, o, raw, x: p.x, y: p.y });
+  }
+  command(p) {
+    const down = p.dir <= 3,
+      punch = this.has(p, 'lp') || this.has(p, 'hp'),
+      kick = this.has(p, 'lk') || this.has(p, 'hk');
+    if (p.meter >= 100) {
+      if (this.has(p, 'su')) {
+        const m = down ? 'sup3' : p.dir === 6 || p.dir === 9 ? 'sup' : 'sup1';
+        if (p.meter >= SUP[m].cost) return m;
+      }
+      if ((punch || kick) && this.motion(p, [2, 3, 6, 2, 3, 6], 50)) {
+        const m = kick ? 'sup3' : this.has(p, 'hp') ? 'sup' : 'sup1';
+        if (p.meter >= SUP[m].cost) return m;
+      }
+    }
+    if (this.has(p, 'sp')) return down ? 's3' : p.dir === 6 || p.dir === 9 ? 's2' : 's1';
+    if (punch || kick) {
+      if (this.motion(p, [6, 2, 3], 20)) return 's2';
+      if (this.motion(p, [2, 3, 6])) return 's1';
+      if (this.motion(p, [2, 1, 4])) return 's3';
+    }
+    if (this.has(p, 'th') || (this.has(p, 'lp', 3) && this.has(p, 'lk', 3))) return 'throw';
+    for (const b of ['hk', 'hp', 'lk', 'lp']) if (this.has(p, b)) return (down ? 'c' : '') + b;
+    return null;
+  }
+  tryAct(p, cancel) {
+    const m = this.command(p);
+    if (!m) return false;
+    if (cancel) {
+      if (m === 'throw') return false;
+      const a = RANK[p.move],
+        b = RANK[m];
+      const light = a === 1 && b === 1 && p.chain < 3 && (p.used[m] || 0) < 2;
+      if (!(b > a || light)) return false;
+      if (light) p.chain++;
+    } else {
+      p.chain = 0;
+      p.used = {};
+    }
+    if ((m === 's1' || m === 's2' || m === 's3') && this.proj.some((q) => q.o === p && q.solo === m)) {
+      this.use(p, 'sp');
+      return false;
+    }
+    this.start(p, m);
+    if (cancel && RANK[m] < 3 && this.other(p).state === 'hit') {
+      const o = this.other(p),
+        n = p.fd[m].s,
+        gap = Math.abs(o.x - p.x) - p.c.w - o.c.w + (o.kv ? Math.abs(o.kv) * 3 : 0),
+        d = Math.max(0, Math.min(0.62, gap - 0.22));
+      p.lunge = d / n;
+      p.lungeN = n;
+    }
+    return true; // a chained blow steps in, so pushback never eats the combo
+  }
+  start(p, m) {
+    this.use(p, ...BTN);
+    p.used[m] = (p.used[m] || 0) + 1;
+    const o = this.other(p);
+    if (!p.air) p.face = o.x >= p.x ? 1 : -1;
+    p.move = m;
+    p.set('attack', m);
+    p.hitDone = 0;
+    p.contact = 0;
+    p.vx = 0;
+    p.data = {};
+    p.lunge = 0;
+    if (SUP[m]) {
+      p.meter -= SUP[m].cost;
+      this.freeze = SUP[m].freeze;
+      p.inv = m === 'sup1' ? 8 : 14;
+      this.ev('super', { p, m, lv: SUP[m].lv });
+    } else this.ev('swing', { p, m, heavy: p.mv(m).heavy || RANK[m] === 3 });
+  }
+
+  tick(p, o) {
+    if (p.stop > 0) {
+      p.stop--;
+      for (const k in p.buf) p.buf[k]++;
+      return;
+    } // presses made during the hit pause still count
+    p.f++;
+    if (p.inv > 0) p.inv--;
+    if (p.kv) {
+      const nx = p.x + p.kv;
+      if (Math.abs(nx) > WALL && o.state === 'attack' && !o.air) o.kv -= p.kv * 0.7;
+      p.x = nx;
+      p.kv *= 0.86;
+      if (Math.abs(p.kv) < 0.002) p.kv = 0;
+    }
+    switch (p.state) {
+      case 'idle':
+      case 'walkF':
+      case 'walkB':
+      case 'crouch':
+      case 'block':
+        this.ground(p, o);
+        break;
+      case 'attack':
+        this.attack(p, o);
+        break;
+      case 'jump':
+        this.jump(p, o);
+        break;
+      case 'dash': {
+        const n = p.fd[p.clip].n,
+          k = p.f / n;
+        p.x += p.face * (p.clip === 'dashF' ? 1 : -1) * p.c.dash * (1 - k) * 1.9;
+        if (p.clip === 'dashB' && p.f < 7) p.inv = 1;
+        if (p.f > 9 && p.clip === 'dashF' && this.tryAct(p)) break;
+        if (p.f >= n) p.set('idle');
+        break;
+      }
+      case 'wind': {
+        const d = Math.abs(o.x - p.x),
+          near = p.c.w + o.c.w + 0.12;
+        if (p.raw || d > near) p.x += p.face * (p.raw ? 0.19 : Math.min(0.24, Math.max(0.05, d - near + 0.02)));
+        if (p.windAir) p.y = Math.max(0, p.y - (p.f > 6 ? 0.06 : 0));
+        if (!p.raw && p.f >= 2 && p.y <= 0.02 && this.tryAct(p)) {
+          p.y = 0;
+          break;
+        }
+        if (p.raw && p.f >= 11) p.face = o.x >= p.x ? 1 : -1;
+        if (p.f >= (p.raw ? 15 : 13)) {
+          p.y = 0;
+          p.set('idle');
+        }
+        break;
+      }
+      case 'hit':
+        if (--p.stun <= 0) {
+          this.endCombo(o);
+          p.set(p.clip === 'hitC' ? 'crouch' : 'idle', p.clip === 'hitC' ? 'crouch' : 'idle');
+        }
+        break;
+      case 'guard':
+        if (p.st >= STRANDS.guard && this.wantWind(p)) {
+          this.use(p, 'wi', 'hp', 'hk');
+          p.st -= STRANDS.guard;
+          p.set('idle');
+          p.inv = 14;
+          if (Math.abs(o.x - p.x) < 2.4 && !o.air && o.state !== 'cine') {
+            o.move = null;
+            o.set('hit', 'hitH');
+            o.stun = 20;
+            o.stop = 0;
+            o.kv = Math.sign(o.x - p.x || 1) * 0.19;
+          }
+          this.ev('gust', { p, x: p.x, y: 1.1 });
+          break;
+        }
+        if (--p.stun <= 0) p.set('idle');
+        break;
+      case 'launch':
+        p.vy -= G * 0.92;
+        p.x += p.vx;
+        p.y += p.vy;
+        if (p.y <= 0 && p.vy < 0) {
+          p.y = 0;
+          p.set('ground');
+          this.ev('fall', { p, x: p.x, big: p.vy < -0.1 });
+          p.vx = 0;
+        }
+        break;
+      case 'ground':
+        p.x += p.f < 12 ? -p.face * 0.012 : 0;
+        if (p.f === 3) this.endCombo(o);
+        if (!p.dead && p.f >= 30) {
+          p.set('getup');
+        }
+        break;
+      case 'getup':
+        p.inv = 2;
+        if (p.f >= p.fd.getup.n) {
+          p.set('idle');
+          p.inv = 5;
+        }
+        break;
+      case 'land':
+        if (p.f >= 4 && this.tryAct(p)) break;
+        if (p.f >= p.fd.land.n * 0.6) p.set('idle');
+        break;
+      case 'grab':
+        this.grab(p, o);
+        break;
+      case 'cine':
+        this.cine(p, o);
+        break;
+      case 'thrown':
+      case 'win':
+        break;
+    }
+    p.x = Math.max(-WALL, Math.min(WALL, p.x));
+  }
+  gain(p, n) {
+    p.meter = Math.min(MAXM, p.meter + n * GAIN);
+  }
+  endCombo(o) {
+    if (o.combo > 1) this.ev('comboEnd', { p: o, n: o.combo, dmg: o.comboDmg });
+    o.combo = 0;
+    o.comboDmg = 0;
+    o.scale = 1;
+    o.winds = 0;
+    this.other(o).juggle = 0;
+  }
+
+  ground(p, o) {
+    p.face = o.x >= p.x ? 1 : -1;
+    if (this.phase !== 'fight') {
+      if (p.state !== 'idle') p.set('idle');
+      return;
+    }
+    if (p.st >= STRANDS.step && this.wantWind(p)) {
+      p.st -= STRANDS.step;
+      this.wind(p, o, true);
+      return;
+    }
+    if (this.tryAct(p)) return;
+    if (p.dashReq && this.t - p.dashReq.t < 5) {
+      const d = p.dashReq.d;
+      p.dashReq = null;
+      p.set('dash', d === 6 ? 'dashF' : 'dashB');
+      this.ev('dash', { p });
+      return;
+    }
+    if (p.iy > 0) {
+      p.set('jump');
+      p.prejump = 4;
+      p.jx = p.ix;
+      p.vy = 0;
+      p.move = null;
+      p.airAct = 0;
+      return;
+    }
+    const threat =
+      (o.state === 'attack' && o.f < o.fd[o.move].s + (o.fd[o.move].a || 0) + 2 && Math.abs(o.x - p.x) < 2.6) ||
+      this.proj.some((q) => q.o === o && Math.abs(q.x - p.x) < 1.8);
+    const back = p.ix * p.face < 0;
+    if (p.iy < 0) {
+      const c = back && threat ? 'blockC' : 'crouch';
+      if (p.clip !== c) p.set('crouch', c);
+      return;
+    }
+    if (back && threat) {
+      if (p.clip !== 'block') p.set('block', 'block');
+      return;
+    }
+    const want = p.ix === 0 ? 'idle' : back ? 'walkB' : 'walkF';
+    if (p.state !== want) p.set(want);
+    if (want !== 'idle') p.x += p.ix * p.c.walk * (back ? 0.78 : 1);
+  }
+  jump(p, o) {
+    if (p.prejump > 0) {
+      if (--p.prejump === 0) {
+        p.vy = p.chase ? 0.134 : 0.125;
+        p.vx = p.chase ? Math.max(-0.08, Math.min(0.08, (o.x - p.x - p.face * 0.5) / 16)) : p.jx * p.c.jump;
+        p.chase = 0;
+        this.ev('jump', { p });
+      } else return;
+    }
+    this.fly(p, o);
+    if (p.state === 'jump' && p.stop <= 0) this.airChain(p, o);
+    if (p.state === 'jump' && !p.airAct && p.y > 0.25 && this.phase === 'fight') {
+      const k = this.has(p, 'hk') || this.has(p, 'lk'),
+        h = this.has(p, 'hp') || this.has(p, 'lp');
+      if (k || h) {
+        this.use(p, 'hp', 'lp', 'hk', 'lk');
+        p.airAct = 1;
+        p.airN = 1;
+        p.move = k ? 'jk' : 'jp';
+        p.clip = p.move;
+        p.f = 0;
+        p.hitDone = 0;
+        p.contact = 0;
+        this.ev('swing', { p, m: p.move, heavy: k });
+      }
+    }
+  }
+  // in the air: punch, punch, kick, and a kick ends it
+  airChain(p, o) {
+    if (!p.airAct || !p.contact || p.f - p.contact > 15) return;
+    if (this.wantWind(p) && this.pay(p, o)) return;
+    const k = this.has(p, 'hk') || this.has(p, 'lk'),
+      h = this.has(p, 'hp') || this.has(p, 'lp');
+    if (!(k || h) || p.airN >= 4 || p.move === 'jk') return;
+    this.use(p, 'hp', 'lp', 'hk', 'lk');
+    p.airN++;
+    p.move = k ? 'jk' : 'jp';
+    p.clip = p.move;
+    p.f = 0;
+    p.hitDone = 0;
+    p.contact = 0;
+    if (o.state === 'launch') {
+      p.vy = Math.max(p.vy, 0.052);
+      p.vx = Math.max(-0.09, Math.min(0.09, (o.x - p.x - p.face * 0.55) / 14));
+    }
+    this.ev('swing', { p, m: p.move, heavy: k });
+  }
+  pay(p, o) {
+    const on = o.state === 'hit' || o.state === 'launch',
+      cost = on ? 1 + p.winds - (p.idx === 0 && this.opt.freeWind ? 1 : 0) : 2;
+    if (p.st < cost) return false;
+    p.st -= cost;
+    if (on) p.winds++;
+    this.wind(p, o, false);
+    return true;
+  }
+  fly(p, o) {
+    p.vy -= G;
+    p.x += p.vx;
+    p.y += p.vy;
+    if (p.y <= 0 && p.vy < 0) {
+      p.y = 0;
+      p.vy = 0;
+      p.vx = 0;
+      p.move = null;
+      p.set('land');
+      p.face = o.x >= p.x ? 1 : -1;
+      this.ev('land', { p });
+    }
+  }
+
+  attack(p, o) {
+    const fd = p.fd[p.move],
+      m = p.mv(p.move);
+    if (m.adv && p.f >= m.adv[0] && p.f <= m.adv[1] && !(p.contact && m.halt)) p.x += p.face * m.adv[2];
+    if (p.lunge && p.f <= p.lungeN) p.x += p.face * p.lunge;
+    if (m.tick) m.tick(p.f, p, o, this);
+    if (p.vy || p.y > 0) {
+      p.vy -= G;
+      p.y += p.vy;
+      p.x += p.vx;
+      if (p.y <= 0) {
+        p.y = 0;
+        p.vy = 0;
+        p.vx = 0;
+        this.ev('land', { p });
+      }
+    }
+    if (p.contact && p.f - p.contact < 18 && RANK[p.move] < 4) {
+      if (this.wantWind(p) && this.pay(p, o)) return;
+      if (p.move === 'chp' && p.iy > 0 && o.state === 'launch') {
+        p.move = null;
+        p.set('jump');
+        p.prejump = 2;
+        p.jx = p.face;
+        p.vy = 0;
+        p.airAct = 0;
+        p.airN = 0;
+        p.contact = 0;
+        p.chase = 1;
+        return;
+      } // follow a launcher up
+      if (this.tryAct(p, true)) return;
+    }
+    if (p.f >= fd.n && p.y <= 0) {
+      const c = p.move[0] === 'c';
+      p.move = null;
+      p.vis = 1;
+      p.set(c && p.iy < 0 ? 'crouch' : 'idle');
+      if (p.clip === 'crouch') p.f = 6;
+    }
+  }
+  strike(p, o) {
+    if (!p.move || p.stop > 0 || (p.state !== 'attack' && p.state !== 'jump')) return;
+    const fd = p.fd[p.move],
+      m = p.mv(p.move);
+    if (!m.box && !m.grab && p.move !== 'throw') return;
+    if (p.f < fd.s || p.f >= fd.s + fd.a) return;
+    if (p.move === 'throw' || m.grab) {
+      if (p.hitDone) return;
+      const r = m.grab ? m.grab : 0.62 + p.c.w + o.c.w,
+        ok = o.free || o.state === 'attack' || o.state === 'dash';
+      if (ok && !o.air && o.inv <= 0 && Math.abs(o.x - p.x) < r) {
+        if (!m.grab && this.has(o, 'th', 9)) {
+          p.set('hit', 'hitL');
+          o.set('hit', 'hitL');
+          p.stun = o.stun = 16;
+          p.move = o.move = null;
+          p.kv = -p.face * 0.1;
+          o.kv = p.face * 0.1;
+          this.ev('tech', { x: (p.x + o.x) / 2, y: 1.2 });
+          return;
+        }
+        p.hitDone = 1;
+        p.set('grab', m.grab ? 'grab' : 'throwHit');
+        p.gm = m.grab ? m : { dmg: 130 };
+        p.move = null;
+        o.move = null;
+        o.set('thrown', m.grab ? 'hitL' : 'thrown');
+        o.vis = 1;
+        o.y = 0;
+        o.vy = 0;
+        o.face = -p.face;
+        this.ev('grab', { x: o.x, y: 1.2 });
+        if (Math.abs(p.x + p.face * 0.75) > WALL) p.x = (WALL - 0.75) * Math.sign(p.x);
+      }
+      return;
+    }
+    const win = m.multi ? 1 + Math.floor((p.f - fd.s) / m.multi) : 1;
+    if (p.hitDone >= win) return;
+    const h = o.hurt();
+    if (!h) return;
+    const [a, b, c, d] = m.box,
+      x0 = p.x + (p.face > 0 ? a : -b),
+      x1 = p.x + (p.face > 0 ? b : -a);
+    if (x1 < h[0] || x0 > h[1] || p.y + d < h[2] || p.y + c > h[3]) return;
+    p.hitDone = win;
+    const y = Math.max(h[2] + 0.1, Math.min(h[3] - 0.1, p.y + (c + d) / 2)),
+      hx = p.face > 0 ? Math.min(x1, h[0] + 0.18) : Math.max(x0, h[1] - 0.18);
+    this.hit(p, o, m, hx, y, p.face);
+  }
+  hit(p, o, m, x, y, dir, projectile) {
+    if (o.dead && o.state !== 'launch') return;
+    const special = projectile || RANK[p.move] >= 3,
+      back = o.ix * dir > 0,
+      canBlock = (o.free || o.state === 'guard') && !o.air && back && !m.ub && !(m.low && o.iy >= 0) && !(m.over && o.iy < 0);
+    const stop = m.stop ?? 8;
+    if (!projectile) {
+      p.stop = stop;
+      p.contact = p.contact || p.f;
+    }
+    if (canBlock) {
+      o.set('guard', o.iy < 0 ? 'blockC' : 'block');
+      o.f = 4;
+      o.stun = m.bs ?? 14;
+      o.stop = stop;
+      o.kv = dir * (m.kb ?? 0.06) * 0.9;
+      if (Math.abs(o.x) > WALL - 0.1 && !projectile) p.kv = -dir * 0.06;
+      {
+        const chip = special ? 0.12 : o.st === 0 ? 0.06 : 0;
+        if (chip) o.hp = Math.max(1, o.hp - Math.round(m.dmg * chip * (o.st === 0 ? 2 : 1) * (p.dmgMul ?? 1)));
+      }
+      this.gain(p, 3);
+      this.gain(o, 3);
+      this.ev('block', { x, y, dir, heavy: m.heavy, p, o });
+      return;
+    }
+    if (m.cine && !projectile) return this.startCine(p, o);
+    if (this.first) {
+      this.first = false;
+      this.ev('first', { p });
+    }
+    const counter = o.state === 'attack' && o.f < (o.fd[o.move]?.s ?? 0) + 2;
+    p.combo++;
+    const sc = Math.max(SUP[p.move] || m.sup ? 0.4 : 0.16, p.scale);
+    p.scale *= p.air ? 0.92 : RANK[p.move] === 1 ? 0.93 : special ? 0.88 : 0.9;
+    const full = p.st >= STRANDS.max;
+    const dmg = Math.max(1, Math.round(m.dmg * sc * (counter ? 1.2 : 1) * (full ? 1.12 : 1) * (p.dmgMul ?? 1)));
+    if (counter && (m.heavy || special)) this.strand(p, 1, o);
+    if (p.combo === 10 || p.combo === 20) this.strand(p, 1, o);
+    o.hp = Math.max(0, o.hp - dmg);
+    p.comboDmg += dmg;
+    o.vis = 1;
+    if (!SUP[p.move] && !m.sup) this.gain(p, dmg * 0.085);
+    this.gain(o, dmg * 0.06);
+    const armour = o.c.armour && o.state === 'attack' && RANK[o.move] >= 3 && !m.heavy && !special && o.hp > 0;
+    this.ev('hit', { x, y, dir, dmg, heavy: m.heavy || special, counter, fx: m.fx, p, o, big: m.sup || m.big, n: p.combo });
+    o.stop = stop + (counter ? 3 : 0);
+    if (armour) return;
+    o.move = null;
+    o.face = -dir;
+    const airborne = o.air || o.y > 0;
+    if (o.hp <= 0) {
+      const l = m.launch || [0.05, 0.085];
+      o.vx = dir * Math.max(l[0], 0.045);
+      o.vy = Math.max(l[1], 0.08);
+      o.set('launch');
+      this.ko(o);
+      return;
+    }
+    if (m.launch || airborne) {
+      const l = m.launch || (p.air ? [0.03, m.heavy ? 0.06 : 0.078] : [0.024, 0.07]);
+      o.juggle += RANK[p.move] === 1 ? 0.6 : p.air ? 0.8 : 1;
+      const j = Math.max(0.34, 1 - o.juggle * 0.06);
+      o.vx = dir * l[0];
+      o.vy = Math.max(l[1] * j, l[1] > 0.06 ? 0.034 : 0);
+      o.set('launch');
+      o.y = Math.max(o.y, 0.02);
+      if (p.air && p.state === 'jump') {
+        p.vy = Math.max(p.vy, 0.04);
+      }
+      if (o.juggle > 11) o.inv = 60;
+      return;
+    }
+    o.set('hit', o.iy < 0 && o.clip.match(/crouch|C$/) ? 'hitC' : m.hit === 'L' ? 'hitL' : 'hitH');
+    o.stun = Math.max(8, (m.hs ?? 18) + (counter ? 5 : 0) - Math.floor(Math.max(0, p.combo - 9) / 2));
+    o.kv = dir * (m.kb ?? 0.06);
+  }
+  // scripted throws: carry the victim along a path in the thrower's space
+  grab(p, o) {
+    const big = p.clip === 'grab',
+      path = big
+        ? [
+            [0, 0.75, 0],
+            [12, 0.6, 0],
+            [26, 0.05, 1.28],
+            [40, 0.05, 1.34],
+            [46, 0.95, 0],
+          ]
+        : [
+            [0, 0.75, 0],
+            [12, 0.5, 0],
+            [20, 0.15, 0.35],
+            [28, -0.85, 0],
+          ],
+      end = path.at(-1)[0];
+    if (p.f <= end) {
+      let i = 0;
+      while (i < path.length - 2 && path[i + 1][0] <= p.f) i++;
+      const a = path[i],
+        b = path[i + 1],
+        t = (p.f - a[0]) / (b[0] - a[0]),
+        e = big && i === 3 ? t * t : t * t * (3 - 2 * t);
+      o.x = Math.max(-WALL, Math.min(WALL, p.x + p.face * (a[1] + (b[1] - a[1]) * e)));
+      o.y = a[2] + (b[2] - a[2]) * e;
+      if (big && p.f === 13) {
+        o.clip = 'launch';
+        o.f = 8;
+      }
+      o.f = big ? Math.min(o.f + 1, 38) : p.f;
+      if (p.f === end) {
+        o.y = 0;
+        const d = Math.round(p.gm.dmg * (p.dmgMul ?? 1));
+        o.hp = Math.max(0, o.hp - d);
+        this.gain(p, 12);
+        this.strand(p, 1, o);
+        o.set('ground');
+        if (!big) o.face = p.face;
+        o.stop = p.stop = 9;
+        this.ev('slam', { x: o.x, y: 0.1, dmg: d, big, p, o });
+        if (o.hp <= 0) {
+          o.dead = true;
+          this.ko(o);
+        }
+      }
+    } else if (p.f >= p.fd[p.clip].n) p.set('idle');
+  }
+  // level 3 supers: once the first hit lands, both fighters follow the path in data.js CINE
+  startCine(p, o) {
+    const C = CINE[p.id];
+    for (const q of this.proj) q.dead = true;
+    if (this.first) this.first = false;
+    p.combo++;
+    this.strand(p, 2, o);
+    p.cs = Math.max(0.5, p.scale);
+    p.scale *= 0.8;
+    p.set('cine', 'cine');
+    p.move = null;
+    p.kv = o.kv = 0;
+    p.vy = p.vx = o.vx = o.vy = 0;
+    p.stop = o.stop = 0;
+    const far = C.reach;
+    p.cx = p.face > 0 ? Math.min(p.x, WALL - far) : Math.max(p.x, -WALL + far);
+    o.move = null;
+    o.vis = 1;
+    o.set('thrown', C.clips[0][1]);
+    o.face = -p.face;
+    o.cc = 0;
+    this.ev('cine', { p, o });
+  }
+  cine(p, o) {
+    const C = CINE[p.id],
+      at = (L, f) => {
+        let i = 0;
+        while (i < L.length - 2 && L[i + 1][0] <= f) i++;
+        const a = L[i],
+          b = L[i + 1],
+          t = Math.max(0, Math.min(1, (f - a[0]) / (b[0] - a[0]))),
+          e = b[3] === 'l' ? t : b[3] === 'i' ? t * t : t * t * (3 - 2 * t);
+        return [a[1] + (b[1] - a[1]) * e, a[2] + (b[2] - a[2]) * e];
+      };
+    const [mx, my] = at(C.me, p.f),
+      last = C.vic.at(-1)[0];
+    p.x = p.cx + p.face * mx;
+    p.y = my;
+    if (p.f <= last) {
+      const [vx, vy] = at(C.vic, p.f);
+      o.x = Math.max(-WALL, Math.min(WALL, p.cx + p.face * vx));
+      o.y = vy;
+      while (o.cc < C.clips.length - 1 && C.clips[o.cc + 1][0] <= p.f) {
+        o.cc++;
+        o.clip = C.clips[o.cc][1];
+        o.f = C.clips[o.cc][2] || 0;
+      }
+      const k = C.clips[o.cc],
+        r = k[3] ?? 1;
+      o.f = Math.min(o.f + r, k[4] ?? 38);
+    }
+    for (const [f, d] of C.dmg)
+      if (p.f === f) {
+        const n = Math.round(d * p.cs * (p.dmgMul ?? 1)),
+          end = f === C.dmg.at(-1)[0];
+        o.hp = Math.max(end ? 0 : 1, o.hp - n);
+        p.comboDmg += n;
+        p.combo++;
+        this.ev('cineHit', { p, o, x: o.x, y: o.y + (end ? 0.9 : 1.1), dir: p.face, n: p.combo, end, fx: C.fx });
+      }
+    if (p.f === last) {
+      o.y = 0;
+      o.set('ground');
+      this.ev('slam', { x: o.x, y: 0.1, dmg: 0, big: C.big, p, o });
+      if (o.hp <= 0) {
+        o.dead = true;
+        p.hold = 1;
+      }
+    }
+    if (p.f >= p.fd.cine.n) {
+      p.y = 0;
+      p.set('idle');
+      if (o.dead && p.hold) {
+        p.hold = 0;
+        this.ko(o);
+      }
+    }
+  }
+  pushApart() {
+    const [a, b] = this.p;
+    if (
+      [a, b].some(
+        (p) =>
+          p.state === 'grab' ||
+          p.state === 'thrown' ||
+          p.state === 'cine' ||
+          (p.state === 'wind' && p.raw) ||
+          p.vis < 1 ||
+          p.state === 'ground',
+      )
+    )
+      return;
+    if (Math.abs(a.y - b.y) > 1.25) return;
+    const need = a.c.w + b.c.w - 0.06,
+      d = b.x - a.x,
+      ov = need - Math.abs(d);
+    if (ov > 0) {
+      const s = d === 0 ? (a.face > 0 ? 1 : -1) : Math.sign(d),
+        k = Math.min(ov, 0.09) / 2;
+      a.x -= s * k;
+      b.x += s * k;
+      for (const [p, q] of [
+        [a, b],
+        [b, a],
+      ])
+        if (Math.abs(p.x) > WALL) {
+          const e = Math.abs(p.x) - WALL;
+          p.x -= Math.sign(p.x) * e;
+          q.x -= Math.sign(p.x) * e;
+        }
+    }
+  }
+  shoot(o, kind, q) {
+    this.proj.push({ o, kind, t: 0, x: o.x, y: 1, vx: 0, vy: 0, life: 90, hits: 1, w: 0.3, h: 0.3, gap: 0, id: ++uid, ...q });
+    this.ev('shoot', { kind, q: this.proj.at(-1) });
+  }
+  projectiles() {
+    for (const q of this.proj) {
+      if (q.delay > 0) {
+        q.delay--;
+        if (q.delay === 0) this.ev('arrive', { q });
+        continue;
+      }
+      q.t++;
+      if (q.gap > 0) q.gap--;
+      if (q.think) q.think(q, this);
+      q.x += q.vx;
+      q.y += q.vy;
+      const o = this.other(q.o),
+        h = o.hurt();
+      if (
+        !q.dead &&
+        q.gap <= 0 &&
+        h &&
+        q.t >= (q.from ?? 0) &&
+        q.t <= (q.to ?? 999) &&
+        q.x + q.w > h[0] &&
+        q.x - q.w < h[1] &&
+        q.y + q.h > h[2] &&
+        q.y - q.h < h[3]
+      ) {
+        const dir = q.vx ? Math.sign(q.vx) : o.x >= q.o.x ? 1 : -1;
+        this.hit(q.o, o, q.m, o.x - dir * 0.15, Math.max(0.2, Math.min(h[3], q.y)), dir, true);
+        q.gap = q.every ?? 10;
+        if (--q.hits <= 0) q.dead = true;
+      }
+      if (q.t > q.life || Math.abs(q.x) > 9.5) q.dead = true;
+    }
+    for (const a of this.proj)
+      for (const b of this.proj)
+        if (a.o !== b.o && !a.dead && !b.dead && a.clash && b.clash && Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.6) {
+          a.dead = b.dead = true;
+          this.ev('clash', { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+        }
+    for (const q of this.proj) if (q.dead) this.ev('gone', { q });
+    this.proj = this.proj.filter((q) => !q.dead);
+  }
+}
+let uid = 0;

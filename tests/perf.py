@@ -1,0 +1,3 @@
+import sys; from g2 import *
+with sync_playwright() as p:
+    b,pg=game(p,960,540); print(sys.argv[1:],pg.evaluate("""()=>{const T=TT;T.G.mode='train';T.G.p=['tomor','mangas'];T.G.stage='naadam';T.fight();const V=T.view,F=T.F,gl=V.r.getContext(),px=new Uint8Array(4);const run=n=>{const t=performance.now();for(let i=0;i<n;i++){F.step([{hp:i%30<2?1:0},{}]);V.events(F,()=>{});V.sync(F);V.camera(1/60);V.stage.update(1/60,0);V.render(1/60);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px)}return (performance.now()-t)/n};run(6);const full=run(24);let t=performance.now();for(let i=0;i<200;i++){F.step([{},{}]);V.sync(F)}return {full_ms:+full.toFixed(1),cpu_sync_ms:+((performance.now()-t)/200).toFixed(2),calls:V.r.info.render.calls}}""")); b.close()

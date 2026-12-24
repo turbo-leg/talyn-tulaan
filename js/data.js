@@ -1,0 +1,1240 @@
+// The cast: stats, special moves, story. Text is [English, Mongolian].
+const near = (o, p) => Math.abs(o.x - p.x);
+export const CHARS = {
+  khuder: {
+    name: ['Khüder', 'Хүдэр'],
+    title: ['Lion of the Gobi', 'Говийн арслан'],
+    style: ['Bökh wrestler', 'Бөх'],
+    color: '#d8343a',
+    stage: 'naadam',
+    hp: 1330,
+    w: 0.33,
+    h: 1.78,
+    walk: 0.028,
+    jump: 0.044,
+    dash: 0.085,
+    armour: 1,
+    stats: [5, 2, 2],
+    story: [
+      'Khüder has never lost at Naadam, and he has never found out why the crowd went quiet the day his brother did not get up. He wrestles now for the ones who cannot stand.',
+      'Хүдэр наадамд нэг ч удаа өвдөг шороодоогүй. Харин ах нь босож ирээгүй тэр өдөр цугласан олон яагаад чимээгүй болсныг одоо хүртэл мэдэхгүй. Одоо тэр босож чадахгүй хүмүүсийн төлөө барилддаг.',
+    ],
+    line: ['Take hold of my jacket. If you can.', 'Зодгоос минь бариад үз. Чадвал шүү.'],
+    win: ['Your knee touched the earth. Get up, and greet it.', 'Өвдөг чинь газар хүрлээ. Босоод газартаа мөргө.'],
+    end: [
+      'Khüder carries the ninth strand home on his shoulders. In the silent field he dances the eagle, slowly, for his brother. Halfway through, the wind joins in.',
+      'Хүдэр ес дэх хялгасыг мөрөн дээрээ үүрч нутагтаа ирэв. Чимээгүй талбайд ахынхаа төлөө аажуухан дэвлээ. Дундуур нь салхи хамт дэвж эхлэв.',
+    ],
+    fd: {
+      lp: [5, 3, 17],
+      clp: [5, 3, 17],
+      lk: [7, 3, 21],
+      clk: [7, 3, 20],
+      hp: [10, 4, 31],
+      hk: [12, 4, 35],
+      chp: [8, 5, 37],
+      chk: [10, 4, 35],
+      jp: [7, 9, 30],
+      jk: [8, 11, 32],
+    }, // startup, active, total frames
+    moves: {
+      hp: { dmg: 84, box: [0.1, 1.12, 0.8, 1.6] },
+      hk: { dmg: 88 },
+      s1: {
+        name: ['Earth Stomp', 'Газар доргиох'],
+        tick: (f, p, o, F) => {
+          if (f === 17) {
+            F.ev('quake', { x: p.x + p.face * 0.5 });
+            F.shoot(p, 'quake', {
+              solo: 's1',
+              x: p.x + p.face * 0.7,
+              y: 0.15,
+              vx: p.face * 0.085,
+              w: 0.35,
+              h: 0.3,
+              life: 42,
+              m: { dmg: 84, launch: [0.02, 0.085], bs: 14, low: 1, stop: 8, fx: 'dust' },
+            });
+          }
+        },
+      },
+      s2: {
+        name: ['Ram Charge', 'Хуц мөргөлт'],
+        dmg: 112,
+        box: [0, 0.75, 0.5, 1.6],
+        adv: [10, 26, 0.1],
+        halt: 1,
+        launch: [0.075, 0.08],
+        bs: 18,
+        kb: 0.12,
+        stop: 13,
+        heavy: 1,
+        big: 1,
+      },
+      s3: { name: ['Lift and Throw', 'Өргөж шидэх'], grab: 1.48, dmg: 225 },
+      sup1: {
+        name: ['Lion’s Palm', 'Арслангийн алга'],
+        dmg: 185,
+        box: [0, 1.35, 0.7, 1.7],
+        adv: [7, 12, 0.11],
+        launch: [0.1, 0.085],
+        bs: 20,
+        kb: 0.16,
+        stop: 15,
+        heavy: 1,
+        big: 1,
+        sup: 1,
+        fx: 'gold',
+      },
+      sup3: {
+        name: ['As If Mother Is Watching', 'Ээж харж байгаа мэт'],
+        cine: 1,
+        dmg: 60,
+        box: [0, 1.45, 0.3, 1.8],
+        adv: [6, 11, 0.13],
+        bs: 24,
+        kb: 0.1,
+        stop: 12,
+        heavy: 1,
+        sup: 1,
+        fx: 'gold',
+      },
+      sup: {
+        name: ['Garuda’s Descent', 'Гарьдын буулт'],
+        dmg: 360,
+        box: [-1.2, 1.7, 0, 1.7],
+        launch: [0.05, 0.13],
+        bs: 26,
+        stop: 20,
+        big: 1,
+        sup: 1,
+        heavy: 1,
+        fx: 'gold',
+        tick: (f, p, o, F) => {
+          if (f > 48 && f <= 64) p.x += Math.sign(o.x - p.x) * Math.min(0.17, Math.max(0, near(o, p) - 0.7));
+          if (f === 50) {
+            p.vy = 0.055;
+            p.y = 0.01;
+          }
+          if (f === 64) {
+            p.y = 0;
+            p.vy = 0;
+            F.ev('quake', { x: p.x + p.face * 0.6, big: 1 });
+          }
+        },
+      },
+    },
+  },
+  nomin: {
+    name: ['Nomin', 'Номин'],
+    title: ['Marksman of the Khangai', 'Хангайн мэргэн'],
+    style: ['Archer and falconer', 'Харваач, шувууч'],
+    color: '#1fa5c4',
+    stage: 'orkhon',
+    hp: 1010,
+    w: 0.25,
+    h: 1.72,
+    walk: 0.037,
+    jump: 0.056,
+    dash: 0.105,
+    stats: [3, 5, 4],
+    story: [
+      'Nomin’s falcon flew into the red waste and came back with a white horsehair in its claws. She is following the line it drew across the sky.',
+      'Номингийн шонхор улаан цөл рүү нисээд сарвуундаа цагаан хялгас атгаж буцаж ирэв. Номин шувууныхаа тэнгэрт татсан зурлагыг даган явна.',
+    ],
+    line: ['You are already inside my range.', 'Чи аль хэдийн миний онох зайд орчихсон.'],
+    win: ['Eight arrows left. I only needed the one.', 'Найман сум үлдлээ. Нэг нь л хангалттай байв.'],
+    end: [
+      'Her last arrow carries the strand up until nobody can see it. Nomin waits all night with her glove raised. At dawn two falcons land on it.',
+      'Сүүлчийн сум нь хялгасыг нүдэнд үзэгдэхгүй болтол өөд авч одов. Номин бээлийгээ өргөөд шөнөжин хүлээлээ. Үүрээр хоёр шонхор буув.',
+    ],
+    fd: {
+      lp: [4, 3, 14],
+      clp: [4, 3, 14],
+      lk: [5, 3, 17],
+      clk: [5, 3, 16],
+      hp: [8, 4, 27],
+      hk: [10, 4, 31],
+      chp: [7, 5, 34],
+      chk: [8, 4, 31],
+      jp: [5, 8, 27],
+      jk: [6, 11, 30],
+    }, // startup, active, total frames
+    moves: {
+      hp: { box: [0.1, 1.32, 0.7, 1.65] },
+      lk: { box: [0.1, 1.16, 0.55, 1.15] },
+      hk: { box: [0.1, 1.28, 0.8, 1.9] },
+      s1: {
+        name: ['Sky Arrow', 'Тэнгэрийн сум'],
+        tick: (f, p, o, F) => {
+          if (f === 14)
+            F.shoot(p, 'arrow', {
+              solo: 's1',
+              x: p.x + p.face * 0.8,
+              y: 1.38,
+              vx: p.face * 0.16,
+              w: 0.3,
+              h: 0.1,
+              clash: 1,
+              m: { dmg: 66, hs: 19, bs: 14, kb: 0.07, stop: 7, hit: 'H' },
+            });
+        },
+      },
+      s2: {
+        name: ['Rising Kick', 'Хөөрөх өшиглөлт'],
+        dmg: 58,
+        box: [0, 0.85, 0.6, 2.3],
+        launch: [0.03, 0.115],
+        multi: 6,
+        bs: 16,
+        stop: 9,
+        heavy: 1,
+        tick: (f, p) => {
+          if (f === 1) p.inv = 7;
+          if (f === 4) {
+            p.vy = 0.1;
+            p.y = 0.01;
+            p.vx = p.face * 0.03;
+          }
+        },
+      },
+      s3: {
+        name: ['Falcon Dive', 'Шонхорын шумбалт'],
+        tick: (f, p, o, F) => {
+          if (f === 20) {
+            const tx = o.x;
+            F.shoot(p, 'falcon', {
+              solo: 's3',
+              x: tx - p.face * 2.6,
+              y: 3.4,
+              vx: p.face * 0.115,
+              vy: -0.105,
+              w: 0.3,
+              h: 0.3,
+              life: 60,
+              m: { dmg: 84, launch: [0.03, 0.07], bs: 16, over: 1, stop: 9 },
+              think: (q) => {
+                if (q.y < 0.75 && q.vy < 0) q.vy = 0.06;
+              },
+            });
+          }
+        },
+      },
+      sup1: {
+        name: ['Three Arrows', 'Гурван сум'],
+        tick: (f, p, o, F) => {
+          if (f === 10 || f === 15 || f === 20) {
+            const l = f === 20;
+            F.shoot(p, 'arrow', {
+              x: p.x + p.face * 0.8,
+              y: 1.38 - (f - 10) * 0.02,
+              vx: p.face * 0.24,
+              w: 0.34,
+              h: 0.2,
+              gold: 1,
+              m: {
+                dmg: l ? 78 : 52,
+                hs: 26,
+                bs: 16,
+                kb: l ? 0.1 : 0.015,
+                stop: 4,
+                hit: 'H',
+                sup: 1,
+                fx: 'gold',
+                ...(l ? { launch: [0.08, 0.08] } : {}),
+              },
+            });
+          }
+        },
+      },
+      sup3: {
+        name: ['What Is Behind It', 'Түүний цаана юу байна'],
+        cine: 1,
+        dmg: 60,
+        box: [0, 1.4, 0.3, 2.1],
+        adv: [4, 10, 0.16],
+        bs: 24,
+        kb: 0.1,
+        stop: 10,
+        heavy: 1,
+        sup: 1,
+        fx: 'gold',
+      },
+      sup: {
+        name: ['Nine Arrows', 'Есөн сум'],
+        tick: (f, p, o, F) => {
+          const i = (f - 33) / 5;
+          if (f >= 33 && i <= 9 && Number.isInteger(i) && i < 9)
+            F.shoot(p, 'arrow', {
+              x: p.x + p.face * 0.8,
+              y: 1.38 + (((i * 5) % 3) - 1) * 0.14,
+              vx: p.face * 0.24,
+              w: 0.34,
+              h: 0.22,
+              gold: 1,
+              m: {
+                dmg: i === 8 ? 84 : 37,
+                hs: 26,
+                bs: 16,
+                kb: i === 8 ? 0.1 : 0.012,
+                stop: 3,
+                hit: i % 2 ? 'H' : 'L',
+                sup: 1,
+                fx: 'gold',
+                ...(i === 8 ? { launch: [0.07, 0.1] } : {}),
+              },
+            });
+        },
+      },
+    },
+  },
+  tomor: {
+    name: ['Tömör', 'Төмөр'],
+    title: ['The last kheshig', 'Сүүлчийн хишигтэн'],
+    style: ['Sabre and lamellar', 'Илдчин'],
+    color: '#d9a441',
+    stage: 'altai',
+    hp: 1000,
+    w: 0.28,
+    h: 1.86,
+    walk: 0.033,
+    jump: 0.05,
+    dash: 0.1,
+    stats: [4, 4, 3],
+    story: [
+      'The kheshig guarded the nine banners. Tömör was on watch the night they were cut. He woke with the shears in his own hand.',
+      'Хишигтэн есөн тугийг сахидаг байв. Тугийг огтолсон шөнө Төмөр манаанд зогсож байлаа. Сэрэхэд нь хайч өөрийнх нь гарт байв.',
+    ],
+    line: ['My watch is not over.', 'Миний манаа дуусаагүй.'],
+    win: ['Stand down. The banner is behind me.', 'Ухар. Туг миний ард байна.'],
+    end: [
+      'Tömör ties the last strand back with his own hands, sits down under the banner, and sleeps for the first time in a year. Nobody wakes him.',
+      'Төмөр сүүлчийн хялгасыг өөрийн гараар эргүүлэн уяад, тугийн дор суужээ. Бүтэн жилийн дараа анх удаа унтлаа. Хэн ч түүнийг сэрээсэнгүй.',
+    ],
+    fd: {
+      lp: [5, 3, 15],
+      clp: [5, 3, 16],
+      lk: [6, 3, 18],
+      clk: [6, 3, 18],
+      hp: [9, 5, 31],
+      hk: [11, 4, 33],
+      chp: [7, 6, 36],
+      chk: [9, 4, 33],
+      jp: [7, 8, 29],
+      jk: [7, 11, 31],
+    }, // startup, active, total frames
+    moves: {
+      hp: { dmg: 76, box: [0.2, 1.66, 0.6, 1.7], fx: 'slash' },
+      chp: { box: [0, 1.22, 0.5, 2.5], fx: 'slash' },
+      jp: { box: [0, 1.35, 0.2, 1.45], fx: 'slash' },
+      s1: {
+        name: ['Wind Cut', 'Салхин цавчилт'],
+        dmg: 116,
+        box: [0, 1.75, 0.8, 1.6],
+        adv: [13, 19, 0.16],
+        hs: 26,
+        bs: 16,
+        kb: 0.1,
+        stop: 12,
+        hit: 'H',
+        heavy: 1,
+        fx: 'slash',
+        big: 1,
+      },
+      s2: {
+        name: ['Lightning Edge', 'Аянгын ир'],
+        dmg: 104,
+        box: [-0.1, 1.05, 0.4, 2.7],
+        launch: [0.03, 0.125],
+        bs: 16,
+        stop: 13,
+        heavy: 1,
+        fx: 'slash',
+        big: 1,
+        tick: (f, p) => {
+          if (f === 1) p.inv = 9;
+          if (f === 5) {
+            p.vy = 0.105;
+            p.y = 0.01;
+            p.vx = p.face * 0.025;
+          }
+        },
+      },
+      s3: {
+        name: ['Whirlwind', 'Хуй салхи'],
+        dmg: 42,
+        box: [-1.35, 1.4, 0.3, 1.2],
+        multi: 8,
+        adv: [8, 32, 0.042],
+        hs: 20,
+        bs: 13,
+        kb: 0.02,
+        stop: 6,
+        hit: 'L',
+        heavy: 1,
+        fx: 'slash',
+      },
+      sup1: {
+        name: ['Twin Cut', 'Хос цавчилт'],
+        dmg: 100,
+        box: [0, 1.6, 0.5, 2.2],
+        multi: 7,
+        adv: [5, 16, 0.1],
+        launch: [0.045, 0.075],
+        bs: 18,
+        kb: 0.06,
+        stop: 9,
+        heavy: 1,
+        sup: 1,
+        fx: 'slash',
+      },
+      sup3: {
+        name: ['The Watch', 'Манаа'],
+        cine: 1,
+        dmg: 60,
+        box: [0, 1.75, 0.4, 1.8],
+        adv: [9, 14, 0.2],
+        bs: 24,
+        kb: 0.1,
+        stop: 10,
+        heavy: 1,
+        sup: 1,
+        fx: 'slash',
+      },
+      sup: {
+        name: ['Charge of the Kheshig', 'Хишигтний довтолгоо'],
+        tick: (f, p, o, F) => {
+          if (f >= 42 && f <= 74 && (f - 42) % 8 === 0) {
+            const i = (f - 42) / 8;
+            F.shoot(p, 'rider', {
+              x: p.x - p.face * 4.6,
+              y: 0.9,
+              vx: p.face * 0.26,
+              w: 0.7,
+              h: 0.9,
+              z: [-0.5, 0.5, -0.9, 0.25, -0.15][i],
+              life: 70,
+              m: {
+                dmg: i === 4 ? 120 : 62,
+                launch: i === 4 ? [0.09, 0.12] : [0.035, 0.06],
+                bs: 18,
+                stop: 5,
+                sup: 1,
+                big: i === 4,
+                fx: 'gold',
+              },
+            });
+          }
+        },
+      },
+    },
+  },
+  tselmeg: {
+    name: ['Tselmeg', 'Цэлмэг'],
+    title: ['Drum of the eternal sky', 'Мөнх тэнгэрийн хэнгэрэг'],
+    style: ['Udgan, shaman', 'Удган'],
+    color: '#8a5be0',
+    stage: 'khuvsgul',
+    hp: 900,
+    w: 0.26,
+    h: 1.74,
+    walk: 0.031,
+    jump: 0.052,
+    dash: 0.1,
+    stats: [4, 5, 3],
+    story: [
+      'The spirits stopped answering Tselmeg’s drum the night the wind dropped. Only one voice still comes through, and it is asking her to open the door.',
+      'Салхи намдсан шөнөөс хойш онгод Цэлмэгийн хэнгэрэгт хариулахаа больжээ. Ганц хоолой л сонсогдох бөгөөд хаалга нээж өгөхийг гуйж байна.',
+    ],
+    line: ['Listen. The sky is holding its breath.', 'Чагна. Тэнгэр амьсгаагаа түгжээд байна.'],
+    win: ['The storm knew your name before I did.', 'Шуурга чиний нэрийг надаас түрүүлж мэдсэн.'],
+    end: [
+      'She hangs the strand inside her drum and strikes it once. From every valley on the steppe, something strikes back.',
+      'Тэр хялгасыг хэнгэрэгтээ уяад ганц удаа цохив. Талын хөндий бүрээс хариу цохих чимээ сонсогдлоо.',
+    ],
+    fd: {
+      lp: [4, 3, 15],
+      clp: [5, 3, 16],
+      lk: [6, 3, 18],
+      clk: [5, 3, 17],
+      hp: [9, 4, 28],
+      hk: [11, 4, 32],
+      chp: [7, 5, 34],
+      chk: [9, 4, 32],
+      jp: [6, 9, 28],
+      jk: [6, 11, 30],
+    }, // startup, active, total frames
+    moves: {
+      hp: { box: [0.1, 1.18, 0.8, 1.7] },
+      s1: {
+        name: ['Wolf Spirit', 'Чонын онгод'],
+        tick: (f, p, o, F) => {
+          if (f === 15) {
+            F.ev('drum', { x: p.x + p.face * 0.7, y: 1.4 });
+            F.shoot(p, 'wolf', {
+              solo: 's1',
+              x: p.x + p.face * 0.7,
+              y: 0.55,
+              vx: p.face * 0.105,
+              w: 0.5,
+              h: 0.45,
+              life: 80,
+              clash: 1,
+              m: { dmg: 64, hs: 24, bs: 16, kb: 0.08, stop: 9, hit: 'L', fx: 'spirit' },
+            });
+          }
+        },
+      },
+      s2: {
+        name: ['Vanish', 'Алга болох'],
+        dmg: 70,
+        box: [-0.8, 0.8, 0.5, 1.7],
+        hs: 22,
+        bs: 13,
+        kb: 0.06,
+        stop: 9,
+        hit: 'H',
+        heavy: 1,
+        fx: 'spirit',
+        tick: (f, p, o, F) => {
+          if (f === 3) F.ev('vanish', { x: p.x });
+          p.vis = f > 3 && f < 13 ? 0 : 1;
+          if (f <= 13) p.inv = 2;
+          if (f === 10) {
+            const s = Math.sign(o.x - p.x) || 1;
+            let nx = o.x + s * 0.95;
+            if (Math.abs(nx) > WALLX) nx = o.x - s * 0.95;
+            p.x = nx;
+            p.face = Math.sign(o.x - p.x) || 1;
+          }
+          if (f === 12) F.ev('vanish', { x: p.x });
+        },
+      },
+      s3: {
+        name: ['Sky Strike', 'Тэнгэрийн цохилт'],
+        tick: (f, p, o, F) => {
+          if (f === 12) {
+            p.data.x = o.x;
+            F.shoot(p, 'mark', { solo: 's3', x: o.x, life: 12, from: 999, m: {} });
+          }
+          if (f === 23)
+            F.shoot(p, 'bolt', {
+              x: p.data.x,
+              y: 1.6,
+              w: 0.36,
+              h: 1.7,
+              life: 16,
+              to: 6,
+              m: { dmg: 92, launch: [0.015, 0.1], bs: 18, stop: 11, fx: 'spirit', big: 1 },
+            });
+        },
+      },
+      sup1: {
+        name: ['Ring of Lightning', 'Аянгын тойрог'],
+        dmg: 175,
+        box: [-1.25, 1.3, 0, 2.6],
+        launch: [0.05, 0.115],
+        bs: 20,
+        kb: 0.1,
+        stop: 13,
+        heavy: 1,
+        big: 1,
+        sup: 1,
+        fx: 'spirit',
+        tick: (f, p, o, F) => {
+          if (f === 9) F.ev('ring', { x: p.x });
+        },
+      },
+      sup3: {
+        name: ['Who Is Knocking', 'Хэн тогшив'],
+        cine: 1,
+        dmg: 60,
+        box: [0, 1.7, 0.4, 1.9],
+        adv: [7, 11, 0.12],
+        bs: 24,
+        kb: 0.1,
+        stop: 10,
+        heavy: 1,
+        sup: 1,
+        fx: 'spirit',
+      },
+      sup: {
+        name: ['Wrath of Tenger', 'Тэнгэрийн хилэн'],
+        tick: (f, p, o, F) => {
+          if (f >= 34 && f <= 82 && (f - 34) % 8 === 0) {
+            const i = (f - 34) / 8;
+            F.shoot(p, 'bolt', {
+              x: o.x + (F.rnd() - 0.5) * 0.3,
+              y: 1.9,
+              w: 0.5,
+              h: 2,
+              life: 14,
+              to: 5,
+              big: 1,
+              m: { dmg: i === 6 ? 96 : 46, hs: 30, launch: i === 6 ? [0.06, 0.13] : [0.004, 0.045], bs: 20, stop: 5, sup: 1, fx: 'spirit' },
+            });
+          }
+          p.inv = f < 80 ? 2 : 0;
+        },
+      },
+    },
+  },
+  salkhi: {
+    name: ['Salkhi', 'Салхи'],
+    title: ['The horse who kept running', 'Зогсоогүй морь'],
+    style: ['Naadam race horse', 'Хурдан морь'],
+    color: '#d98a2e',
+    stage: 'orkhon',
+    voice: 'boy',
+    hp: 1130,
+    w: 0.42,
+    h: 1.62,
+    walk: 0.04,
+    jump: 0.062,
+    dash: 0.125,
+    stats: [4, 3, 5],
+    fd: {
+      lp: [5, 3, 16],
+      clp: [5, 3, 17],
+      lk: [7, 3, 20],
+      clk: [6, 3, 19],
+      hp: [10, 4, 31],
+      hk: [13, 4, 36],
+      chp: [8, 5, 38],
+      chk: [10, 4, 34],
+      jp: [6, 10, 30],
+      jk: [7, 12, 32],
+    },
+    story: [
+      'Temüülen is nine and has never lost a race, because of Salkhi. The night the wind dropped every herd on the steppe stood still. Salkhi kept running, and she would not say where to.',
+      'Тэмүүлэн есөн настай, Салхины ачаар нэг ч удаа уралдаанд хоцроогүй. Салхи намдсан шөнө талын бүх адуу зогсов. Салхи л зогссонгүй, хаашаа давхиж байгаагаа ч хэлсэнгүй.',
+    ],
+    line: ['Wait, wait, I am not holding on yet!', 'Хүлээгээрэй, би барьж амжаагүй байна!'],
+    win: ['We won! I mean, she won. I was over there.', 'Бид яллаа! Уг нь тэр ялсан юм. Би тэнд байсан.'],
+    end: [
+      'Salkhi runs out onto the steppe with the ninth strand in her mane, and behind her, one after another, the herds begin to move. Temüülen runs after them all, shouting that he won.',
+      'Салхи ес дэх хялгасыг дэлэндээ зүүгээд тал руу давхив. Араас нь адуун сүргүүд нэг нэгээр хөдөлж эхлэв. Тэмүүлэн би түрүүлсэн гэж хашхирсаар бүгдийнх нь араас гүйв.',
+    ],
+    moves: {
+      lp: { box: [0.3, 1.42, 0.9, 1.7] },
+      clp: { box: [0.3, 1.42, 0.4, 1.2] },
+      lk: { box: [0.2, 1.35, 0.5, 1.2] },
+      clk: { box: [0.2, 1.38, 0, 0.45] },
+      hp: { dmg: 78, box: [0.2, 1.52, 0.7, 1.7] },
+      hk: { dmg: 86, box: [0.1, 1.45, 0.7, 2.0] },
+      chp: { box: [0, 1.22, 0.5, 2.5] },
+      chk: { box: [0.1, 1.42, 0, 0.5] },
+      jp: { box: [0, 1.3, 0.1, 1.5] },
+      jk: { box: [-0.1, 1.22, 0, 1.3] },
+      s1: {
+        name: ['Dust of the Finish Line', 'Барианы тоос'],
+        tick: (f, p, o, F) => {
+          if (f === 14) {
+            F.ev('quake', { x: p.x + p.face * 0.7 });
+            F.shoot(p, 'quake', {
+              solo: 's1',
+              x: p.x + p.face * 1.0,
+              y: 0.3,
+              vx: p.face * 0.12,
+              w: 0.4,
+              h: 0.45,
+              life: 30,
+              m: { dmg: 70, hs: 25, bs: 17, kb: 0.06, stop: 9, hit: 'L', fx: 'dust' },
+            });
+          }
+        },
+      },
+      s2: {
+        name: ['Gallop', 'Давхилт'],
+        dmg: 36,
+        box: [0, 1.25, 0.3, 1.7],
+        multi: 7,
+        adv: [11, 32, 0.125],
+        hs: 24,
+        bs: 15,
+        kb: 0.1,
+        stop: 5,
+        hit: 'H',
+        heavy: 1,
+        big: 1,
+      },
+      s3: {
+        name: ['Double Hoof', 'Хос туурай'],
+        dmg: 128,
+        box: [-0.1, 1.62, 0.5, 1.8],
+        launch: [0.085, 0.095],
+        bs: 19,
+        kb: 0.15,
+        stop: 15,
+        heavy: 1,
+        big: 1,
+      },
+      sup1: {
+        name: ['Tümen Ekh', 'Түмэн эх'],
+        dmg: 66,
+        box: [0, 1.5, 0.2, 1.9],
+        multi: 6,
+        adv: [9, 28, 0.17],
+        launch: [0.075, 0.062],
+        bs: 18,
+        kb: 0.08,
+        stop: 6,
+        heavy: 1,
+        sup: 1,
+        fx: 'gold',
+      },
+      sup3: {
+        name: ['Nobody Is Holding On', 'Хэн ч бариагүй'],
+        cine: 1,
+        dmg: 60,
+        box: [0, 1.75, 0.3, 1.9],
+        adv: [6, 11, 0.14],
+        bs: 24,
+        kb: 0.1,
+        stop: 11,
+        heavy: 1,
+        sup: 1,
+        fx: 'gold',
+      },
+      sup: {
+        name: ['The Whole Herd', 'Бүх сүрэг'],
+        tick: (f, p, o, F) => {
+          if (f >= 32 && f <= 76 && (f - 32) % 5 === 0) {
+            const i = (f - 32) / 5;
+            if (i < 9)
+              F.shoot(p, 'herd', {
+                x: p.x - p.face * 4.8,
+                y: 0.8,
+                vx: p.face * (0.25 + (i % 3) * 0.02),
+                w: 0.7,
+                h: 0.8,
+                z: [-0.5, 0.5, -1.0, 0.2, -0.2, 0.7, -0.8, 0.4, 0][i],
+                life: 72,
+                m: {
+                  dmg: i === 8 ? 96 : 34,
+                  hs: 28,
+                  launch: i === 8 ? [0.09, 0.12] : [0.03, 0.052],
+                  bs: 18,
+                  stop: 4,
+                  sup: 1,
+                  big: i === 8,
+                  fx: 'spirit',
+                },
+              });
+          }
+        },
+      },
+    },
+  },
+  mangas: {
+    name: ['Mangas', 'Мангас'],
+    title: ['The three-headed', 'Гурван толгойт'],
+    style: ['Eater of khiimori', 'Хийморь идэгч'],
+    color: '#ff6a1f',
+    stage: 'waste',
+    boss: 1,
+    hp: 1520,
+    w: 0.42,
+    h: 2.15,
+    walk: 0.026,
+    jump: 0.05,
+    dash: 0.085,
+    armour: 1,
+    stats: [5, 3, 2],
+    story: [
+      'Three heads, one stomach. The first is hungry, the second is angry, and the third remembers being a man who asked for more.',
+      'Гурван толгой, ганц ходоод. Нэг нь өлсгөлөн, хоёр дахь нь ууртай, гурав дахь нь урьд илүүг хүссэн хүн байснаа санадаг.',
+    ],
+    line: ['Your wind horse smells of summer.', 'Чиний хийморь зун үнэртэж байна.'],
+    win: ['Still hungry.', 'Өлссөн хэвээр.'],
+    end: [
+      'No banner, no wind, no hoofbeats. The Mangas sits in the middle of the steppe and finds that there is nobody left to be feared by.',
+      'Туг ч үгүй, салхи ч үгүй, туурайн чимээ ч үгүй. Мангас талын дунд суугаад өөрөөс нь айх хэн ч үлдээгүйг ойлгов.',
+    ],
+    fd: {
+      lp: [6, 4, 19],
+      clp: [6, 4, 20],
+      lk: [8, 4, 23],
+      clk: [8, 4, 23],
+      hp: [12, 5, 36],
+      hk: [13, 5, 38],
+      chp: [9, 6, 40],
+      chk: [11, 5, 38],
+      jp: [8, 9, 32],
+      jk: [9, 11, 34],
+    }, // startup, active, total frames
+    moves: {
+      lp: { box: [0.1, 1.2, 0.9, 1.7] },
+      clp: { box: [0.1, 1.2, 0.6, 1.3] },
+      hp: { dmg: 84, box: [0.1, 1.4, 0.7, 1.8] },
+      lk: { box: [0.1, 1.15, 0.5, 1.2] },
+      hk: { box: [0.1, 1.25, 0.9, 2] },
+      chp: { box: [0, 1.1, 0.5, 2.7] },
+      chk: { box: [0.1, 1.3, 0, 0.5] },
+      jp: { box: [0, 1.15, 0.1, 1.5] },
+      s1: {
+        name: ['Three Breaths', 'Гурван амьсгал'],
+        dmg: 26,
+        box: [0.4, 2.2, 0.5, 1.8],
+        multi: 6,
+        hs: 20,
+        bs: 12,
+        kb: 0.035,
+        stop: 3,
+        hit: 'H',
+        fx: 'fire',
+        heavy: 1,
+        tick: (f, p, o, F) => {
+          if (f >= 19 && f < 40) F.ev('breath', { p });
+        },
+      },
+      s2: {
+        name: ['Mountain Fall', 'Уул нуралт'],
+        dmg: 122,
+        box: [-0.9, 1.25, 0, 1.4],
+        launch: [0.045, 0.1],
+        over: 1,
+        bs: 18,
+        stop: 14,
+        heavy: 1,
+        big: 1,
+        fx: 'dust',
+        tick: (f, p, o, F) => {
+          if (f === 13) {
+            p.vy = 0.145;
+            p.y = 0.01;
+            p.vx = Math.max(-0.1, Math.min(0.1, (o.x - p.x) / 44));
+          }
+          if (f > 14 && f < 36 && p.y <= 0.02) {
+            p.f = 36;
+          }
+          if (f === 36) F.ev('quake', { x: p.x, big: 1 });
+        },
+      },
+      s3: {
+        name: ['Rending Claws', 'Урах савар'],
+        dmg: 66,
+        box: [0.1, 1.45, 0.6, 1.7],
+        multi: 11,
+        adv: [10, 26, 0.055],
+        hs: 26,
+        bs: 14,
+        kb: 0.04,
+        stop: 9,
+        hit: 'H',
+        heavy: 1,
+        fx: 'slash',
+      },
+      sup1: {
+        name: ['Roar', 'Архираан'],
+        dmg: 175,
+        box: [-0.3, 2.1, 0, 2.4],
+        launch: [0.12, 0.07],
+        bs: 24,
+        kb: 0.2,
+        stop: 14,
+        heavy: 1,
+        big: 1,
+        sup: 1,
+        fx: 'fire',
+        tick: (f, p, o, F) => {
+          if (f === 11) F.ev('roar', { x: p.x, p });
+        },
+      },
+      sup3: {
+        name: ['More', 'Дахиад'],
+        cine: 1,
+        dmg: 60,
+        box: [0, 1.75, 0.3, 2],
+        adv: [8, 13, 0.1],
+        bs: 24,
+        kb: 0.1,
+        stop: 12,
+        heavy: 1,
+        sup: 1,
+        fx: 'fire',
+      },
+      sup: {
+        name: ['The Ninth Night', 'Ес дэх шөнө'],
+        tick: (f, p, o, F) => {
+          if (f >= 36 && f <= 84 && (f - 36) % 6 === 0) {
+            const i = (f - 36) / 6;
+            F.shoot(p, 'meteor', {
+              x: (i % 2 ? o.x : o.x + (F.rnd() - 0.5) * 3.4) - 0.9 * p.face,
+              y: 4.6,
+              vx: p.face * 0.036,
+              vy: -0.175,
+              w: 0.42,
+              h: 0.42,
+              life: 26,
+              m: { dmg: 78, launch: [0.03, 0.075], bs: 20, stop: 6, sup: 1, fx: 'fire', big: 1 },
+            });
+          }
+        },
+      },
+    },
+  },
+};
+export const CINE = {
+  // frame, forward offset from where it began, height
+  khuder: {
+    reach: 1.4,
+    big: 1,
+    fx: 'gold',
+    me: [
+      [0, 0, 0],
+      [84, 0, 0],
+      [92, 0.1, 0.5],
+      [104, 0.5, 1.5],
+      [116, 0.55, 0, 'i'],
+      [200, 0.55, 0],
+    ],
+    vic: [
+      [0, 0.75, 0],
+      [18, 0.05, 1.28],
+      [66, 0.05, 1.3],
+      [74, 0.1, 1.7],
+      [92, 0.5, 3.2],
+      [104, 0.9, 2.7],
+      [116, 1.25, 0, 'i'],
+    ],
+    clips: [
+      [0, 'hitL'],
+      [10, 'launch', 8],
+    ],
+    dmg: [
+      [1, 40],
+      [74, 80],
+      [116, 310],
+    ],
+  },
+  nomin: {
+    reach: 2.5,
+    fx: 'gold',
+    me: [
+      [0, 0, 0],
+      [200, 0, 0],
+    ],
+    vic: [
+      [0, 0.8, 0],
+      [14, 1.2, 1.7],
+      [30, 1.4, 2.5],
+      [86, 1.5, 2.7],
+      [100, 1.9, 3.2],
+      [128, 2.3, 0, 'i'],
+    ],
+    clips: [
+      [0, 'hitH'],
+      [5, 'launch', 6],
+    ],
+    dmg: [
+      [1, 50],
+      [44, 30],
+      [58, 30],
+      [72, 30],
+      [92, 280],
+    ],
+  },
+  tomor: {
+    reach: 2.3,
+    fx: 'slash',
+    me: [
+      [0, 0, 0],
+      [6, 2.1, 0, 'l'],
+      [200, 2.1, 0],
+    ],
+    vic: [
+      [0, 0.95, 0],
+      [102, 0.95, 0],
+      [116, 0.75, 0.75],
+      [132, 0.35, 0, 'i'],
+    ],
+    clips: [
+      [0, 'hitL', 2, 0.05, 6],
+      [104, 'launch', 4],
+    ],
+    dmg: [
+      [2, 40],
+      [104, 390],
+    ],
+  },
+  tselmeg: {
+    reach: 1.6,
+    big: 1,
+    fx: 'spirit',
+    me: [
+      [0, 0, 0],
+      [200, 0, 0],
+    ],
+    vic: [
+      [0, 0.95, 0],
+      [20, 1.05, 0.25],
+      [36, 1.1, 0.5],
+      [52, 1.15, 0.8],
+      [76, 1.2, 1.35],
+      [130, 1.25, 1.55],
+      [146, 1.4, 0, 'i'],
+    ],
+    clips: [
+      [0, 'hitH'],
+      [16, 'launch', 8, 0.4],
+    ],
+    dmg: [
+      [1, 30],
+      [20, 40],
+      [36, 40],
+      [52, 40],
+      [130, 280],
+    ],
+  },
+  mangas: {
+    reach: 3.1,
+    fx: 'fire',
+    me: [
+      [0, 0, 0],
+      [200, 0, 0],
+    ],
+    vic: [
+      [0, 1.05, 0],
+      [18, 1.28, 0.62],
+      [124, 1.28, 0.62],
+      [131, 0.5, 1.1],
+      [139, 1.6, 0.9],
+      [158, 3, 0, 'i'],
+    ],
+    clips: [
+      [0, 'hitL'],
+      [12, 'hitH', 3, 0.06, 6],
+      [130, 'launch', 6],
+    ],
+    dmg: [
+      [1, 30],
+      [62, 35],
+      [74, 35],
+      [86, 35],
+      [98, 35],
+      [110, 35],
+      [139, 215],
+    ],
+  },
+};
+CINE.salkhi = {
+  reach: 3.0,
+  big: 1,
+  fx: 'gold',
+  me: [
+    [0, 0, 0],
+    [36, 0.5, 0],
+    [88, 0.5, 0],
+    [124, 2.6, 0, 'l'],
+    [146, 2.2, 0],
+    [200, 2.2, 0],
+  ],
+  vic: [
+    [0, 1.3, 0],
+    [14, 1.4, 0.05],
+    [26, 1.5, 1.0],
+    [43, 1.75, 0.55],
+    [70, 3.0, 2.9],
+    [98, 3.1, 2.5],
+    [118, 3.0, 0.9],
+    [134, 3.0, 0.3],
+    [146, 3.2, 0, 'i'],
+  ],
+  clips: [
+    [0, 'hitL'],
+    [16, 'launch', 5],
+    [118, 'ground', 14, 0, 14],
+  ],
+  dmg: [
+    [1, 40],
+    [22, 50],
+    [43, 130],
+    [106, 40],
+    [144, 170],
+  ],
+};
+const WALLX = 5.3;
+CHARS.boy = { name: ['Temüülen', 'Тэмүүлэн'], color: '#2f86d8', h: 1.22, walk: 0.05 };
+CHARS.dolgor = { name: ['Grandmother Dolgor', 'Долгор эмээ'], color: '#c9566f', h: 1.4 };
+export const ORDER = ['khuder', 'nomin', 'tomor', 'tselmeg', 'salkhi', 'mangas'];
+export const STAGES = {
+  naadam: { name: ['Naadam field', 'Наадмын талбай'] },
+  orkhon: { name: ['Orkhon valley', 'Орхоны хөндий'] },
+  altai: { name: ['Altai winter', 'Алтайн өвөл'] },
+  khuvsgul: { name: ['Khuvsgul night', 'Хөвсгөлийн шөнө'] },
+  waste: { name: ['The red waste', 'Улаан цөл'] },
+};
+export const PROLOGUE = [
+  [
+    'Nine white banners stood on the steppe, and the wind in them kept the Mangas asleep under the earth. Every sixty years, when the great cycle closes, the wind drops for one night. This year it did not come back.',
+    'Эрт цагт тал нутагт есөн цагаан туг мандаж, тугийн салхи нь мангасыг газрын гүнд нойрсуулж байв. Жаран жил тутам, их мөчлөг хаагдах шөнө салхи намддаг. Харин энэ жил салхи эргэж ирсэнгүй.',
+  ],
+  [
+    'Someone had cut a strand from every banner. The Mangas woke, and it eats khiimori, the wind horse that carries a person’s luck and courage. Herds stand still. Hearths burn low.',
+    'Хэн нэгэн туг бүрээс нэг хялгас огтолжээ. Мангас сэрж, хүний аз зоригийг тээдэг хийморийг идэж эхлэв. Адуу хөдлөхөө больж, гал голомт бүдгэрлээ.',
+  ],
+  [
+    'So a Naadam is called with no prize. Whoever is left standing takes the ninth strand into the red waste, alone.',
+    'Ингээд бай шагналгүй наадам зарлалаа. Сүүлд үлдсэн нэг нь ес дэх хялгасыг авч, улаан цөл рүү ганцаараа явна.',
+  ],
+];
+export const T = {
+  sub: ['Battle of the steppe', 'Мангас сэрсэн жил'],
+  arcade: ['Legend road', 'Домгийн зам'],
+  arcadeD: ['Three rivals, then the Mangas', 'Гурван өрсөлдөгч, дараа нь мангас'],
+  cpu: ['Fight the computer', 'Компьютертэй тулалдах'],
+  cpuD: ['Pick both fighters', 'Хоёр дүрийг өөрөө сонгоно'],
+  two: ['Two players', 'Хоёр тоглогч'],
+  twoD: ['One keyboard or two gamepads', 'Нэг гар эсвэл хоёр гэймпад'],
+  train: ['Training', 'Бэлтгэл'],
+  trainD: ['Health refills, khiimori stays full', 'Амь, хийморь дуусахгүй'],
+  how: ['Controls and moves', 'Товчлуур ба мэх'],
+  lore: ['Grandmother’s nine nights', 'Эмээгийн есөн шөнө'],
+  loreD: ['Sit down and listen', 'Суугаад сонс'],
+  legend: ['The legend', 'Домог'],
+  pick: ['Choose your fighter', 'Дүрээ сонго'],
+  pick2: ['Choose the opponent', 'Өрсөлдөгчөө сонго'],
+  p2pick: ['Player 2, choose', '2-р тоглогч сонго'],
+  stage: ['Stage', 'Газар'],
+  fight: ['Fight', 'Тулалд'],
+  go: ['Fight!', 'Тулалд!'],
+  back: ['Back', 'Буцах'],
+  next: ['Next', 'Дараах'],
+  skip: ['Skip', 'Алгасах'],
+  begin: ['Begin', 'Эхлэх'],
+  round: ['Round', '-р даваа'],
+  final: ['Final round', 'Шийдвэрлэх даваа'],
+  ko: ['Knee to the earth!', 'Өвдөг шороодлоо!'],
+  time: ['Time', 'Хугацаа дууслаа'],
+  draw: ['Draw', 'Тэнцлээ'],
+  wins: ['wins', 'яллаа'],
+  perfect: ['Untouched', 'Цэвэр ялалт'],
+  hits: ['hits', 'цохилт'],
+  first: ['First strike', 'Анхны цохилт'],
+  counter: ['Counter', 'Сөрөг цохилт'],
+  tech: ['Escaped', 'Мултарлаа'],
+  khii: ['Khiimori', 'Хийморь'],
+  paused: ['Paused', 'Түр зогслоо'],
+  resume: ['Resume', 'Үргэлжлүүлэх'],
+  menu: ['Main menu', 'Үндсэн цэс'],
+  rematch: ['Rematch', 'Дахин тулалдах'],
+  again: ['Try again', 'Дахин оролдох'],
+  select: ['Change fighters', 'Дүр солих'],
+  loading: ['Saddling the horses', 'Морьдоо эмээллэж байна'],
+  easy: ['Easy', 'Амархан'],
+  normal: ['Normal', 'Дунд'],
+  hard: ['Hard', 'Хэцүү'],
+  level: ['Difficulty', 'Түвшин'],
+  cpuTag: ['Computer', 'Компьютер'],
+  power: ['Power', 'Хүч'],
+  reach: ['Reach', 'Тусгал'],
+  speed: ['Speed', 'Хурд'],
+  lose: ['The steppe goes quiet', 'Тал нам гүм боллоо'],
+  sound: ['Sound', 'Дуу'],
+  on: ['on', 'нээлттэй'],
+  off: ['off', 'хаалттай'],
+  end: ['The wind returns', 'Салхи эргэж ирлээ'],
+  pl1: ['Player 1', '1-р тоглогч'],
+  pl2: ['Player 2', '2-р тоглогч'],
+  or: ['or', 'эсвэл'],
+  solo: ['Alone, player 1 can also move with the arrow keys.', 'Ганцаараа тоглохдоо сумтай товчоор бас хөдөлж болно.'],
+  move: ['Move', 'Хөдлөх'],
+  lp: ['Light punch', 'Хөнгөн цохилт'],
+  hp: ['Heavy punch', 'Хүнд цохилт'],
+  lk: ['Light kick', 'Хөнгөн өшиглөлт'],
+  hk: ['Heavy kick', 'Хүнд өшиглөлт'],
+  sp: ['Special', 'Мэх'],
+  su: ['Super', 'Их мэх'],
+  lv: ['Level', 'Зэрэг'],
+  tales: ['Grandmother’s nine nights', 'Эмээгийн есөн шөнө'],
+  talesD: ['Hear the legend', 'Домог сонсох'],
+  hint: ['Enter: next   Esc: skip', 'Enter: дараах   Esc: алгасах'],
+  hintT: ['Tap: next', 'Дарж үргэлжлүүлнэ'],
+  skipAll: ['Skip', 'Алгасах'],
+  novoice: [
+    'The voice recordings are not in this build yet, so the lines are hummed on the fiddle.',
+    'Дуу хоолойн бичлэг энэ хувилбарт хараахан ороогүй тул үгсийг хуураар аялуулж байна.',
+  ],
+  bars: [
+    'The khiimori bar has three parts. O uses one, → + O uses two, ↓ + O uses all three.',
+    'Хийморь гурван хэсэгтэй. O нэгийг, → + O хоёрыг, ↓ + O гурвууланг нь зарцуулна.',
+  ],
+  th: ['Throw', 'Шидэх'],
+  block: [
+    'Hold away from the opponent to block. Crouch-block low attacks, stand to block jumps.',
+    'Өрсөлдөгчөөс холдох зүгт дарж хаална. Доогуур цохилтыг сууж, үсэрсэн цохилтыг зогсож хаа.',
+  ],
+  tips: [
+    'Lights chain into heavy punch, heavy kick, a launcher, a special, then a super. Crouch and heavy punch launches: hold up to follow, and hit up to four times in the air.',
+    'Хөнгөн цохилтууд хүнд цохилт, хүнд өшиглөлт, хөөргөлт, мэх, их мэх рүү дараална. Сууж байгаад хүнд цохивол хөөргөнө: дээш дарж араас нь үсрээд агаарт дөрөв хүртэл цохино.',
+  ],
+  dashT: ['Tap a direction twice to dash.', 'Нэг зүгт хоёр дарвал ухасхийнэ.'],
+  story: ['Story: nine nights', 'Түүх: есөн шөнө'],
+  storyD: ['Choices, strands and a road into the red waste', 'Сонголт, хялгас, улаан цөл рүүх зам'],
+  chapter: ['Night', '-р шөнө'],
+  cont: ['Continue', 'Үргэлжлүүлэх'],
+  fresh: ['New story', 'Шинээр эхлэх'],
+  savedAt: ['You have a story in progress.', 'Танд дуусаагүй түүх байна.'],
+  boonT: ['Tie something to your banner', 'Тугтаа нэг юм уя'],
+  choose: ['What do you do?', 'Та яах вэ?'],
+  yours: ['On your banner', 'Тугт чинь'],
+  nothing: ['nothing yet', 'одоохондоо юу ч алга'],
+  bankEnd: ['Tell it again', 'Дахин ярих'],
+  strands: ['Strands', 'Хялгас'],
+  wind: ['Wind', 'Салхи'],
+  wi: ['Wind', 'Салхи'],
+  windT: [
+    'The Nine Strands. Your banner holds up to nine white hairs. When a hit connects, press Wind to ride into them and keep the combo going: the first costs one strand, the next two, then three. While blocking, two strands blow the attacker away. From standing, two strands carry you through attacks. Throws, counter hits and ten-hit combos cut a strand from the other banner and tie it to yours. All nine make every blow stronger. With none left, even blocked hits hurt.',
+    'Есөн хялгас. Тугт чинь есөн цагаан хялгас багтана. Цохилт оноход Салхи дарвал өрсөлдөгч рүүгээ давхиж холбоо цохилтоо үргэлжлүүлнэ: эхнийх нь нэг, дараагийнх нь хоёр, тэгээд гурван хялгас. Хаалт хийж байхдаа хоёр хялгасаар довтлогчийг үлээнэ. Зогсоогоороо хоёр хялгасаар цохилт дундуур нэвтэрнэ. Шидэлт, сөрөг цохилт, арван цохилттой холбоо нь нөгөө тугаас нэг хялгас таслан авна. Есүүлээ бол цохилт бүр хүчтэй болно. Нэг ч үгүй бол хаасан цохилт ч өвтгөнө.',
+  ],
+  routes: ['Combos to learn', 'Сурах холбоо цохилт'],
+  frames: ['Frame data', 'Кадрын хүснэгт'],
+  fdT: [
+    'One frame is a sixtieth of a second. Plus means you recover first.',
+    'Нэг кадр секундын жарны нэг. Нэмэх тэмдэг бол та түрүүлж хөдөлнө.',
+  ],
+  mvN: ['Move', 'Мэх'],
+  stU: ['Startup', 'Эхлэл'],
+  acT: ['Active', 'Үйлчлэх'],
+  reC: ['Recovery', 'Сэргэх'],
+  onH: ['On hit', 'Оноход'],
+  onB: ['On block', 'Хаахад'],
+  dmG: ['Damage', 'Хохирол'],
+  reA: ['Reach', 'Хүрэх зай'],
+  health: ['Health', 'Амь'],
+  boxes: ['Hitboxes', 'Цохилтын хүрээ'],
+  dummy: ['Opponent', 'Өрсөлдөгч'],
+  dStand: ['stands', 'зогсоно'],
+  dBlock: ['blocks', 'хаана'],
+  dCrouch: ['crouches', 'сууна'],
+  dJump: ['jumps', 'үсэрнэ'],
+  dFight: ['fights back', 'тулалдана'],
+  best: ['Longest', 'Хамгийн урт'],
+  windless: ['No strands left', 'Хялгас дууслаа'],
+  nine: ['All nine strands!', 'Есөн хялгас бүгд!'],
+  stolen: ['Strand cut', 'Хялгас таслав'],
+  air: ['jump after it', 'араас нь үсэр'],
+  survived: ['Still standing', 'Тогтож үлдлээ'],
+};
+
+/** practice routes shown in the move list; tools check that each one really connects */
+export const ROUTES = [
+  {
+    n: ['Ground chain', 'Газрын холбоо'],
+    k: 'U U J I K → L',
+    s: ['lp', 'lp', 'lk', 'hp', 'hk', 's2'],
+    alt: { mangas: ['U U J I K ↓ L', 's3'] },
+  },
+  { n: ['Into the air', 'Агаарт'], k: 'U J I ↓I ↑ I I K', s: ['lp', 'lk', 'hp', '2hp', 'jump', 'ap', 'ap', 'ak'] },
+  {
+    n: ['Ride the wind', 'Салхи унах'],
+    k: 'J I K H U I ↓I ↑ I I K',
+    s: ['lk', 'hp', 'hk', 'wind', 'lp', 'hp', '2hp', 'jump', 'ap', 'ap', 'ak'],
+  },
+  {
+    n: ['Two gusts', 'Хоёр салхи'],
+    k: 'J I K H U I K H J I ↓I ↑ I I K',
+    s: ['lk', 'hp', 'hk', 'wind', 'lp', 'hp', 'hk', 'wind', 'lk', 'hp', '2hp', 'jump', 'ap', 'ap', 'ak'],
+  },
+];
