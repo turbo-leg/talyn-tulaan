@@ -108,20 +108,33 @@ if (missing.length) {
   process.exit(1);
 }
 console.log(`${jobs.length} recordings, ${chars} characters`);
-let n = 0;
-for (const j of jobs) {
+let n = 0,
+  failed = null;
+async function record(j) {
   const r = await call(`/v1/text-to-speech/${cast[j.who].voice_id}?output_format=mp3_44100_128`, {
       text: j[j.lang],
       model_id: MODEL,
       language_code: j.lang,
     }),
-    f = `${j.lang}/${j.id}.mp3`;
+    f = `${j.lang}/${j.id}.mp3`,
+    clip = Buffer.from(await r.arrayBuffer());
+  if (clip.length < 1000) throw new Error(`${j.key}: the clip came back empty`);
   fs.mkdirSync(path.join(out, j.lang), { recursive: true });
-  fs.writeFileSync(path.join(out, f), Buffer.from(await r.arrayBuffer()));
+  fs.writeFileSync(path.join(out, f), clip);
   man[j.key] = f;
   done[j.key] = j.h;
   fs.writeFileSync(manFile, JSON.stringify(man, null, 1));
   fs.writeFileSync(hashFile, JSON.stringify(done, null, 1));
   console.log(`${++n}/${jobs.length} ${f}`);
+}
+// a few at a time; the first error stops new ones, and what is finished is kept
+const queue = [...jobs],
+  worker = async () => {
+    while (queue.length && !failed) await record(queue.shift()).catch((e) => (failed ??= e));
+  };
+await Promise.all(Array.from({ length: Math.min(8, Math.max(1, +arg('jobs') || 3)) }, worker));
+if (failed) {
+  console.error(`Stopped after ${n} of ${jobs.length}: ${failed.message}\nRun the same command again to go on.`);
+  process.exit(1);
 }
 console.log('Done. Reload the game to hear them.');
