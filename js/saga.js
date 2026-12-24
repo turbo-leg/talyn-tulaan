@@ -190,8 +190,8 @@ export const SAGA = [
       {
         who: 'khaan',
         x: [
-          'I raised those nine banners the spring they made me khaan. White, for peace. I have slept in the middle one ever since. Somebody woke me with a pair of shears.',
-          'Намайг хаан өргөмжилсөн хавар би тэр есөн тугийг мандуулсан. Цагаан нь энх тайвных. Түүнээс хойш дунд тугт нь нойрссон. Намайг нэг хүн хайчаар сэрээлээ.',
+          'I raised those nine banners the year they made me khaan. White, for peace. I have slept in the middle one ever since. Somebody woke me with a pair of shears.',
+          'Намайг хаан өргөмжилсөн жил би тэр есөн тугийг мандуулсан. Цагаан нь энх тайвных. Түүнээс хойш дунд тугт нь нойрссон. Намайг нэг хүн хайчаар сэрээлээ.',
         ],
       },
       {
@@ -255,7 +255,7 @@ export const SAGA = [
     rule: ['Two opponents, one round each. Your wounds stay with you.', 'Хоёр өрсөлдөгч, тус бүр нэг даваа. Авсан шарх чинь үлдэнэ.'],
     a: [
       [
-        'They were all waiting at the edge of the red waste, everyone {me} had put on the ground. Nobody should go in there alone, said the wrestler. So we have come to stop you. Or else to be sure of you.',
+        'They were all waiting at the edge of the red waste, everyone {me} had put on the ground. Nobody should go in there alone, they said. So we have come to stop you. Or else to be sure of you.',
         'Улаан цөлийн захад {me:n} унагасан бүхэн хүлээж байв. Тийшээ ганцаараа ордоггүй юм, гэж тэд хэлэв. Бид чамайг зогсоох гэж ирлээ. Эсвэл чамд итгэхийн тулд.',
       ],
       [
@@ -390,7 +390,10 @@ export const FINAL = {
     {
       v: 'enough',
       t: ['Sit down and drink the tea', 'Суугаад цайг нь ууя'],
-      d: ['No more fighting. Nobody has sat with her in sixty years.', 'Дахиж тулалдахгүй. Жаран жил хэн ч түүнтэй хамт суугаагүй.'],
+      d: [
+        'No more fighting. In sixty years nobody has sat down to that second bowl.',
+        'Дахиж тулалдахгүй. Жаран жил тэр хоёр дахь аяганы өмнө хэн ч суугаагүй.',
+      ],
     },
     {
       v: 'name',
