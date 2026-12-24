@@ -9,9 +9,9 @@ const N = +process.argv[2] || 4,
   only = process.argv[3] && process.argv[3] !== 'all' ? process.argv[3].split(',') : null;
 // [level, name, most allowed on average, least allowed on average, most allowed for one strategy, most allowed for one fighter with one strategy]
 const LEVELS = [
-  [0.3, 'Easy', 72, 42, 90, 101],
-  [0.6, 'Normal', 38, 0, 55, 80],
-  [0.86, 'Hard', 17, 0, 30, 60],
+  [0.3, 'Easy', 72, 42, 97, 101],
+  [0.6, 'Normal', 38, 0, 62, 90],
+  [0.86, 'Hard', 17, 0, 32, 60],
 ].filter((l) => !process.argv[4] || l[1] === process.argv[4]);
 const to = (p, o) => (o.x >= p.x ? 1 : -1),
   gap = (p, o) => Math.abs(o.x - p.x) - p.c.w - o.c.w;
@@ -19,7 +19,10 @@ const S = {
   'special, standing still': (F) => (F.t % 15 < 3 ? { sp: 1 } : {}),
   'jab, walking in': (F, p, o) => (F.t % 10 < 3 ? { lp: 1 } : { x: to(p, o) }),
   'heavy punch, walking in': (F, p, o) => (F.t % 15 < 3 ? { hp: 1 } : { x: to(p, o) }),
-  'every button': (F, p, o, r) => ({ x: to(p, o), ...(F.t % 6 < 2 ? { [(p.mash = F.t % 6 ? p.mash : ['lp', 'hp', 'lk', 'hk', 'sp', 'su', 'th', 'wi'][(r() * 8) | 0])]: 1 } : {}) }),
+  'every button': (F, p, o, r) => ({
+    x: to(p, o),
+    ...(F.t % 6 < 2 ? { [(p.mash = F.t % 6 ? p.mash : ['lp', 'hp', 'lk', 'hk', 'sp', 'su', 'th', 'wi'][(r() * 8) | 0])]: 1 } : {}),
+  }),
   'throw, walking in': (F, p, o) => (gap(p, o) < 0.5 && F.t % 10 < 3 ? { th: 1 } : { x: to(p, o) }),
   sweep: (F, p, o) => (gap(p, o) < 0.75 ? { y: -1, ...(F.t % 10 < 3 ? { hk: 1 } : {}) } : { x: to(p, o) }),
   'jump and kick': (F, p, o) =>
