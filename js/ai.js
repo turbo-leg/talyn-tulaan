@@ -2,23 +2,24 @@
 // it guesses, and it makes mistakes. Level 0..1 sets how late, how often it guesses right and how quickly it learns a habit.
 import { WALL } from './sim.js';
 
-const mix = (a, b, t) => a + (b - a) * Math.max(0, Math.min(1, t));
-/** what a level means; t runs from Easy (.3) through Normal (.6) to Hard (.9) */
+/** what a level means: Easy .3, Normal .6, Hard .86; the last chapters of the story go a little beyond */
 function skill(lv) {
-  const pick = (easy, normal, hard) => (lv < 0.6 ? mix(easy, normal, (lv - 0.3) / 0.3) : mix(normal, hard, (lv - 0.6) / 0.26));
+  const lo = Math.max(0, (lv - 0.3) / 0.3),
+    hi = (lv - 0.6) / 0.26,
+    pick = (easy, normal, hard) => (lv < 0.6 ? easy + (normal - easy) * lo : Math.max(0, normal + (hard - normal) * hi));
   return {
-    delay: Math.round(pick(25, 18, 13)), // frames before it sees what the other fighter does
-    guard: pick(0.3, 0.66, 0.88), // blocks an attack it has seen
-    low: pick(0.4, 0.75, 0.93), // blocks at the right height
-    punish: pick(0.12, 0.55, 0.92), // hits back when the other is left open
-    slop: pick(7, 2, 0), // frames it wastes when it does
-    combo: pick(0.42, 0.76, 0.93), // goes on after each blow that lands
-    air: pick(0.1, 0.45, 0.8), // answers a jump
-    tech: pick(0.08, 0.35, 0.65), // escapes a throw
-    learn: pick(0.15, 0.7, 1), // how strongly habits change its choices
-    idle: pick(34, 9, 3), // longest pause between two ideas
-    wind: pick(0.15, 0.6, 1), // use of the strands
-    aim: pick(0.45, 0.12, 0), // misjudged distance, metres
+    delay: Math.round(pick(23, 18, 14)), // frames before it sees what the other fighter does
+    guard: pick(0.38, 0.6, 0.8), // blocks an attack it has seen
+    low: pick(0.5, 0.75, 0.9), // blocks at the right height
+    punish: pick(0.2, 0.48, 0.76), // hits back when the other is left open
+    slop: pick(5, 2, 0), // frames it wastes when it does
+    combo: pick(0.55, 0.72, 0.88), // goes on after each blow that lands
+    air: pick(0.15, 0.42, 0.72), // answers a jump
+    tech: pick(0.12, 0.35, 0.6), // escapes a throw
+    learn: pick(0.5, 0.75, 1), // how strongly habits change its choices
+    idle: pick(29, 11, 5), // longest pause between two ideas
+    wind: pick(0.25, 0.6, 1), // use of the strands
+    aim: pick(0.35, 0.13, 0), // misjudged distance, metres
   };
 }
 // Characters. want: the gap they like to keep; the rest are weights.
@@ -147,6 +148,10 @@ export class AI {
     return this.sum < 2.2 ? 0 : ((this.seen[m] || 0) / this.sum) * this.k.learn;
   }
 
+  holds() {
+    return this.share('throw') + (this.foe.s3.hold ? this.share('s3') : 0);
+  }
+
   // ---- eyes: the present goes in, the past comes out
   watch(o) {
     const act = o.state === 'attack' || (o.state === 'jump' && o.airAct);
@@ -199,13 +204,16 @@ export class AI {
       if (e.type === 'block' && e.o === p) {
         this.strung++;
         if (gap > 1.2) this.shy++;
-      }
-      else if (e.type === 'block' && e.p === p) this.hab.block++;
+      } else if (e.type === 'block' && e.p === p) this.hab.block++;
       else if (e.type === 'hit' && e.p === p) {
         this.hab.open++;
         this.strung = 0;
         this.shy = 0;
       } else if (e.type === 'hit' && e.o === p) this.took++;
+      else if (e.type === 'grab' && e.o === p) {
+        const m = e.big ? 's3' : 'throw'; // being thrown is not soon forgotten
+        this.seen[m] = (this.seen[m] || 0) + 1;
+      }
     }
     if (F.freeze > 0) return this.last || {};
     const out = this.think(F, p, o, z, K, gap, X, go) || {};
@@ -230,7 +238,11 @@ export class AI {
         p.stop <= 0 &&
         !o.air &&
         Math.abs(o.x - p.x) < 2 &&
-        this.once('gust', F.t - p.f, K.wind * (this.strung > 2 ? 0.4 + corner : this.strung > 1 ? 0.16 + corner : 0.02) * (p.st > 3 ? 1.3 : 0.8))
+        this.once(
+          'gust',
+          F.t - p.f,
+          K.wind * (this.strung > 2 ? 0.4 + corner : this.strung > 1 ? 0.16 + corner : 0.02) * (p.st > 3 ? 1.3 : 0.8),
+        )
       )
         return { wi: 1 };
       return this.block(X, o, z);
@@ -288,6 +300,10 @@ export class AI {
       // back on the feet with the other close by: guard, or strike first
       this.wake = 0;
       if (gap < 1.6) {
+        if (this.r() < 0.8 * this.holds()) {
+          this.plan({ n: 4, dir: -1, y: 1 });
+          return X(-1, { y: 1 });
+        }
         if (this.r() < K.guard) this.cover = 10 + this.r() * 12;
         else if (this.r() < 0.5) return go(this.r() < 0.5 ? 'lp' : 'clk');
       }
@@ -327,7 +343,7 @@ export class AI {
     if (this.lm && o.state === 'attack' && this.foe[o.move]) {
       const m = this.foe[o.move],
         seen = z.key === this.key || (o.f > 5 && this.share(o.move) > 0.4); // what it expects, it sees sooner
-      if (seen && !m.shot && o.f < m.s + m.a && gap < m.far + m.adv + p.c.w + o.c.w * 0 + 0.35) return { t: 'hit', key: this.key, m, k: o.move };
+      if (seen && !m.shot && o.f < m.s + m.a && gap < m.far + m.adv + p.c.w + 0.35) return { t: 'hit', key: this.key, m, k: o.move };
       if (seen && m.shot && o.f < m.s + 1) return { t: 'shot', key: this.key, m, k: o.move, eta: 99 };
     }
     for (const q of F.proj) {
@@ -337,7 +353,7 @@ export class AI {
         continue;
       }
       const dx = p.x - q.x,
-        v = q.vx - 0;
+        v = q.vx;
       if (q.t < this.k.delay * 0.4 && z.key !== this.key && this.share(this.lm) < 0.4) continue;
       if (v && Math.sign(dx) !== Math.sign(v) && Math.abs(dx) > q.w + p.c.w) continue; // already past
       this.shotLow = !q.vy && q.y + q.h < 1.1;
@@ -377,7 +393,7 @@ export class AI {
       if (often > 0.45 && this.once('thru', d.key, 0.3 * K.learn) && o.f < d.m.s) {
         if ((p.id === 'nomin' || p.id === 'tomor') && gap < 1) return go('s2');
       }
-      if (!this.once('guard', d.key, Math.min(0.97, K.guard + 0.12 * often))) return null;
+      if (!this.once('guard', d.key, Math.min(0.97, K.guard + 0.12 * often + (COST[d.k] ? 0.2 : 0)))) return null;
       this.q.length = 0;
       this.cover = Math.max(this.cover, 5);
       return this.block(X, o, z);
@@ -427,7 +443,14 @@ export class AI {
     // the shot has not left the hand yet: stop it with something quick, or be ready for it
     const time = d.m.s - o.f;
     // knows it by heart: jump in as it leaves the hand
-    if (read > 0.4 && this.shotLow && time < 10 && gap > 1.3 && gap < 3 && this.once('leap', d.key, K.learn * (0.4 * st.jump + 0.22 * this.shy))) {
+    if (
+      read > 0.4 &&
+      this.shotLow &&
+      time < 10 &&
+      gap > 1.3 &&
+      gap < 3 &&
+      this.once('leap', d.key, K.learn * (0.4 * st.jump + 0.22 * this.shy))
+    ) {
       this.plan({ n: 4, dir: 1, y: 1 });
       return X(1, { y: 1 });
     }
@@ -443,7 +466,7 @@ export class AI {
 
   /** the other cannot act for a while: is there something that arrives in time? */
   open(F, p, o, z, K, gap, X, go) {
-    if (!(o.state === 'attack' || o.state === 'land') || o.y > 0.3) return null;
+    if (!(o.state === 'attack' || o.state === 'land') || o.y > 1) return null;
     const own = this.strung > 0 || this.key === this.lastKey || z.key === this.key || (o.f > 6 && this.share(o.move) > 0.4);
     if (o.state === 'attack' && !own) return null;
     const m = this.foe[o.move],
@@ -458,6 +481,7 @@ export class AI {
       top = 0;
     for (const k in this.kit) {
       const c = this.kit[k];
+      if (o.y > 0.25 && (c.hold || /^(clk|chk|lk)$/.test(k))) continue; // they are off the ground
       if (c.shot || !BTN[k] || k === 'clp' || (COST[k] && (p.meter < COST[k] || k === 'sup'))) continue;
       const extra = gap - c.far,
         need = c.s + 1 + (extra > 0 ? (c.speed ? extra / c.speed : 99) : 0);
@@ -493,7 +517,7 @@ export class AI {
 
   /** p's own blow touched. Decides once for each contact, then presses when the pause is over. */
   follow(F, p, o, K, X, go) {
-    const key = p.move + p.combo + ':' + p.contact + ':' + p.airN + (F.t - p.f - (p.stop > 0 ? 0 : 0) > 0 ? '' : '');
+    const key = p.move + p.combo + ':' + p.contact + ':' + p.airN;
     if (this.at !== key) {
       this.at = key;
       this.late = Math.round(this.r() * (1 - this.lv) * 7);
@@ -575,7 +599,9 @@ export class AI {
   far(p, gap) {
     const kit = this.kit,
       lim = Math.max(this.foe.lp.far, this.foe.lk.far, this.foe.s3.hold ? 1.2 : 0) + 0.08,
-      c = ['hp', 'hk', 'chk', 's1', 's2', 's3'].filter((k) => !kit[k].over && !kit[k].hold && kit[k].s < 24 && kit[k].far + (kit[k].adv < 5 ? kit[k].adv : 0) > lim);
+      c = ['hp', 'hk', 'chk', 's1', 's2', 's3'].filter(
+        (k) => !kit[k].over && !kit[k].hold && kit[k].s < 24 && kit[k].far + (kit[k].adv < 5 ? kit[k].adv : 0) > lim,
+      );
     return c.length ? c[(this.r() * c.length) | 0] : 's1';
   }
 
@@ -583,14 +609,13 @@ export class AI {
   idea(F, p, o, K, gap, X, go) {
     const S = this.style,
       kit = this.kit,
-      s = { ...this.seen },
       r = this.r(),
       learn = K.learn,
       wall = Math.abs(p.x) > WALL - 0.9 && Math.sign(p.x) !== p.face,
       share = (...k) => k.reduce((t, m) => t + this.share(m), 0),
       jabs = share('lp', 'lk', 'clp', 'clk'),
-      holds = share('throw') + (this.foe.s3.hold ? share('s3') : 0),
-      shots = Object.keys(s).reduce((t, m) => t + (this.foe[m].shot ? this.share(m) : 0), 0),
+      holds = this.holds(),
+      shots = Object.keys(this.seen).reduce((t, m) => t + (this.foe[m].shot ? this.share(m) : 0), 0),
       turtle = this.hab.block > 2 ? learn * (this.hab.block / (this.hab.block + this.hab.open)) : 0,
       down = o.state === 'ground' || o.state === 'getup' || o.state === 'launch',
       behind = p.hp / p.hp0 < o.hp / o.hp0 && F.clock < 900 ? 1 : 0;
@@ -608,12 +633,12 @@ export class AI {
       this.wait = 0;
       const left = o.state === 'getup' ? 33 - o.f : 60; // frames until they can be touched again
       if (gap > 0.95 && left > 12) this.plan({ n: gap > 2 ? 20 : 8, dir: 1 });
-      else if (left > 14) {
+      else if (left > 15) {
         if (S.back > 1.2 && this.once('leave', F.t - o.f, 0.35)) this.plan({ n: 1, dash: 1, dir: -1 }, { n: 12 });
-        else this.plan({ n: 5 });
+        else this.plan({ n: left > 20 ? 4 : 1 });
       } else if (this.r() < 0.35 + 0.4 * this.lv) {
         const m = this.pick({ clk: 1, lk: 0.7, throw: 0.7 * S.hold * (1 + turtle), chk: 0.4, hp: 0.4 });
-        this.plan({ n: Math.max(1, Math.round(left - kit[m].s + 1 + (this.r() - 0.4) * 14 * (1 - this.lv))) }, { n: 2, ...BTN[m] });
+        this.plan({ n: Math.max(1, Math.round(left - kit[m].s - 2 + (this.r() - 0.4) * 14 * (1 - this.lv))) }, { n: 2, ...BTN[m] });
       } else this.cover = left + 8;
       return {};
     }
@@ -664,7 +689,13 @@ export class AI {
           this.plan({ n: 5, dir: 1, y: 1 });
           return X(1, { y: 1 });
         case 'shot':
-          this.plan({ n: 2, ...BTN[/^(nomin|tselmeg)$/.test(p.id) && this.r() < 0.32 ? 's3' : p.id === 'mangas' || p.id === 'tomor' ? 's2' : 's1'] }, { n: 12, dir: S.back > 1.2 && this.r() < 0.6 ? -1 : 0 });
+          this.plan(
+            {
+              n: 2,
+              ...BTN[/^(nomin|tselmeg)$/.test(p.id) && this.r() < 0.32 ? 's3' : p.id === 'mangas' || p.id === 'tomor' ? 's2' : 's1'],
+            },
+            { n: 12, dir: S.back > 1.2 && this.r() < 0.6 ? -1 : 0 },
+          );
           break;
         case 'leap':
           this.plan({ n: 2, ...BTN.s2 });
@@ -685,8 +716,8 @@ export class AI {
         step: 0.9 * S.press + 0.5 * turtle,
         dash: 0.55 * S.dash + 0.4 * turtle,
         special: p.id === 'nomin' || p.id === 'tselmeg' ? 0.9 : 0.55,
-        jump: 0.4 * S.jump + 0.7 * holds,
-        away: 0.35 * S.back * (wall ? 0.2 : 1) + 0.3 * holds,
+        jump: 0.4 * S.jump + 1.4 * holds,
+        away: 0.35 * S.back * (wall ? 0.2 : 1) + (gap < 1.5 ? 2 : 0) * holds * (wall ? 0.2 : 1),
         guard: (0.5 * K.guard + 0.4 * learn * jabs) * (1 - 0.8 * holds),
         grab: p.id === 'khuder' && gap < 1.1 ? 0.9 + turtle : 0,
         rest: 1.6 * (1 - learn),
@@ -705,10 +736,43 @@ export class AI {
           break;
         }
         case 'dash':
-          this.plan({ n: 1, dash: 1, dir: 1 }, { n: 10, dir: 1 }, { n: 2, ...BTN[this.pick({ lp: 1, clk: 1, throw: 0.8 * S.hold * (1 + 2 * turtle), hp: 0.6 })] });
+          this.plan(
+            { n: 1, dash: 1, dir: 1 },
+            { n: 10, dir: 1 },
+            { n: 2, ...BTN[this.pick({ lp: 1, clk: 1, throw: 0.8 * S.hold * (1 + 2 * turtle), hp: 0.6 })] },
+          );
           break;
         case 'special':
-          this.plan({ n: 2, ...BTN[jabs + holds > 0.35 ? this.far(p, gap) : p.id === 'khuder' ? (this.r() < 0.5 ? 's2' : 's1') : p.id === 'salkhi' ? (gap < 1.5 ? 's3' : this.r() < 0.5 ? 's2' : 's1') : p.id === 'mangas' ? (gap < 1.4 ? 's3' : 's1') : p.id === 'tomor' ? (this.r() < 0.6 ? 's1' : 's3') : this.r() < 0.7 ? 's1' : p.id === 'tselmeg' ? 's2' : 's3'] });
+          this.plan({
+            n: 2,
+            ...BTN[
+              jabs + holds > 0.35
+                ? this.far(p, gap)
+                : p.id === 'khuder'
+                  ? this.r() < 0.5
+                    ? 's2'
+                    : 's1'
+                  : p.id === 'salkhi'
+                    ? gap < 1.5
+                      ? 's3'
+                      : this.r() < 0.5
+                        ? 's2'
+                        : 's1'
+                    : p.id === 'mangas'
+                      ? gap < 1.4
+                        ? 's3'
+                        : 's1'
+                      : p.id === 'tomor'
+                        ? this.r() < 0.6
+                          ? 's1'
+                          : 's3'
+                        : this.r() < 0.7
+                          ? 's1'
+                          : p.id === 'tselmeg'
+                            ? 's2'
+                            : 's3'
+            ],
+          });
           break;
         case 'jump':
           this.plan({ n: 5, dir: 1, y: 1 });
@@ -736,8 +800,8 @@ export class AI {
       sweep: 0.35,
       special: 0.25 + (p.id === 'tomor' || p.id === 'nomin' ? 0.35 * jabs * (1 - turtle) : 0),
       guard: (0.9 * K.guard * (1 + jabs) + 0.25 * learn) * (1 - 0.8 * holds),
-      away: (0.45 * S.back + 0.7 * holds) * (wall ? 0.25 : 1),
-      jump: 0.15 * S.jump + 0.4 * holds + (wall ? 0.3 : 0),
+      away: (0.45 * S.back + 2 * holds) * (wall ? 0.25 : 1),
+      jump: 0.15 * S.jump + 1.5 * holds + (wall ? 0.3 : 0),
       rest: 1.8 * (1 - learn),
     };
     switch (this.pick(w)) {
