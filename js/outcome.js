@@ -378,7 +378,7 @@ const TIPS = [
   ],
   [
     'saved',
-    4,
+    5,
     (n, k) => [
       `You still had ${n} strands. While blocking, press ${k('wi')} to blow them away.`,
       `Чамд ${n} хялгас үлдсэн байна. Хаалт хийж байхдаа ${k('wi')} дарж үлээ.`,

@@ -33,6 +33,6 @@ def path(pg,me,picks,tag,lang='en',cap=()):
 if __name__=='__main__':
     me,picks,lang=sys.argv[1],[int(c) for c in sys.argv[2]],sys.argv[3]
     with sync_playwright() as p:
-        b,pg=game(p,960,540); pg.on('pageerror',lambda e:errs.append(str(e)))
+        b,pg=game(p,480,270); pg.evaluate('TT.view.render=dt=>TT.view.camera(dt)'); pg.on('pageerror',lambda e:errs.append(str(e)))
         if lang=='mn': (pg.evaluate("document.querySelector('#lang').onclick()"),print('LANG',pg.evaluate('document.documentElement.lang')))
         path(pg,me,picks,'x',lang); print('ERR',errs[:10],pg.evaluate('TT.G.S.flags')); b.close()

@@ -1,6 +1,6 @@
 from g2 import *
 with sync_playwright() as p:
-    b,pg=open_page(p,'index.html',960,540); fonts(pg); pg.wait_for_function('window.TT&&TT.G.screen==="title"',timeout=120000); pg.evaluate('TT.view.locked=1;TT.view.quality=0;TT.view.size()')
+    b,pg=open_page(p,'index.html',960,540); fonts(pg); pg.wait_for_function('window.TT&&TT.G.screen==="title"',timeout=120000); pg.evaluate('TT.view.locked=1;TT.view.quality=0;TT.view.size();TT.view.render=dt=>TT.view.camera(dt)')
     scr=lambda:pg.evaluate('TT.G.screen+(document.querySelector("#over").classList.contains("on")?"+sheet":"")'); line=lambda:pg.evaluate('document.querySelector("#cutS").textContent')
     k=lambda *a:[(pg.keyboard.press(x),pg.wait_for_timeout(120)) for x in a]
     print('has voice',pg.evaluate('TT.snd.hasVoice')); pg.click('[data-k=arcade]'); k('ArrowRight','Enter'); pg.wait_for_timeout(700); print(scr(),'|',line()[:70]); print('voice len',pg.evaluate('TT.cut.v.len'),pg.evaluate('TT.snd.x.state'))
