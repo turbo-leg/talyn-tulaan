@@ -21,6 +21,7 @@ export const CHARS = {
     ],
     line: ['Take hold of my jacket. If you can.', 'Зодгоос минь бариад үз. Чадвал шүү.'],
     win: ['Your knee touched the earth. Get up, and greet it.', 'Өвдөг чинь газар хүрлээ. Босоод газартаа мөргө.'],
+    lose: ['My knee found the earth. It is good earth. Thank you.', 'Өвдөг минь газар хүрлээ. Сайхан газар шүү. Баярлалаа.'],
     end: [
       'Khüder carries the ninth strand home on his shoulders. In the silent field he dances the eagle, slowly, for his brother. Halfway through, the wind joins in.',
       'Хүдэр ес дэх хялгасыг мөрөн дээрээ үүрч нутагтаа ирэв. Чимээгүй талбайд ахынхаа төлөө аажуухан дэвлээ. Дундуур нь салхи хамт дэвж эхлэв.',
@@ -144,6 +145,7 @@ export const CHARS = {
     ],
     line: ['You are already inside my range.', 'Чи аль хэдийн миний онох зайд орчихсон.'],
     win: ['Eight arrows left. I only needed the one.', 'Найман сум үлдлээ. Нэг нь л хангалттай байв.'],
+    lose: ['I missed. That happens about once a year.', 'Оносонгүй. Жилд нэг удаа ийм юм болдог.'],
     end: [
       'Her last arrow carries the strand up until nobody can see it. Nomin waits all night with her glove raised. At dawn two falcons land on it.',
       'Сүүлчийн сум нь хялгасыг нүдэнд үзэгдэхгүй болтол өөд авч одов. Номин бээлийгээ өргөөд шөнөжин хүлээлээ. Үүрээр хоёр шонхор буув.',
@@ -307,6 +309,7 @@ export const CHARS = {
     ],
     line: ['My watch is not over.', 'Миний манаа дуусаагүй.'],
     win: ['Stand down. The banner is behind me.', 'Ухар. Туг миний ард байна.'],
+    lose: ['I can stand. A guard stands.', 'Би зогсож чадна. Манаач хүн зогсдог юм.'],
     end: [
       'Tömör ties the last strand back with his own hands, sits down under the banner, and sleeps for the first time in a year. Nobody wakes him.',
       'Төмөр сүүлчийн хялгасыг өөрийн гараар эргүүлэн уяад, тугийн дор суужээ. Бүтэн жилийн дараа анх удаа унтлаа. Хэн ч түүнийг сэрээсэнгүй.',
@@ -448,6 +451,10 @@ export const CHARS = {
     ],
     line: ['Listen. The sky is holding its breath.', 'Чагна. Тэнгэр амьсгаагаа түгжээд байна.'],
     win: ['The storm knew your name before I did.', 'Шуурга чиний нэрийг надаас түрүүлж мэдсэн.'],
+    lose: [
+      'They all went quiet at once. I think they are being polite.',
+      'Онгодууд минь зэрэг чимээгүй болчихлоо. Эелдэг аашилж байгаа байх.',
+    ],
     end: [
       'She hangs the strand inside her drum and strikes it once. From every valley on the steppe, something strikes back.',
       'Тэр хялгасыг хэнгэрэгтээ уяад ганц удаа цохив. Талын хөндий бүрээс хариу цохих чимээ сонсогдлоо.',
@@ -611,6 +618,7 @@ export const CHARS = {
     ],
     line: ['Wait, wait, I am not holding on yet!', 'Хүлээгээрэй, би барьж амжаагүй байна!'],
     win: ['We won! I mean, she won. I was over there.', 'Бид яллаа! Уг нь тэр ялсан юм. Би тэнд байсан.'],
+    lose: ['She is not sad. She is just not looking at you.', 'Тэр гуниглаагүй ээ. Зүгээр л чам руу харахгүй байгаа юм.'],
     end: [
       'Salkhi runs out onto the steppe with the ninth strand in her mane, and behind her, one after another, the herds begin to move. Temüülen runs after them all, shouting that he won.',
       'Салхи ес дэх хялгасыг дэлэндээ зүүгээд тал руу давхив. Араас нь адуун сүргүүд нэг нэгээр хөдөлж эхлэв. Тэмүүлэн би түрүүлсэн гэж хашхирсаар бүгдийнх нь араас гүйв.',
@@ -747,6 +755,7 @@ export const CHARS = {
     ],
     line: ['Your wind horse smells of summer.', 'Чиний хийморь зун үнэртэж байна.'],
     win: ['Still hungry.', 'Өлссөн хэвээр.'],
+    lose: ['One of us thinks this is funny.', 'Бидний нэг нь үүнд инээгээд байна.'],
     end: [
       'No banner, no wind, no hoofbeats. The Mangas sits in the middle of the steppe and finds that there is nobody left to be feared by.',
       'Туг ч үгүй, салхи ч үгүй, туурайн чимээ ч үгүй. Мангас талын дунд суугаад өөрөөс нь айх хэн ч үлдээгүйг ойлгов.',

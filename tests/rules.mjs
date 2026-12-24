@@ -35,4 +35,9 @@ for (const a of ORDER)
   }
 check('no NaN, nobody out of bounds', nan === 0, nan);
 check('every round ends', stuck === 0, stuck);
+// every fighter can win two ways, lose with dignity, and lose on time, and each of those clips ends in a loop
+check(
+  'clips for the end of a match',
+  ORDER.every((c) => ['win', 'win2', 'lose', 'timeup'].every((k) => fr[c][k]?.h > 0 && fr[c][k].h < fr[c][k].n)),
+);
 process.exit(bad ? 1 : 0);

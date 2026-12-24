@@ -9,6 +9,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { toonify } from './toon.js';
 import { Stage } from './stage.js';
 import { FX, Trail } from './fx.js';
+import { extras } from './outcome.js';
 import { CHARS, ORDER, CINE } from './data.js';
 const V = () => new THREE.Vector3(),
   Q = () => new THREE.Quaternion(),
@@ -97,7 +98,7 @@ export class Actor {
           .slice(4)
           .replace(/_\d+$/, '')
           .replace(/^(sash|cape|rb|sr|lock|ar).*/, '$1');
-        this.chains.push({ L, s: SOFT[key] || [0.12, 0.12, 0.5] });
+        this.chains.push({ L, key, s: SOFT[key] || [0.12, 0.12, 0.5] });
       }
     this.trail = new Trail(view.scene, id === 'tomor' ? '#cfe6ff' : id === 'mangas' ? '#ff7a30' : '#fff0cf');
     this.trail2 = new Trail(view.scene, '#ffffff', 4);
@@ -147,8 +148,10 @@ export class Actor {
       this.foot = k;
     } else this.foot = undefined;
     const n = this.fd[clip]?.n ?? 60,
+      h = this.fd[clip]?.h, // the end of a win or a loss breathes: frames h to n repeat
       L = LOOP[clip];
     if (L) f %= n;
+    else if (h && f > h) f = h + ((f - h) % (n - h));
     else if (clip === 'crouch' && f > 6) f = 6 + ((f - 6) % 54);
     this.cur.time = Math.min(f, n - 0.01) / 60;
     this.w = Math.min(1, this.w + this.spd);
@@ -218,10 +221,12 @@ export class Actor {
     const inv = _m1.copy(m.matrixWorld).invert(),
       hard = this.resetDyn > 0;
     if (hard) this.resetDyn--;
-    for (const { L, s } of this.chains) {
+    for (const { L, s, key } of this.chains) {
       const rel = _m2.multiplyMatrices(inv, L[0].b.parent.matrixWorld);
       let P = _q1.setFromRotationMatrix(rel);
-      const base = _v1.copy(L[0].b.position).applyMatrix4(rel);
+      const base = _v1.copy(L[0].b.position).applyMatrix4(rel),
+        turn = this.heads?.[key]; // the side heads of the Mangas can look around
+      if (turn) P.multiply(turn);
       for (const k of L) {
         const rest = _v2.copy(UP).applyQuaternion(_q2.copy(P).multiply(k.q0)).normalize(); // direction the bone wants
         if (hard) {
@@ -239,6 +244,7 @@ export class Actor {
         if (t.dot(rest) < 0.15) t.lerp(rest, 0.5).normalize();
         const q = _q3.setFromUnitVectors(rest, t).multiply(_q2);
         k.b.quaternion.copy(_q4.copy(P).invert().multiply(q));
+        if (turn) k.b.quaternion.premultiply(turn);
         P = _q1.copy(q);
         base.addScaledVector(t, k.len);
         k.tail.copy(base).applyMatrix4(m.matrixWorld);
@@ -357,7 +363,7 @@ export class View {
   }
   async load(onProgress) {
     const names = [...ORDER, 'dolgor', 'boy', 'props'],
-      total = 28.7e6,
+      total = 30.0e6,
       got = {};
     const L = new GLTFLoader();
     this.frames = await (await fetch('assets/frames.json')).json();
@@ -860,10 +866,11 @@ export class View {
                     ? 4
                     : 7;
       if (p.id === 'salkhi' && F.phase === 'intro' && F.round === 1) a.play('intro', F.pt, 6);
-      else a.play(p.clip, p.f, bl);
+      else a.play(this.pose ? this.pose(p) : p.clip, p.f, bl);
       const j = p.stop > 0 && (p.state === 'hit' || p.state === 'launch' || p.state === 'guard') ? (p.stop % 2 ? 0.028 : -0.028) : 0;
       a.place(p.x + j, p.y, p.face, 0);
       a.root.visible = p.vis > 0;
+      extras(a, a.name, p.f);
       a.physics(this.stage.id === 'altai' ? -0.8 : 0.5);
       a.flash = Math.max(0, (a.flash || 0) - 1);
       a.look.flash.value = a.flash > 0 ? Math.min(0.3, a.flash * 0.07) : 0;
@@ -877,9 +884,7 @@ export class View {
         a.express(
           hurt || a.hurtT > 0
             ? 'pain'
-            : (p.state === 'cine' && p.stop <= 0 && (p.f < 24 || p.f % 60 < 26)) ||
-                (on && hv) ||
-                (F.phase === 'end' && p.wins && p.id === 'mangas')
+            : (p.state === 'cine' && p.stop <= 0 && (p.f < 24 || p.f % 60 < 26)) || (on && hv) || this.mood?.(p)
               ? 'shout'
               : a.blink()
                 ? 'blink'
@@ -949,29 +954,7 @@ export class View {
       b.look.smear.value = 0;
     }
     for (const p of F.p) if (p.state === 'cine' && p.stop <= 0 && F.phase !== 'end') this.cineFX(p, F.other(p));
-    this.guests = (this.guests || []).filter((w) => {
-      w.t++;
-      w.g.position.x += w.vx;
-      w.g.position.y = 0.5 + Math.abs(Math.sin(w.t * 0.32)) * 0.14;
-      if (w.t % 2)
-        this.fx.add.emit({
-          x: w.g.position.x - w.vx * 5,
-          y: 0.5 + Math.random() * 0.4,
-          z: w.g.position.z,
-          s: 0.2,
-          gs: -0.008,
-          life: 18,
-          r: 0.35,
-          gc: 0.75,
-          b: 1,
-          a: 0.4,
-        });
-      if (w.t > w.n) {
-        w.g.removeFromParent();
-        return false;
-      }
-      return true;
-    });
+    this.runGuests();
     for (const q of F.proj) {
       const g = this.pv.get(q.id);
       if (!g) {
@@ -1130,6 +1113,31 @@ export class View {
     g.position.set(x, 0.5, z);
     this.scene.add(g);
     this.guests.push({ g, vx, n, t: 0 });
+  }
+  runGuests() {
+    this.guests = (this.guests || []).filter((w) => {
+      w.t++;
+      w.g.position.x += w.vx;
+      w.g.position.y = 0.5 + Math.abs(Math.sin(w.t * 0.32)) * 0.14;
+      if (w.t % 2)
+        this.fx.add.emit({
+          x: w.g.position.x - w.vx * 5,
+          y: 0.5 + Math.random() * 0.4,
+          z: w.g.position.z,
+          s: 0.2,
+          gs: -0.008,
+          life: 18,
+          r: 0.35,
+          gc: 0.75,
+          b: 1,
+          a: 0.4,
+        });
+      if (w.t > w.n) {
+        w.g.removeFromParent();
+        return false;
+      }
+      return true;
+    });
   }
   cineFX(p, o) {
     const f = p.f,
@@ -1362,17 +1370,6 @@ export class View {
         br = 0.55;
         this.burst.position.set(T.x, T.y, -1.4);
       }
-      if (F.phase === 'ko' && F.winner && F.winner.state === 'win') {
-        const w = F.winner,
-          big = w.c.h / 1.75,
-          t = Math.min(1, w.f / 100);
-        P.set(w.x + w.face * (1.5 - t * 0.3), 0.95 * big, need(1.5) * 0.55 + 3 * big);
-        T.set(w.x + (asp < 1 ? 0 : w.face * 0.7), 1.1 * big, 0);
-        k = 0.06;
-      } else if (F.phase === 'ko' && F.pt < 60) {
-        P.z *= 0.86;
-        k = 0.1;
-      }
     } else if (this.mode === 'title') {
       const t = this.t;
       if (asp > 1.1) {
@@ -1418,6 +1415,12 @@ export class View {
       }
       k = 1;
     }
+    const aim = this.aim?.(P, T, asp); // the end of a round and the results bring their own camera (js/outcome.js)
+    if (aim) {
+      k = aim.k;
+      dim = aim.dim || 0;
+      br = aim.br || 0;
+    }
     if (this.cut) {
       k = 1;
       this.cut = false;
@@ -1435,6 +1438,7 @@ export class View {
     this.cam.position.x += (Math.random() - 0.5) * s;
     this.cam.position.y += (Math.random() - 0.5) * s;
     this.cam.lookAt(this.camT.x, this.camT.y, this.camT.z);
+    if (aim?.roll) this.cam.rotateZ(aim.roll);
     const D = this.dim.material;
     D.opacity += (dim - D.opacity) * 0.25;
     this.dim.visible = D.opacity > 0.01;
@@ -1454,9 +1458,10 @@ export class View {
       }
       const nm = a.show || 'idle',
         n = a.fd[nm].n;
-      a.play(nm, LOOP[nm] ? a.tt : Math.min(a.tt, n - 1), 12);
+      a.play(nm, LOOP[nm] || a.fd[nm].h ? a.tt : Math.min(a.tt, n - 1), 12);
       a.place(a.px, a.py || 0, a.pf, a.pz || 0);
       a.pivot.rotation.y = Math.PI / 2 - (a.turn || 0);
+      extras(a, nm, a.tt);
       a.physics(0.9);
       {
         const sp = this.speaker,

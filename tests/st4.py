@@ -14,6 +14,7 @@ def path(pg,me,picks,tag,lang='en',cap=()):
         if s=='cut': 
             ims.append(('cut',shot(pg,40,(480,270)))) if len(cap) and guard in cap else None
             k('Enter')
+        elif s=='win': k('Enter')   # the results scene: any button goes to the panel
         elif 'sheet' in s:
             n=pg.evaluate("document.querySelectorAll('#sheet .ch button').length")
             if n:
@@ -21,6 +22,7 @@ def path(pg,me,picks,tag,lang='en',cap=()):
                 for _ in range(q): k('ArrowRight')
                 k('Enter')
             else:
+                if s.startswith('win'): ims.append(('res',shot(pg,1,(480,270)))); pg.wait_for_timeout(300)
                 if 'Night' in head or 1: 
                     if len(ims)<60 and pg.evaluate("!!document.querySelector('#sheet .nine')"): ims.append(('rule',shot(pg,1,(480,270))))
                 k('Enter')

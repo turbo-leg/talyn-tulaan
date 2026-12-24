@@ -256,6 +256,7 @@ export function allLines() {
     add('end_' + c, 'dolgor', CHARS[c].end);
     add('line_' + c, voice(c), CHARS[c].line);
     add('win_' + c, voice(c), CHARS[c].win);
+    add('lose_' + c, voice(c), CHARS[c].lose);
   }
   for (const [k, P] of Object.entries(PAIRS)) for (const w in P) add(`${k}_${w}`, w === 'd' ? 'dolgor' : w, P[w]);
   for (const w in MIRROR) add('mirror_' + w, w === 'd' ? 'dolgor' : w, MIRROR[w]);
