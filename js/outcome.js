@@ -562,7 +562,7 @@ export class Outcome {
     } else this.was = null;
     const k = this.k;
     if (F.phase !== 'ko' || !k) {
-      if (k && F.phase === 'intro') this.calmDown();
+      if (k && F.phase !== 'over') this.calmDown();
       return;
     }
     k.n++;

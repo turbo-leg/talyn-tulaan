@@ -1,6 +1,7 @@
 // Every spoken line in the game, [English, Mongolian]. The voice script reads this same file, so text and recordings cannot drift apart.
 import { CHARS, ORDER, PROLOGUE } from './data.js';
 import { SAGA, TURN, FINAL, ENDS, MORE_PAIRS, MORE_MIRROR, SHADE } from './saga.js';
+import { LINES } from './tutorial.js';
 // Before a fight: d = grandmother Dolgor, then what each fighter says. Keys follow the order khuder, nomin, tomor, tselmeg, mangas.
 export const PAIRS = {
   'khuder-nomin': {
@@ -280,5 +281,6 @@ export function allLines() {
   each('home_z', 'dolgor', SHADE.z);
   TURN.forEach((q, i) => each('turn_' + i, q.who, q.x));
   for (const k in ENDS) ENDS[k].forEach((x, i) => each(`fin_${k}_${i}`, 'dolgor', x));
+  LINES.forEach((x, i) => add('learn_' + (i + 1), 'dolgor', x));
   return L;
 }
