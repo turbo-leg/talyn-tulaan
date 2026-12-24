@@ -120,14 +120,12 @@ def screen(pg):
     pg.click('[data-f="tab:game"]'); pg.click('[data-f="need:3"]'); pg.click('[data-f="time:0"]'); pg.click('[data-f="shake:false"]'); pg.click('[data-f="big:true"]'); key(pg, 'Escape')
     fight(pg, 'cpu'); r = pg.evaluate("[TT.F.need,document.querySelector('#clock').textContent,[...document.querySelectorAll('.side.a .pips i')].filter(e=>e.offsetParent).length,TT.view.calm,document.documentElement.className]")
     check('three rounds, no clock, no shake, large text', r == [3, '∞', 3, True, 'lg'], r)
-    pg.evaluate("TT.F.p[0].hp=0;0"); fight(pg, 'arcade'); r = pg.evaluate("[TT.F.need,document.querySelector('#clock').textContent]"); check('legend road keeps its own rules', r[0] == 2 and r[1] != '∞', r)
+    pg.evaluate("TT.G.step=0;0"); fight(pg, 'arcade'); r = pg.evaluate("[TT.F.need,document.querySelector('#clock').textContent]"); check('legend road keeps its own rules', r[0] == 2 and r[1] != '∞', r)
     pg.evaluate("()=>{TT.G.mode='story';TT.G.S={me:'khuder',ch:0,got:[],met:[],flags:{},queue:['nomin']};TT.G.C={o:{}};TT.G.leg=0;TT.G.half=0;TT.fight()}"); pg.wait_for_timeout(60); r = pg.evaluate("[TT.F.need,document.querySelector('#clock').textContent]"); check('the story keeps its own rules', r[0] == 2 and r[1] != '∞', r)
-    # reload, then damage what is saved
+def kept(pg):
+    """a new browser with what the last one saved; then what is saved gets damaged"""
     for raw, want in ((None, [5, 3, 'I']), ('{"music":"loud","map":{"solo":[{"lp":[]}]', [8, 2, 'U']), ('{"need":3,"map":{"solo":7}}', [8, 3, 'U'])):
-        if raw: pg.evaluate("r=>localStorage.setItem('tt.settings',r)", raw)
-        if raw: pg.evaluate("TT.settings.init({inp:TT.inp,snd:TT.snd,view:TT.view})")
-        else:  # a real reload, by way of an empty page so that the old one gives its memory back first
-            u = pg.url; pg.goto('about:blank'); pg.wait_for_timeout(500); pg.goto(u); pg.wait_for_function('window.TT&&TT.G.screen==="title"', timeout=120000)
+        if raw: pg.evaluate("r=>{localStorage.setItem('tt.settings',r);TT.settings.init({inp:TT.inp,snd:TT.snd,view:TT.view})}", raw)
         r = pg.evaluate("(async()=>{const m=await import('./js/input.js');return [TT.settings.prefs.music,TT.settings.prefs.need,m.keyLabel(0,'lp',false)]})()"); check(f'loading {raw or "good settings"}', r == want, r)
 
 def touch(pg):
@@ -152,6 +150,7 @@ if __name__ == '__main__':
         b, pg = game(p, 960, 540); defects(pg)
         if 'defects' not in sys.argv:
             pg.evaluate("localStorage.clear()"); screen(pg)
+            state = pg.context.storage_state(); b.close(); b, pg = game(p, 960, 540, storage_state=state); kept(pg)
         b.close()
         if 'defects' not in sys.argv:
             for w, h in ((390, 844), (844, 390)): b, pg = game(p, w, h, has_touch=True, is_mobile=True); touch(pg); b.close()
