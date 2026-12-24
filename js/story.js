@@ -259,6 +259,7 @@ export function allLines() {
     add('win_' + c, voice(c), CHARS[c].win);
     add('lose_' + c, voice(c), CHARS[c].lose);
   }
+  for (const k of ['line', 'win', 'lose']) add(k + '_dolgor', 'dolgor', CHARS.dolgor[k]); // she is only met at the end of the story
   for (const [k, P] of Object.entries(PAIRS)) for (const w in P) add(`${k}_${w}`, w === 'd' ? 'dolgor' : w, P[w]);
   for (const w in MIRROR) add('mirror_' + w, w === 'd' ? 'dolgor' : w, MIRROR[w]);
   NIGHTS.forEach((n, i) => n.p.forEach((p, j) => add(`night_${i + 1}_${j}`, 'dolgor', p)));

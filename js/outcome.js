@@ -278,6 +278,16 @@ const BEATS = {
       [98, 'hey_mangas', 0.45],
     ],
   },
+  dolgor: {
+    win: [
+      [22, 'cloth', 0.6],
+      [84, 'cloth', 0.6],
+    ],
+    win2: [
+      [50, 'sip', 0.9],
+      [80, 'hey_dolgor', 0.5],
+    ],
+  },
 };
 /** when the mouth is open: [from, to] */
 const SHOUT = {
@@ -298,11 +308,11 @@ const SHOUT = {
     ],
   },
 };
-const HEAD = { khuder: 1.6, nomin: 1.55, tomor: 1.62, tselmeg: 1.55, salkhi: 1.75, mangas: 1.95 }, // where the face is when they stand
-  WIDE = { khuder: 2.05, nomin: 1.7, tomor: 1.9, tselmeg: 1.7, salkhi: 2.5, mangas: 2.4 }, // room their performance needs
-  TALL = { khuder: 2.15, nomin: 2.15, tomor: 2.35, tselmeg: 2.3, salkhi: 2.5, mangas: 2.75 },
-  HALF = { khuder: 0.55, nomin: 0.5, tomor: 0.5, tselmeg: 0.5, salkhi: 0.95, mangas: 0.75 },
-  DOWN = { khuder: 1.5, nomin: 1.12, tomor: 1.45, tselmeg: 1.05, salkhi: 1.6, mangas: 1.2 }, // where the face is when they have lost
+const HEAD = { khuder: 1.6, nomin: 1.55, tomor: 1.62, tselmeg: 1.55, salkhi: 1.75, mangas: 1.95, dolgor: 1.28 }, // where the face is when they stand
+  WIDE = { khuder: 2.05, nomin: 1.7, tomor: 1.9, tselmeg: 1.7, salkhi: 2.5, mangas: 2.4, dolgor: 1.7 }, // room their performance needs
+  TALL = { khuder: 2.15, nomin: 2.15, tomor: 2.35, tselmeg: 2.3, salkhi: 2.5, mangas: 2.75, dolgor: 1.75 },
+  HALF = { khuder: 0.55, nomin: 0.5, tomor: 0.5, tselmeg: 0.5, salkhi: 0.95, mangas: 0.75, dolgor: 0.45 },
+  DOWN = { khuder: 1.5, nomin: 1.12, tomor: 1.45, tselmeg: 1.05, salkhi: 1.6, mangas: 1.2, dolgor: 0.85 }, // where the face is when they have lost
   WALKS = { khuder: 0.93, salkhi: -0.1 }; // how far the losing clip carries them forward
 const TAN = Math.tan((15 * Math.PI) / 180);
 const W = {
@@ -507,6 +517,12 @@ export class Outcome {
       this.blow();
     }
     if (e.type === 'win' && this.k) this.k.w = this.now();
+    if (e.type === 'yield') {
+      this.y = { t: 0 };
+      this.duck(0.04);
+      this.snd.play('strand', 1.2);
+      this.snd.play('cloth', 0.8, 0, 0.1);
+    }
   }
   /** is this the round that decides the match? */
   last() {
@@ -542,6 +558,7 @@ export class Outcome {
   /** how fast the fight runs on screen: stops dead, crawls, then lets go. Called once a frame */
   rate(dt) {
     const k = this.k;
+    if (this.y && this.G.screen === 'hud') return this.calm ? 1 : Math.min(1, 0.3 + (this.y.t += dt) * 0.55);
     if (!k || this.G.screen !== 'hud') return 1;
     k.t += dt;
     if (k.time) return 1;
@@ -561,6 +578,7 @@ export class Outcome {
       for (const i of [0, 1]) if (r[i] < 0.26 && r[1 - i] > r[i] + 0.3) (this.low ??= [])[i] = F.round;
     } else this.was = null;
     const k = this.k;
+    if (F.phase === 'yield') this.view.aim = (P, T, asp) => this.aimKnee(F, P, T, asp);
     if (F.phase !== 'ko' || !k) {
       if (k && F.phase !== 'over') this.calmDown();
       return;
@@ -595,7 +613,19 @@ export class Outcome {
     if (k.fin) this.joy(w.x, 0);
     if (t - k.w > (k.fin ? w.fd[k.clip].h / 60 + 0.25 : 1.6)) F.phase = 'over';
   }
+  /** she is on one knee: no blow, no cheering. The camera goes down to where she is and waits */
+  aimKnee(F, P, T, asp) {
+    const [me, her] = F.p,
+      d = Math.max(0, Math.sign(her.x - me.x) || 1),
+      s = d ? 1 : -1,
+      near = her.state === 'knee' ? 1 : her.state === 'sink' ? ease(her.f / 60) : 0,
+      x = her.x - s * (0.55 - 0.35 * near);
+    P.set(x - s * 0.5 * near, 1.1 - 0.25 * near, this.far(2.9 - 1.0 * near, 2.3 - 0.75 * near, asp));
+    T.set(x, 0.95 - 0.23 * near, 0);
+    return { k: 0.035 };
+  }
   calmDown() {
+    this.y = null;
     this.k = null;
     this.low = null;
     this.party = null;
@@ -882,7 +912,7 @@ export class Outcome {
     this.pose60();
   }
   stop() {
-    if (this.k || this.res) this.calmDown();
+    if (this.k || this.res || this.y) this.calmDown();
     if (!this.res) return;
     this.res = null;
     this.party = null;
