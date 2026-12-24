@@ -17,7 +17,8 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   _d = V();
 const N = 9, // strands, five on the left wrist and four on the right
   K = 13, // points in each
-  LEN = 0.92;
+  LEN = 0.92,
+  TABLE = 1.85; // where the low table stands (js/ger.js)
 
 // ---------- things for her hands. The grip is at the origin and the thing points along +y
 const std = (color, o) => new THREE.MeshStandardMaterial({ color, ...o }),
@@ -293,7 +294,7 @@ export class Granny {
         (u, v, r) => {
           const e = clamp((u - 0.45) / 0.55),
             b = clamp(u / 0.45),
-            a = e * 5.4 + i * 0.7 + this.t * 0.03,
+            a = e * 3.2 + i * 0.35 - 0.6 + this.t * 0.03,
             y = 0.35 + (i % 5) * 0.17 + e * 0.1;
           v.set(r.x + (X - face * 0.3 - r.x) * b * go, r.y + (y - r.y) * b + Math.sin(b * 3.14) * 0.12, r.z + 0.25 * b);
           if (e > 0) v.set(X - face * Math.cos(a) * 0.31, y, Math.sin(a) * 0.27 + 0.02);
@@ -374,8 +375,8 @@ export class Granny {
           s: 0.05 + R() * 0.04,
           life: 26,
           r: 0.86,
-          gc: 0.66,
-          b: 0.46,
+          gc: 0.52,
+          b: 0.3,
           a: 0.95,
         });
     }
@@ -415,6 +416,13 @@ export class Granny {
           _c.copy(p);
           p.lerp(_b, k);
           q.add(_c.sub(p).multiplyScalar(-k)); // moved, not thrown
+        }
+        if (j > 1 && (!aim || aim[0] < 0.5)) {
+          // hair keeps its line: it bends, it does not curl
+          _c.copy(s.p[j - 1])
+            .multiplyScalar(2)
+            .sub(s.p[j - 2]);
+          p.lerp(_c, 0.2);
         }
         if (!aim || aim[0] < 0.6) {
           _c.copy(p).sub(s.p[j - 1]);
@@ -598,8 +606,8 @@ export class Granny {
           s: 0.04 + R() * 0.03,
           life: 22,
           r: 0.86,
-          gc: 0.64,
-          b: 0.42,
+          gc: 0.52,
+          b: 0.3,
           a: 0.95,
         });
     }
@@ -626,8 +634,8 @@ export class Granny {
         s: 0.05 + R() * 0.03,
         life: 14,
         r: 0.86,
-        gc: 0.64,
-        b: 0.42,
+        gc: 0.52,
+        b: 0.3,
         a: 0.9,
       });
       if (t % 2) fx.add.emit({ x: q.x, y: q.y + 0.05, z: 0.1, vy: 0.012, s: 0.1, gs: 0.003, life: 22, r: 0.95, gc: 0.9, b: 0.82, a: 0.2 });
@@ -652,8 +660,8 @@ export class Granny {
       // rings of breath, slow and low
       if (t % 7 === 1)
         for (const [s, a] of [
-          [0.5, 0.75],
-          [0.34, 0.5],
+          [0.5, 0.42],
+          [0.34, 0.26],
         ])
           fx.add.emit({ x: q.x, y: q.y + 0.08, z: 0.15, k: 2, vx: q.vx, s, gs: 0.004, life: 24, r: 0.78, gc: 0.88, b: 1, a });
       if (t % 5 === 0)
@@ -715,53 +723,48 @@ export class Granny {
     this.show = { you: cast(foe.id), her: cast(a.id), F: this.F, on: 0 };
     for (const b of [a, foe]) b.model.traverse((o) => o.isMesh && ((o.userData.cast = o.castShadow), (o.castShadow = false)));
   }
+  /** the picture is the wall above the table that is laid for two. True while the camera is there */
+  lens(f, P, T, asp) {
+    if (!this.show || f < 42 || f >= 160) return false;
+    const u = (f - 42) / 118,
+      far = Math.max(3.9, 3.1 / (asp * 0.536)); // the same width of wall on a narrow screen
+    P.set(TABLE - 0.25 + 0.3 * u, 1.3, -4.5 + far - 0.35 * u);
+    T.set(TABLE, 1.18, -4.5);
+    return true;
+  }
   shadows(f) {
     const S = this.show,
-      { view, a } = this,
-      st = view.stage,
-      face = a.face,
-      cx = clamp(a.root.position.x + face * 0.6, -1.9, 1.9),
-      k = hill(f, 14, 40, 186, 206);
-    S.on = k;
-    if (st.live)
-      st.look(
-        null,
-        {
-          key: ['#ffb868', 2.7],
-          hemi: ['#5a3c58', '#1a1020', 0.55],
-          fog: ['#120a10', 14, 60],
-          off: [0.2, 0.9, 7.5],
-          reach: 4.6,
-          lamp: 1.5,
-        },
-        k,
-      );
-    if (k > 0.5) st.aim = [cx, 1.3, -4.2];
+      st = this.view.stage,
+      k = hill(f, 24, 40, 160, 184);
+    if (!st.live) return;
+    st.look(
+      null,
+      { key: ['#ffc27a', 2.6], hemi: ['#6a4660', '#1a1020', 0.6], off: [0.35, 0.75, 7], reach: k > 0.5 ? 2.6 : 5, lamp: 1.2 },
+      k,
+    );
+    if (k > 0.5) st.aim = [TABLE, 1.2, -4.4];
+    st.bright?.(k);
     // you fight, you are struck, you fall, you lie there. And she sits down next to you with her tea
-    const y = S.you,
-      h = S.her,
-      act =
-        f < 70
-          ? ['hk', 4 + clamp((f - 46) / 14) * 9]
-          : f < 92
-            ? ['hitH', clamp((f - 70) / 3) * 5]
-            : f < 132
-              ? ['launch', clamp((f - 92) * 0.7, 0, 39)]
-              : ['ground', clamp((f - 132) * 1, 2, 59)],
-      up = f > 92 && f < 132 ? Math.sin(((f - 92) / 40) * Math.PI) * 0.55 : 0,
-      x = f < 92 ? -0.5 : -0.5 - Math.min(1, (f - 92) / 40) * 0.35;
-    y.play(act[0], act[1], 5);
-    y.place(cx + face * x * -1, 1.0 + up, face, -3.3);
-    y.root.scale.multiplyScalar(1.15);
-    y.physics(0.4);
-    h.root.visible = f > 118;
-    h.play('idle', f, 1);
-    h.place(cx - face * (0.75 - 0.1 * span(f, 118, 150)), 1.0, face, -3.3);
-    h.root.scale.multiplyScalar(1.15);
-    h.physics(0.4);
-    const see = f > 30 && f < 192;
-    y.root.visible = see;
-    if (!see) h.root.visible = false;
+    const act =
+        f < 68
+          ? ['hk', 2 + clamp((f - 44) / 18) * 12]
+          : f < 90
+            ? ['hitH', clamp((f - 68) / 4) * 5]
+            : f < 122
+              ? ['launch', clamp((f - 90) * 0.8, 0, 39)]
+              : ['ground', clamp(f - 122, 2, 59)],
+      up = f > 90 && f < 122 ? Math.sin(((f - 90) / 32) * Math.PI) * 0.42 : 0,
+      pose = (b, clip, n, x, y) => {
+        b.play(clip, n, 5);
+        b.place(x, y, 1, -3.95);
+        b.root.scale.multiplyScalar(0.74);
+        b.physics(0.4);
+      },
+      see = f > 38 && f < 164;
+    pose(S.you, act[0], act[1], TABLE - 0.35 - 0.2 * span(f, 90, 122), 0.52 + up);
+    pose(S.her, 'idle', f, TABLE + 0.95 - 0.35 * span(f, 112, 138), 0.52);
+    S.you.root.visible = see;
+    S.her.root.visible = see && f > 112;
   }
   endPlay() {
     const S = this.show;
@@ -770,7 +773,10 @@ export class Granny {
     S.you.dispose();
     S.her.dispose();
     for (const b of [this.a, this.foe]) b?.model.traverse((o) => o.isMesh && 'cast' in o.userData && (o.castShadow = o.userData.cast));
-    if (this.view.stage.live) this.view.stage.look(null);
+    if (this.view.stage.live) {
+      this.view.stage.bright?.(0);
+      this.view.stage.look(null);
+    }
   }
 }
 

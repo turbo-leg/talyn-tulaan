@@ -1390,6 +1390,7 @@ export class View {
           w = asp < 1 ? 1 / asp : 1;
         P.set(cp.cx + cp.face * (q[1] - (q[1] - q[4]) * t), q[2], q[3] * w * (1 - t * 0.5));
         T.set(cp.cx + cp.face * q[4], q[5], 0);
+        if (this.kit?.lens(cp.f, P, T, asp)) i = 9;
         k = this.cineShot === i ? 0.5 : 1;
         this.cineShot = i;
         const play = cp.id === 'dolgor'; // she shows something on the wall: leave it in sight

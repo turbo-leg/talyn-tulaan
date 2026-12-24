@@ -8,12 +8,12 @@ export const GER_WALL = 4.2;
 export const GER = {
   room: 1,
   fog: ['#2a1810', 14, 60],
-  key: ['#ffe0b4', 2.15],
-  hemi: ['#e8b48c', '#4a2c44', 1.35],
+  key: ['#ffe9cc', 2.3],
+  hemi: ['#e6c4b0', '#4a3450', 1.45],
   sun: [0.3],
-  rim: '#ffb060',
-  lamp: 7,
-  lampAt: [0, 0.75, -1.5],
+  rim: '#a5683e',
+  lamp: 2.4,
+  lampAt: [0, 0.8, -1.7],
 };
 const RX = 6.7,
   RZ = 3.7,
@@ -100,8 +100,8 @@ export function room(S) {
     eave = A.map((a) => V(oval(a, 1.01)[0], H - 0.04, oval(a, 1.01)[1])),
     ring = A.map((a) => V(TOP[0] + Math.cos(a) * 1.15, TOP[1], TOP[2] - Math.sin(a) * 0.75)),
     lam = (src, k = 1) => new THREE.MeshLambertMaterial({ map: src.map, color: new THREE.Color(k, k, k), side: THREE.DoubleSide });
-  const wall = own(new THREE.Mesh(strip(lo, mid, 3), lam(M.hwall, 0.8))),
-    roof = own(new THREE.Mesh(strip(eave, ring, 2), lam(M.hroof, 0.66)));
+  const wall = own(new THREE.Mesh(strip(lo, mid, 3), lam(M.hwall, 0.5))),
+    roof = own(new THREE.Mesh(strip(eave, ring, 2), lam(M.hroof, 0.36)));
   wall.receiveShadow = roof.receiveShadow = true;
   const night = own(new THREE.Mesh(new THREE.CircleGeometry(1.2, 28), new THREE.MeshBasicMaterial({ color: '#2b3f6e', fog: false })));
   night.position.set(TOP[0], TOP[1] + 0.1, TOP[2]);
@@ -120,15 +120,15 @@ export function room(S) {
   }
   // floor and carpet
   const floor = own(
-    new THREE.Mesh(new THREE.PlaneGeometry(20, 9).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#7a5233' })),
+    new THREE.Mesh(new THREE.PlaneGeometry(20, 9).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#4f3524' })),
   );
   floor.position.set(0, 0, -0.6);
-  const rug = own(new THREE.Mesh(new THREE.CircleGeometry(1, 64).rotateX(-Math.PI / 2), lam(M.hrug, 0.92)));
+  const rug = own(new THREE.Mesh(new THREE.CircleGeometry(1, 64).rotateX(-Math.PI / 2), lam(M.hrug, 0.55)));
   rug.scale.set(4.9, 1, 2.05);
   rug.position.set(0, 0.012, 0.05);
   floor.receiveShadow = rug.receiveShadow = true;
   // furniture, well behind the line they fight on
-  const put = (o, x, z, ry = 0, s = 1, dark = 0.86) => {
+  const put = (o, x, z, ry = 0, s = 1, dark = 0.6) => {
     const lk = toonify(o, 0.008);
     lk.materials.forEach((m) => m.color.multiplyScalar(dark));
     o.position.set(x, 0, z);
@@ -182,7 +182,7 @@ export function room(S) {
   for (const [x, z, len, m] of [
     [-3.6, -3.6, 0.95, silk],
     [-1.55, -3.4, 0.7, felt],
-    [1.35, -3.5, 0.85, silk],
+    [0.5, -3.6, 0.85, silk],
     [3.3, -3.7, 0.75, felt],
     [4.9, -2.6, 0.9, silk],
     [-5.1, -2.5, 0.7, silk],
@@ -219,8 +219,8 @@ export function room(S) {
       new THREE.ShaderMaterial({
         transparent: true,
         depthWrite: false,
-        uniforms: { t: time, c: { value: new THREE.Color('#fff0d0') }, k: { value: 20 } },
-        vertexShader: `attribute float s;uniform float t,k;varying float a;void main(){float w=position.x+t*(.55+s*.5);vec3 p=vec3(cos(w)*${RX}*position.z,position.y+sin(t*1.7+s*30.)*.12,${ZC}-sin(w)*${RZ}*position.z);vec4 m=viewMatrix*vec4(p,1.);gl_PointSize=k*(.4+s)/max(-m.z,1.)*3.;a=(.35+.5*s)*step(.5,-m.z);gl_Position=projectionMatrix*m;}`,
+        uniforms: { t: time, c: { value: new THREE.Color('#fff0d0') }, k: { value: 11 } },
+        vertexShader: `attribute float s;uniform float t,k;varying float a;void main(){float w=position.x+t*(.55+s*.5);vec3 p=vec3(cos(w)*${RX}*position.z,position.y+sin(t*1.7+s*30.)*.12,${ZC}-sin(w)*${RZ}*position.z);vec4 m=viewMatrix*vec4(p,1.);gl_PointSize=k*(.4+s)/max(-m.z,1.)*3.;a=(.25+.45*s)*step(.5,-m.z);gl_Position=projectionMatrix*m;}`,
         fragmentShader:
           'uniform vec3 c;varying float a;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(c,smoothstep(.5,.15,d)*a);\n#include <colorspace_fragment>\n}',
       }),
@@ -265,6 +265,11 @@ export function room(S) {
   S.fires = [];
   S.falcon = null;
   S.gust = 1; // how hard it blows in here: 0 is the moment she lets go
+  /** the wall as a screen for the shadow play */
+  S.bright = (k) => {
+    wall.material.color.setScalar(0.5 + 0.5 * k);
+    roof.material.color.setScalar(0.36 - 0.2 * k);
+  };
   S.live = (t, dt) => {
     const w = S.gust;
     lamp.rotation.z = (0.2 * Math.sin(t * 1.6) + 0.07 * Math.sin(t * 3.7)) * (0.3 + 0.7 * w);

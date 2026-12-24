@@ -30,9 +30,9 @@ if __name__=='__main__':
             for spec in names:
                 c,*fr=spec.split(':'); r=[]
                 for f in fr[0].split(','):
-                    pg.evaluate('''([c,f])=>{const V=TT.view,a=V.actors[1],F=TT.F;V.mode='x';for(let i=0;i<26;i++){const g=Math.max(0,f-25+i);a.play(c,g,3);a.place(0,/^j/.test(c)?.7:0,-1,0);V.kit.step(F);a.physics(.5)}V.camP.set(0,.95,4.3);V.camT.set(0,.8,0);V.cam.position.copy(V.camP);V.cam.lookAt(0,.8,0);V.camera=()=>{}}''',[c,int(f)]); r.append(pic(pg,(360,360),(210,0,750,540)))
-                rows.append(r)
-            sheetimg(rows,OUT+'granny_clips.jpg')
+                    pg.evaluate('''([c,f])=>{const V=TT.view,a=V.actors[1],F=TT.F;V.mode='x';for(let i=0;i<26;i++){const g=Math.max(0,f-25+i);a.play(c,g,3);a.place(0,/^j/.test(c)?.7:0,-1,0);V.kit.step(F);a.physics(.5)}V.actors[0].root.visible=false;V.camP.set(0,.95,4.3);V.camT.set(0,.8,0);V.cam.position.copy(V.camP);V.cam.lookAt(0,.8,0);V.camera=()=>{}}''',[c,int(f)]); r.append(pic(pg,(360,360),(210,0,750,540)))
+                rows+=r
+            sheetimg([rows[i:i+6] for i in range(0,len(rows),6)],OUT+'granny_clips.jpg')
         if what=='cine':
             fight_now(pg,-.5,.6,me=(names or ['khuder'])[0]); pg.evaluate(STEP,[14,{},{}]); pg.evaluate(STEP,[1,{},MOVES['sup3']]); t=0; r=[]
             for f in (60,72,90,118,140,160,185,215,240,262,275,300): pg.evaluate(STEP,[f-t,{},{}]); t=f; r.append(pic(pg)); print(f,pg.evaluate('[TT.F.p[1].clip,TT.F.p[1].f,TT.F.p[0].clip,TT.F.p[0].hp]'))
