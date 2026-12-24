@@ -49,6 +49,7 @@ const TUNES = {
 export class Sound {
   constructor() {
     this.on = true;
+    this.lv = { music: 1, fx: 1, voice: 1 };
     try {
       this.on = localStorage.getItem('tt.sound') !== '0';
     } catch {}
@@ -65,6 +66,12 @@ export class Sound {
     this.vol = x.createGain();
     this.vol.gain.value = this.on ? 0.8 : 0;
     this.out.connect(this.vol).connect(x.destination);
+    this.bus = {}; // one gain each for music, effects and voices: the sliders in Settings
+    for (const k in this.lv) {
+      this.bus[k] = x.createGain();
+      this.bus[k].gain.value = this.lv[k];
+      this.bus[k].connect(this.out);
+    }
     this.mus = x.createGain();
     this.mus.gain.value = 0.34;
     const d = x.createDelay(0.5),
@@ -73,24 +80,29 @@ export class Sound {
     d.delayTime.value = 0.27;
     fb.gain.value = 0.32;
     dl.gain.value = 0.25;
-    this.mus.connect(this.out);
+    this.mus.connect(this.bus.music);
     this.mus.connect(dl).connect(d).connect(fb).connect(d);
-    d.connect(this.out);
+    d.connect(this.bus.music);
     this.fxb = x.createGain();
-    this.fxb.connect(this.out);
+    this.fxb.connect(this.bus.fx);
     this.amb = x.createGain();
     this.amb.gain.value = 0.8;
-    this.amb.connect(this.out);
+    this.amb.connect(this.bus.fx);
     const cv = (this.rv = x.createConvolver()),
       sn = x.createGain();
     sn.gain.value = 0.16;
-    this.fxb.connect(sn).connect(cv).connect(this.out);
+    this.fxb.connect(sn).connect(cv).connect(this.bus.fx);
     this.room('orkhon');
     const b = (this.nb = x.createBuffer(1, x.sampleRate * 2, x.sampleRate)),
       q = b.getChannelData(0);
     for (let i = 0; i < q.length; i++) q[i] = Math.random() * 2 - 1;
     if (this.want) this.music(this.want);
     if (this.wantP) this.place(this.wantP);
+  }
+  /** loudness of music, fx and voice: 1 is the normal mix */
+  levels(o) {
+    Object.assign(this.lv, o);
+    if (this.x) for (const k in o) this.bus[k].gain.setTargetAtTime(o[k], this.x.currentTime, 0.03);
   }
   toggle() {
     this.on = !this.on;
@@ -355,7 +367,7 @@ export class Sound {
             g = this.x.createGain();
           g.gain.value = b.level;
           s.buffer = b;
-          s.connect(g).connect(this.out);
+          s.connect(g).connect(this.bus.voice);
           s.start();
           h.src.push(s);
           h.buf = b;
@@ -412,7 +424,7 @@ export class Sound {
     a.gain.setValueAtTime(0, t);
     a.gain.linearRampToValueAtTime(who === 'mangas' ? 0.5 : 0.3, t + 0.02);
     a.gain.linearRampToValueAtTime(0, t + d);
-    o.connect(b).connect(c).connect(a).connect(this.out);
+    o.connect(b).connect(c).connect(a).connect(this.bus.voice);
     o.start(t);
     o.stop(t + d + 0.02);
     h.src.push(o);
