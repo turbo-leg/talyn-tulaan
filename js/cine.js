@@ -553,7 +553,7 @@ export class Cine {
       for (const q of v.fx.add.L) q.life = 0;
       for (const q of v.fx.mix.L) q.life = 0;
       v.shake = 0;
-      v.fx.dust = c.set === 'waste' ? [0.6, 0.35, 0.23] : [0.8, 0.68, 0.48];
+      v.fx.dust = c.set === 'waste' ? [0.42, 0.2, 0.12] : [0.8, 0.68, 0.48];
       v.actors.forEach((a) => !a.pooled && a.dispose());
       v.fan?.dispose();
       v.fan = null;
@@ -780,7 +780,7 @@ export class Cine {
     lens.lift = c.lift ?? (text ? 0.07 : 0);
     if (asp < 1.25) {
       const d = P.distanceTo(T),
-        f = c.fit;
+        f = typeof c.fit === 'function' ? c.fit(s) : c.fit;
       const tall = clamp((1.25 - asp) / 0.6);
       fov = mix(fov, Math.min(58, Math.max(30, fov * 1.55)), tall);
       let half = c.w ?? 0.5;
@@ -799,6 +799,12 @@ export class Cine {
         far = Math.max(d * (f ? 1 : 1 + 0.25 * tall), f || c.w ? Math.min(need, c.far ?? 14) : 0);
       P.sub(T).setLength(far).add(T);
       P.y = Math.max(0.12, P.y);
+      if (s.stage.id === 'home' && Math.hypot(P.x, P.z) > 2.7) {
+        // the ger has a wall: come back inside, and open the lens instead
+        const from = P.distanceTo(T);
+        for (let i = 0; i < 40 && Math.hypot(P.x, P.z) > 2.7; i++) P.lerp(T, 0.04);
+        fov = Math.min(78, (Math.atan((Math.tan((fov * Math.PI) / 360) * from) / P.distanceTo(T)) * 360) / Math.PI);
+      }
       lens.lift = c.liftP ?? (text ? 0.05 + 0.11 * tall : 0.05);
     }
     if (c.hand && !calm) {
@@ -968,14 +974,14 @@ const HELP = {
     return g;
   },
   /** ash, crumbs, fallen things: many small flat marks and a few lumps */
-  ash(x, z, r, n = 70, c = ['#2b2428', '#4b4045', '#6d6064']) {
+  ash(x, z, r, n = 150, c = ['#2b2428', '#4b4045', '#6d6064']) {
     c.forEach((q, j) =>
       this.add(
         MAKE.marks(
           Array.from({ length: n }, () => {
             const a = Math.random() * 6.3,
               d = r * Math.sqrt(Math.random()) * (1 - j * 0.22);
-            return [Math.cos(a) * d, Math.sin(a) * d * 0.8, Math.random() * 3, (0.3 + Math.random() * 0.9) * r * 1.6];
+            return [Math.cos(a) * d, Math.sin(a) * d * 0.8, Math.random() * 3, (0.3 + Math.random() * 0.9) * r * 0.95];
           }),
           q,
           0.8,

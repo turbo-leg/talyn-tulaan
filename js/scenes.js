@@ -516,8 +516,8 @@ const SCENES = {
           [1.7, 1.45, -1.2],
         ],
         fov: 34,
-        fit: null,
-        w: 1.9,
+        fit: (s) => [Math.min(s.h.position.x + 0.4, 1.7), 1.35, -1.2],
+        w: 1.35,
       },
     },
     {
@@ -1044,7 +1044,7 @@ const SCENES = {
   story_salkhi: () => [
     {
       set: 'orkhon',
-      hide: ['tug_white', 'pony'],
+      hide: ['tug_white', 'pony', 'falcon'],
       in: ['#0d0710', 0.12],
       cast: { me: { id: 'salkhi', x: -7, z: 0, yaw: R, do: 'gallop', path: { v: [6.6, 0] } } },
       build(s) {
@@ -1677,7 +1677,7 @@ const SCENES = {
     {
       at: 0.52,
       set: 'naadam',
-      look: { ...SUNSET, tufts: 0, aim: [0.4, 0.4, 0] },
+      look: { ...SUNSET, tufts: 0, aim: [0.4, 0.4, 0], off: [-6, 4.4, 0.9] },
       hide: 'all',
       cast: {
         m: {
@@ -1718,8 +1718,8 @@ const SCENES = {
         ],
         ease: 'lin',
         fov: 36,
-        fit: null,
-        w: 1.9,
+        fit: (s) => [s.a.m.px + 1.5, 0.1, s.a.m.pz - 0.2],
+        w: 1.7,
       },
     },
   ],
@@ -1863,7 +1863,7 @@ const SCENES = {
         ],
         fov: 34,
         fit: [-0.2, 1.1, 0],
-        w: 1.3,
+        w: 1.65,
       },
     },
     {
@@ -1969,7 +1969,7 @@ const SCENES = {
         ],
         fov: 34,
         fit: [-0.3, 1.25, -0.5],
-        w: 1.05,
+        w: 1.5,
       },
     },
   ],
@@ -2793,7 +2793,7 @@ const SCENES = {
     {
       set: 'home',
       look: { ...WALL, key: ['#ffab5c', 2.4], hemi: ['#4a3050', '#0e0818', 0.4], lamp: 0.3, off: [-4, 0.25, 6], reach: 4 },
-      cast: { m: { id: 'mangas', as: 'shade', x: -0.45, z: 0.5, yaw: -0.45, do: 'slump', size: 1.55 } },
+      cast: { m: { id: 'mangas', as: 'shade', x: 0.05, z: 0.5, yaw: -0.45, do: 'slump', size: 1.5 } },
       build(s) {
         for (let i = 0; i < 6; i++)
           s.hair(
@@ -3025,7 +3025,7 @@ const SCENES = {
           ease: 'lin',
           fov: 32,
           fit: null,
-          w: 1.0,
+          w: 1.7,
         },
       },
       {
@@ -3358,7 +3358,7 @@ const SCENES = {
           ease: 'push',
           fov: 32,
           fit: 'd',
-          w: 0.55,
+          w: 0.95,
         },
       },
     ];
@@ -3545,9 +3545,9 @@ const SCENES = {
       cam: {
         p: [
           [-0.05, 1.08, 0.75],
-          [-0.25, 1.07, 0.5],
+          [-0.2, 1.09, 0.62],
         ],
-        t: [-0.88, 1.03, -0.56],
+        t: [-0.88, 1.07, -0.56],
         ease: 'lin',
         fov: 30,
         hand: 0.2,
@@ -3586,7 +3586,7 @@ const SCENES = {
       },
       on: [
         [0.45, (s) => (s.sfx('strand', 1.1), s.sfx('sheath', 0.35))],
-        [0.6, (s) => s.gaze('d', [0.1, 0.9, 0.6])],
+        [0.6, (s) => (s.over('d', 'shears', 0), s.gaze('d', [0.1, 0.9, 0.6]))],
       ],
       cam: {
         p: [
@@ -3791,7 +3791,7 @@ const SCENES = {
         if (s.u > 0.5 && !s.hit) {
           s.hit = 1;
           s.shake(0.3);
-          s.fx.quake(0, 1);
+          s.fx.puff(0, 0, 30, 0.1, 0.3);
         }
         if (s.u > 0.5 && rnd() < 0.3 + s.u)
           s.smoke(-1.8 + rnd() * 3.6, 0.1 + rnd() * 0.4, 0.4 + rnd() * 1.2, {
@@ -3892,7 +3892,7 @@ const SCENES = {
         t: [-0.2, 1.05, 0],
         fov: 34,
         fit: [-0.3, 1.2, 0.4],
-        w: 1.3,
+        w: 1.6,
       },
     },
   ],
@@ -4582,9 +4582,9 @@ const SCENES = {
         s.f.forEach((f, i) => {
           const k = ease.out(Math.min(1, Math.max(0, (s.u - i * 0.16) / 0.5)));
           f.position.set(
-            h.x - 0.1 - i * 0.24 + (1 - k) * (i ? -3 : 3.4),
-            h.y + 0.12 - i * 0.12 + (1 - k) * 1.5,
-            h.z + 0.02 - (1 - k) * 1.2,
+            h.x - 0.14 + i * 0.2 + (1 - k) * (i ? -3 : 3.4),
+            h.y + 0.12 + (1 - k) * 1.5,
+            h.z + 0.02 - i * 0.14 - (1 - k) * 1.2,
           );
           f.rotation.set(-0.75 * k, (i ? 0.9 : -0.9) * (1 - k * 0.2), 0);
           f.flap = 1 - k * 0.98;
@@ -4764,7 +4764,7 @@ const SCENES = {
   end_salkhi: () => [
     {
       set: 'orkhon',
-      hide: ['tug_white', 'pony', 'ger'],
+      hide: ['tug_white', 'pony', 'ger', 'falcon'],
       look: DAWN,
       cast: { me: { id: 'salkhi', bare: 1, x: -4, z: 0.4, yaw: R, do: 'gallop', path: { v: [6, 0] } } },
       build(s) {
@@ -4803,7 +4803,7 @@ const SCENES = {
     {
       at: 0.68,
       set: 'orkhon',
-      hide: ['tug_white', 'pony', 'ger'],
+      hide: ['tug_white', 'pony', 'ger', 'falcon'],
       look: DAWN,
       cast: { b: { id: 'boy', x: 0, z: -4, yaw: 0, do: 'walkF', path: { v: [0.1, 2.6], clip: 14, show: 'walkF' }, mood: 'shout' } },
       build: (s) => s.sfx('horse', 0.4),
@@ -4998,7 +4998,7 @@ const SCENES = {
       look: { tufts: 0 },
       cast: { me: who(x, { x: -0.75, z: -0.7, yaw: 0.8, do: 'kneel', gaze: [0.05, 0, 0.1] }) },
       build(s) {
-        s.ash(0.1, 0.1, 0.55, 80, ['#7a2c20', '#96402c', '#b45a3c']);
+        s.ash(0.1, 0.1, 0.55, 150, ['#7a2c20', '#96402c', '#b45a3c']);
         s.hair(
           [
             [-0.12, 0.05, 0.12],
@@ -5030,11 +5030,41 @@ const SCENES = {
     },
   ],
 };
+/** the older tales: she tells them in the ger, and we look away to a picture that another scene already has */
+const TALE = {
+  night_1_0: ['prologue_0', 0],
+  night_1_1: ['prologue_0', 1],
+  night_2_0: ['prologue_1', 3],
+  night_2_1: ['saga_9_0', 1],
+  night_3_0: ['story_khuder', 2],
+  night_3_1: ['story_khuder', 0],
+  night_4_0: ['saga_4_1', 2],
+  night_4_1: ['story_nomin', 1],
+  night_5_0: ['saga_5_1', 2],
+  night_5_1: ['story_tomor', 2],
+  night_6_0: ['story_tselmeg', 0],
+  night_6_1: ['saga_6_0', 1],
+  night_7_0: ['prologue_2', 0],
+  night_7_1: ['prologue_2', 2],
+  night_8_0: ['saga_9_0', 0],
+  night_8_1: ['saga_8_1', 0],
+  night_9_0: ['saga_9_1', 2],
+  night_9_1: ['fin_name_1', 1],
+};
+const tale = (id, x) => {
+  const [from, i] = TALE[id],
+    n = x.n || 0;
+  return [
+    { ...seat(n), in: ['#0d0710', 0.2] },
+    { ...SCENES[from](x)[i], at: 0.32, in: null, out: null, music: undefined },
+    { ...seat(n + 1, { d: { do: n % 2 ? 'sip' : 'talk' } }), at: 0.74 },
+  ];
+};
 const ID = (id) => id.replace(/--.*/, '');
 export function scene(id, x) {
   x = { ...x, y: FACE[x.me] || 1.6, k: x.me === 'salkhi' ? 1.35 : x.me === 'mangas' ? 1.2 : 1, oy: FACE[x.op] || 1.6 };
-  const f = SCENES[ID(id)];
-  return f ? f(x) : [seat(x.n || 0)];
+  id = ID(id);
+  return SCENES[id] ? SCENES[id](x) : TALE[id] ? tale(id, x) : [seat(x.n || 0)];
 }
 
 // ================================================================= before a fight: how each of them arrives
