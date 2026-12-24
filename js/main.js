@@ -9,6 +9,8 @@ import { CHARS, ORDER, STAGES, PROLOGUE, T } from './data.js';
 import { duel, NIGHTS, voice, fill } from './story.js';
 import { SAGA, TURN, FINAL, FINAL_RULE, ENDS, BOONS, SHADE } from './saga.js';
 import { ROUTES } from './data.js';
+import { Cine } from './cine.js';
+import { scene, staged } from './scenes.js';
 import { init, poll, inputLog, trainBar, place, keyName } from './coach.js';
 import { openLearn, isNew, met, tipsStart, tipsAfter, tipsOn, setTips } from './tutorial.js';
 import { trialList, habit } from './trials.js';
@@ -35,6 +37,7 @@ const view = new View($('#c')),
   inp = new Input(),
   snd = new Sound();
 view.mouth = () => snd.mouth();
+const cine = new Cine(view, snd);
 let faces = {},
   F = null,
   ai = [null, null],
@@ -75,6 +78,8 @@ init({
 
 function show(id) {
   G.screen = id;
+  cine.bars(id === 'cut');
+  if (id !== 'cut') cine.clear();
   if (id !== 'hud') {
     view?.boxes(null, false);
     $('#fd').classList.remove('on');
@@ -306,6 +311,7 @@ function play(shots, done) {
   $('#cutM').textContent = t('menu');
   $('#cutH').textContent = t(touch ? 'hintT' : 'hint');
   cut = { shots, i: -1, done, wait: 0 };
+  cine.begin(shots);
   view.mode = 'cut';
   nextShot();
 }
@@ -313,13 +319,11 @@ function nextShot() {
   const c = cut;
   if (!c || c.busy) return;
   snd.hush();
-  if (++c.i >= c.shots.length) return endCut();
+  if (++c.i >= c.shots.length) return endCut(true);
   const s = c.shots[c.i];
   const go = () => {
     if (cut !== c) return;
-    s.set?.();
-    const [p0, t0, p1 = p0, t1 = t0] = s.cam();
-    view.shot = { p0, t0, p1, t1, t: 0, dur: s.move || 9, close: s.close, shift: s.shift, focus: s.focus };
+    cine.shot(s);
     const S = $('#cutS'),
       H = $('#cutT');
     H.innerHTML = s.title ? `${s.title}${s.sub ? `<small>${s.sub}</small>` : ''}` : '';
@@ -339,7 +343,7 @@ function nextShot() {
     c.busy = false;
     fade(false);
   };
-  if (s.set) {
+  if (!c.i || s.fade) {
     c.busy = true;
     fade(true);
     setTimeout(go, G.auto ? 0 : 190);
@@ -351,28 +355,26 @@ function tickCut(dt) {
   c.t += dt;
   c.T = (c.T || 0) + dt;
   const s = c.shots[c.i];
-  if (s.each) {
-    c.et = (c.eI === c.i ? c.et : 0) + dt;
-    c.eI = c.i;
-    s.each(c.et);
-  }
   if (c.v?.t0) {
     c.v.t0 = 0;
     c.t = 0;
   }
-  if (c.t > (c.v ? c.v.len : s.dur || 2.4)) nextShot();
+  // before a fight nobody waits: a hummed line gets reading time, a recording a shorter breath after it
+  const len = !c.v ? s.dur || 2.4 : !s.quick ? c.v.len : c.v.buf ? c.v.len - 0.4 : Math.max(1.7, c.v.len * 0.74);
+  if (c.t > len) return nextShot();
+  cine.tick(dt, c.t / len);
 }
-function endCut() {
+function endCut(whole) {
   const d = cut?.done;
   snd.hush();
   cut = null;
-  view.shot = null;
+  cine.hold();
   view.speaker = null;
   fade(false);
   $('#cutS').innerHTML = '';
   $('#cutT').innerHTML = '';
   $('#cutB').style.visibility = 'hidden';
-  d?.();
+  d?.(whole);
 }
 $('#cut').onclick = (e) => {
   if (!e.target.closest('button')) nextShot();
@@ -401,108 +403,39 @@ function leave(stay) {
 }
 $('#cutM').onclick = () => leave();
 
-const atHome = (clip) => () => {
-  view.stage.set('home');
-  view.setActors([{ id: 'dolgor' }]);
-  Object.assign(view.actors[0], { px: -0.95, pz: -0.55, pf: 1, turn: 1.12, show: clip || 'talk', tt: Math.random() * 60 });
-};
-const HOME = [
-  [
-    [0.75, 1.25, 2.5],
-    [-0.35, 0.98, -0.9],
-    [0.45, 1.2, 2.0],
-    [-0.5, 1.0, -0.9],
-  ],
-  [
-    [-0.15, 1.12, 1.15],
-    [-0.86, 1.04, -0.6],
-    [-0.25, 1.1, 0.95],
-    [-0.88, 1.05, -0.6],
-  ],
-  [
-    [-2.0, 1.0, 1.3],
-    [-0.75, 1.0, -0.6],
-    [-1.75, 1.02, 1.15],
-    [-0.8, 1.02, -0.6],
-  ],
-  [
-    [1.25, 0.75, 1.0],
-    [-0.7, 0.95, -0.7],
-    [1.05, 0.8, 0.85],
-    [-0.75, 0.98, -0.7],
-  ],
-];
-const told = (id, text, n, clip, title, sub) => ({
-  set: n === 0 || clip ? atHome(clip) : null,
-  cam: () => HOME[n % 4],
-  focus: [-0.93, 0.95, -0.55],
-  move: 12,
-  title,
-  sub,
-  say: { id, who: 'dolgor', text },
+/** one line of the story, with the pictures that scenes.js has for it. n is only for lines that have none: where in the ger we sit */
+const told = (id, text, n, title, sub) => ({ title, sub, say: { id, who: 'dolgor', text }, cuts: scene(id, { ...cast(), n }) });
+/** who is in the story right now */
+const cast = () => ({
+  me: G.p[0],
+  op: G.p[1],
+  tint: G.p[0] === G.p[1] ? '#9fb0ff' : shade(),
+  stage: G.stage,
+  met: G.S?.met || [],
+  boy: G.S?.flags?.boy === 'yes',
 });
-/** grandmother, then the two fighters walk in, then each of them speaks */
 /** a shadow of the Mangas is dark, the real one is not */
 const shade = () => (G.mode === 'story' && G.C?.quiet && G.p[1] === 'mangas' ? '#3a2f5c' : null);
+/** where they meet, how each of them arrives, what they say, and the picture that the fight begins with */
 function opening(done, extra = []) {
   const [me, op] = G.p,
     [d, one, two] = duel(me, op),
     S = G.mode === 'story' && G.S,
     quiet = S && (G.C.quiet || S.met.includes(op)) && !G.C.o.survive;
   snd.music(G.p.includes('mangas') ? 'boss' : 'title');
-  view.stage.hero(false);
-  const face = (q) => {
-    const s = q.side ?? 0,
-      c = CHARS[q.who],
-      k = q.who === 'boy' ? 1.32 : c.h / 1.75,
-      x = s ? 1.25 : -1.25,
-      dir = s ? -1 : 1;
-    return {
-      close: 1,
-      move: 7,
-      cam: () => [
-        [x + dir * 1.25, 0.95 * k, 2.35 * k],
-        [x + dir * 0.12, 1.38 * k, 0],
-        [x + dir * 0.95, 1.12 * k, 1.85 * k],
-        [x + dir * 0.08, 1.42 * k, 0],
-      ],
-      say: q,
-    };
-  };
+  const place = { title: tx(STAGES[G.stage].name) },
+    by = staged(cast(), quiet);
   play(
     [
       ...extra,
-      ...(quiet ? [] : [told(d.id, d.text, 0, 'talk')]),
-      {
-        set: () => {
-          view.stage.set(G.stage);
-          view.stage.hero(false);
-          view.setActors([{ id: me }, { id: op, tint: me === op ? '#9fb0ff' : shade() }]);
-          view.actors.forEach((a, i) => Object.assign(a, { px: i ? 4.6 : -4.6, to: i ? 1.25 : -1.25, pf: i ? -1 : 1 }));
-        },
-        dur: 3.3,
-        move: 3.6,
-        title: tx(STAGES[G.stage].name),
-        cam: () => [
-          [-2.4, 2.9, 10.5],
-          [0, 1.7, -2],
-          [0, 1.25, 7.2],
-          [0, 1.1, 0],
-        ],
-      },
-      ...(quiet ? [] : [face(one), face(two)]),
-      {
-        dur: 1.1,
-        move: 1.2,
-        cam: () => [
-          [0, 0.5, 5.2],
-          [0, 1.05, 0],
-          [0, 0.7, 6.4],
-          [0, 1.08, 0],
-        ],
-      },
+      quiet ? { ...place, dur: 3.2, cuts: by.arrive } : { ...place, quick: 1, say: d, cuts: by.arrive },
+      ...(quiet ? [] : [one, two].map((q) => ({ quick: 1, say: q, cuts: by.speak(q.side ?? 0) }))),
+      { dur: 1.1, cuts: by.face },
     ],
-    done,
+    (whole) => {
+      done();
+      if (whole) view.matched = 1;
+    },
   );
 }
 function arcade() {
@@ -515,28 +448,8 @@ function arcade() {
   snd.music('title');
   play(
     [
-      ...PROLOGUE.map((p, i) => told('prologue_' + i, p, i, i ? null : 'talk', i ? '' : t('legend'))),
-      {
-        ...told('story_' + me, CHARS[me].story, 0),
-        focus: null,
-        set: () => {
-          view.stage.set(CHARS[me].stage);
-          view.stage.hero(false);
-          view.setActors([{ id: me }]);
-          Object.assign(view.actors[0], { px: 0, pf: 1, show: 'win' });
-        },
-        cam: () => {
-          const k = CHARS[me].h / 1.75;
-          return [
-            [1.6, 0.7, 3.4 * k],
-            [0.1, 1.2 * k, 0],
-            [0.9, 1.2 * k, 2.4 * k],
-            [0.05, 1.3 * k, 0],
-          ];
-        },
-        title: tx(CHARS[me].name),
-        sub: tx(CHARS[me].title),
-      },
+      ...PROLOGUE.map((p, i) => told('prologue_' + i, p, i, i ? '' : t('legend'))),
+      told('story_' + me, CHARS[me].story, 0, tx(CHARS[me].name), tx(CHARS[me].title)),
     ],
     bout,
   );
@@ -551,36 +464,14 @@ function bout() {
   }
   const op = (G.p[1] = G.path[G.step]);
   G.stage = CHARS[op].stage;
-  const boss = op === 'mangas' ? [told('story_mangas', CHARS.mangas.story, 0, 'sip')] : [];
+  const boss = op === 'mangas' ? [told('story_mangas', CHARS.mangas.story, 0)] : [];
   opening(fight, boss);
 }
 function ending() {
-  const id = G.p[0],
-    c = CHARS[id],
-    k = c.h / 1.75;
+  const id = G.p[0];
   snd.music('title');
-  play(
-    [
-      {
-        set: () => {
-          view.stage.set(id === 'mangas' ? 'waste' : c.stage);
-          view.stage.hero(false);
-          view.setActors([{ id }]);
-          Object.assign(view.actors[0], { px: 0, pf: 1, show: 'win' });
-        },
-        title: t(id === 'mangas' ? 'lose' : 'end'),
-        move: 16,
-        cam: () => [
-          [0.6, 1.1 * k, 2.6 * k],
-          [0.05, 1.3 * k, 0],
-          [2.6, 2.2, 8.4],
-          [0.4, 1.6, 0],
-        ],
-        say: { id: 'end_' + id, who: 'dolgor', text: c.end },
-      },
-      { ...told('', c.end, 1, 'sip'), say: null, dur: 3.2 },
-    ],
-    () => title(),
+  play([told('end_' + id, CHARS[id].end, 0, t(id === 'mangas' ? 'lose' : 'end')), { dur: 3.2, cuts: scene('last', cast()) }], () =>
+    title(),
   );
 }
 // ---------- story mode: nine nights
@@ -641,36 +532,13 @@ function newStory() {
   const me = G.p[0];
   play(
     [
-      ...PROLOGUE.slice(0, 2).map((p, i) => told('prologue_' + i, p, i, i ? null : 'talk', i ? '' : t('legend'))),
-      {
-        ...told('story_' + me, CHARS[me].story, 0),
-        focus: null,
-        set: () => {
-          view.stage.set(CHARS[me].stage);
-          view.stage.hero(false);
-          view.setActors([{ id: me }]);
-          Object.assign(view.actors[0], { px: 0, pf: 1, show: me === 'salkhi' ? 'idle' : 'win' });
-        },
-        cam: () => {
-          const k = CHARS[me].h / 1.75;
-          return [
-            [1.6, 0.7, 3.4 * k],
-            [0.1, 1.2 * k, 0],
-            [0.9, 1.2 * k, 2.4 * k],
-            [0.05, 1.3 * k, 0],
-          ];
-        },
-        title: tx(CHARS[me].name),
-        sub: tx(CHARS[me].title),
-      },
+      ...PROLOGUE.slice(0, 2).map((p, i) => told('prologue_' + i, p, i, i ? '' : t('legend'))),
+      told('story_' + me, CHARS[me].story, 0, tx(CHARS[me].name), tx(CHARS[me].title)),
     ],
     chapter,
   );
 }
-const tell = (id, x, n, clip, title, sub) => {
-  const q = fill(x, G.S.me);
-  return told(/\{(me|say)/.test(x[0] + x[1]) ? `${id}--${G.S.me}` : id, q, n, clip, title, sub);
-};
+const tell = (id, x, n, title, sub) => told(/\{(me|say)/.test(x[0] + x[1]) ? `${id}--${G.S.me}` : id, fill(x, G.S.me), n, title, sub);
 function chapter() {
   const S = G.S,
     i = S.ch;
@@ -703,8 +571,9 @@ function chapter() {
   G.leg = 0;
   G.carry = null;
   G.half = 0;
-  const shots = a.map(([id, x], j) => tell(id, x, j + (i % 3), j ? null : j % 2 ? 'sip' : 'talk', j ? '' : chName(i), j ? '' : tx(C.t)));
-  shots[0].set = atHome('talk');
+  G.stage = C.stage; // the scenes of a chapter play where the fight will be
+  G.p[1] = list[0];
+  const shots = a.map(([id, x], j) => tell(id, x, j + (i % 3), j ? '' : chName(i), j ? '' : tx(C.t)));
   snd.music('title');
   play(shots, () => bannerThen(bout));
 }
@@ -766,7 +635,7 @@ function storyWon() {
   }
   if (S.ch === 8) return finale();
   for (const c of S.queue) if (!S.met.includes(c) && c !== S.me && c !== 'mangas') S.met.push(c);
-  const shots = G.Cz[1][0] ? [tell(G.Cz[0], G.Cz[1], 1, 'sip')] : [];
+  const shots = G.Cz[1][0] ? [tell(G.Cz[0], G.Cz[1], 1)] : [];
   play(shots, () => {
     const on = () =>
       boon(() => {
@@ -787,35 +656,7 @@ function turnShots() {
   return TURN.map((q, i) => {
     const x = fill(q.x, me),
       id = /\{(me|say)/.test(q.x[0]) ? `turn_${i}--${me}` : 'turn_' + i;
-    return q.who === 'dolgor'
-      ? {
-          ...told(id, x, 0),
-          focus: null,
-          set: null,
-          cam: () => [
-            [-2.6, 1.0, 4.4],
-            [0.7, 1.2, 0],
-            [-2.2, 1.2, 5.2],
-            [0.6, 1.3, 0],
-          ],
-        }
-      : {
-          set: () => {
-            view.stage.set('waste');
-            view.stage.hero(false);
-            view.setActors([{ id: me }, { id: 'mangas' }]);
-            Object.assign(view.actors[0], { px: -1.5, pf: 1, show: 'idle' });
-            Object.assign(view.actors[1], { px: 1.4, pf: -1, show: 'crouch' });
-          },
-          move: 6,
-          cam: () => [
-            [0.2, 0.7, 3.4],
-            [1.35, 1.5, 0],
-            [-0.1, 0.9, 2.8],
-            [1.3, 1.6, 0],
-          ],
-          say: { id, who: 'mangas', side: 1, text: x },
-        };
+    return { say: { id, who: q.who, side: 1, text: x }, cuts: scene(id, cast()) };
   });
 }
 function boon(done) {
@@ -867,32 +708,14 @@ function choice(head, list, done, small) {
 function finale() {
   const S = G.S,
     k = S.me === 'mangas' ? null : S.flags.end,
-    id = S.me,
-    h = CHARS[id].h / 1.75;
+    id = S.me;
   snd.music('title');
   save.set(null);
-  const wide = () => [
-    [0.6, 1.1 * h, 2.6 * h],
-    [0.05, 1.3 * h, 0],
-    [2.6, 2.2, 8.4],
-    [0.4, 1.6, 0],
-  ];
   play(
     [
-      ...(k ? ENDS[k].map((x, i) => tell(`fin_${k}_${i}`, x, i, i ? null : 'talk', i ? '' : t('end'))) : []),
-      {
-        set: () => {
-          view.stage.set(id === 'mangas' ? 'waste' : CHARS[id].stage);
-          view.stage.hero(false);
-          view.setActors([{ id }]);
-          Object.assign(view.actors[0], { px: 0, pf: 1, show: id === 'salkhi' ? 'gallop' : 'win' });
-        },
-        title: k ? tx(CHARS[id].name) : t('lose'),
-        move: 16,
-        cam: wide,
-        say: { id: 'end_' + id, who: 'dolgor', text: CHARS[id].end },
-      },
-      { ...told('', CHARS[id].end, 1, 'sip'), say: null, dur: 3.2 },
+      ...(k ? ENDS[k].map((x, i) => tell(`fin_${k}_${i}`, x, i, i ? '' : t('end'))) : []),
+      told('end_' + id, CHARS[id].end, 0, k ? tx(CHARS[id].name) : t('lose')),
+      { dur: 3.2, cuts: scene('last', cast()) },
     ],
     () => title(),
   );
@@ -921,7 +744,7 @@ function tales() {
 }
 function night(i) {
   play(
-    NIGHTS[i].p.map((p, j) => told(`night_${i + 1}_${j}`, p, j + (i % 3 && j ? 1 : 0), j ? null : 'talk', j ? '' : tx(NIGHTS[i].t))),
+    NIGHTS[i].p.map((p, j) => told(`night_${i + 1}_${j}`, p, j + i, j ? '' : tx(NIGHTS[i].t))),
     () => {
       title(2);
       tales();
@@ -1781,6 +1604,7 @@ window.TT = {
   settings,
   nav,
   snd,
+  cine,
   play,
   chapter,
   storyWon,
