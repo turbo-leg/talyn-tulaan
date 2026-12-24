@@ -94,6 +94,7 @@ class Fighter {
       raw: false,
       chase: 0,
       lunge: 0,
+      lights: 0,
       hold: 0,
       counted: 0,
     });
@@ -585,6 +586,7 @@ export class Fight {
     o.comboDmg = 0;
     o.scale = 1;
     o.winds = 0;
+    o.lights = 0;
     this.other(o).juggle = 0;
   }
 
@@ -936,7 +938,9 @@ export class Fight {
       return;
     }
     o.set('hit', o.iy < 0 && o.clip.match(/crouch|C$/) ? 'hitC' : m.hit === 'L' ? 'hitL' : 'hitH');
-    o.stun = Math.max(8, (m.hs ?? 18) + (counter ? 5 : 0) - Math.floor(Math.max(0, p.combo - 9) / 2));
+    if (RANK[A.move] === 1) p.lights++;
+    // long combos hold for less and less time, and a string of light blows soon stops holding at all
+    o.stun = Math.max(8, (m.hs ?? 18) + (counter ? 5 : 0) - Math.floor(Math.max(0, p.combo - 9) / 2) - 3 * Math.max(0, p.lights - 4));
     o.kv = dir * (m.kb ?? 0.06);
   }
   // scripted throws: carry the victim along a path in the thrower's space
