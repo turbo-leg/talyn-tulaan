@@ -670,7 +670,7 @@ export class Outcome {
     p.t++;
     st.flash.color.copy(c).lerp(_wh, 0.35);
     st.flash.position.set(x - 1.2, 2.7, z + 2.3);
-    st.flash.intensity = Math.max(st.flash.intensity, 4);
+    st.flash.intensity = Math.max(st.flash.intensity, 1.8);
     if (p.t % 4 === 0) {
       const hot = id === 'mangas';
       X.add.emit({
