@@ -1,14 +1,123 @@
-// Computer opponent: picks short plans from distance and situation; level 0..1 controls reaction and mistakes.
+// Computer opponent. It plays by the player's rules: it presses the same buttons, it sees the other fighter late (13 to 25 frames),
+// it guesses, and it makes mistakes. Level 0..1 sets how late, how often it guesses right and how quickly it learns a habit.
+import { WALL } from './sim.js';
+
+const mix = (a, b, t) => a + (b - a) * Math.max(0, Math.min(1, t));
+/** what a level means; t runs from Easy (.3) through Normal (.6) to Hard (.9) */
+function skill(lv) {
+  const pick = (easy, normal, hard) => (lv < 0.6 ? mix(easy, normal, (lv - 0.3) / 0.3) : mix(normal, hard, (lv - 0.6) / 0.26));
+  return {
+    delay: Math.round(pick(25, 18, 13)), // frames before it sees what the other fighter does
+    guard: pick(0.3, 0.66, 0.88), // blocks an attack it has seen
+    low: pick(0.4, 0.75, 0.93), // blocks at the right height
+    punish: pick(0.12, 0.55, 0.92), // hits back when the other is left open
+    slop: pick(7, 2, 0), // frames it wastes when it does
+    combo: pick(0.42, 0.76, 0.93), // goes on after each blow that lands
+    air: pick(0.1, 0.45, 0.8), // answers a jump
+    tech: pick(0.08, 0.35, 0.65), // escapes a throw
+    learn: pick(0.15, 0.7, 1), // how strongly habits change its choices
+    idle: pick(34, 9, 3), // longest pause between two ideas
+    wind: pick(0.15, 0.6, 1), // use of the strands
+    aim: pick(0.45, 0.12, 0), // misjudged distance, metres
+  };
+}
+// Characters. want: the gap they like to keep; the rest are weights.
+const STYLE = {
+  khuder: { want: 0.5, press: 1.5, zone: 0.5, jump: 0.7, hold: 2.4, back: 0.3, dash: 1.1 },
+  nomin: { want: 2.4, press: 0.75, zone: 2.4, jump: 0.8, hold: 0.7, back: 1.7, dash: 0.6 },
+  tomor: { want: 1.2, press: 1, zone: 0, jump: 0.8, hold: 0.9, back: 0.8, dash: 1 },
+  tselmeg: { want: 2.2, press: 0.8, zone: 2.2, jump: 0.7, hold: 0.7, back: 1.5, dash: 0.6 },
+  salkhi: { want: 1.6, press: 1.2, zone: 0.7, jump: 1.3, hold: 0.6, back: 1.6, dash: 1.8 },
+  mangas: { want: 0.7, press: 1.5, zone: 0.3, jump: 0.6, hold: 1.4, back: 0.2, dash: 1 },
+};
+const BTN = {
+  lp: { lp: 1 },
+  lk: { lk: 1 },
+  hp: { hp: 1 },
+  hk: { hk: 1 },
+  clp: { y: -1, lp: 1 },
+  clk: { y: -1, lk: 1 },
+  chp: { y: -1, hp: 1 },
+  chk: { y: -1, hk: 1 },
+  s1: { sp: 1 },
+  s2: { dir: 1, sp: 1 },
+  s3: { y: -1, sp: 1 },
+  sup1: { su: 1 },
+  sup: { dir: 1, su: 1 },
+  sup3: { y: -1, su: 1 },
+  throw: { th: 1 },
+};
+const COST = { sup1: 100, sup: 200, sup3: 300 };
+// frame at which a projectile leaves the hand, where frames.json does not say
+const LEAVES = { salkhis1: 14, salkhisup: 32 };
+const KITS = {};
+/** frame data of a fighter, read once: start-up, reach, danger on block */
+function kitOf(p) {
+  return (KITS[p.id] ??= Object.fromEntries(
+    [...Object.keys(BTN), 'jp', 'jk'].map((k) => {
+      const m = p.mv(k),
+        { s = LEAVES[p.id + k] ?? 0, a = 0, n = 30 } = p.fd[k] || {},
+        adv = m.adv && (Math.min(m.adv[1], s + a) - m.adv[0]) * m.adv[2],
+        shot = !m.box && !m.grab && k !== 'throw';
+      return [
+        k,
+        {
+          k,
+          s,
+          a,
+          n,
+          far: k === 'throw' ? 0.6 + p.c.w : m.grab ? m.grab - 0.3 : shot ? 9 : m.box[1],
+          adv: { tselmegs2: 9, mangass2: 2.2 }[p.id + k] || adv || 0, // how far it carries
+          speed: { tselmegs2: 9, mangass2: 0.5 }[p.id + k] || m.adv?.[2] || 0,
+          shot,
+          hold: !!m.grab || k === 'throw',
+          low: m.low,
+          over: m.over,
+          dmg: k === 'throw' ? 130 : (m.dmg || 60) * (m.multi ? 2 : 1),
+          safe: (m.bs ?? 14) - (n - s), // frames ahead after a block
+        },
+      ];
+    }),
+  ));
+}
+const LIGHT = /^c?l[pk]$/;
+
 export class AI {
-  constructor(me, fight, level = 0.5) {
+  constructor(me, fight, level = 0.5, opt = {}) {
     this.i = me;
     this.F = fight;
     this.lv = level;
+    this.k = skill(level);
+    // the fight's own seed changes from match to match, so the opponent does too
+    const s = opt.seed ?? (fight.opt?.seed ?? 7) * 31 + me * 7 + 99;
+    this.seed = (Math.abs(Math.imul(s | 0, 48271) ^ 0x2f6e2b1) % 2147483645) + 1;
+    this.kit = kitOf(fight.p[me]);
+    this.foe = kitOf(fight.p[1 - me]);
+    this.style = STYLE[fight.p[me].id] || STYLE.tomor;
+    // what the eyes have taken in, oldest first
+    this.eye = Array.from({ length: 32 }, () => ({ key: 0, state: 'idle', jump: 0 }));
+    this.n = 0;
+    this.key = 0; // counts the other fighter's moves
+    this.jumps = 0;
+    this.seen = {}; // how often lately each move was seen; fades with time
+    this.sum = 0;
+    this.hab = { jump: 0, block: 0, open: 0, still: 0 };
+    this.clear();
+  }
+  clear() {
     this.q = [];
-    this.wait = 10;
-    this.react = 0;
-    this.seed = 99 + me * 7;
-    this.guard = 0;
+    this.wait = 14 + Math.round(this.r() * 20);
+    this.idle = null;
+    this.did = {}; // one decision for each thing seen
+    this.cover = 0; // frames left behind the guard
+    this.crouch = 0;
+    this.strung = 0; // blows blocked in a row
+    this.esc = 0;
+    this.route = 0;
+    this.at = null;
+    this.lastKey = 0;
+    this.took = 0; // blows taken
+    this.shy = 0; // blows blocked from afar without an answer
   }
   r() {
     this.seed = (this.seed * 16807) % 2147483647;
@@ -17,121 +126,646 @@ export class AI {
   plan(...steps) {
     this.q = steps.map((s) => ({ ...s }));
   }
+  /** picks a key by weight */
+  pick(w) {
+    let t = 0;
+    for (const k in w) t += w[k] > 0 ? w[k] : 0;
+    t *= this.r();
+    for (const k in w) if (w[k] > 0 && (t -= w[k]) <= 0) return k;
+    return Object.keys(w)[0];
+  }
+  /** decides once for each event, so that asking again does not improve the odds */
+  once(what, key, p) {
+    const d = this.did[what];
+    if (d && d[0] === key) return d[1];
+    const v = this.r() < p;
+    this.did[what] = [key, v];
+    return v;
+  }
+  /** share of move m in what the other fighter did lately, once there is enough to go by */
+  share(m) {
+    return this.sum < 2.2 ? 0 : ((this.seen[m] || 0) / this.sum) * this.k.learn;
+  }
+
+  // ---- eyes: the present goes in, the past comes out
+  watch(o) {
+    const act = o.state === 'attack' || (o.state === 'jump' && o.airAct);
+    if (act && (o.move !== this.lm || o.f < this.lf)) this.key++;
+    this.lm = act ? o.move : null;
+    this.lf = o.f;
+    const up = o.state === 'jump' && !this.up;
+    this.up = o.state === 'jump';
+    if (up) this.jumps++;
+    const e = this.eye[this.n++ % 32];
+    e.key = act ? this.key : 0;
+    e.move = this.lm;
+    e.state = o.state;
+    e.jump = this.up ? this.jumps : 0;
+    const z = this.eye[(this.n - 1 - this.k.delay + 64) % 32];
+    if (z.key && z.key !== this.lastKey) {
+      this.lastKey = z.key;
+      this.seen[z.move] = (this.seen[z.move] || 0) + 1;
+      this.hab.still = 0;
+    }
+    if (z.jump && z.jump !== this.lastJump) {
+      this.lastJump = z.jump;
+      this.hab.jump++;
+    }
+    let t = 0;
+    for (const k in this.seen) t += this.seen[k] *= 0.9985;
+    this.sum = t;
+    for (const k in this.hab) this.hab[k] *= 0.9985;
+    return z;
+  }
+
   next() {
     const F = this.F,
       p = F.p[this.i],
-      o = F.p[1 - this.i],
-      f = p.face,
-      d = Math.abs(o.x - p.x),
-      lv = this.lv,
-      out = {};
-    if (F.phase !== 'fight') return out;
-    const X = (dir, o = {}) => ({ x: dir * f, ...o });
-    // -- reactions
-    const inc = F.proj.find((q) => q.o === o && !q.dead && q.kind !== 'mark' && Math.abs(q.x - p.x) < 1.9),
-      swing =
-        o.move &&
-        (o.state === 'attack' || o.state === 'jump') &&
-        d < (o.mv(o.move).box?.[1] ?? 1) + 0.75 &&
-        o.f < (o.fd[o.move]?.s ?? 0) + (o.fd[o.move]?.a ?? 0);
-    if ((swing || inc) && p.free) {
-      const key = swing ? o.move + o.idx + (F.t - o.f) : 'p' + inc.id;
-      if (key !== this.key) {
-        this.key = key;
-        this.guard = this.r() < 0.22 + lv * 0.62 ? 1 : 0;
-      }
-      if (this.guard) {
-        this.q = [];
-        const m = swing ? o.mv(o.move) : inc.m;
-        return X(-1, { y: m.over ? 0 : m.low || this.r() < 0.5 ? -1 : 0 });
-      }
+      o = F.p[1 - this.i];
+    if (F.phase !== 'fight') {
+      if (F.phase === 'intro' && this.q.length + this.cover) this.clear();
+      return {};
     }
-    if (p.state === 'thrown') return this.r() < 0.3 * lv ? { th: 1 } : {};
-    // -- the Nine Strands: blow an attacker away when cornered by blocks
-    if (p.state === 'guard' && p.st >= 2 && this.r() < 0.004 + lv * lv * 0.05) return { wi: 1 };
-    // -- in the air on the way up a combo
-    if (p.state === 'jump' && (p.contact || p.chaseAI) && o.state === 'launch' && this.r() < 0.1 + lv * 0.5) {
-      p.chaseAI = 0;
-      return X(0, p.airN >= 2 ? { hk: 1 } : { hp: 1 });
+    const z = this.watch(o),
+      K = this.k,
+      f = o.x >= p.x ? 1 : -1,
+      gap = Math.abs(o.x - p.x) - o.c.w, // from my middle to the other's edge
+      X = (dir, b) => ({ ...b, x: dir * f }),
+      go = (m) => {
+        const { dir = 0, ...b } = BTN[m];
+        return X(dir, b);
+      };
+    for (const e of F.events) {
+      if (e.type === 'block' && e.o === p) {
+        this.strung++;
+        if (gap > 1.2) this.shy++;
+      }
+      else if (e.type === 'block' && e.p === p) this.hab.block++;
+      else if (e.type === 'hit' && e.p === p) {
+        this.hab.open++;
+        this.strung = 0;
+        this.shy = 0;
+      } else if (e.type === 'hit' && e.o === p) this.took++;
     }
-    // -- hit confirm: climb the chain, launch, follow up, spend wind
-    if (p.contact && p.state === 'attack' && this.r() < 0.07 + lv * 0.36) {
-      const on = o.state === 'hit' || o.state === 'launch',
-        m = p.move,
-        r = this.r(),
-        cost = 1 + p.winds;
-      if (on) {
-        if (p.meter >= 300 && r < 0.6 && o.state !== 'launch') return X(0, { su: 1, y: -1 });
-        if (m === 'chp' && r < 0.3 + lv * 0.6) {
-          p.chaseAI = 1;
-          return X(1, { y: 1 });
-        }
-        if (/^(hk|hp|chk|s1|s2)$/.test(m) && p.st >= cost && r < lv * 0.55) {
-          this.plan({ n: 5 }, { n: 2, ...(r < lv * 0.2 ? { lk: 1 } : { hp: 1 }) }, { n: 9 }, { n: 2, y: -1, hp: 1 });
-          return { wi: 1 };
-        }
-        if (p.meter >= 100 && p.meter < 250 && r < 0.25) return X(p.meter >= 200 ? 1 : 0, { su: 1 });
-        if (/^c?l[pk]$/.test(m)) return p.chain < 2 && r < 0.5 ? { [r < 0.25 ? 'lp' : 'lk']: 1 } : r < 0.8 ? { hp: 1 } : { y: -1, hp: 1 };
-        if (m === 'hp') return r < 0.55 ? { hk: 1 } : r < 0.8 ? { y: -1, hp: 1 } : X(1, { sp: 1 });
-        if (m === 'hk') return r < 0.5 ? { y: -1, hp: 1 } : X(this.r() < 0.6 ? 1 : 0, { sp: 1 });
-      } else if (r < 0.35)
-        return /^c?l[pk]$/.test(m) ? { [r < 0.2 ? 'lk' : 'hp']: 1, y: this.r() < 0.3 ? -1 : 0 } : r < 0.1 ? { sp: 1 } : {};
+    if (F.freeze > 0) return this.last || {};
+    const out = this.think(F, p, o, z, K, gap, X, go) || {};
+    return (this.last = out);
+  }
+
+  think(F, p, o, z, K, gap, X, go) {
+    // ---- held: a chance to break free, once, a little late
+    if (p.state === 'thrown') {
+      if (o.state !== 'grab' || o.clip === 'grab') return {};
+      if (!this.esc) this.esc = this.r() < K.tech + 0.25 * this.share('throw') ? 3 + ((this.r() * 9) | 0) : -1;
+      return this.esc > 0 && --this.esc === 1 ? { th: 1 } : {};
+    }
+    this.esc = 0;
+    // ---- behind the guard
+    if (p.state === 'guard') {
+      this.q.length = 0;
+      this.cover = Math.max(this.cover, 4);
+      const corner = Math.abs(p.x) > WALL - 1.1 ? 0.25 : 0;
+      if (
+        p.st >= 2 &&
+        p.stop <= 0 &&
+        !o.air &&
+        Math.abs(o.x - p.x) < 2 &&
+        this.once('gust', F.t - p.f, K.wind * (this.strung > 2 ? 0.4 + corner : this.strung > 1 ? 0.16 + corner : 0.02) * (p.st > 3 ? 1.3 : 0.8))
+      )
+        return { wi: 1 };
+      return this.block(X, o, z);
+    }
+    // ---- a blow has landed: go on, or stop
+    if (p.contact && (p.state === 'attack' || p.state === 'jump')) {
+      const c = this.follow(F, p, o, K, X, go);
+      if (c) return c;
+      if (p.state === 'attack') return {};
+    }
+    if (p.state === 'jump') return this.fly(p, o, gap, X);
+    if (p.state === 'wind' && p.raw) return X(1);
+    // ---- something is coming
+    const danger = this.danger(F, p, o, z, gap);
+    if (p.free && danger) {
+      const a = this.answer(F, p, o, z, K, gap, danger, X, go);
+      if (a) return a;
+    }
+    // ---- the other is left open
+    if (p.free && !danger) {
+      const a = this.open(F, p, o, z, K, gap, X, go);
+      if (a) return a;
     }
     if (this.q.length) {
-      const s = this.q[0];
+      const s = this.q[0],
+        { n, dir = 0, if: test, ...b } = s;
+      if (test && p.free && !test(gap)) {
+        // walk until the condition holds, then carry on
+        if (--s.n <= 0) this.q.length = 0;
+        return X(dir);
+      }
+      if (test) {
+        this.q.shift();
+        return this.think(F, p, o, z, K, gap, X, go);
+      }
       if (--s.n <= 0) this.q.shift();
-      const { n, dir = 0, ...b } = s;
       return X(dir, b);
+    }
+    if (p.state === 'hit') {
+      // reeling: hold back so that the next blow meets a guard, or forget to
+      this.wait = 0;
+      this.strung = 0;
+      if (p.stop > 0 || p.stun > 8 || !this.once('reel', this.took, K.guard)) return {};
+      this.cover = 7;
+      return this.block(X, o, z);
+    }
+    if (p.state === 'ground' || p.state === 'getup' || p.state === 'launch') {
+      this.wake = 1;
+      this.wait = 0;
+      this.strung = 0;
+      return {};
+    }
+    if (!p.free) return {};
+    if (this.wake) {
+      // back on the feet with the other close by: guard, or strike first
+      this.wake = 0;
+      if (gap < 1.6) {
+        if (this.r() < K.guard) this.cover = 10 + this.r() * 12;
+        else if (this.r() < 0.5) return go(this.r() < 0.5 ? 'lp' : 'clk');
+      }
+    }
+    if (this.strung > 1 && this.once('out', this.strung, 0.75 * K.learn)) {
+      const a = this.breakout(p, gap, X, go);
+      if (a) return a;
+    }
+    if (this.cover > 0) {
+      this.cover--;
+      if (this.cover <= 0) this.strung = 0;
+      return this.block(X, o, z);
     }
     if (this.wait > 0) {
       this.wait--;
       return this.idle || {};
     }
-    if (!p.free) return out;
-    // -- decisions
-    if (p.st >= 6 && d > 1.6 && d < 3.4 && (inc || this.r() < 0.05 * lv)) {
-      this.plan({ n: 2, wi: 1 }, { n: 12 }, { n: 2, lp: 1 });
+    return this.idea(F, p, o, K, gap, X, go);
+  }
+
+  /** back, and down for a low one. It cannot know what comes next, so it goes by what it last saw. */
+  block(X, o, z) {
+    const m = z.key ? z.move : null,
+      shot = this.F.proj.find((q) => q.o === o && (q.m.over || q.m.low)),
+      over = z.jump || (m && this.foe[m]?.over) || shot?.m.over,
+      low = (m && this.foe[m]?.low) || shot?.m.low;
+    const key = this.strung + ':' + (over ? 1 : 0) + (low ? 1 : 0);
+    if (!this.did.h || this.did.h[0] !== key) {
+      const right = this.r() < this.k.low;
+      this.did.h = [key, over ? !right : low ? right : this.r() < 0.3 + 0.5 * this.lv];
+    }
+    return X(-1, { y: this.did.h[1] ? -1 : 0 });
+  }
+
+  /** what is about to hit, as far as it has been seen */
+  danger(F, p, o, z, gap) {
+    if (this.lm && o.state === 'attack' && this.foe[o.move]) {
+      const m = this.foe[o.move],
+        seen = z.key === this.key || (o.f > 5 && this.share(o.move) > 0.4); // what it expects, it sees sooner
+      if (seen && !m.shot && o.f < m.s + m.a && gap < m.far + m.adv + p.c.w + o.c.w * 0 + 0.35) return { t: 'hit', key: this.key, m, k: o.move };
+      if (seen && m.shot && o.f < m.s + 1) return { t: 'shot', key: this.key, m, k: o.move, eta: 99 };
+    }
+    for (const q of F.proj) {
+      if (q.o !== o || q.dead) continue;
+      if (q.kind === 'mark') {
+        if (Math.abs(q.x - p.x) < 0.75) return { t: 'shot', key: 'q' + q.id, eta: 6, drop: 1 };
+        continue;
+      }
+      const dx = p.x - q.x,
+        v = q.vx - 0;
+      if (q.t < this.k.delay * 0.4 && z.key !== this.key && this.share(this.lm) < 0.4) continue;
+      if (v && Math.sign(dx) !== Math.sign(v) && Math.abs(dx) > q.w + p.c.w) continue; // already past
+      this.shotLow = !q.vy && q.y + q.h < 1.1;
+      const eta = v ? Math.max(0, Math.abs(dx) - q.w - p.c.w) / Math.abs(v) : Math.abs(dx) < q.w + p.c.w + 0.2 ? 0 : 99;
+      if (eta < 60) return { t: 'shot', key: 'q' + q.id, eta, q, drop: q.vy < 0 };
+    }
+    if (z.jump && o.state === 'jump' && !o.dead) {
+      const dx = (p.x - o.x) * Math.sign(o.vx || p.x - o.x);
+      if (dx > -0.4 && Math.abs(p.x - o.x) < 2.1) return { t: 'jump', key: 'j' + this.jumps };
+    }
+    return null;
+  }
+
+  answer(F, p, o, z, K, gap, d, X, go) {
+    const st = this.style;
+    if (d.t === 'jump') {
+      const t = o.vy < 0 ? (o.vy + Math.sqrt(o.vy * o.vy + 0.0125 * Math.max(0.01, o.y - 0.4))) / 0.00625 : 40, // frames until it can reach me
+        c = p.id === 'nomin' || p.id === 'tomor' ? (this.did.dp?.[0] === d.key ? this.did.dp[1] : this.once('dp', d.key, 0.5)) : false,
+        m = this.kit[c ? 's2' : 'chp'];
+      if (this.once('aa', d.key, Math.min(0.95, K.air + 0.2 * K.learn * Math.min(1, this.hab.jump / 4)))) {
+        if (gap < m.far + 0.35 && t <= m.s + 5 && o.y > 0.3) {
+          this.q.length = 0;
+          this.route = 0;
+          return go(m.k);
+        }
+        return t < 14 ? X(0) : null;
+      }
+      if (t < 12 && gap < 1.7 && this.once('gj', d.key, K.guard)) {
+        this.cover = 6;
+        return X(-1);
+      }
+      return null;
+    }
+    if (d.t === 'hit') {
+      const often = this.share(d.k);
+      // a habit it has worked out: strike through it with something that cannot be stopped
+      if (often > 0.45 && this.once('thru', d.key, 0.3 * K.learn) && o.f < d.m.s) {
+        if ((p.id === 'nomin' || p.id === 'tomor') && gap < 1) return go('s2');
+      }
+      if (!this.once('guard', d.key, Math.min(0.97, K.guard + 0.12 * often))) return null;
+      this.q.length = 0;
+      this.cover = Math.max(this.cover, 5);
+      return this.block(X, o, z);
+    }
+    // ---- a projectile
+    const read = this.share(d.k || this.lm);
+    if (d.q || d.drop) {
+      if (d.eta > 9 && !d.drop) {
+        // time to spare: over it, through it, or on under cover
+        const q = d.q,
+          flat = q && q.y - q.h > 1.2 && p.c.h * 0.68 < q.y - q.h,
+          low = q && q.y + q.h < 1.1;
+        if (!this.did.s || this.did.s[0] !== d.key) {
+          this.did.s = [
+            d.key,
+            this.pick({
+              walk: 1.2 + 0.8 * st.press,
+              jump: low && gap > 1.2 ? 0.9 * st.jump * (0.4 + K.learn * (1 + this.shy)) : 0,
+              wind: p.st >= (read > 0.4 ? 2 : 3) + (gap > 3.3 ? 2 : 0) && gap > 0.9 ? (1.6 + 4 * read) * K.wind : 0,
+              duck: flat ? 0.6 * K.learn : 0,
+              stay: 0.5 * st.back + 0.6 * (1 - K.learn),
+              eat: 1.3 * (1 - K.guard),
+            }),
+          ];
+        }
+        const a = this.did.s[1];
+        if (a === 'jump' && d.eta < (gap > 3.2 ? 15 : 24)) {
+          this.plan({ n: 4, dir: 1, y: 1 });
+          return X(1, { y: 1 });
+        }
+        if (a === 'wind' && d.eta < 14) {
+          this.plan({ n: 1 });
+          return { wi: 1 };
+        }
+        if (a === 'eat') return null;
+        if (a === 'stay') return this.q.length ? null : X(0);
+        this.q.length = 0;
+        return X(1);
+      }
+      const a = this.did.s?.[0] === d.key ? this.did.s[1] : null;
+      if (a === 'duck') return X(0, { y: -1 });
+      if (!this.once('guard', d.key, a && a !== 'eat' ? K.guard + (1 - K.guard) * 0.5 : K.guard)) return null;
+      this.q.length = 0;
+      this.cover = 3;
+      return this.block(X, o, z);
+    }
+    // the shot has not left the hand yet: stop it with something quick, or be ready for it
+    const time = d.m.s - o.f;
+    // knows it by heart: jump in as it leaves the hand
+    if (read > 0.4 && this.shotLow && time < 10 && gap > 1.3 && gap < 3 && this.once('leap', d.key, K.learn * (0.4 * st.jump + 0.22 * this.shy))) {
+      this.plan({ n: 4, dir: 1, y: 1 });
+      return X(1, { y: 1 });
+    }
+    if (gap < this.kit.lk.far && this.kit.lk.s < time - K.slop && this.once('stop', d.key, K.punish)) return go('lk');
+    if ((gap < 1.7 || read > 0.4) && this.once('guard', d.key, K.guard)) {
+      if (gap > 1.2 && time > 6) return X(1);
+      this.q.length = 0;
+      this.cover = 6;
+      return this.block(X, o, z);
+    }
+    return null;
+  }
+
+  /** the other cannot act for a while: is there something that arrives in time? */
+  open(F, p, o, z, K, gap, X, go) {
+    if (!(o.state === 'attack' || o.state === 'land') || o.y > 0.3) return null;
+    const own = this.strung > 0 || this.key === this.lastKey || z.key === this.key || (o.f > 6 && this.share(o.move) > 0.4);
+    if (o.state === 'attack' && !own) return null;
+    const m = this.foe[o.move],
+      left = o.state === 'land' ? 7 - o.f : o.fd[o.move].n - o.f + o.stop,
+      before = m && m.shot ? m.s - o.f : m && o.f < m.s + m.a ? 0 : 99;
+    if (before === 0) return null; // still swinging
+    // someone who repeats one move will be open during the next one too
+    const early = m && m.shot && before > 0,
+      t = (early ? before : Math.min(left, 99) + (m && this.share(o.move) > 0.4 ? m.s * (m.shot ? 0.9 : 0.4) : 0)) - K.slop;
+    if (t < 4) return null;
+    let best = null,
+      top = 0;
+    for (const k in this.kit) {
+      const c = this.kit[k];
+      if (c.shot || !BTN[k] || k === 'clp' || (COST[k] && (p.meter < COST[k] || k === 'sup'))) continue;
+      const extra = gap - c.far,
+        need = c.s + 1 + (extra > 0 ? (c.speed ? extra / c.speed : 99) : 0);
+      if (extra > c.adv - 0.1 || need > t) continue;
+      let v = LIGHT.test(k) ? 95 : k === 'hp' ? 190 : k === 'hk' ? 180 : k === 'chp' ? 200 : k === 'chk' ? 100 : c.dmg * 1.1;
+      if (k === 'sup3') v = 330;
+      else if (COST[k]) v = p.meter >= 250 ? 150 : 210;
+      v *= 0.75 + this.r() * 0.5;
+      if (v > top) {
+        top = v;
+        best = k;
+      }
+    }
+    if (!best) {
+      // too far for a blow: close in while there is time
+      if (F.proj.some((q) => q.o === o && !q.dead)) return null; // no running into a shot
+      if (t > 16 && gap > 1 && gap < (m?.shot ? 3 : 2.3) && this.once('rush', this.key, K.punish * 0.8)) {
+        this.cover = 0;
+        const b = this.r() < 0.5 ? 'lk' : 'hp';
+        this.plan({ n: 9, dir: 1 }, { n: 12, dir: 1, if: (g) => g < this.kit[b].far }, { n: 2, ...BTN[b] });
+        return X(1, { dash: 1 });
+      }
+      if (t > 24 && gap > 1.6 && gap < 3.6 && p.st >= 4 && this.once('ride', this.key, K.punish * K.wind * 0.6)) return { wi: 1 };
+      return null;
+    }
+    if (!this.once('pun', this.key + o.state, Math.min(0.98, K.punish + 0.15 * this.share(o.move)))) return null;
+    this.q.length = 0;
+    this.cover = 0;
+    this.strung = 0;
+    this.wait = 0;
+    return go(best);
+  }
+
+  /** p's own blow touched. Decides once for each contact, then presses when the pause is over. */
+  follow(F, p, o, K, X, go) {
+    const key = p.move + p.combo + ':' + p.contact + ':' + p.airN + (F.t - p.f - (p.stop > 0 ? 0 : 0) > 0 ? '' : '');
+    if (this.at !== key) {
+      this.at = key;
+      this.late = Math.round(this.r() * (1 - this.lv) * 7);
+      this.nextM = this.chain(F, p, o, K);
+    }
+    if (p.stop > 0) return p.state === 'jump' ? X(0) : {};
+    if (!this.nextM || this.late-- > 0) return null;
+    const m = this.nextM;
+    this.nextM = null;
+    if (m === 'up') {
+      this.chase = 1;
+      return X(1, { y: 1 });
+    }
+    if (m === 'wind') return { wi: 1 };
+    if (m === 'ap') return X(0, { hp: 1 });
+    if (m === 'ak') return X(0, { hk: 1 });
+    if (p.state === 'jump') return null;
+    return go(m);
+  }
+  chain(F, p, o, K) {
+    const on = o.state === 'hit' || o.state === 'launch',
+      m = p.move,
+      r = this.r(),
+      cost = 1 + p.winds,
+      end = p.id === 'mangas' ? 's3' : 's2';
+    if (p.state === 'jump') {
+      if (!on) return null;
+      if (o.state !== 'launch') return null; // a jump-in: carry on from the ground
+      return r < K.combo ? (p.airN >= 3 ? 'ak' : 'ap') : null;
+    }
+    if (!on) {
+      // blocked. More pressure, or stop and wait; a careful fighter does not end on something slow
+      if (LIGHT.test(m)) return r < 0.42 ? (p.chain < 2 ? (this.r() < 0.5 ? 'clk' : 'lp') : null) : r < 0.55 ? 'hp' : null;
+      if (m === 'hp' || m === 'hk') return r < 0.12 ? 'chk' : r < 0.12 + 0.3 * (1 - this.lv) ? 's1' : null;
+      return null;
+    }
+    if (r > K.combo) return null;
+    const rest = o.hp * 1.05;
+    if (p.meter >= 300 && o.state !== 'launch' && (this.r() < 0.55 || rest < 260) && !LIGHT.test(m) && m !== 'sup1') return 'sup3';
+    if (p.meter >= 100 && rest < 150 * p.scale) return 'sup1';
+    if (LIGHT.test(m)) return p.chain < 2 && this.r() < 0.45 ? (this.r() < 0.5 ? 'lk' : 'clk') : 'hp';
+    if (m === 'hp') return this.r() < 0.4 + 0.25 * this.lv ? 'hk' : 'chp';
+    if (/^(hk|s1|s3)$/.test(m) && p.st >= cost + 1 && this.r() < K.wind * (p.st > 4 ? 0.75 : 0.35)) return 'wind';
+    if (m === 'hk') return this.r() < 0.45 ? 'chp' : end;
+    if (m === 'chp') return this.r() < 0.3 + 0.65 * K.combo ? 'up' : p.meter >= 100 && p.meter < 260 ? 'sup1' : end;
+    if (m === 'chk') return p.meter >= 100 && p.meter < 200 && this.r() < 0.4 ? 'sup1' : this.r() < 0.5 ? 's1' : null;
+    if (/^s[123]$/.test(m) && p.meter >= 100 && p.meter < 280 && this.r() < 0.4) return p.meter >= 200 && this.r() < 0.5 ? 'sup' : 'sup1';
+    return null;
+  }
+  /** in the air without having touched anything */
+  fly(p, o, gap, X) {
+    if (p.prejump > 0) return X(1, { y: 1 });
+    if (this.chase || o.state === 'launch') {
+      const near = Math.abs(o.x - p.x) < 1.25 && Math.abs(o.y - p.y) < 0.9;
+      if (!p.airAct && near && p.y > 0.27) {
+        this.chase = 0;
+        return X(0, { hp: 1 });
+      }
+      if (this.chase) return X(1);
+    }
+    if (!p.airAct && p.vy < 0 && p.y < 1.05 && gap < 1.35 + this.k.aim) return X(1, this.r() < 0.7 ? { hk: 1 } : { hp: 1 });
+    this.landed = p.airAct;
+    return X(1);
+  }
+
+  /** out from under a stream of quick blows: through it with something that cannot be stopped, or away from it */
+  breakout(p, gap, X, go) {
+    const jabs = ['lp', 'lk', 'clp', 'clk'].reduce((t, m) => t + this.share(m), 0);
+    if (jabs < 0.4 || gap > 1.6) return null;
+    this.cover = 0;
+    this.strung = 0;
+    const m = { khuder: 's2', mangas: 's3', nomin: 's2', tomor: 's2', tselmeg: 's2' }[p.id];
+    if (m && this.r() < 0.6 && gap < this.kit[m].far + this.kit[m].adv) return go(m);
+    if (Math.abs(p.x) > WALL - 1.2 && this.r() < 0.6) return null;
+    this.plan({ n: 20 }, { n: 2, ...BTN[this.far(p, gap + 1)] });
+    return X(-1, { dash: 1 });
+  }
+  /** something that reaches further than the quick blows of the other */
+  far(p, gap) {
+    const kit = this.kit,
+      lim = Math.max(this.foe.lp.far, this.foe.lk.far, this.foe.s3.hold ? 1.2 : 0) + 0.08,
+      c = ['hp', 'hk', 'chk', 's1', 's2', 's3'].filter((k) => !kit[k].over && !kit[k].hold && kit[k].s < 24 && kit[k].far + (kit[k].adv < 5 ? kit[k].adv : 0) > lim);
+    return c.length ? c[(this.r() * c.length) | 0] : 's1';
+  }
+
+  /** nothing forces its hand: choose something to do */
+  idea(F, p, o, K, gap, X, go) {
+    const S = this.style,
+      kit = this.kit,
+      s = { ...this.seen },
+      r = this.r(),
+      learn = K.learn,
+      wall = Math.abs(p.x) > WALL - 0.9 && Math.sign(p.x) !== p.face,
+      share = (...k) => k.reduce((t, m) => t + this.share(m), 0),
+      jabs = share('lp', 'lk', 'clp', 'clk'),
+      holds = share('throw') + (this.foe.s3.hold ? share('s3') : 0),
+      shots = Object.keys(s).reduce((t, m) => t + (this.foe[m].shot ? this.share(m) : 0), 0),
+      turtle = this.hab.block > 2 ? learn * (this.hab.block / (this.hab.block + this.hab.open)) : 0,
+      down = o.state === 'ground' || o.state === 'getup' || o.state === 'launch',
+      behind = p.hp / p.hp0 < o.hp / o.hp0 && F.clock < 900 ? 1 : 0;
+    // a pause between two ideas: longer for a beginner
+    this.wait = Math.round(K.idle * this.r());
+    this.idle = gap > S.want + 0.6 ? (r < 0.55 ? X(1) : null) : r < 0.18 * S.back ? X(-1) : r > 0.8 ? { y: -1 } : null;
+    gap += (this.r() - 0.5) * 2 * K.aim;
+    // the longest normal that reaches from here
+    const poke = () => {
+      const c = ['hp', 'hk', 'chk', 'lk', 'clk'].filter((k) => kit[k].far > gap - 0.02);
+      return c.length ? c[(this.r() * c.length) | 0] : 'hk';
+    };
+    if (down) {
+      // stand over them, just outside or right on top
+      this.wait = 0;
+      const left = o.state === 'getup' ? 33 - o.f : 60; // frames until they can be touched again
+      if (gap > 0.95 && left > 12) this.plan({ n: gap > 2 ? 20 : 8, dir: 1 });
+      else if (left > 14) {
+        if (S.back > 1.2 && this.once('leave', F.t - o.f, 0.35)) this.plan({ n: 1, dash: 1, dir: -1 }, { n: 12 });
+        else this.plan({ n: 5 });
+      } else if (this.r() < 0.35 + 0.4 * this.lv) {
+        const m = this.pick({ clk: 1, lk: 0.7, throw: 0.7 * S.hold * (1 + turtle), chk: 0.4, hp: 0.4 });
+        this.plan({ n: Math.max(1, Math.round(left - kit[m].s + 1 + (this.r() - 0.4) * 14 * (1 - this.lv))) }, { n: 2, ...BTN[m] });
+      } else this.cover = left + 8;
       return {};
     }
-    const r = this.r(),
-      far = d > 2.5,
-      mid = d > 1.25;
-    this.wait = Math.round((1 - lv) * 22 * this.r());
-    this.idle = r < 0.25 ? X(-1) : r < 0.6 ? X(1) : {};
-    if (o.y > 0.5 && d < 1.5 && this.r() < 0.25 + lv * 0.5) {
-      this.plan(this.r() < 0.55 ? { n: 2, dir: 1, sp: 1 } : { n: 2, y: -1, hp: 1 });
-      return X(0, { y: -1 });
-    }
-    if (o.state === 'ground' || o.state === 'getup') {
-      this.plan(d > 1.3 ? { n: 10, dir: 1 } : { n: 12, dir: -1 });
+    if (shots > 0.35 && gap > 1.2) {
+      // one projectile after another: work the way in between two of them
+      const m = this.foe[o.move],
+        busy = o.state === 'attack' && m?.shot,
+        next = busy ? (o.f < m.s ? m.s - o.f : m.n - o.f + m.s) : 14; // frames until the next one leaves
+      this.wait = 0;
+      if (next > 18 && gap < 3 && this.r() < 0.7) {
+        this.plan({ n: 9, dir: 1 }, { n: 8, dir: 1, if: (g) => g < kit.lk.far }, { n: 2, ...BTN.lk });
+        return X(1, { dash: 1 });
+      }
+      if (gap >= 3 && next + (gap - 1.2) / 0.12 > 24 && this.r() < 0.6 * S.press) {
+        this.plan({ n: 18, dir: 1 });
+        return X(1, { dash: 1 });
+      }
+      if (this.shotLow && next < 13 && next > 1 && gap < 3.4 && this.once('over', this.key, 0.4 * S.jump + 0.22 * this.shy * learn)) {
+        this.plan({ n: 4, dir: 1, y: 1 });
+        return X(1, { y: 1 });
+      }
+      if (next > 6) {
+        this.plan({ n: Math.min(8, next - 5), dir: 1 });
+        return X(1);
+      }
+      this.cover = next + 2;
       return {};
     }
-    if (p.meter >= 200 && this.r() < 0.2 && d < (p.id === 'khuder' ? 2 : 3.4)) {
-      this.plan({ n: 2, su: 1, dir: 1 });
+    if (gap > 2.1) {
+      const w = {
+        walk: 1.3 * S.press + behind,
+        dash: 0.8 * S.dash + 0.5 * shots + behind,
+        jump: 0.35 * S.jump * (1 + shots),
+        shot: S.zone * (1 - 0.6 * Math.min(1, (this.hab.jump / 5) * learn)),
+        leap: p.id === 'mangas' ? 0.5 : p.id === 'salkhi' ? 0.8 : p.id === 'tselmeg' ? 0.25 : 0,
+        wind: p.st >= 5 ? 0.45 * K.wind * (S.press + shots) : 0,
+        sup: p.meter >= 200 && gap < 3.4 && /^(nomin|tselmeg|tomor|salkhi)$/.test(p.id) ? 0.25 * learn : 0,
+        rest: 0.5 * S.back + (1 - learn) * 1.4,
+      };
+      switch (this.pick(w)) {
+        case 'walk':
+          this.plan({ n: (14 + this.r() * 18) | 0, dir: 1 });
+          break;
+        case 'dash':
+          this.plan({ n: 1, dash: 1, dir: 1 }, { n: 16, dir: 1 });
+          break;
+        case 'jump':
+          this.plan({ n: 5, dir: 1, y: 1 });
+          return X(1, { y: 1 });
+        case 'shot':
+          this.plan({ n: 2, ...BTN[/^(nomin|tselmeg)$/.test(p.id) && this.r() < 0.32 ? 's3' : p.id === 'mangas' || p.id === 'tomor' ? 's2' : 's1'] }, { n: 12, dir: S.back > 1.2 && this.r() < 0.6 ? -1 : 0 });
+          break;
+        case 'leap':
+          this.plan({ n: 2, ...BTN.s2 });
+          break;
+        case 'wind':
+          return { wi: 1 };
+        case 'sup':
+          this.plan({ n: 2, ...BTN.sup });
+          break;
+        default:
+          this.plan({ n: 16 + this.r() * 14, dir: this.r() < 0.35 * S.back ? -1 : 0 });
+      }
       return {};
     }
-    const zoner = /^(nomin|tselmeg)$/.test(p.id);
-    if (far) {
-      if (r < (zoner ? 0.5 : 0.16)) this.plan({ n: 2, y: this.r() < 0.35 ? -1 : 0, sp: 1 }, { n: 14, dir: zoner ? -1 : 1 });
-      else if (r < 0.72) this.plan({ n: 1, dash: 1, dir: 1 }, { n: 18, dir: 1 });
-      else if (r < 0.84) this.plan({ n: 5, dir: 1, y: 1 }, { n: 16, dir: 1 }, { n: 2, hk: 1 });
-      else this.plan({ n: 26, dir: 1 });
-    } else if (mid) {
-      if (r < 0.2) this.plan({ n: 2, dir: this.r() < 0.5 ? 1 : 0, sp: 1 });
-      else if (r < 0.36) this.plan({ n: 5, dir: 1, y: 1 }, { n: 15, dir: 1 }, { n: 2, hk: 1 }, { n: 10 }, { n: 2, lp: 1 });
-      else if (r < 0.5) this.plan({ n: 2, hk: 1 });
-      else if (r < 0.62 && zoner) this.plan({ n: 1, dash: 1, dir: -1 }, { n: 16 });
-      else if (r < 0.85) this.plan({ n: (8 + this.r() * 8) | 0, dir: 1 }, { n: 2, y: -1, [this.r() < 0.5 ? 'lk' : 'hk']: 1 });
-      else this.plan({ n: 14, dir: -1 });
-    } else {
-      if (r < 0.3) this.plan({ n: 2, lp: 1 }, { n: 6 }, { n: 2, lp: 1 }, { n: 6 }, { n: 2, hp: 1 });
-      else if (r < 0.48) this.plan({ n: 2, y: -1, lk: 1 }, { n: 7, y: -1 }, { n: 2, y: -1, hp: 1 });
-      else if (r < 0.6) this.plan({ n: 2, th: 1 });
-      else if (r < 0.7) this.plan({ n: 2, y: -1, hk: 1 });
-      else if (r < 0.82) this.plan({ n: 2, y: p.id === 'khuder' && this.r() < 0.7 ? -1 : 0, dir: 0, sp: 1 });
-      else if (r < 0.92) this.plan({ n: 12, dir: -1 });
-      else this.plan({ n: 2, hp: 1 });
+    if (gap > 1.0) {
+      const w = {
+        poke: 1.1 + 0.9 * jabs + 0.9 * holds,
+        step: 0.9 * S.press + 0.5 * turtle,
+        dash: 0.55 * S.dash + 0.4 * turtle,
+        special: p.id === 'nomin' || p.id === 'tselmeg' ? 0.9 : 0.55,
+        jump: 0.4 * S.jump + 0.7 * holds,
+        away: 0.35 * S.back * (wall ? 0.2 : 1) + 0.3 * holds,
+        guard: (0.5 * K.guard + 0.4 * learn * jabs) * (1 - 0.8 * holds),
+        grab: p.id === 'khuder' && gap < 1.1 ? 0.9 + turtle : 0,
+        rest: 1.6 * (1 - learn),
+      };
+      switch (this.pick(w)) {
+        case 'poke': {
+          const m = jabs + holds > 0.35 ? this.far(p, gap) : poke(),
+            reach = Math.min(2.6, kit[m].far + kit[m].adv * 0.7) - 0.05 + K.aim * this.r();
+          this.plan({ n: 16, dir: 1, if: (g) => g < reach }, { n: 2, ...BTN[m] });
+          break;
+        }
+        case 'step': {
+          const m = this.pick({ lk: 1, clk: 1.2, lp: 0.7, throw: 0.55 * S.hold * (1 + 2 * turtle), chk: 0.5 }),
+            reach = kit[m].far - 0.08 + K.aim * this.r();
+          this.plan({ n: 26, dir: 1, if: (g) => g < reach }, { n: 2, ...BTN[m] });
+          break;
+        }
+        case 'dash':
+          this.plan({ n: 1, dash: 1, dir: 1 }, { n: 10, dir: 1 }, { n: 2, ...BTN[this.pick({ lp: 1, clk: 1, throw: 0.8 * S.hold * (1 + 2 * turtle), hp: 0.6 })] });
+          break;
+        case 'special':
+          this.plan({ n: 2, ...BTN[jabs + holds > 0.35 ? this.far(p, gap) : p.id === 'khuder' ? (this.r() < 0.5 ? 's2' : 's1') : p.id === 'salkhi' ? (gap < 1.5 ? 's3' : this.r() < 0.5 ? 's2' : 's1') : p.id === 'mangas' ? (gap < 1.4 ? 's3' : 's1') : p.id === 'tomor' ? (this.r() < 0.6 ? 's1' : 's3') : this.r() < 0.7 ? 's1' : p.id === 'tselmeg' ? 's2' : 's3'] });
+          break;
+        case 'jump':
+          this.plan({ n: 5, dir: 1, y: 1 });
+          return X(1, { y: 1 });
+        case 'away':
+          if (this.r() < 0.5) this.plan({ n: 1, dash: 1, dir: -1 }, { n: 14 });
+          else this.plan({ n: 16, dir: -1 });
+          break;
+        case 'guard':
+          this.cover = 10 + this.r() * 14;
+          break;
+        case 'grab':
+          this.plan({ n: 2, ...BTN.s3 });
+          break;
+        default:
+          this.plan({ n: 12 + this.r() * 16 });
+      }
+      return {};
     }
-    return out;
+    const w = {
+      jab: 1.3 * (1 - 0.6 * jabs),
+      low: 1.0 + 0.4 * turtle,
+      throw: (0.55 + 1.6 * turtle) * S.hold,
+      heavy: 0.45 + 0.4 * (1 - learn),
+      sweep: 0.35,
+      special: 0.25 + (p.id === 'tomor' || p.id === 'nomin' ? 0.35 * jabs * (1 - turtle) : 0),
+      guard: (0.9 * K.guard * (1 + jabs) + 0.25 * learn) * (1 - 0.8 * holds),
+      away: (0.45 * S.back + 0.7 * holds) * (wall ? 0.25 : 1),
+      jump: 0.15 * S.jump + 0.4 * holds + (wall ? 0.3 : 0),
+      rest: 1.8 * (1 - learn),
+    };
+    switch (this.pick(w)) {
+      case 'jab':
+        return go(this.r() < 0.6 ? 'lp' : 'lk');
+      case 'low':
+        return go('clk');
+      case 'throw':
+        return go(p.id === 'khuder' && this.r() < 0.55 ? 's3' : 'throw');
+      case 'heavy':
+        return go(this.r() < 0.6 ? 'hp' : 'chp');
+      case 'sweep':
+        return go('chk');
+      case 'special':
+        return go(p.id === 'khuder' || p.id === 'salkhi' || p.id === 'mangas' ? 's3' : p.id === 'tselmeg' ? 's3' : 's2');
+      case 'guard':
+        this.cover = 9 + this.r() * 15;
+        return {};
+      case 'away':
+        if (this.r() < 0.6) this.plan({ n: 1, dash: 1, dir: -1 }, { n: 14 });
+        else this.plan({ n: 16, dir: -1 });
+        return {};
+      case 'jump':
+        this.plan({ n: 5, dir: wall ? 1 : -1, y: 1 });
+        return X(wall ? 1 : -1, { y: 1 });
+      default:
+        this.plan({ n: 8 + this.r() * 16 });
+        return {};
+    }
   }
 }
