@@ -33,7 +33,7 @@ Open http://localhost:8000 (needs internet for three.js and the fonts).
 | `js/sfxlist.js` | Every sound effect, with the description ElevenLabs gets |
 
 ## Record the voices with ElevenLabs
-The 216 lines are in `js/story.js`, `js/saga.js`, `js/tutorial.js` and `js/data.js`, in English and Mongolian. 77 are recorded in both languages. The other 139 came with story mode, Salkhi and the lessons, and are hummed by the game until they are recorded. You need Node 18 or newer and an ElevenLabs API key. Six voices are already made and their ids are in `tools/voices.json`, so record with the same account. Temüülen (`boy`) still needs a voice: run `--cast` once, and it makes only that one. The key needs the `text_to_speech` permission (plus `voice_generation` and `voices_write` to make new voices).
+The 222 lines are in `js/story.js`, `js/saga.js`, `js/tutorial.js` and `js/data.js`, in English and Mongolian. 77 are recorded in both languages. The other 145 are hummed by the game until they are recorded: `VOICES.md` has that job ready to hand over. You need Node 18 or newer and an ElevenLabs API key. Six voices are already made and their ids are in `tools/voices.json`, so record with the same account. Temüülen (`boy`) still needs a voice: run `--cast` once, and it makes only that one. The key needs the `text_to_speech` permission (plus `voice_generation` and `voices_write` to make new voices).
 
     # Windows PowerShell, inside the project folder
     $env:ELEVENLABS_API_KEY = "your key"
