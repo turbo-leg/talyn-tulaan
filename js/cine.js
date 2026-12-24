@@ -456,6 +456,7 @@ export const MAKE = {
 };
 
 // ---------- the director
+const STILL = matchMedia('(prefers-reduced-motion:reduce)');
 export class Cine {
   constructor(view, snd) {
     this.view = view;
@@ -761,7 +762,7 @@ export class Cine {
   camera(P, T, dt, asp) {
     const s = this.s,
       c = this.cc,
-      calm = this.view.calm;
+      calm = this.view.calm || STILL.matches;
     if (!s) return;
     let k = (ease[c.ease] || ease.io)(s.u);
     if (calm) k = 0.5 + (k - 0.5) * 0.3;
