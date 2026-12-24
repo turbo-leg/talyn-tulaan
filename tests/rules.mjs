@@ -191,6 +191,19 @@ for (const [n, id, inp] of [
     hit = log.find((e) => e.type === 'hit' && e.p.idx === 0);
   check('armour ends the combo', hit && F.p[0].combo === 0 && F.p[0].scale === 1, `${F.p[0].combo} ${F.p[0].scale}`);
 }
+// one light button is not an endless combo
+{
+  let top = 0;
+  for (const id of ORDER) {
+    const F = stage(id, 'tomor', 0.8);
+    F.p[1].hp = 1e6;
+    play(F, 900, (t) => {
+      top = Math.max(top, F.p[0].combo);
+      return t % 10 < 3 ? { lp: 1 } : { x: 1 };
+    });
+  }
+  check('light punch alone makes a short combo', top > 1 && top <= 8, top);
+}
 // the computer does not open every match alike, and an equal seed gives an equal opponent
 {
   const open = (seed, opt) => {
