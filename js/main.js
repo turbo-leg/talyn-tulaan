@@ -1194,7 +1194,7 @@ function onEvent(e) {
         const l = F.p.find((p) => p.hp <= 0);
         if (l) snd.play('ow_' + l.id, 1.1);
       }
-      announce(t('ko'), 1700, e.perfect ? t('perfect') : '');
+      announce(t('ko'), 1700, e.perfect ? t('perfect') : e.draw ? t('draw') : '');
       break;
     case 'time':
       snd.play('gong');

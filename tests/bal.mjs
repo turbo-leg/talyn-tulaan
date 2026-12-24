@@ -3,7 +3,9 @@ import { Fight } from '../js/sim.js';
 import { AI } from '../js/ai.js';
 import { ORDER, CHARS } from '../js/data.js';
 const fr = JSON.parse(fs.readFileSync(new URL('../assets/frames.json', import.meta.url)));
-const N = +process.argv[2] || 24;
+// node tests/bal.mjs [rounds per pair] [1: list what hits] [level]
+const N = +process.argv[2] || 24,
+  LV = +process.argv[4] || 0.6;
 const W = {},
   len = [];
 let maxc = 0,
@@ -16,8 +18,8 @@ for (const a of ORDER)
     let w = 0;
     for (let s = 1; s <= N; s++) {
       const F = new Fight(a, b, fr, { seed: s * 977 });
-      const A = new AI(0, F, 0.6),
-        B = new AI(1, F, 0.6);
+      const A = new AI(0, F, LV),
+        B = new AI(1, F, LV);
       A.seed = s * 131 + 7;
       B.seed = s * 733 + 11;
       let n = 0;
@@ -78,7 +80,7 @@ console.log(
   'max combo dmg',
   maxd,
 );
-if (process.argv[3])
+if (+process.argv[3])
   console.log(
     Object.entries(use)
       .sort()
