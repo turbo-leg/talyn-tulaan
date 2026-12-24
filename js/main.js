@@ -1693,7 +1693,7 @@ function fdPanel() {
     if (e.type === 'comboEnd' && e.p === p && e.n > G.best[0]) G.best = [e.n, e.dmg];
   }
   if (F.t % 4 || !G.fdq) {
-    if (!G.fdq && F.t % 30 === 1) $('#fd').innerHTML = `<b>${t('wind')}: ${keyName('wi')}</b>`;
+    if (!G.fdq && F.t % 30 === 1) $('#fd').innerHTML = `<b>${t('wind')}${touch ? '' : ': ' + keyName('wi')}</b>`;
     return;
   }
   const [nm, q] = G.fdq;
