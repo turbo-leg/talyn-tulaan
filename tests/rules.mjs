@@ -202,7 +202,7 @@ for (const [n, id, inp] of [
       return t % 10 < 3 ? { lp: 1 } : { x: 1 };
     });
   }
-  check('light punch alone makes a short combo', top > 1 && top <= 8, top);
+  check('light punch alone makes a short combo', top > 1 && top <= 7, top);
 }
 // the computer does not open every match alike, and an equal seed gives an equal opponent
 {
