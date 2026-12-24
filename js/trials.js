@@ -134,6 +134,7 @@ export function startTrial(who, i) {
   id = who;
   n = i;
   const { G } = C;
+  G.coach?.end();
   G.mode = 'trial';
   G.p = [id, partner(id)];
   G.stage = CHARS[id].stage;

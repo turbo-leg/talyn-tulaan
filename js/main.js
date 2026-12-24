@@ -1304,6 +1304,7 @@ function sheet(html, acts, onDraw) {
   });
   $('#over').classList.add('on');
   inp.active = false;
+  document.activeElement?.blur?.(); // or Enter would press the button that was clicked to get here
   d();
   $('#sheet').scrollTop = 0;
 }

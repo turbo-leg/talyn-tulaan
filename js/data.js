@@ -1232,8 +1232,8 @@ export const T = {
   reset: ['Start position', 'Эхний байрлал'],
   dAfter: ['blocks after the first hit', 'эхний цохилтын дараа хаана'],
   dWake: ['wakes up attacking', 'босонгуутаа довтолно'],
-  tipsOn: ['Tips: turn on', 'Зөвлөгөөг нээх'],
-  tipsOff: ['Tips: turn off', 'Зөвлөгөөг хаах'],
+  tipsOn: ['Tips: turn on', 'Зөвлөгөө асаах'],
+  tipsOff: ['Tips: turn off', 'Зөвлөгөө унтраах'],
 };
 
 /** practice routes shown in the move list; tools check that each one really connects */

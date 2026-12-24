@@ -228,17 +228,20 @@ function press(i) {
   keys[i][1]();
   return true;
 }
-/** the picture moves up a little so that the panel never covers a foot */
+/** the picture moves up, by as much as the panel needs, so that the panel never covers a foot */
 let lifted = '';
 function lift(on) {
   const v = C.view,
     w = innerWidth,
     h = innerHeight,
-    s = on ? `${w}x${h}` : '';
+    top = on ? Math.round($('#coach').getBoundingClientRect().top) : 0,
+    s = on ? `${w}x${h}x${top}` : '';
   if (s === lifted || !v.cam) return;
   lifted = s;
-  v.cam.zoom = on && h < 520 ? 0.84 : 1;
-  if (on && w > h * 0.92) v.cam.setViewOffset(w, h, 0, h * (h < 520 ? 0.075 : 0.055), w, h);
+  const zoom = !on || w < h * 0.92 ? 1 : h < 520 ? 0.84 : h < 660 ? 0.88 : 1,
+    dy = (0.5 + 0.352 * zoom) * h - top;
+  v.cam.zoom = zoom;
+  if (on && w > h * 0.92 && dy > 0) v.cam.setViewOffset(w, h, 0, dy, w, h);
   else v.cam.clearViewOffset();
   v.cam.updateProjectionMatrix();
 }

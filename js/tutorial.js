@@ -212,7 +212,7 @@ export const LESSONS = [
         k: ['th'],
         n: 2,
         g: ['Now she throws: press it as she grabs', 'Одоо тэр шиднэ: барих үед нь дар'],
-        h: ['Press {th} when the marks turn orange, at the moment she takes hold.', 'Тэмдэг улбар шар болж, таныг барих агшинд {th} дар.'],
+        h: ['Press {th} when the marks turn orange, at the moment she takes hold.', 'Тэмдэг улбар шар болж, чамайг барих агшинд {th} дар.'],
         early: ['A little too early. Wait until her hands are on you, then {th}.', 'Арай эрт байна. Гар нь хүрэхийг хүлээгээд {th} дар.'],
       },
     ],
@@ -615,6 +615,7 @@ export function startLesson(n) {
     live = G.coach === learn && G.screen === 'hud' && C.F && C.F.phase === 'fight' && !learn.ai && !real;
   learn.opts = real ? { need: 1, hp: [1, 0.7], dmg: [1.25, 0.6], seed: 5 } : { free: 1, seed: 5 };
   learn.skip = !real;
+  if (G.coach !== learn) G.coach?.end();
   G.mode = 'learn';
   G.p = [YOU, FOE];
   G.stage = STAGE;
