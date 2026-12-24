@@ -7,56 +7,15 @@ export let C = null;
 // ---------- which button does what, on the device in the player's hands
 const DIR = { u: '↑', d: '↓', l: '←', r: '→' },
   WIDE = { downback: ['↙', '↘'], downfwd: ['↘', '↙'] },
-  PADN = { lp: 'X', hp: 'Y', lk: 'A', hk: 'B', sp: 'RB', su: 'RT', wi: 'L3', th: 'LB', dash: 'LT' },
   ORANGE = new Set(['sp', 'su']);
-let used = null; // the device touched last, for builds of input.js that do not track it
-export const device = () => I.device?.() ?? used ?? (C?.touch ? 'touch' : 'key');
+export const device = I.device;
 const pads = () => [...(globalThis.navigator?.getGamepads?.() || [])].filter(Boolean);
 
-/** the actions a key code is bound to right now, asked of input.js itself */
-let asked = {};
-function bound(code, player = 0) {
-  if (I.MAP) {
-    const m = (C.inp.two || player ? I.MAP.two : I.MAP.solo)[player];
-    return Object.keys(m).filter((a) => m[a].includes(code));
-  }
-  return (asked[code + player] ??= (() => {
-    const inp = C.inp,
-      k = inp.k,
-      tp = inp.tp;
-    inp.k = new Set([code]);
-    inp.tp = {};
-    const s = inp.read(player);
-    inp.k = k;
-    inp.tp = tp;
-    return [...Object.keys(s).filter((a) => a.length > 1 && s[a]), s.x > 0 && 'r', s.x < 0 && 'l', s.y > 0 && 'u', s.y < 0 && 'd'].filter(
-      Boolean,
-    );
-  })());
-}
-const CODES = [
-  ...'WASDUIJKLOPHYQERTFGZXCVBNM'.split('').map((c) => 'Key' + c),
-  'Space',
-  ...['Up', 'Down', 'Left', 'Right'].map((d) => 'Arrow' + d),
-  ...Array.from({ length: 10 }, (_, i) => 'Numpad' + i),
-  'NumpadDecimal',
-];
 /** the name of the button for an action (lp hp lk hk sp su th wi dash u d l r), read from the mapping in force */
-export function keyName(action, player = 0, dev = device()) {
-  if (dev === 'pad') return I.padLabel?.(action) || DIR[action] || PADN[action];
-  if (dev === 'touch') {
-    if (DIR[action]) return DIR[action];
-    const b = $(`#pads [data-b="${action}"]`);
-    return b?.textContent || (action === 'th' ? `${keyName('lp', player, dev)} + ${keyName('lk', player, dev)}` : action.toUpperCase());
-  }
-  if (I.keyLabel) return I.keyLabel(player, action);
-  const c = CODES.find((q) => bound(q, player).includes(action)) || '';
-  return c === 'Space'
-    ? C.tx(['Space', 'Зай'])
-    : DIR[{ ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r' }[c]] || c.replace('Key', '').replace('Numpad', 'Num ');
-}
+export const keyName = (action, player = 0, dev = device()) =>
+  dev === 'pad' ? I.padLabel(action) : dev === 'touch' ? I.touchLabel(action) : I.keyLabel(player, action);
 /** a key that is free for the teaching screens: not one the player fights with */
-const spare = (code) => !bound(code).length;
+const spare = (code) => !Object.values(I.MAP.solo[0]).flat().includes(code);
 
 /** key caps for a list of tokens: actions, 'fwd', 'back', 'down', 'up', 'downback', '+', '>' */
 export function caps(tokens, face = C.F?.p[0].face ?? 1) {
@@ -73,11 +32,6 @@ export function caps(tokens, face = C.F?.p[0].face ?? 1) {
           ? dir('d') + '<i class="op">+</i>' + dir((k === 'downfwd') === face > 0 ? 'r' : 'l')
           : one(WIDE[k][face > 0 ? 0 : 1], 'dir');
       const n = keyName(k);
-      if (dev === 'touch' && n.includes(' + '))
-        return n
-          .split(' + ')
-          .map((q) => one(q))
-          .join('<i class="op">+</i>');
       return one(n, (ORANGE.has(k) ? 'o' : '') + (n.length > 2 ? ' long' : ''));
     })
     .join('');
@@ -296,12 +250,10 @@ export function inputLog(i, on) {
 export function init(ctx) {
   C = ctx;
   addEventListener('keydown', (e) => {
-    used = 'key';
     if (C.G.screen !== 'hud' || C.busy() || e.repeat) return;
     const n = { Digit1: 0, Digit2: 1 }[e.code];
     if (n !== undefined && spare(e.code) && press(n)) e.preventDefault();
   });
-  $('#pads').addEventListener('pointerdown', () => (used = 'touch'), true);
   const click = (e) => {
     const b = e.target.closest('[data-c]');
     if (!b) return;
@@ -315,9 +267,8 @@ let held = false;
 /** once per frame: the View button of a gamepad is the first panel button */
 export function poll() {
   const p = pads().find((q) => q.buttons.some((b) => b.pressed));
-  if (p) used = 'pad';
   const v = !!p?.buttons[8]?.pressed;
-  if (v && !held && !I.MAP?.pad?.dash?.includes(8)) press(0);
+  if (v && !held && !Object.values(I.MAP.pad).flat().includes(8)) press(0);
   held = v;
 }
 /** the line at the edge of the training screen: how to open the options, and the quick reset */

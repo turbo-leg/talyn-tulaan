@@ -24,6 +24,8 @@ Open http://localhost:8000 (needs internet for three.js and the fonts).
 | `js/tutorial.js` | "Learn to fight": the lessons, what Dolgor says in them, and the tips of the first six fights |
 | `js/trials.js` | Combo trials: `TRIALS` holds the steps, and `tests/trials.mjs` proves that each one is possible |
 | `js/coach.js` | Shared by both: button prompts for keyboard, gamepad and touch, the panel, combo tracking |
+| `js/input.js` | Keyboard, gamepad and touch, the ready-made layouts, and `keyLabel()`: what to print for a key |
+| `js/settings.js` | The settings screen, and how settings are saved and checked |
 | `js/view.js`, `stage.js`, `fx.js`, `toon.js` | Camera, places, effects, cel shading |
 | `js/toon.js` | The cel shader: how skin, cloth, metal, fur, hide and leather take light, and the smear on fast moves |
 | `blender/shade.py` | The Blender shader nodes for each material, and the bake that turns them into textures |

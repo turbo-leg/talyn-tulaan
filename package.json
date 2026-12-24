@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "start": "npx --yes serve .",
-    "test": "node tests/rules.mjs && node tests/routes.mjs && node tests/trials.mjs && node tests/lessons.mjs && node tests/bal.mjs 12 && node tests/strategies.mjs 2",
+    "test": "node tests/input.mjs && node tests/rules.mjs && node tests/routes.mjs && node tests/trials.mjs && node tests/lessons.mjs && node tests/bal.mjs 12 && node tests/strategies.mjs 2",
     "pack": "node blender/pack.mjs",
     "voice": "node tools/voice.mjs",
     "format": "npx --yes prettier@3 --print-width 140 --single-quote --write js/*.js tools/*.mjs tests/*.mjs blender/pack.mjs"
