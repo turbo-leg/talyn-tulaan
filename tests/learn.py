@@ -1,5 +1,5 @@
 # The whole tutorial, played in the browser with real key presses (or touches), in one language and one window size.
-# python3 learn.py [en|mn] [width] [height] [touch] [keyboard shots...]   pictures go to tests/out/learn_*.jpg
+# python3 learn.py [en|mn] [width] [height] [touch] [fast]   fast: no pictures; otherwise they go to tests/out/learn_*.jpg
 from st3h import *
 import sys
 KEYS=dict(lp='u',hp='i',lk='j',hk='k',sp='l',su='o',wi='h',th='p')
@@ -44,10 +44,11 @@ if __name__=='__main__':
     with sync_playwright() as p:
         b,pg=game(p,w,h,**(dict(has_touch=True,is_mobile=True) if touch else {})); pg.on('pageerror',lambda e:errs.append(str(e)))
         pg.evaluate('TT.view.quality=0;TT.view.size()')
+        if 'fast' in sys.argv: pg.evaluate('TT.view.render=()=>{}')
         if lang=='mn': pg.evaluate("document.querySelector('#lang').onclick()")
         n=f'{lang}_{w}'+('t' if touch else ''); snap(pg,f'out/learn_{n}_00.jpg',80)
         print('first on the menu:',pg.evaluate("[...document.querySelectorAll('#menu button')].map(b=>b.dataset.k+(b.classList.contains('hot')?'*':'')).join(' ')"))
         if touch: pg.tap('[data-k=learn]')
         else: pg.keyboard.press('Enter')
-        r=play(pg,Hand(pg,touch),n); print('seconds of fighting',r,'sum',round(sum(r.values())))
+        r=play(pg,Hand(pg,touch),n,'fast' not in sys.argv); print('seconds of fighting',r,'sum',round(sum(r.values())))
         snap(pg,f'out/learn_{n}_99.jpg',5); print('at the end:',pg.evaluate("document.querySelector('#sheet h2')?.textContent"),'| saved',pg.evaluate("localStorage['tt.learn']")); print('errors',errs); b.close()

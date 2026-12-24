@@ -6,7 +6,7 @@ def check(name,ok,note=''):
     bad+=not ok; print('ok  ' if ok else 'FAIL',name,note,flush=True)
 if __name__=='__main__':
     with sync_playwright() as p:
-        b,pg=game(p,960,540); pg.on('pageerror',lambda e:errs.append(str(e))); pg.evaluate('TT.view.quality=0;TT.view.size()'); hand=Hand(pg,False)
+        b,pg=game(p,960,540); pg.on('pageerror',lambda e:errs.append(str(e))); pg.evaluate('TT.view.quality=0;TT.view.size()'); pg.evaluate('TT.view.render=()=>{}'); hand=Hand(pg,False)
         pg.evaluate("async()=>{window.A=await import('/js/tutorial.js');window.B=await import('/js/trials.js');window.K=await import('/js/coach.js')}")
         # -- the first visit is offered once
         order=lambda:pg.evaluate("[...document.querySelectorAll('#menu button')].map(b=>b.dataset.k+(b.classList.contains('hot')?'*':'')).join(' ')")
