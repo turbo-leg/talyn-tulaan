@@ -15,7 +15,21 @@ const V = () => new THREE.Vector3(),
   Q = () => new THREE.Quaternion(),
   M4 = () => new THREE.Matrix4(),
   UP = new THREE.Vector3(0, 1, 0);
-const LOOP = { idle: 1, walkF: 1, walkB: 1, talk: 1, sip: 1, gallop: 1, ride: 1, sit: 1, cheer: 1, hang: 1, plead: 1 },
+const LOOP = {
+    idle: 1,
+    walk: 1,
+    sit_talk: 1,
+    walkF: 1,
+    walkB: 1,
+    talk: 1,
+    sip: 1,
+    gallop: 1,
+    ride: 1,
+    sit: 1,
+    cheer: 1,
+    hang: 1,
+    plead: 1,
+  },
   SOFT = {
     braid: [0.1, 0.1, 0.5],
     sash: [0.1, 0.12, 0.5],
@@ -77,6 +91,11 @@ export class Actor {
       o.position.set(x, z, -y).applyMatrix4(sk.boneInverses[i]);
       sk.bones[i].add(o);
       this.pt[k] = o;
+    }
+    if (id === 'khaan') {
+      // a spirit: light at the edges, no shadow, and no wind moves him unless a scene says so
+      this.look.aura.value = 1;
+      this.model.traverse((o) => o.isMesh && (o.castShadow = false));
     }
     this.chains = [];
     for (const b of Object.values(this.bones))
@@ -362,14 +381,14 @@ export class View {
     this.size();
   }
   async load(onProgress) {
-    const names = [...ORDER, 'dolgor', 'boy', 'props'],
-      total = 30.0e6,
+    const names = [...ORDER, 'dolgor', 'boy', 'khaan', 'props'],
+      total = 33.4e6,
       got = {};
     const L = new GLTFLoader();
     this.frames = await (await fetch('assets/frames.json')).json();
     const tl = new THREE.TextureLoader();
     this.faces = {};
-    for (const c of [...ORDER, 'dolgor', 'boy'])
+    for (const c of [...ORDER, 'dolgor', 'boy', 'khaan'])
       if (c !== 'salkhi')
         for (const e of ['blink', 'talk', 'shout', 'pain'])
           tl.load(
@@ -1484,7 +1503,7 @@ export class View {
       a.pivot.rotation.y = Math.PI / 2 - (a.turn || 0);
       extras(a, nm, a.tt);
       a.rig?.(a, dt);
-      a.physics(a.wind ?? this.breeze ?? 0.9);
+      a.physics(a.wind ?? (a.id === 'khaan' ? 0 : (this.breeze ?? 0.9)));
       {
         const sp = this.speaker,
           me = sp && sp.who === a.id && (a.talks ?? (this.actors.length < 2 || this.actors.indexOf(a) === (sp.side ?? 0))),

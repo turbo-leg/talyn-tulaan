@@ -384,6 +384,7 @@ export class Sound {
     const P = {
         boy: [392, 0.8],
         dolgor: [196, 1.02],
+        khaan: [110, 1.18],
         khuder: [98, 1.2],
         nomin: [294, 0.86],
         tomor: [131, 1],

@@ -60,7 +60,7 @@ export function toonMaterial(src, local, smear) {
       .replace(
         '#include <common>',
         `#include <common>
-      uniform vec3 rimColor, rimDir, shadowTint, flashColor; uniform float gloss, flash, spirit;
+      uniform vec3 rimColor, rimDir, shadowTint, flashColor; uniform float gloss, flash, spirit, aura;
       #ifdef BAKED
         uniform sampler2D maskMap;
       #endif`,
@@ -103,6 +103,10 @@ export function toonMaterial(src, local, smear) {
         outgoingLight = mix(outgoingLight, outgoingLight * vec3(.20, .11, .15), mask.g * .86);
         float rim = smoothstep(.52, .66, 1. - saturate(dot(mix(G, N, .35), V))) * smoothstep(-.1, .35, dot(G, rimDir)) * smoothstep(.3, .7, ao);
         outgoingLight += rimColor * rim * (.5 + .5 * base);
+        if (aura > 0.) {
+          float e = 1. - saturate(dot(mix(G, N, .3), V));
+          outgoingLight = mix(outgoingLight, outgoingLight * vec3(.82, .89, .97) + vec3(.015, .03, .045), aura) + vec3(.36, .58, .92) * (smoothstep(.5, 1., e) * .42 + smoothstep(.72, .84, e) * .30) * aura;
+        }
         outgoingLight = mix(outgoingLight, flashColor * (.55 + fr), flash);
         if (spirit > 0.) { outgoingLight = mix(outgoingLight, flashColor * (.25 + 1.5 * fr * fr), spirit); diffuseColor.a *= mix(1., .25 + .75 * fr, spirit); }
         #include <opaque_fragment>`,
@@ -124,7 +128,7 @@ export function inkMaterial(width, color = '#160c12') {
 }
 /** Give a loaded GLB scene the game look. Returns the per-character uniforms (hit flash, spirit form, smear). */
 export function toonify(root, ink = 0.0052) {
-  const local = { flash: { value: 0 }, flashColor: { value: new THREE.Color('#fff') }, spirit: { value: 0 } };
+  const local = { flash: { value: 0 }, flashColor: { value: new THREE.Color('#fff') }, spirit: { value: 0 }, aura: { value: 0 } };
   let sk = null;
   root.traverse((o) => {
     if (o.isSkinnedMesh && !sk) sk = o.skeleton;

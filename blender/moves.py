@@ -53,7 +53,7 @@ RIGID={'grab','throwHit','thrown','throw','s3grab'}; SOFT_ONLY={'cine','launch',
 def life(name,clip,out,fd,big=False):
     n=len(out)-1
     if clip in RIGID or n<10: return out
-    loop=clip in('idle','walkF','walkB'); amt=.55 if clip in SOFT_ONLY else 1
+    loop=clip in('idle','walkF','walkB') or (name=='khaan' and clip in('walk','sit')); amt=.55 if clip in SOFT_ONLY else 1
     src=(out[:-1]*2+out) if loop else out; N=len(src); w=np.ones(N)
     if fd and 's' in fd:
         s0,a0=fd['s'],fd['a']; last=s0+min(a0,8)
@@ -127,9 +127,11 @@ class Rig:
 
 # ------------------------------------------------------------------ the move list
 def clips(name):
+    if name=='khaan': import khaan; STANCE[name]=khaan.STANCE
     st=dict(BASE); st.update(STANCE[name]); C={}; FD={}
     big=name in('khuder','mangas'); X=lambda **k:k
     def clip(n,keys,total,fd=None,extra=None,h=None): C[n]=(keys,total,extra); FD[n]=dict(n=total,**({'s':fd[0],'a':fd[1]} if fd else {}),**({'h':h} if h else {}))
+    if name=='khaan': khaan.clips(clip); return st,C,FD
     br={'khuder':1.2,'mangas':1.6}.get(name,1)
     def breathe(f,p,T=80):
         a=math.sin(f/T*2*math.pi); b=math.sin(f/T*2*math.pi-.9); p['hp'][2]+=.012*a*br; p['c'][1]+=1.6*b*br; p['lh'][2]+=.018*b; p['rh'][2]+=.02*a; p['c'][0]+=1.5*b
