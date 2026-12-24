@@ -2,7 +2,8 @@
 import { View } from './view.js';
 import { Fight } from './sim.js';
 import { AI } from './ai.js';
-import { Input } from './input.js';
+import { Input, promptLabel, keyLabel, padLabel, touchLabel, device } from './input.js';
+import * as settings from './settings.js';
 import { Sound } from './audio.js';
 import { CHARS, ORDER, STAGES, PROLOGUE, T } from './data.js';
 import { duel, NIGHTS, voice, fill } from './story.js';
@@ -52,6 +53,7 @@ const out = new Outcome({
   show,
   sheet,
   touch,
+  key: (b) => `${t(b)} (${promptLabel(0, b, false)})`,
   lang: () => L,
   fight: () => F,
   over: () => roundOver(),
@@ -59,6 +61,7 @@ const out = new Outcome({
   G,
 }); // the end of a round, the results
 inp.touch($('#pads'));
+settings.init({ inp, snd, view });
 
 function show(id) {
   G.screen = id;
@@ -74,7 +77,9 @@ function show(id) {
   inp.tp && Object.keys(inp.tp).forEach((k) => (inp.tp[k] = 0));
 }
 function btns() {
-  const s = $('#over').classList.contains('on') ? '#sheet button' : { title: '#menu button', select: '#opts button' }[G.screen];
+  const s = $('#over').classList.contains('on')
+    ? '#sheet button'
+    : { title: '#menu button,#corner button', select: '#opts button' }[G.screen];
   return s ? $$(s).filter((b) => b.offsetParent) : [];
 }
 function hot(b) {
@@ -86,6 +91,7 @@ function texts() {
   $$('[data-t]').forEach((e) => (e.textContent = t(e.dataset.t)));
   $('#lang').textContent = L ? 'English' : 'Монгол';
   $('#snd').textContent = `${t('sound')}: ${t(snd.on ? 'on' : 'off')}`;
+  $('#set').textContent = t('settings');
 }
 $('#lang').onclick = () => {
   L = 1 - L;
@@ -101,13 +107,40 @@ $('#snd').onclick = () => {
   texts();
 };
 
+$('#set').onclick = () => {
+  snd.start();
+  snd.play('ui_ok');
+  prefs();
+};
+/** the settings screen; back() runs when it closes */
+function prefs(back, open, two) {
+  const p = settings.screen({
+    box: $('#sheet'),
+    lang: () => L,
+    open,
+    two,
+    done: () => {
+      closeSheet();
+      texts();
+      back?.();
+    },
+  });
+  $('#over').classList.add('on');
+  inp.active = false;
+  G.sheet = p.draw;
+  G.nav = p;
+  p.draw();
+}
+
 // ---------- title
 const MENU = ['story', 'arcade', 'cpu', 'two', 'train', 'lore', 'how'];
 function title(keep) {
   show('title');
+  if (keep !== 1) $$('#corner .hot').forEach((b) => b.classList.remove('hot'));
   texts();
   $('#menu').innerHTML = MENU.map(
-    (k, i) => `<button data-k="${k}" class="${i === 0 ? 'hot' : ''}"><b>${t(k)}</b><small>${T[k + 'D'] ? t(k + 'D') : ''}</small></button>`,
+    (k, i) =>
+      `<button data-k="${k}" class="${i === 0 && !$('#corner .hot') ? 'hot' : ''}"><b>${t(k)}</b><small>${T[k + 'D'] ? t(k + 'D') : ''}</small></button>`,
   ).join('');
   $$('#menu button').forEach((b) => {
     b.onpointerenter = () => hot(b);
@@ -197,6 +230,7 @@ function drawSelect() {
   if (two) o.push(`<button class="btn" data-a="stage">${t('stage')}: <b>${tx(STAGES[G.stage].name)}</b></button>`);
   if (G.mode !== 'two' && G.mode !== 'train')
     o.push(`<button class="btn" data-a="level">${t('level')}: <b>${t(['easy', 'normal', 'hard'][G.level])}</b></button>`);
+  if (G.mode === 'two') o.push(`<button class="btn" data-a="keys">${t('keysB')}: <b>${settings.layoutTitle('two', L)}</b></button>`);
   o.push(`<button class="btn go" data-a="go">${two && G.turn === 0 ? t('next') : t('fight')}</button>`);
   $('#opts').innerHTML = o.join('');
   $$('#opts button').forEach(
@@ -223,6 +257,7 @@ function drawSelect() {
           snd.play('ui_move');
           drawSelect();
         }
+        if (a === 'keys') prefs(drawSelect, 'keys', true);
         if (a === 'go') confirmPick();
       }),
   );
@@ -248,6 +283,7 @@ function play(shots, done) {
   snd.hush();
   $('#cutB').textContent = t('skipAll');
   $('#cutB').style.visibility = '';
+  $('#cutM').textContent = t('menu');
   $('#cutH').textContent = t(touch ? 'hintT' : 'hint');
   cut = { shots, i: -1, done, wait: 0 };
   view.mode = 'cut';
@@ -319,9 +355,31 @@ function endCut() {
   d?.();
 }
 $('#cut').onclick = (e) => {
-  if (e.target.id !== 'cutB') nextShot();
+  if (!e.target.closest('button')) nextShot();
 };
 $('#cutB').onclick = () => endCut();
+/** back to the menu from a cutscene or a choice, after asking; stay() puts the choice back */
+function leave(stay) {
+  if (G.screen !== 'cut') return;
+  if ($('#over').classList.contains('on')) closeSheet();
+  sheet(
+    () => `<h2 class="big">${t('leaveT')}</h2>${G.mode === 'story' && G.S ? `<p>${t('leaveS')}</p>` : ''}`,
+    [
+      ['stay', stay],
+      [
+        'menu',
+        () => {
+          if (cut) {
+            cut.done = null;
+            endCut();
+          }
+          title();
+        },
+      ],
+    ],
+  );
+}
+$('#cutM').onclick = () => leave();
 
 const atHome = (clip) => () => {
   view.stage.set('home');
@@ -539,11 +597,22 @@ function story() {
           chapter();
         },
       ],
+      levelAct(1),
       ['fresh', pick],
       ['back', null],
     ],
   );
 }
+/** a sheet button that shows the difficulty and steps through it in place; d is the direction of the first step */
+const levelAct = (d) => [
+  'level',
+  () => {
+    G.level = (G.level + 3 + d) % 3;
+    store.set('level', G.level);
+    G.sheet();
+  },
+  { stay: 1, label: () => `${t('level')}: ${t(['easy', 'normal', 'hard'][G.level])}` },
+];
 const chName = (i) => (L ? `${i + 1}${t('chapter')}` : `${t('chapter')} ${i + 1}`),
   nine = (n) => `<div class="nine">${SAGA.map((_, i) => `<i class="${i < n ? 'f' : ''}"></i>`).join('')}</div>`;
 function newStory() {
@@ -627,7 +696,10 @@ function bannerThen(go) {
   sheet(
     () =>
       `<h2 class="big">${tx(C.t)}</h2>${nine(G.S.ch)}<p>${tx(C.rule)}</p><p>${t('yours')}: ${[...new Set(G.S.got)].map((b) => tx(BOONS[b].t) + (G.S.got.filter((q) => q === b).length > 1 ? ' ×2' : '')).join(', ') || t('nothing')}</p>`,
-    [['begin', go]],
+    [
+      ['begin', go],
+      ['menu', () => leave(() => bannerThen(go)), { stay: 1 }],
+    ],
   );
 }
 function rules() {
@@ -757,7 +829,8 @@ function choice(head, list, done, small) {
   $('#cutT').innerHTML = '';
   G.sheet = () => {
     $('#sheet').innerHTML =
-      `${small ? `<h3>${small}</h3>` : ''}<h2 class="big" style="${head.length > 40 ? 'font-size:clamp(26px,4.6vh,40px);line-height:1.02' : ''}">${head}</h2>${nine(G.S.ch)}<div class="ch">${list.map((c, i) => `<button class="${i ? '' : 'hot'}" data-i="${i}"><b>${tx(c.t)}</b><span>${tx(c.d)}</span></button>`).join('')}</div>`;
+      `${small ? `<h3>${small}</h3>` : ''}<h2 class="big" style="${head.length > 40 ? 'font-size:clamp(26px,4.6vh,40px);line-height:1.02' : ''}">${head}</h2>${nine(G.S.ch)}<div class="ch">${list.map((c, i) => `<button class="${i ? '' : 'hot'}" data-i="${i}"><b>${tx(c.t)}</b><span>${tx(c.d)}</span></button>`).join('')}</div><div class="row"><button class="btn" data-k="menu">${t('menu')}</button></div>`;
+    $('#sheet [data-k=menu]').onclick = () => leave(() => choice(head, list, done, small));
     $$('#sheet .ch button').forEach((b) => {
       b.onpointerenter = () => hot(b);
       b.onclick = () => {
@@ -837,7 +910,7 @@ function fight() {
   view.stage.hero(false);
   view.setActors([{ id: G.p[0] }, { id: G.p[1], tint: G.p[0] === G.p[1] ? '#9fb0ff' : shade() }]);
   F = new Fight(G.p[0], G.p[1], view.frames, {
-    ...(G.mode === 'story' ? rules() : {}),
+    ...(G.mode === 'story' ? rules() : G.mode === 'cpu' || G.mode === 'two' ? settings.versus() : {}),
     training: G.mode === 'train',
     seed: (Date.now() % 1e6) + 3,
   });
@@ -847,7 +920,7 @@ function fight() {
   view.boxes(null, false);
   $('#fd').classList.toggle('on', G.mode === 'train');
   $$('.pips').forEach((e) => {
-    e.children[1].style.display = F.need > 1 ? '' : 'none';
+    [...e.children].forEach((q, n) => (q.style.display = n < F.need ? '' : 'none'));
   });
   if (G.demo) ai = [new AI(0, F, 0.7), new AI(1, F, 0.7)];
   else
@@ -954,7 +1027,7 @@ function hud() {
     });
     set('w', p.wins, (v) => [...el.pip[i].children].forEach((e, n) => e.classList.toggle('w', n < v)));
   });
-  const c = G.mode === 'train' ? '∞' : Math.max(0, Math.ceil(F.clock / 60));
+  const c = G.mode === 'train' || F.clock > 1e6 ? '∞' : Math.max(0, Math.ceil(F.clock / 60));
   if (hudState.c !== c) $('#clock').textContent = hudState.c = c;
 }
 function combo(i, n, note) {
@@ -1205,14 +1278,7 @@ function result(w) {
                 fight();
               },
             ],
-            [
-              'level',
-              () => {
-                G.level = (G.level + 2) % 3;
-                store.set('level', G.level);
-                fight();
-              },
-            ],
+            levelAct(-1),
             ['menu', () => title()],
           ],
     );
@@ -1253,15 +1319,19 @@ function result(w) {
   out.finish(w, acts);
 }
 function sheet(html, acts, onDraw) {
+  let was = 0;
+  G.nav = null;
   const d = (G.sheet = () => {
     $('#sheet').innerHTML =
       html() +
-      `<div class="row">${acts.map(([k], i) => `<button class="btn ${i ? '' : 'hot'}" data-i="${i}">${t(k)}</button>`).join('')}</div>`;
+      `<div class="row">${acts.map(([k, , o], i) => `<button class="btn ${i === was ? 'hot' : ''}" data-k="${k}" data-i="${i}">${o?.label?.() ?? t(k)}</button>`).join('')}</div>`;
     $$('#sheet .row button').forEach((b) => {
       b.onclick = () => {
+        const [, go, o] = acts[+b.dataset.i];
         snd.play('ui_ok');
-        closeSheet();
-        acts[+b.dataset.i][1]?.();
+        was = o?.stay ? +b.dataset.i : 0;
+        if (!o?.stay) closeSheet();
+        go?.();
       };
     });
     onDraw?.();
@@ -1275,13 +1345,15 @@ function closeSheet() {
   snd.hush();
   $('#over').classList.remove('on');
   G.sheet = null;
+  G.nav?.close();
+  G.nav = null;
   inp.active = G.screen === 'hud';
 }
-function pause() {
+function pause(why) {
   if (G.screen !== 'hud' || !F || F.phase === 'end' || $('#over').classList.contains('on')) return;
   paused = true;
   sheet(
-    () => `<h2 class="big">${t('paused')}</h2>`,
+    () => `<h2 class="big">${t('paused')}</h2>${why === 'unplug' ? `<p>${t('unplug')}</p>` : ''}`,
     [
       [
         'resume',
@@ -1316,6 +1388,7 @@ function pause() {
             pause();
           }),
       ],
+      ['settings', () => prefs(pause)],
       ...(solo()
         ? []
         : [
@@ -1340,42 +1413,21 @@ function pause() {
     ],
   );
 }
-$('#pauseB').onclick = pause;
+$('#pauseB').onclick = () => pause();
+addEventListener('gamepaddisconnected', () => pause('unplug'));
 function moves(id, back) {
   const D = '↓',
     key = (a, b) => `<div><span>${a}</span><span class="k"><kbd>${b}</kbd></span></div>`;
-  const kb = [
-      ['move', 'W A S D'],
-      ['lp', 'U'],
-      ['hp', 'I'],
-      ['lk', 'J'],
-      ['hk', 'K'],
-      ['sp', 'L'],
-      ['su', 'O'],
-      ['wi', 'H'],
-      ['th', 'P'],
-    ],
-    k2 = [
-      ['move', '← ↑ ↓ →'],
-      ['lp', 'Num 4'],
-      ['hp', 'Num 5'],
-      ['lk', 'Num 1'],
-      ['hk', 'Num 2'],
-      ['sp', 'Num 3'],
-      ['su', 'Num 6'],
-      ['wi', 'Num 7'],
-      ['th', 'Num 0'],
-    ],
-    pad = [
-      ['lp', 'X'],
-      ['hp', 'Y'],
-      ['lk', 'A'],
-      ['hk', 'B'],
-      ['sp', 'RB'],
-      ['su', 'RT'],
-      ['wi', 'Y + B / L3'],
-      ['th', 'LB'],
-    ];
+  const acts = ['move', 'lp', 'hp', 'lk', 'hk', 'sp', 'su', 'wi', 'th', 'dash'],
+    keyT = (f) => `<div class="keysT">${acts.map((a) => key(t(a), f(a))).join('')}</div>`,
+    btn = (a) => promptLabel(0, a, false),
+    // the combos in data.js are written with these letters
+    say = { U: 'lp', I: 'hp', J: 'lk', K: 'hk', L: 'sp', O: 'su', H: 'wi', P: 'th' },
+    combo = (q) =>
+      q
+        .split(' ')
+        .map((w) => w.replace(/[UIJKLOHP]/, (c) => btn(say[c])))
+        .join('</kbd> <kbd>');
   const LIST = ['lp', 'lk', 'hp', 'hk', 'clp', 'clk', 'chp', 'chk', 's1', 's2', 's3', 'sup1', 'sup', 'sup3', 'throw'],
     nm = (m) =>
       CHARS[id].moves[m]?.name ? tx(CHARS[id].moves[m].name) : m === 'throw' ? t('th') : (m[0] === 'c' ? '↓ ' : '') + t(m.slice(-2));
@@ -1389,10 +1441,13 @@ function moves(id, back) {
   sheet(
     () => {
       const m = CHARS[id].moves;
-      return `<h2 class="big">${t('how')}</h2><div class="tabs">${ORDER.map((c) => `<button data-c="${c}" class="${c === id ? 'hot' : ''}" aria-label="${CHARS[c].name[0]}"><img src="${faces[c]}" alt=""></button>`).join('')}</div><h3>${tx(CHARS[id].name)}</h3><div class="mv">${key(tx(m.s1.name), `L</kbd> ${t('or')} <kbd>↓ ↘ → + U`)}${key(tx(m.s2.name), `→ + L</kbd> ${t('or')} <kbd>→ ↓ ↘ + U`)}${key(tx(m.s3.name), `${D} + L</kbd> ${t('or')} <kbd>↓ ↙ ← + U`)}${key(`${tx(m.sup1.name)} (${t('su')}, ${t('lv')} 1)`, 'O')}${key(`${tx(m.sup.name)} (${t('su')}, ${t('lv')} 2)`, '→ + O')}${key(`${tx(m.sup3.name)} (${t('su')}, ${t('lv')} 3)`, '↓ + O')}</div><p style="margin-top:10px">${t('bars')}</p><h3>${t('strands')}</h3><p>${t('windT')}</p><h3>${t('routes')}</h3><div class="mv">${ROUTES.map((q) => key(tx(q.n), (q.alt?.[id]?.[0] || q.k).split(' ').join('</kbd> <kbd>'))).join('')}</div><h3>${t('frames')}: ${tx(CHARS[id].name)}, ${CHARS[id].hp} ${t('health').toLowerCase()}</h3><p>${t('fdT')}</p>${table()}
-    <h3>${t('pl1')}</h3><div class="keysT">${kb.map(([a, b]) => key(t(a), b)).join('')}</div><p style="margin-top:10px">${t('solo')}</p><h3>${t('pl2')}</h3><div class="keysT">${k2.map(([a, b]) => key(t(a), b)).join('')}</div><h3>Gamepad</h3><div class="keysT">${pad.map(([a, b]) => key(t(a), b)).join('')}</div><p style="margin-top:14px">${t('block')}</p><p>${t('tips')} ${t('dashT')}</p>`;
+      return `<h2 class="big">${t('how')}</h2><div class="tabs">${ORDER.map((c) => `<button data-c="${c}" class="${c === id ? 'hot' : ''}" aria-label="${CHARS[c].name[0]}"><img src="${faces[c]}" alt=""></button>`).join('')}</div><h3>${tx(CHARS[id].name)}</h3><div class="mv">${key(tx(m.s1.name), `${btn('sp')}</kbd> ${t('or')} <kbd>↓ ↘ → + ${btn('lp')}`)}${key(tx(m.s2.name), `→ + ${btn('sp')}</kbd> ${t('or')} <kbd>→ ↓ ↘ + ${btn('lp')}`)}${key(tx(m.s3.name), `${D} + ${btn('sp')}</kbd> ${t('or')} <kbd>↓ ↙ ← + ${btn('lp')}`)}${key(`${tx(m.sup1.name)} (${t('su')}, ${t('lv')} 1)`, btn('su'))}${key(`${tx(m.sup.name)} (${t('su')}, ${t('lv')} 2)`, `→ + ${btn('su')}`)}${key(`${tx(m.sup3.name)} (${t('su')}, ${t('lv')} 3)`, `↓ + ${btn('su')}`)}</div><p style="margin-top:10px">${t('bars').replaceAll('{su}', btn('su'))}</p><h3>${t('strands')}</h3><p>${t('windT')}</p><h3>${t('routes')}</h3><div class="mv">${ROUTES.map((q) => key(tx(q.n), combo(q.alt?.[id]?.[0] || q.k))).join('')}</div><h3>${t('frames')}: ${tx(CHARS[id].name)}, ${CHARS[id].hp} ${t('health').toLowerCase()}</h3><p>${t('fdT')}</p>${table()}
+    ${device() === 'touch' ? `<h3>${t('touchB')}</h3>${keyT(touchLabel)}` : ''}<h3>${t('alone')}</h3>${keyT((a) => keyLabel(0, a, false))}${settings.arrowsToo() ? `<p style="margin-top:10px">${t('solo')}</p>` : ''}<h3>${t('two')}: ${t('pl1')}</h3>${keyT((a) => keyLabel(0, a, true))}<h3>${t('two')}: ${t('pl2')}</h3>${keyT((a) => keyLabel(1, a, true))}<h3>${t('gamepad')}</h3>${keyT(padLabel)}<p style="margin-top:14px">${t('block')}</p><p>${t('tips')} ${t('dashT')}</p>`;
     },
-    [['back', back]],
+    [
+      ['back', back],
+      ['settings', () => prefs(() => moves(id, back), 'keys')],
+    ],
     () =>
       $$('.tabs button').forEach(
         (b) =>
@@ -1405,12 +1460,26 @@ function moves(id, back) {
 }
 
 // ---------- menu navigation
+/** a long sheet turns like a page while the next button is out of sight, so all of it can be read without a mouse */
+function turnPage(cur, to, d) {
+  const e = $('#sheet'),
+    q = e.getBoundingClientRect(),
+    out = (b) => (b.getBoundingClientRect().top - q.bottom + 20) * d > 0 && (b.getBoundingClientRect().bottom - q.top - 20) * d > 0,
+    y = e.scrollTop;
+  if (!out(to) && !out(cur)) return false;
+  e.scrollTop += d * q.height * 0.6;
+  return Math.abs(e.scrollTop - y) > 1;
+}
 function nav(k, who = 0) {
   if (G.screen === 'load' || out.nav(k)) return;
   const over = $('#over').classList.contains('on'),
     B = btns();
+  if (over && G.nav) return G.nav.nav(k === 'start' ? 'back' : k);
   if (k === 'start') {
     if (G.screen === 'hud' && !over) return pause();
+    if (G.screen === 'cut' && !over) return leave();
+    const go = over && $('#sheet [data-k=resume]');
+    if (go) return go.click();
     k = 'ok';
   }
   if (G.screen === 'hud' && !over) {
@@ -1418,7 +1487,8 @@ function nav(k, who = 0) {
     return;
   }
   if (G.screen === 'cut' && !over) {
-    if (k === 'esc' || k === 'back') endCut();
+    if (k === 'menu') leave();
+    else if (k === 'esc' || k === 'back') endCut();
     else if (k === 'ok') nextShot();
     return;
   }
@@ -1432,19 +1502,25 @@ function nav(k, who = 0) {
     return setPick(O[(n + (k === 'right' ? 1 : O.length - 1)) % O.length]);
   }
   if (G.screen === 'select' && !over && k === 'ok') return confirmPick();
-  if (G.screen === 'select' && !over && (k === 'up' || k === 'down')) return $(k === 'up' ? '[data-a=stage]' : '[data-a=level]')?.click();
+  if (G.screen === 'select' && !over && (k === 'up' || k === 'down'))
+    return $(k === 'up' ? '[data-a=stage]' : '[data-a=level],[data-a=keys]')?.click();
   if (k === 'esc' || k === 'back') {
     if (over) {
-      const b = B.at(paused && B.length > 2 ? 0 : -1);
-      if (paused || G.screen === 'title') b?.click();
+      const way = ['back', 'resume', 'stay'].map((q) => $(`#sheet [data-k=${q}]`)).find(Boolean),
+        b = B.at(paused && B.length > 2 ? 0 : -1);
+      if (way) way.click();
+      else if (paused || G.screen === 'title') b?.click();
+      else if (/cut|win/.test(G.screen)) $('#sheet [data-k=menu]')?.click();
     } else if (G.screen === 'select') $('[data-a=back]').click();
     return;
   }
   if (k === 'ok') return B[i]?.click();
-  const d = k === 'down' || k === 'right' ? 1 : -1;
-  i = (i + d + B.length) % B.length;
-  hot(B[i]);
-  B[i]?.scrollIntoView({ block: 'nearest' });
+  if (k === 'menu' || !B.length) return;
+  const d = k === 'down' || k === 'right' ? 1 : -1,
+    to = settings.near(B, B[i], k) || B[(i + d + B.length) % B.length];
+  if (over && (k === 'up' || k === 'down') && turnPage(B[i], to, d)) return;
+  hot(to);
+  to.scrollIntoView({ block: 'nearest' });
   snd.play('ui_move');
 }
 addEventListener('keydown', (e) => {
@@ -1460,8 +1536,9 @@ addEventListener('keydown', (e) => {
     KeyD: 'right',
     Enter: 'ok',
     Escape: 'esc',
+    KeyM: 'menu',
   }[e.code];
-  if (G.screen === 'cut' && (e.code === 'Space' || e.code === 'KeyL')) return nextShot();
+  if (G.screen === 'cut' && !$('#over').classList.contains('on') && (e.code === 'Space' || e.code === 'KeyL')) return nextShot();
   if (!k || e.repeat) return;
   if (e.code === 'Enter' && document.activeElement?.tagName === 'BUTTON' && document.activeElement.matches(':focus-visible')) return;
   if (G.screen !== 'hud' || $('#over').classList.contains('on') || k === 'esc') {
@@ -1560,7 +1637,7 @@ function fdPanel() {
     if (e.type === 'comboEnd' && e.p === p && e.n > G.best[0]) G.best = [e.n, e.dmg];
   }
   if (F.t % 4 || !G.fdq) {
-    if (!G.fdq && F.t % 30 === 1) $('#fd').innerHTML = `<b>${t('wind')}${touch ? '' : ': H'}</b>`;
+    if (!G.fdq && F.t % 30 === 1) $('#fd').innerHTML = `<b>${t('wind')}${touch ? '' : ': ' + promptLabel(0, 'wi')}</b>`;
     return;
   }
   const [nm, q] = G.fdq;
@@ -1612,7 +1689,7 @@ function frame(now) {
   } else if (G.screen === 'win') out.update(dt);
   else if (G.screen !== 'hud') {
     view.idleActors(dt);
-    if (!document.hidden) tickCut(dt);
+    if (!document.hidden && !$('#over').classList.contains('on')) tickCut(dt);
   }
   view.render(dt);
 }
@@ -1637,6 +1714,9 @@ view
   });
 window.TT = {
   out,
+  inp,
+  settings,
+  nav,
   snd,
   play,
   chapter,

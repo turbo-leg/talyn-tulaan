@@ -326,7 +326,6 @@ const TIPS = [
       `You were thrown ${n} times. Press ${k('th')} the moment you are grabbed to escape.`,
       `Чамайг ${n} удаа шидлээ. Барьсан агшинд нь ${k('th')} дарж мултар.`,
     ],
-    (n) => [`You were thrown ${n} times. Jump when they walk in close.`, `Чамайг ${n} удаа шидлээ. Ойртоод ирэхэд нь үсэр.`],
   ],
   [
     'grabbed',
@@ -1025,9 +1024,6 @@ export class Outcome {
     r.cam = r.step;
     return { k: cut ? 1 : 0.3 };
   }
-  key(b) {
-    return this.touch || !KEYS[b] ? this.t(b) : `${this.t(b)} (${KEYS[b]})`;
-  }
   tip() {
     const F = this.fight(),
       p = F.p[0],
@@ -1045,8 +1041,7 @@ export class Outcome {
       const v = q[1] ? s[q[0]] / q[1] : 0.5;
       if ((v >= 1 || !q[1]) && v > top) [top, best] = [v, q];
     }
-    const say = this.touch && best[3] ? best[3] : best[2];
-    return this.tx(say(s[best[0]], (b) => this.key(b)));
+    return this.tx(best[2](s[best[0]], (b) => this.key(b)));
   }
   panel() {
     const r = this.res,
@@ -1064,6 +1059,5 @@ export class Outcome {
     return `<h2 class="big">${tx(p.c.name)} ${this.t('wins')}</h2>${B.length ? `<div class="bdg">${B.map((b) => `<b>${b}</b>`).join('')}</div>` : ''}${r.mourn ? '' : `<p class="q">${tx(p.c.win)}</p>`}<div class="sts"><i>${nm[0]}</i><i></i><i>${nm[1]}</i>${row('combo', stat[0].combo, stat[1].combo)}${row('dmg', stat[0].dmg, stat[1].dmg)}${row('cut', stat[0].cut, stat[1].cut)}<b></b><span>${tx(W.time)} <b>${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}</b></span><b></b></div>${hum === 1 && r.w === 1 ? `<p class="tip"><b>${tx(W.tip)}</b>${this.tip()}</p>` : ''}`;
   }
 }
-const KEYS = { th: 'P', su: 'O', wi: 'H' },
-  _col = new THREE.Color(),
+const _col = new THREE.Color(),
   _wh = new THREE.Color('#fff');
