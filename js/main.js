@@ -7,7 +7,7 @@ import * as settings from './settings.js';
 import { Sound } from './audio.js';
 import { CHARS, ORDER, STAGES, PROLOGUE, T } from './data.js';
 import { duel, NIGHTS, voice, fill } from './story.js';
-import { SAGA, TURN, FINAL, FINAL_RULE, ENDS, BOONS, SHADE } from './saga.js';
+import { SAGA, TURN, FINAL, FINAL_RULE, ENDS, BOONS, SHADE, LAST_WORD } from './saga.js';
 import { ROUTES } from './data.js';
 import { Outcome } from './outcome.js';
 import { Cine } from './cine.js';
@@ -352,7 +352,7 @@ function nextShot() {
     if (s.say) {
       const b = document.createElement('b'),
         p = document.createElement('p');
-      b.textContent = tx(CHARS[s.say.who].name);
+      b.textContent = tx(s.say.as || CHARS[s.say.who].name);
       b.style.setProperty('--c', CHARS[s.say.who].color);
       p.textContent = tx(s.say.text);
       S.append(b, document.createElement('br'), p);
@@ -543,8 +543,11 @@ const levelAct = (d) => [
   },
   { stay: 1, label: () => `${t('level')}: ${t(['easy', 'normal', 'hard'][G.level])}` },
 ];
-const chName = (i) => (L ? `${i + 1}${t('chapter')}` : `${t('chapter')} ${i + 1}`),
-  nine = (n) => `<div class="nine">${SAGA.map((_, i) => `<i class="${i < n ? 'f' : ''}"></i>`).join('')}</div>`;
+const chName = (i) => (SAGA[i].n ? tx(SAGA[i].n) : L ? `${i + 1}${t('chapter')}` : `${t('chapter')} ${i + 1}`),
+  nine = (n) =>
+    `<div class="nine">${SAGA.slice(0, 9)
+      .map((_, i) => `<i class="${i < n ? 'f' : ''}"></i>`)
+      .join('')}</div>`;
 function newStory() {
   G.S = { me: G.p[0], ch: 0, got: [], met: [], flags: {} };
   save.set(G.S);
@@ -557,7 +560,13 @@ function newStory() {
     chapter,
   );
 }
-const tell = (id, x, n, title, sub) => told(/\{(me|say)/.test(x[0] + x[1]) ? `${id}--${G.S.me}` : id, fill(x, G.S.me), n, title, sub);
+/** one spoken line of the story: plain text is Dolgor's, { who, x, as } is somebody else's */
+const tell = (id, q, n, title, sub) => {
+  const x = q.who ? q.x : q,
+    shot = told(/\{(me|say)/.test(x[0] + x[1]) ? `${id}--${G.S.me}` : id, fill(x, G.S.me), n, title, sub);
+  if (q.who) Object.assign(shot.say, { who: q.who, as: q.as });
+  return shot;
+};
 function chapter() {
   const S = G.S,
     i = S.ch;
@@ -614,7 +623,8 @@ function rules() {
   const S = G.S,
     C = G.C,
     o = { ...C.o },
-    has = (b) => S.got.filter((x) => x === b).length,
+    bare = C.last && !G.half, // she has taken her gifts back; they return with the banner's own spirit
+    has = (b) => (bare ? 0 : S.got.filter((x) => x === b).length),
     fin = G.half ? FINAL_RULE[S.flags.end] : {},
     f = { ...o, ...fin };
   return {
@@ -624,7 +634,7 @@ function rules() {
     noWind: f.noWind,
     hp: [(G.carry ?? 1) * (1 + 0.12 * has('curd') + (S.flags.boy === 'no' ? 0.08 : 0)), (f.foeHp ?? 1) * (S.ch < 2 ? 0.9 : 1)],
     dmg: [1 + 0.08 * has('fat'), (f.foeDmg ?? 1) * [0.72, 0.88, 1.06][G.level]],
-    st: [Math.min(9, 4 + 2 * has('hair') + (S.ch === 8 && S.flags.box ? 3 : 0)), f.foeSt ?? 4],
+    st: [Math.min(9, 4 + 2 * has('hair') + (S.ch === 8 && S.flags.box ? 3 : 0) + (G.half ? 9 : 0)), f.foeSt ?? 4],
     floor: 3 + has('bone'),
     regen: has('bone') ? 150 : 300,
     meter: Math.min(300, 100 * has('milk') + (S.flags.boy === 'yes' ? 50 : 0)),
@@ -642,40 +652,34 @@ function storyWon() {
     G.carry = Math.max(0.35, Math.min(1, p.hp / p.hp0 + 0.25));
     return bout();
   }
-  if (S.ch === 8 && !G.half && S.me !== 'mangas') {
+  if (C.last) {
+    if (G.half) return finale();
     G.half = 1;
-    return play(turnShots(), () =>
+    const lines = TURN.map((q, i) => tell('turn_' + i, q, i));
+    return play(lines, () =>
       ask(FINAL, (v) => {
         S.flags.end = v;
+        if (v === 'enough') return finale(); // sitting down ends it
         save.set(S);
         bout();
       }),
     );
   }
-  if (S.ch === 8) return finale();
   for (const c of S.queue) if (!S.met.includes(c) && c !== S.me && c !== 'mangas') S.met.push(c);
-  const shots = G.Cz[1][0] ? [tell(G.Cz[0], G.Cz[1], 1)] : [];
+  const shots = [tell(G.Cz[0], G.Cz[1], 1), ...(C.k || []).map((q, i) => tell(`saga_${S.ch + 1}_k${i}`, q, i))],
+    next = () => {
+      S.ch++;
+      save.set(S);
+      chapter();
+    };
   play(shots, () => {
-    const on = () =>
-      boon(() => {
-        S.ch++;
-        save.set(S);
-        chapter();
-      });
+    const on = () => (C.gift === 0 ? next() : boon(next));
     if (C.pick && !S.flags[C.pick.key] && S.me !== 'salkhi')
       ask(C.pick, (v) => {
         S.flags[C.pick.key] = v;
         on();
       });
     else on();
-  });
-}
-function turnShots() {
-  const me = G.S.me;
-  return TURN.map((q, i) => {
-    const x = fill(q.x, me),
-      id = /\{(me|say)/.test(q.x[0]) ? `turn_${i}--${me}` : 'turn_' + i;
-    return { say: { id, who: q.who, side: 1, text: x }, cuts: scene(id, cast()) };
   });
 }
 function boon(done) {
@@ -726,14 +730,15 @@ function choice(head, list, done, small) {
 }
 function finale() {
   const S = G.S,
-    k = S.me === 'mangas' ? null : S.flags.end,
+    k = S.flags.end,
     id = S.me;
   snd.music('title');
   save.set(null);
   play(
     [
-      ...(k ? ENDS[k].map((x, i) => tell(`fin_${k}_${i}`, x, i, i ? '' : t('end'))) : []),
-      told('end_' + id, CHARS[id].end, 0, k ? tx(CHARS[id].name) : t('lose')),
+      ...ENDS[k].map((q, i) => tell(`fin_${k}_${i}`, q, i, i ? '' : t('end'))),
+      told('end_' + id, CHARS[id].end, 0, tx(CHARS[id].name)),
+      tell('fin_last', LAST_WORD, 0),
       { dur: 3.2, cuts: scene('last', cast()) },
     ],
     () => title(),

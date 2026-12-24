@@ -1,6 +1,6 @@
 // Every spoken line in the game, [English, Mongolian]. The voice script reads this same file, so text and recordings cannot drift apart.
 import { CHARS, ORDER, PROLOGUE } from './data.js';
-import { SAGA, TURN, FINAL, ENDS, MORE_PAIRS, MORE_MIRROR, SHADE } from './saga.js';
+import { SAGA, TURN, FINAL, ENDS, BARKS, LAST_WORD, MORE_PAIRS, MORE_MIRROR, SHADE } from './saga.js';
 import { LINES } from './tutorial.js';
 // Before a fight: d = grandmother Dolgor, then what each fighter says. Keys follow the order khuder, nomin, tomor, tselmeg, mangas.
 export const PAIRS = {
@@ -269,18 +269,22 @@ export function allLines() {
       for (const c of ORDER.filter((q) => q !== 'mangas' && q !== not)) add(`${id}--${c}`, who, fill(x, c));
     else add(id, who, x);
   };
+  const part = (id, q, not) => (q.who ? each(id, q.who, q.x, not) : each(id, 'dolgor', q, not));
   SAGA.forEach((c, i) => {
-    c.a.forEach((x, j) => each(`saga_${i + 1}_${j}`, 'dolgor', x, j ? c.foe : null));
-    each(`saga_${i + 1}_z`, 'dolgor', c.z, c.foe);
+    c.a.forEach((x, j) => part(`saga_${i + 1}_${j}`, x, j ? c.foe : null));
+    part(`saga_${i + 1}_z`, c.z, c.foe);
+    c.k?.forEach((x, j) => part(`saga_${i + 1}_k${j}`, x));
     if (c.alt) {
-      c.alt.a.forEach((x, j) => each(`saga_${i + 1}b_${j}`, 'dolgor', x));
-      each(`saga_${i + 1}b_z`, 'dolgor', c.alt.z);
+      c.alt.a.forEach((x, j) => part(`saga_${i + 1}b_${j}`, x));
+      part(`saga_${i + 1}b_z`, c.alt.z);
     }
   });
   SHADE.a.forEach((x, i) => each('home_' + i, 'dolgor', x));
   each('home_z', 'dolgor', SHADE.z);
-  TURN.forEach((q, i) => each('turn_' + i, q.who, q.x));
-  for (const k in ENDS) ENDS[k].forEach((x, i) => each(`fin_${k}_${i}`, 'dolgor', x));
+  for (const k in BARKS) each('bark_' + k, 'dolgor', BARKS[k]);
+  TURN.forEach((q, i) => part('turn_' + i, q));
+  for (const k in ENDS) ENDS[k].forEach((q, i) => part(`fin_${k}_${i}`, q));
+  part('fin_last', LAST_WORD);
   LINES.forEach((x, i) => add('learn_' + (i + 1), 'dolgor', x));
   return L;
 }

@@ -20,6 +20,15 @@ export const SAGA = [
       'The first hair went on. It should have moved a little. We all watched it not move.',
       'Анхны хялгасыг уялаа. Жаахан хөдлөх ёстой байсан юм. Хөдлөхгүй байгааг нь бид бүгд харлаа.',
     ],
+    k: [
+      {
+        who: 'dolgor',
+        x: [
+          'An old man was sitting under the middle banner, holding up his hand for a wind that was not there. I said that I did not know him. That is the first lie in this story. Count them.',
+          'Дунд тугийн дор нэг өвгөн, байхгүй салхи руу гараа өргөөд сууж байлаа. Би түүнийг танихгүй гэж хэлсэн. Энэ үлгэрийн анхны худал тэр. Тоолоод яваарай.',
+        ],
+      },
+    ],
   },
   {
     t: ['The horse that would not stop', 'Зогсдоггүй морь'],
@@ -81,6 +90,20 @@ export const SAGA = [
     z: [
       'It went out like a lamp. There was a white hair in the ash, and the ash was still warm.',
       'Тэр дэн шиг унтарлаа. Үнсэн дотор нь нэг цагаан хялгас байсан, үнс нь бүлээн хэвээр байв.',
+    ],
+    k: [
+      {
+        who: 'khaan',
+        as: ['An old man', 'Нэгэн өвгөн'],
+        x: [
+          'Good. Now ask the grandmother who carried the lamp that night.',
+          'Сайн байна. Одоо эмээгээс асуу. Тэр шөнө дэнг хэн барьж явсан юм бэ?',
+        ],
+      },
+      {
+        who: 'dolgor',
+        x: ['He is very old. Old people say things. Drink your tea.', 'Тэр их хөгшин хүн. Хөгшчүүл юу л эс ярих вэ. Цайгаа уу.'],
+      },
     ],
   },
   {
@@ -163,6 +186,22 @@ export const SAGA = [
       'Galsan, she said. The third head is called Galsan. I dropped a cup when they told me that. I said it was my hands.',
       'Галсан, гэж тэр хэлэв. Гурав дахь толгойг Галсан гэдэг. Үүнийг сонсоод би аяга унагасан. Гар минь салгалаад байна л гэсэн.',
     ],
+    k: [
+      {
+        who: 'khaan',
+        x: [
+          'I raised those nine banners the spring they made me khaan. White, for peace. I have slept in the middle one ever since. Somebody woke me with a pair of shears.',
+          'Намайг хаан өргөмжилсөн хавар би тэр есөн тугийг мандуулсан. Цагаан нь энх тайвных. Түүнээс хойш дунд тугт нь нойрссон. Намайг нэг хүн хайчаар сэрээлээ.',
+        ],
+      },
+      {
+        who: 'dolgor',
+        x: [
+          'You will have guessed who he is. Everybody does. He is on the money.',
+          'Хэн болохыг нь таасан байх даа. Бүгд таадаг юм. Мөнгөн дэвсгэрт дээр байдаг болохоор.',
+        ],
+      },
+    ],
     alt: {
       foe: 'mangas',
       quiet: 1,
@@ -228,13 +267,22 @@ export const SAGA = [
       'One after another they tied their hairs to {me}’s banner. That made eight. The ninth was in my sleeve.',
       'Тэд нэг нэгээрээ {me:n} тугт хялгасаа уялаа. Нийт найм болов. Ес дэх нь миний ханцуйд байсан.',
     ],
+    k: [
+      {
+        who: 'khaan',
+        x: [
+          'Eight. I counted my people every night of my life, and I always knew who was standing at the back.',
+          'Найм. Би насан туршдаа шөнө бүр хүмүүсээ тоолдог байсан. Хамгийн ард хэн зогсож байгааг үргэлж мэддэг байв.',
+        ],
+      },
+    ],
   },
   {
     t: ['The ninth night', 'Ес дэх шөнө'],
     foe: 'mangas',
     stage: 'waste',
-    o: { need: 1, foeHp: 0.7 },
-    rule: ['It has a second wind. So do you.', 'Түүнд хоёр дахь амьсгал бий. Чамд ч бас.'],
+    o: { need: 2, foeHp: 0.95, foeSt: 6 },
+    rule: ['All of it, at last, and awake.', 'Эцэст нь бүхлээрээ, сэрүүн.'],
     a: [
       [
         'It was sitting down when {me} found it. It is very big, but it was sitting the way my brother used to sit, with his back to the door.',
@@ -245,82 +293,177 @@ export const SAGA = [
         'Хялгасуудыг би огтолсон юм. За ингээд хэн нэгнээс өмнө чамд хэлчихлээ. Хуурыг нь хялгаслаж, дууг нь сонсгоод гэрт нь авчрах гэсэн юм.',
       ],
     ],
+    z: [
+      'It went down. Two of the heads shut their eyes. The third one opened his, and they were my brother’s.',
+      'Тэр уналаа. Хоёр толгой нь нүдээ анив. Гурав дахь нь нүдээ нээхэд ахын минь нүд байлаа.',
+    ],
+    k: [
+      {
+        who: 'khaan',
+        x: [
+          'Now tie the strands back. The wind returns, and he sleeps. That is what the banners are for.',
+          'Одоо хялгасуудаа буцааж уя. Салхи эргэж ирнэ, тэр нойрсоно. Туг гэдэг үүний төлөө байдаг юм.',
+        ],
+      },
+      {
+        who: 'dolgor',
+        x: [
+          'Sleeps. That is a nice word for it. I have been listening to that word for sixty years.',
+          'Нойрсоно гэнэ ээ. Ямар сайхан үг вэ. Би тэр үгийг жаран жил сонслоо.',
+        ],
+      },
+      {
+        who: 'dolgor',
+        x: ['No. I am sorry, {me}. Give me back what I tied on you.', 'Үгүй. Уучлаарай, {me}. Чамд уяж өгсөн юмнуудаа буцааж авъя.'],
+      },
+    ],
+    gift: 0, // nobody ties anything to your banner that night
+  },
+  {
+    n: ['Before morning', 'Үүрийн өмнө'],
+    t: ['Tea for two', 'Хоёр аяга цай'],
+    foe: 'dolgor',
+    stage: 'home',
+    quiet: 1,
+    last: 1,
+    o: { need: 1, foeHp: 0.85, foeSt: 9 },
+    rule: [
+      'She holds all nine strands, and she has taken back every gift she gave you.',
+      'Есөн хялгас бүгд түүнд байна. Чамд өгсөн бэлэг бүрээ ч буцааж авлаа.',
+    ],
+    a: [
+      { who: 'khaan', x: ['She has stopped telling it. Then I will.', 'Тэр ярихаа больчихлоо. Тэгвэл би үргэлжлүүлье.'] },
+      {
+        who: 'khaan',
+        x: [
+          'She took all nine strands home, tied them round her own wrists, and put the kettle on for two. When {me} came to the door, the wind was inside.',
+          'Тэр есөн хялгасыг гэртээ авч очоод бугуйндаа уяж, хоёр хүний цай чанав. {me} үүдэнд нь ирэхэд салхи гэр дотор нь байлаа.',
+        ],
+      },
+      {
+        who: 'dolgor',
+        x: [
+          'Sit down, child. I know every move you have. Who do you think has been telling them?',
+          'Суу, хүү минь. Чиний мэх бүрийг би мэднэ. Энэ бүгдийг хэн ярьж байсан гэж бодоо вэ?',
+        ],
+      },
+    ],
     z: ['', ''],
   },
 ];
-/** between the two halves of the last fight */
+/** she tells the fight while she is in it: short lines over the action */
+export const BARKS = {
+  jump: ['And then you jumped. You always jump.', 'Тэгээд чи үсэрсэн. Чи дандаа үсэрдэг.'],
+  low: ['This is the part where you get tired.', 'Энэ хэсэг дээр чи ядардаг юм.'],
+  combo: ['No, no. I told it better than that.', 'Үгүй, үгүй. Би үүнийг арай дээр ярьсан даа.'],
+  stove: ['Mind the stove!', 'Зууханд болгоомжтой!'],
+};
+/** she is down on one knee: between the two halves of the last fight */
 export const TURN = [
-  { who: 'mangas', x: ['More. Give us. More.', 'Дахиад. Бидэнд. Дахиад.'] },
   {
     who: 'dolgor',
     x: [
-      'Two of the heads were roaring. The third was looking past {me}, at an old woman holding a pair of boots.',
-      'Хоёр толгой нь архирч байв. Гурав дахь нь {me:n} цаана, хос гутал барьсан хөгшин эмэгтэйг харж байлаа.',
+      'Sixty years I have put out two bowls. Do you know how loud an empty bowl is?',
+      'Жаран жил би хоёр аяга тавьсан. Хоосон аяга ямар чанга дуутай байдгийг чи мэдэх үү?',
+    ],
+  },
+  {
+    who: 'khaan',
+    x: [
+      'I had a brother called Bekhter. I was a boy with a bow, and I was angry about a fish. I would have given back half the world to hear him at the door.',
+      'Би Бэхтэр гэдэг ахтай байлаа. Нумтай балчир хүү байсан би нэг загаснаас болж уурласан юм. Түүнийг үүдээр орж ирэхийг сонсох гэж би дэлхийн хагасыг буцааж өгөхсөн.',
     ],
   },
 ];
 export const FINAL = {
   key: 'end',
   q: [
-    'The ninth strand is in your hand. It has begun, very slightly, to move.',
-    'Ес дэх хялгас гарт чинь байна. Тэр маш бага ч гэсэн хөдөлж эхэллээ.',
+    'She is on one knee by the stove, holding the nine strands against her chest. They have begun, very slightly, to move.',
+    'Тэр зуухны дэргэд өвдөглөөд есөн хялгасыг цээжиндээ наачихсан байна. Хялгаснууд маш бага ч гэсэн хөдөлж эхэллээ.',
   ],
   c: [
-    { v: 'strike', t: ['Finish it', 'Төгсгөе'], d: ['The Mangas rises with nine strands.', 'Мангас есөн хялгастай босож ирнэ.'] },
+    {
+      v: 'strike',
+      t: ['Take the strands', 'Хялгасыг авъя'],
+      d: ['She stands up with everything she has.', 'Тэр байдаг хүчээ дайчлаад босож ирнэ.'],
+    },
     {
       v: 'enough',
-      t: ['Hold the strand out to it', 'Хялгасыг түүнд сунгая'],
-      d: [
-        'It has never been offered anything. It will not believe you at once.',
-        'Түүнд хэн ч юм сунгаж байгаагүй. Тэр чамд шууд итгэхгүй.',
-      ],
+      t: ['Sit down and drink the tea', 'Суугаад цайг нь ууя'],
+      d: ['No more fighting. Nobody has sat with her in sixty years.', 'Дахиж тулалдахгүй. Жаран жил хэн ч түүнтэй хамт суугаагүй.'],
     },
     {
       v: 'name',
       t: ['Say his name: Galsan', 'Нэрийг нь хэлье: Галсан'],
       d: [
-        'Two of the heads will fight harder. The third will fight them.',
-        'Хоёр толгой нь илүү ширүүн тулалдана. Гурав дахь нь тэдэнтэй тулалдана.',
+        'She will fight harder than ever, and stop to listen at the door.',
+        'Тэр урьд байгаагүй ширүүн тулалдана, бас үүд рүү чагнаж зогсоно.',
       ],
       need: 'name',
     },
   ],
 };
+/** there is no second half when you sit down */
 export const FINAL_RULE = {
-  strike: { foeHp: 0.8, foeSt: 9 },
-  enough: { foeHp: 0.55, foeSt: 0, foeDmg: 1.2 },
-  name: { foeHp: 0.5, foeSt: 9, foeDmg: 1.15, half: 1 },
+  strike: { foeHp: 0.8, foeSt: 9, foeDmg: 1.1 },
+  name: { foeHp: 0.7, foeSt: 9, foeDmg: 1.2, half: 1 },
 };
 export const ENDS = {
   strike: [
-    [
-      'The Mangas went down the way a hill goes down, slowly and all at once. When the dust had settled there was a hollow in the ground the shape of a man sitting.',
-      'Мангас толгод нурах шиг, аажуухан бөгөөд нэг дор унасан. Тоос намжихад газарт хүн сууж байсан хэлбэртэй хонхор үлдлээ.',
-    ],
-    [
-      'I put the boots in it. Then I felt something on the back of my neck, and I thought it was his hand, and it was the wind.',
-      'Би гутлыг нь тэнд тавьсан. Тэгтэл шилэн хүзүүнд нэг юм хүрэв. Гар нь байх гэж бодсон, салхи байсан юм.',
-    ],
+    {
+      who: 'khaan',
+      x: [
+        'She let go of the last strand herself. People forget that part. The wind went out through the roof ring and took the smoke with it.',
+        'Сүүлчийн хялгасыг тэр өөрөө тавьсан. Хүмүүс энэ хэсгийг мартдаг. Салхи тооноор гарч, утааг нь аваад явлаа.',
+      ],
+    },
+    {
+      who: 'dolgor',
+      x: [
+        'He is asleep. In the evenings I go out and tell him who won the wrestling. One of you pour the tea. My hands are not good today.',
+        'Тэр нойрсож байна. Орой бүр би гарч, бөхөд хэн түрүүлснийг түүнд ярьж өгдөг. Цайгаа нэг нь аягалаарай. Өнөөдөр миний гар салгалаад байна.',
+      ],
+    },
   ],
   enough: [
-    [
-      'It took the strand between two claws, very carefully, as you would take a baby’s tooth. Is this enough? it asked. And {me} said yes, that is enough. Nobody had ever told it so before.',
-      'Тэр хялгасыг хоёр савраараа, хүүхдийн шүд авч байгаа мэт болгоомжтой авлаа. Энэ хангалттай юу? гэж асуув. {me} тийм ээ, хангалттай гэв. Урьд нь хэн ч түүнд тэгж хэлж байгаагүй.',
-    ],
-    [
-      'It lay down and went to sleep, and the grass came back over it by the summer. People picnic there. I have never told them.',
-      'Тэр хэвтээд унтчихсан. Зун гэхэд дээр нь өвс ургав. Хүмүүс тэнд ирж амардаг. Би тэдэнд хэлж байгаагүй.',
-    ],
+    {
+      who: 'dolgor',
+      x: [
+        '{me} sat down and drank it. It had gone cold. It was the worst tea I ever made, and {me} asked for a second bowl.',
+        '{me} суугаад уусан. Хөрчихсөн байсан. Миний чанасан хамгийн муу цай, тэгсэн ч {me} дахиад нэг аягыг гуйсан.',
+      ],
+    },
+    {
+      who: 'dolgor',
+      x: [
+        'In the morning we tied the strands back, all of us, one each. When the wind came he closed his eyes, like a boy riding home in the back of a cart.',
+        'Өглөө нь бид бүгдээрээ нэг нэгээр нь хялгасаа буцааж уяв. Салхи ирэхэд тэр тэргэн дээр гэртээ харьж яваа хүү шиг нүдээ анилаа.',
+      ],
+    },
   ],
   name: [
-    [
-      'Galsan, said {say}. And the third head answered, as you answer when somebody calls you in for supper. It said, coming. Then it bit the other two.',
-      'Галсан, гэж {say} дуудав. Гурав дахь толгой нь хоолонд дуудахад хариулдаг шиг хариулсан. Ирлээ, гэв. Тэгээд нөгөө хоёрыгоо хазсан.',
-    ],
-    [
-      'An old man walked out of the dust in bare feet. I gave him his boots. They still fitted. We did not say anything clever. We walked home, and the wind walked in front of us like a dog that knows the way.',
-      'Тоосон дундаас нэг өвгөн хөл нүцгэн гарч ирлээ. Би гутлыг нь өгсөн. Одоо ч яг таарсан. Бид ямар нэг гоё үг хэлээгүй. Гэр лүүгээ алхсан, салхи замаа мэддэг нохой шиг өмнүүр гүйсэн.',
-    ],
+    {
+      who: 'dolgor',
+      x: [
+        'Galsan, said {say}. The strands stopped moving. And outside in the dark somebody answered, as you answer when you are called in for supper. Coming, he said.',
+        'Галсан, гэж {say} дуудав. Хялгаснууд хөдлөхөө болив. Тэгтэл гадаа харанхуйд нэг хүн, хоолонд дуудахад хариулдаг шиг хариулсан. Ирлээ, гэв.',
+      ],
+    },
+    {
+      who: 'dolgor',
+      x: [
+        'He stood in my door in bare feet. I gave him his boots. They still fitted. We did not say anything clever. In the morning the wind came down the hill like a dog that knows the way.',
+        'Тэр үүдэнд минь хөл нүцгэн зогсож байлаа. Би гутлыг нь өгсөн. Одоо ч яг таарсан. Бид ямар нэг гоё үг хэлээгүй. Өглөө нь салхи гэрийн замаа мэддэг нохой шиг уулаас бууж ирэв.',
+      ],
+    },
+  ],
+};
+/** the last word, whichever way it ended */
+export const LAST_WORD = {
+  who: 'khaan',
+  x: [
+    'The banner is not mine. It never was. Look how many horses are in it.',
+    'Туг минийх биш. Хэзээ ч минийх байгаагүй. Дотор нь хэдэн морины хялгас байгааг хар даа.',
   ],
 };
 /** tied to your banner after a win: pick one of three */

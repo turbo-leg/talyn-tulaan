@@ -1066,6 +1066,8 @@ CINE.salkhi = {
 const WALLX = 5.3;
 CHARS.boy = { name: ['Temüülen', 'Тэмүүлэн'], color: '#2f86d8', h: 1.22, walk: 0.05 };
 CHARS.dolgor = { name: ['Grandmother Dolgor', 'Долгор эмээ'], color: '#c9566f', h: 1.4 };
+/** Chinggis Khaan speaks in the story only: nobody plays or fights him */
+CHARS.khaan = { name: ['Chinggis Khaan', 'Чингис хаан'], color: '#d9b45b', h: 1.8 };
 export const ORDER = ['khuder', 'nomin', 'tomor', 'tselmeg', 'salkhi', 'mangas'];
 export const STAGES = {
   naadam: { name: ['Naadam field', 'Наадмын талбай'] },
