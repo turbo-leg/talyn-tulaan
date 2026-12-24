@@ -505,20 +505,21 @@ export class Cine {
       a.boy = this.view.make('boy');
       a.boyS = 'ride';
     }
-    const all = [...a.look.materials, a.look.ink];
-    if (q.as === 'shade')
-      // nothing to see but the shadow it throws
-      for (const m of all) m.colorWrite = m.depthWrite = false;
-    if (q.as === 'dark') {
-      // a cut-out against the light
-      a.look.flashColor.value.set(q.dark || '#120a14');
-      a.dark = 1;
-    }
-    if (q.as === 'spirit') {
-      a.look.spirit.value = 1;
-      a.look.flashColor.value.set(q.glow || '#8fdcff');
-      a.look.materials.forEach((m) => (m.transparent = true));
-      a.look.ink.visible = false;
+    for (const b of a.boy ? [a, a.boy] : [a]) {
+      if (q.as === 'shade')
+        // nothing to see but the shadow it throws
+        for (const m of [...b.look.materials, b.look.ink]) m.colorWrite = m.depthWrite = false;
+      if (q.as === 'dark') {
+        // a cut-out against the light
+        b.look.flashColor.value.set(q.dark || '#120a14');
+        b.dark = 1;
+      }
+      if (q.as === 'spirit') {
+        b.look.spirit.value = 1;
+        b.look.flashColor.value.set(q.glow || '#8fdcff');
+        b.look.materials.forEach((m) => (m.transparent = true));
+        b.look.ink.visible = false;
+      }
     }
     a.root.visible = false;
     if (a.boy) a.boy.root.visible = false;
@@ -629,6 +630,7 @@ export class Cine {
     a.look.flash.value = a.dark ? (q.k ?? 1) : 0;
     if (a.boy) {
       a.boy.root.visible = true;
+      a.boy.look.flash.value = a.boy.dark ? 1 : 0;
       a.boyS = 'ride';
       a.boy.resetDyn = 4;
     }

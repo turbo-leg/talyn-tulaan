@@ -9,6 +9,7 @@ import { CHARS, ORDER, STAGES, PROLOGUE, T } from './data.js';
 import { duel, NIGHTS, voice, fill } from './story.js';
 import { SAGA, TURN, FINAL, FINAL_RULE, ENDS, BOONS, SHADE } from './saga.js';
 import { ROUTES } from './data.js';
+import { Outcome } from './outcome.js';
 import { Cine } from './cine.js';
 import { scene, staged } from './scenes.js';
 import { init, poll, inputLog, trainBar, place, keyName } from './coach.js';
@@ -43,11 +44,28 @@ let faces = {},
   ai = [null, null],
   G = { screen: 'load', mode: 'cpu', p: ['khuder', 'nomin'], stage: 'naadam', level: +store.get('level', 1) },
   paused = false,
-  slow = 0,
   acc = 0,
   last = 0;
 const LV = [0.28, 0.55, 0.86],
   touch = matchMedia('(pointer:coarse)').matches;
+const out = new Outcome({
+  view,
+  snd,
+  store,
+  t,
+  tx,
+  voice,
+  CHARS,
+  show,
+  sheet,
+  touch,
+  key: (b) => `${t(b)} (${promptLabel(0, b, false)})`,
+  lang: () => L,
+  fight: () => F,
+  over: () => roundOver(),
+  humans: () => ai.filter((q) => !q).length,
+  G,
+}); // the end of a round, the results
 inp.touch($('#pads'));
 settings.init({ inp, snd, view });
 /** lessons and combo trials run the fight through G.coach: { opts, skip, inputs(me), after(), pause(), over(winner), end() } */
@@ -78,6 +96,7 @@ init({
 
 function show(id) {
   G.screen = id;
+  if (id !== 'win') out.stop();
   cine.bars(id === 'cut');
   if (id !== 'cut') cine.clear();
   if (id !== 'hud') {
@@ -90,7 +109,7 @@ function show(id) {
     tipsStart(false);
   }
   $$('.scr').forEach((e) => e.classList.toggle('on', e.id === id));
-  $('#corner').classList.toggle('on', id !== 'hud' && id !== 'load' && id !== 'cut');
+  $('#corner').classList.toggle('on', id !== 'hud' && id !== 'load' && id !== 'cut' && id !== 'win');
   $('#pads').classList.toggle('on', touch && id === 'hud');
   inp.active = id === 'hud';
   inp.tp && Object.keys(inp.tp).forEach((k) => (inp.tp[k] = 0));
@@ -720,12 +739,6 @@ function finale() {
     () => title(),
   );
 }
-function sheetWin() {
-  const p = F.p[0];
-  show('cut');
-  snd.say('win_' + p.id, voice(p.id), tx(p.c.win), L ? 'mn' : 'en');
-  sheet(() => `<h2 class="big">${tx(p.c.name)} ${t('wins')}</h2><p>${tx(p.c.win)}</p>`, [['next', storyWon]]);
-}
 function tales() {
   snd.music('title');
   sheet(
@@ -795,8 +808,8 @@ function fight() {
   view.mode = 'fight';
   view.superT = 0;
   acc = 0;
-  slow = 0;
   paused = false;
+  out.begin();
   show('hud');
   snd.music(G.p.includes('mangas') ? 'boss' : 'fight');
   $$('.nm .big').forEach((e, i) => (e.textContent = tx(F.p[i].c.name)));
@@ -815,9 +828,9 @@ function newRound() {
   snd.play(F.round === 1 ? 'horn' : 'gong');
 }
 let annT;
-function announce(s, ms = 900, sub = '') {
+function announce(s, ms = 900, sub = '', where = '') {
   const e = $('#ann');
-  e.className = 'big';
+  e.className = 'big ' + where;
   void e.offsetWidth;
   e.textContent = s;
   if (sub) {
@@ -937,6 +950,7 @@ view.onBoy = () => {
   snd.play('bodyfall', 0.5);
 };
 function onEvent(e) {
+  out.event(e);
   switch (e.type) {
     case 'wind':
       snd.play('wind', 1, X(e));
@@ -1081,21 +1095,18 @@ function onEvent(e) {
       snd.play('drum', 1.1);
       break;
     case 'ko':
-      slow = 70;
-      snd.play('ko');
-      snd.play('cheer', 1, 0, 0.5);
       {
         const l = F.p.find((p) => p.hp <= 0);
         if (l) snd.play('ow_' + l.id, 1.1);
       }
-      announce(t('ko'), 1700, e.perfect ? t('perfect') : e.draw ? t('draw') : '');
+      announce(t('ko'), 1700, e.perfect ? t('perfect') : e.draw ? t('draw') : '', 'low');
       break;
     case 'time':
       snd.play('gong');
-      announce(t(F.opt.survive ? 'survived' : e.draw ? 'draw' : 'time'), 1500);
+      announce(t(F.opt.survive ? 'survived' : e.draw ? 'draw' : 'time'), 1200, '', 'low');
       break;
     case 'win':
-      announce(`${tx(e.p.c.name)} ${t('wins')}`, 2200);
+      announce(`${tx(e.p.c.name)} ${t('wins')}`, 1500, '', 'low');
       break;
   }
 }
@@ -1118,30 +1129,31 @@ function result(w) {
   if (G.mode === 'story' && !G.demo) {
     G.done = true;
     F.phase = 'end';
-    if (w === 0) return sheetWin();
-    const q = F.p[1];
-    snd.say('win_' + q.id, voice(q.id), tx(q.c.win), L ? 'mn' : 'en');
-    return sheet(
-      () => `<h2 class="big">${tx(q.c.name)} ${t('wins')}</h2><p>${tx(q.c.win)}</p>`,
-      [
-        [
-          'again',
-          () => {
-            G.carry = null;
-            if (G.leg) G.carry = 0.7;
-            fight();
-          },
-        ],
-        levelAct(-1),
-        ['menu', () => title()],
-      ],
+    return out.finish(
+      w,
+      w === 0
+        ? [['next', storyWon]]
+        : [
+            [
+              'again',
+              () => {
+                G.carry = null;
+                if (G.leg) G.carry = 0.7;
+                fight();
+              },
+            ],
+            levelAct(-1),
+            ['menu', () => title()],
+          ],
     );
   }
-  const me = G.mode === 'arcade',
-    p = F.p[w];
+  const me = G.mode === 'arcade';
   G.done = true;
   F.phase = 'end';
-  if (G.coach?.over) return G.coach.over(w);
+  if (G.coach?.over) {
+    out.stop();
+    return G.coach.over(w);
+  }
   if (G.demo) {
     G.demo = 0;
     return title();
@@ -1162,7 +1174,7 @@ function result(w) {
           ['menu', () => title()],
         ]
     : [
-        ['rematch', fight],
+        [w && G.mode === 'cpu' ? 'again' : 'rematch', fight],
         [
           'select',
           () => {
@@ -1172,8 +1184,7 @@ function result(w) {
         ],
         ['menu', () => title()],
       ];
-  snd.say('win_' + p.id, voice(p.id), tx(p.c.win), L ? 'mn' : 'en');
-  sheet(() => `<h2 class="big">${tx(p.c.name)} ${t('wins')}</h2><p>${tx(p.c.win)}</p>`, acts);
+  out.finish(w, acts);
 }
 function sheet(html, acts, onDraw) {
   let was = 0;
@@ -1349,7 +1360,7 @@ function turnPage(cur, to, d) {
   return Math.abs(e.scrollTop - y) > 1;
 }
 function nav(k, who = 0) {
-  if (G.screen === 'load') return;
+  if (G.screen === 'load' || out.nav(k)) return;
   const over = $('#over').classList.contains('on'),
     B = btns();
   if (over && G.nav) return G.nav.nav(k === 'start' ? 'back' : k);
@@ -1388,7 +1399,7 @@ function nav(k, who = 0) {
         b = B.at(paused && B.length > 2 ? 0 : -1);
       if (way) way.click();
       else if (paused || G.screen === 'title') b?.click();
-      else if (G.screen === 'cut') $('#sheet [data-k=menu]')?.click();
+      else if (/cut|win/.test(G.screen)) $('#sheet [data-k=menu]')?.click();
     } else if (G.screen === 'select') $('[data-a=back]').click();
     return;
   }
@@ -1551,6 +1562,7 @@ function tick() {
     view.boxes(F, G.boxes);
   }
   view.events(F, onEvent);
+  out.tick(F);
   if (F.phase === 'over') roundOver();
   if (F) {
     view.sync(F);
@@ -1565,16 +1577,15 @@ function frame(now) {
   inp.pads(nav);
   if (G.screen === 'hud') poll();
   if (G.screen === 'hud' && F && !paused && F.phase !== 'end') {
-    const sp = slow > 0 ? 0.3 : 1;
-    acc += dt * 60 * sp;
+    acc += dt * 60 * out.rate(dt);
     let n = 0;
     while (acc >= 1 && n++ < 5 && G.screen === 'hud' && F.phase !== 'end') {
       acc--;
-      if (slow > 0) slow--;
       tick();
     }
     if (n >= 5) acc = 0;
-  } else if (G.screen !== 'hud') {
+  } else if (G.screen === 'win') out.update(dt);
+  else if (G.screen !== 'hud') {
     view.idleActors(dt);
     if (!document.hidden && !$('#over').classList.contains('on')) tickCut(dt);
   }
@@ -1600,6 +1611,7 @@ view
       : 'The fighters could not load. Reload the page to try again.';
   });
 window.TT = {
+  out,
   inp,
   settings,
   nav,

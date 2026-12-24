@@ -4,6 +4,7 @@ fl fr hl hr hooves as (forward, left, up) offsets from where they stand; a value
 Xa hoof pitch; j jaw; yaw turns the whole animal."""
 import bpy, math, json, os, numpy as np
 from kit import *
+import outcome
 from moves import R_, Rz, Rx, Ry, W, nrm, fr, slerp, solve_track, life, q_from
 HZ=1.13; HY=.40; CY=-.36
 eul=lambda e:Rz(-e[0])@Rx(e[1])@Ry(-e[2])
@@ -114,7 +115,7 @@ def gait(f,n,amp,lift,order,p,bob=0,air=.5):
 
 def clips():
     X=lambda **k:k; C={}; FD={}; pi2=2*math.pi
-    def clip(n,keys,total,fd=None,extra=None): C[n]=(keys,total,extra); FD[n]=dict(n=total,**({'s':fd[0],'a':fd[1]} if fd else {}))
+    def clip(n,keys,total,fd=None,extra=None,h=None): C[n]=(keys,total,extra); FD[n]=dict(n=total,**({'s':fd[0],'a':fd[1]} if fd else {}),**({'h':h} if h else {}))
     def idle(f,p):
         a=f/160*pi2; p['hp'][2]+=.008*math.sin(a*2); p['n'][1]+=3*math.sin(a*2-.6); p['n'][0]+=9*math.sin(a); p['d'][1]+=3*math.sin(a*2-1.2); p['c'][1]+=1.0*math.sin(a*2)
         if 96<f<136: u=(f-96)/40; w=math.sin(u*math.pi*2.999)**2*(1 if u<1 else 0); p['fr'][2]+=.13*w; p['fr'][0]+=.06*w; p['fra']=p['fra']+35*w; p['n'][1]+=5*w     # pawing the ground
@@ -164,7 +165,6 @@ def clips():
     clip('throwHit',[(0,gb,'l'),(10,X(hp=(-.04,0,-.02),n=(0,36,0),d=(0,-20,0),j=2),'s'),(20,X(hp=(-.06,0,-.02),b=(0,-12,0),n=(-60,-42,0),d=(-20,-20,0),j=2),'s'),(28,X(hp=(-.02,0,-.04),yaw=64,b=(0,2,0),n=(-88,14,-10),d=(-20,0,0),j=20),'x'),(48,{},'s')],48)
     clip('thrown',[(0,X(n=(0,10,0),j=10),'l'),(12,X(hp=(.1,0,.0),b=(0,16,0),j=18,**al),'s'),(20,X(hp=(0,0,.10),b=(0,40,-40),j=20,**al),'s'),(28,lie,'i'),(60,lie,'l')],60)
     clip('grab',[(0,gb,'l'),(46,{},'s')],46)
-    clip('win',[(0,{},'l'),(12,cr,'s'),(26,{**rear,'hp':(-.12,0,-.14),'b':(0,-64,0),'n':(0,-6,0),'j':26},'o'),(62,{**rear,'hp':(-.12,0,-.14),'b':(0,-62,0),'n':(0,-2,0),'j':20},'l'),(74,X(hp=(.02,0,-.05),n=(0,10,0)),'s'),(100,X(n=(0,-12,0),d=(0,8,0)),'s')],100,extra=lambda f,p:[p.__setitem__(k,p[k]+np.array((.10*math.sin(f*.42+q),0,.12*math.cos(f*.42+q)))) for k,q in(('fl',0),('fr',2.4))] if 26<=f<=62 else None)
     # intro: trots in place with a rider, bucks him off (frame 46), looks round at him, faces front
     bu=X(hp=(-.02,0,.16),b=(0,34,0),c=(0,-10,0),n=(0,30,0),d=(0,10,0),hlg=1,hrg=1,hl=(-.52,0,.30),hr=(-.46,0,.36),hla=-30,hra=-30,fl=(.06,0,0),fr=(-.02,0,0),j=16)
     clip('intro',[(0,{},'l'),(26,{},'l'),(34,{**rear,'b':(0,-30,0),'j':8},'s'),(44,bu,'s'),(50,bu,'l'),(60,X(hp=(0,0,-.05),n=(0,10,0)),'s'),(74,X(n=(-74,-6,0),d=(-26,0,0)),'s'),(92,X(n=(-74,-2,0),d=(-26,4,0),j=12),'l'),(108,{},'s')],108)
@@ -178,6 +178,7 @@ def clips():
     clip('sup3',[(0,{},'l'),(6,X(hp=(-.08,0,-.04),n=(0,-34,0),j=10),'s'),(9,hb,'x'),(16,hb,'l'),(44,{},'s')],44,(9,5))
     ck=[(0,hb,'l'),(12,X(hp=(0,0,-.10),n=(0,40,0)),'s'),(24,X(hp=(.02,0,.04),b=(0,-20,0),n=(0,-40,0),j=14),'o'),(36,X(yaw=196,hp=(0,0,-.06),n=(20,6,0)),'s'),(43,hk_,'x'),(50,hk_,'l'),(62,X(yaw=196,hp=(0,0,-.06),n=(40,-10,0)),'s'),(76,X(yaw=380,hp=(0,0,-.12),n=(0,10,0)),'s'),(88,X(yaw=380,hp=(.05,0,0)),'s'),(124,X(yaw=380,hp=(.05,0,0)),'l'),(134,{**rear,'yaw':380,'b':(0,-60,0)},'s'),(144,{**st2,'yaw':380,'hp':(.06,0,-.16)},'x'),(164,{**st2,'yaw':380,'hp':(.06,0,-.12)},'l'),(190,X(yaw=380),'s')]
     clip('cine',ck,190,extra=lambda f,p:gal(f-88,p,12,.46) if 88<=f<=124 else None)
+    outcome.mare(clip,cr,rear,lie,gait)
     return C,FD
 
 def spring4(name,out,fd):
@@ -187,6 +188,8 @@ def spring4(name,out,fd):
         for f in range(N): w[f]=np.clip(max((fd['s']-3-f)/4,(f-fd['s']-min(fd['a'],8))/5),0,1)
     if not loop:
         for f in range(N): w[f]*=min(1,f/3)*min(1,(N-1-f)/7)
+    if fd and 'h' in fd:
+        for f in range(N): w[f]*=np.clip((fd['h']-f)/10,0,1)
     res=[{k:np.array(v,float).copy() for k,v in p.items()} for p in src]
     for k,om,ze,lim in(('n',.55,.5,15),('d',.48,.45,14),('c',.7,.6,8)):
         x=np.array([p[k] for p in src],float); y=x[0].copy(); v=np.zeros_like(y); o=np.zeros_like(x)
@@ -203,4 +206,4 @@ def animate(c):
     c.rig.animation_data.action=bpy.data.actions['idle']; bpy.context.scene.frame_end=160
     f=os.path.join(HERE,'..','assets','frames.json'); d=json.load(open(f))
     FD['_pts']={k:[b]+[round(float(x),4) for x in p] for k,(b,p) in dict(handL=('hand_L',(.13,-.40,.02)),handR=('hand_R',(-.13,-.40,.02)),footR=('hoof_R',(-.13,.45,.02)),footL=('hoof_L',(.13,.45,.02)),mouth=('head',(0,-1.15,HZ+.25)),chest=('chest',(0,-.5,HZ)),saddle=('spine',(0,.0,HZ+.33))).items()}
-    d[c.name]=FD; json.dump(d,open(f,'w'),separators=(',',':'))
+    d[c.name]=FD; json.dump(d,open(f,'w'))

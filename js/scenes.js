@@ -5080,21 +5080,21 @@ const land = (s, k, f, from, q) => {
 };
 // d is the way they face: 1 to the right, -1 to the left
 const ENTER = {
-  khuder: (x, a, d) => ({
+  khuder: (x, a) => ({
     set: x.stage,
-    cast: { a: { ...a, x: 0, z: 0, yaw: d * 0.5, do: 'win', tt: 6, rate: 1 } },
+    cast: { a: { ...a, x: 0, z: 0, yaw: 0.5, do: 'win', tt: 6, rate: 1 } },
     build(s) {
       s.stage.cheer = 3;
       s.sfx('cheer', 0.6);
       s.sfx('hey_khuder', 0.7, 0, 0.3);
     },
     run(s) {
-      s.yaw('a', d * (0.5 + s.u), 0.05);
+      s.yaw('a', 0.5 + s.u, 0.05);
     },
     cam: {
       p: [
-        [-1.6 * d, 0.3, 2.6],
-        [0.9 * d, 0.45, 3.0],
+        [-1.6, 0.3, 2.6],
+        [0.9, 0.45, 3.0],
       ],
       t: [0, 1.4, 0],
       ease: 'lin',

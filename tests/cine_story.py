@@ -21,6 +21,7 @@ with sync_playwright() as p:
                 if random.random()<.35: esc+=1; k('Escape',random.choice([0,30,120]))
                 else: k('Enter',random.choice([0,20,60]))
             else: pg.wait_for_timeout(120); k('Enter',60)
+        elif s=='win': k('Enter',320)   # the results scene: any button goes to its panel
         elif 'sheet' in s:
             m=pg.evaluate("document.querySelectorAll('#sheet .ch button').length")
             if m:
