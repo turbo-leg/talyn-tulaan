@@ -21,6 +21,9 @@ Open http://localhost:8000 (needs internet for three.js and the fonts).
 | `js/saga.js` | Story mode: the nine nights, their rules, choices, gifts and endings |
 | `js/story.js` | Cutscene dialogue and the grandmother's tales, in both languages |
 | `js/ai.js` | Computer opponent |
+| `js/tutorial.js` | "Learn to fight": the lessons, what Dolgor says in them, and the tips of the first six fights |
+| `js/trials.js` | Combo trials: `TRIALS` holds the steps, and `tests/trials.mjs` proves that each one is possible |
+| `js/coach.js` | Shared by both: button prompts for keyboard, gamepad and touch, the panel, combo tracking |
 | `js/input.js` | Keyboard, gamepad and touch, the ready-made layouts, and `keyLabel()`: what to print for a key |
 | `js/settings.js` | The settings screen, and how settings are saved and checked |
 | `js/view.js`, `stage.js`, `fx.js`, `toon.js` | Camera, places, effects, cel shading |
@@ -30,7 +33,7 @@ Open http://localhost:8000 (needs internet for three.js and the fonts).
 | `js/sfxlist.js` | Every sound effect, with the description ElevenLabs gets |
 
 ## Record the voices with ElevenLabs
-The 237 lines are in `js/story.js`, `js/saga.js` and `js/data.js`, in English and Mongolian. 77 are recorded in both languages. The other 160 came with story mode and Salkhi, and are hummed by the game until they are recorded. You need Node 18 or newer and an ElevenLabs API key. Six voices are already made and their ids are in `tools/voices.json`, so record with the same account. Temüülen (`boy`) still needs a voice: run `--cast` once, and it makes only that one. The key needs the `text_to_speech` permission (plus `voice_generation` and `voices_write` to make new voices).
+The 216 lines are in `js/story.js`, `js/saga.js`, `js/tutorial.js` and `js/data.js`, in English and Mongolian. 77 are recorded in both languages. The other 139 came with story mode, Salkhi and the lessons, and are hummed by the game until they are recorded. You need Node 18 or newer and an ElevenLabs API key. Six voices are already made and their ids are in `tools/voices.json`, so record with the same account. Temüülen (`boy`) still needs a voice: run `--cast` once, and it makes only that one. The key needs the `text_to_speech` permission (plus `voice_generation` and `voices_write` to make new voices).
 
     # Windows PowerShell, inside the project folder
     $env:ELEVENLABS_API_KEY = "your key"

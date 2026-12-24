@@ -524,7 +524,7 @@ export class View {
     const k = new THREE.DirectionalLight('#fff0d8', 2.6);
     k.position.set(2, 3, 5);
     s.add(k);
-    for (const id of ORDER) {
+    for (const id of [...ORDER, 'dolgor']) {
       if (id === 'salkhi') {
         const m = clone(this.assets.salkhi.scene);
         toonify(m, 0.005);
@@ -549,9 +549,9 @@ export class View {
       s.add(m);
       m.updateMatrixWorld(true);
       const h = m.getObjectByName('head').getWorldPosition(V()),
-        z = id === 'mangas' ? 0.66 : id === 'tselmeg' ? 0.5 : 0.4;
+        z = id === 'mangas' ? 0.66 : id === 'tselmeg' ? 0.5 : id === 'dolgor' ? 0.31 : 0.4;
       const c = new THREE.PerspectiveCamera(20, 1, 0.1, 20),
-        up = id === 'tselmeg' ? 0.2 : id === 'tomor' ? 0.16 : id === 'mangas' ? 0.16 : 0.12;
+        up = id === 'tselmeg' ? 0.2 : id === 'tomor' ? 0.16 : id === 'mangas' ? 0.16 : id === 'dolgor' ? 0.08 : 0.12;
       c.position.set(h.x, h.y + up + 0.02, h.z + (z / Math.tan(0.1745)) * 0.72);
       c.lookAt(h.x, h.y + up, h.z);
       rt.render(s, c);

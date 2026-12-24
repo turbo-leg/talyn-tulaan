@@ -11,6 +11,9 @@ import { SAGA, TURN, FINAL, FINAL_RULE, ENDS, BOONS, SHADE } from './saga.js';
 import { ROUTES } from './data.js';
 import { Cine } from './cine.js';
 import { scene, staged } from './scenes.js';
+import { init, poll, inputLog, trainBar, place, keyName } from './coach.js';
+import { openLearn, isNew, met, tipsStart, tipsAfter, tipsOn, setTips } from './tutorial.js';
+import { trialList, habit } from './trials.js';
 const $ = (s) => document.querySelector(s),
   $$ = (s) => [...document.querySelectorAll(s)],
   store = {
@@ -47,6 +50,31 @@ const LV = [0.28, 0.55, 0.86],
   touch = matchMedia('(pointer:coarse)').matches;
 inp.touch($('#pads'));
 settings.init({ inp, snd, view });
+/** lessons and combo trials run the fight through G.coach: { opts, skip, inputs(me), after(), pause(), over(winner), end() } */
+init({
+  t: (k) => t(k),
+  tx: (a) => a[L],
+  lang: () => L,
+  snd,
+  view,
+  inp,
+  store,
+  touch,
+  G,
+  get F() {
+    return F;
+  },
+  faces: () => faces,
+  busy: () => $('#over').classList.contains('on'),
+  setPaused: (v) => (paused = v),
+  sheet: (...a) => sheet(...a),
+  closeSheet: () => closeSheet(),
+  pause: () => pause(),
+  title: (k) => title(k),
+  pick: (k) => pick(k),
+  fight: () => fight(),
+  announce: (...a) => announce(...a),
+});
 
 function show(id) {
   G.screen = id;
@@ -55,6 +83,11 @@ function show(id) {
   if (id !== 'hud') {
     view?.boxes(null, false);
     $('#fd').classList.remove('on');
+    G.coach?.end();
+    G.coach = null;
+    trainBar(null);
+    inputLog(null, false);
+    tipsStart(false);
   }
   $$('.scr').forEach((e) => e.classList.toggle('on', e.id === id));
   $('#corner').classList.toggle('on', id !== 'hud' && id !== 'load' && id !== 'cut');
@@ -119,15 +152,19 @@ function prefs(back, open, two) {
 }
 
 // ---------- title
-const MENU = ['story', 'arcade', 'cpu', 'two', 'train', 'lore', 'how'];
+const MENU = ['story', 'arcade', 'cpu', 'two', 'learn', 'train', 'lore', 'how'];
 function title(keep) {
   show('title');
   if (keep !== 1) $$('#corner .hot').forEach((b) => b.classList.remove('hot'));
   texts();
-  $('#menu').innerHTML = MENU.map(
-    (k, i) =>
-      `<button data-k="${k}" class="${i === 0 && !$('#corner .hot') ? 'hot' : ''}"><b>${t(k)}</b><small>${T[k + 'D'] ? t(k + 'D') : ''}</small></button>`,
-  ).join('');
+  const fresh = isNew(); // somebody who has never been here: the lessons come first, this one time
+  $('#hello').textContent = fresh ? t('hello') : '';
+  $('#menu').innerHTML = (fresh ? ['learn', ...MENU.filter((k) => k !== 'learn')] : MENU)
+    .map(
+      (k, i) =>
+        `<button data-k="${k}" class="${i === 0 && !$('#corner .hot') ? 'hot' : ''}"><b>${t(k)}</b><small>${T[k + 'D'] ? t(k + 'D') : ''}</small></button>`,
+    )
+    .join('');
   $$('#menu button').forEach((b) => {
     b.onpointerenter = () => hot(b);
     b.onclick = () => pick(b.dataset.k);
@@ -151,6 +188,8 @@ function title(keep) {
 function pick(k) {
   snd.start();
   snd.play('ui_ok');
+  met();
+  if (k === 'learn') return openLearn();
   if (k === 'how') return moves('khuder');
   if (k === 'lore') return tales();
   if (k === 'story') return story();
@@ -723,7 +762,9 @@ function fight() {
     ...(G.mode === 'story' ? rules() : G.mode === 'cpu' || G.mode === 'two' ? settings.versus() : {}),
     training: G.mode === 'train',
     seed: (Date.now() % 1e6) + 3,
+    ...G.coach?.opts,
   });
+  tipsStart(!G.coach && !G.demo && G.mode !== 'train' && G.mode !== 'two');
   view.cheerer(G.mode === 'story' && G.S.flags.boy === 'yes');
   G.dummy = 0;
   G.best = [0, 0];
@@ -736,7 +777,7 @@ function fight() {
   else
     ai = [
       null,
-      G.mode === 'two'
+      G.mode === 'two' || G.coach
         ? null
         : G.mode === 'train'
           ? null
@@ -764,7 +805,7 @@ function fight() {
 }
 function newRound() {
   $$('.cmb').forEach((e) => e.classList.remove('on'));
-  if (G.mode === 'train') {
+  if (G.mode === 'train' || G.coach?.skip) {
     F.phase = 'fight';
     F.pt = 0;
     return;
@@ -837,7 +878,7 @@ function hud() {
     });
     set('w', p.wins, (v) => [...el.pip[i].children].forEach((e, n) => e.classList.toggle('w', n < v)));
   });
-  const c = G.mode === 'train' || F.clock > 1e6 ? '∞' : Math.max(0, Math.ceil(F.clock / 60));
+  const c = F.opt.training || F.opt.free || F.clock > 1e6 ? '∞' : Math.max(0, Math.ceil(F.clock / 60));
   if (hudState.c !== c) $('#clock').textContent = hudState.c = c;
 }
 function combo(i, n, note) {
@@ -1100,6 +1141,7 @@ function result(w) {
     p = F.p[w];
   G.done = true;
   F.phase = 'end';
+  if (G.coach?.over) return G.coach.over(w);
   if (G.demo) {
     G.demo = 0;
     return title();
@@ -1153,6 +1195,7 @@ function sheet(html, acts, onDraw) {
   });
   $('#over').classList.add('on');
   inp.active = false;
+  document.activeElement?.blur?.(); // or Enter would press the button that was clicked to get here
   d();
   $('#sheet').scrollTop = 0;
 }
@@ -1176,8 +1219,17 @@ function pause(why) {
           paused = false;
         },
       ],
+      ...(G.coach?.pause?.() || []),
       ...(G.mode === 'train'
         ? [
+            ['trials', () => trialList(G.p[0], () => pause())],
+            [
+              'inputs',
+              () => {
+                G.inputs = !(G.inputs ?? innerHeight > 520);
+                paused = false;
+              },
+            ],
             [
               'boxes',
               () => {
@@ -1189,7 +1241,7 @@ function pause(why) {
             [
               'dummy',
               () => {
-                G.dummy = (G.dummy + 1) % 5;
+                G.dummy = (G.dummy + 1) % DUM.length;
                 paused = false;
                 announce(`${t('dummy')} ${t(DUM[G.dummy])}`, 1100);
               },
@@ -1203,8 +1255,19 @@ function pause(why) {
             pause();
           }),
       ],
+      ...(!G.coach && G.mode !== 'train' && G.mode !== 'two'
+        ? [
+            [
+              tipsOn() ? 'tipsOff' : 'tipsOn',
+              () => {
+                setTips(!tipsOn());
+                pause();
+              },
+            ],
+          ]
+        : []),
       ['settings', () => prefs(pause)],
-      ...(solo()
+      ...(solo() || G.coach
         ? []
         : [
             [
@@ -1370,12 +1433,13 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // ---------- loop
-const DUM = ['dStand', 'dBlock', 'dCrouch', 'dJump', 'dFight'];
+const DUM = ['dStand', 'dBlock', 'dCrouch', 'dJump', 'dFight', 'dAfter', 'dWake'];
 function dummy() {
   const p = F.p[1],
     away = F.p[0].x < p.x ? 1 : -1;
   if (G.dummy === 4) return (G.dAI ??= new AI(1, F, LV[G.level])).next();
   G.dAI = null;
+  if (G.dummy > 4) return habit(G.dummy === 5 ? 'after' : 'wake', F);
   return [{}, { x: away }, { y: -1 }, { y: F.t % 70 < 4 ? 1 : 0 }][G.dummy];
 }
 /** numbers for one move: what the training panel and the tables show */
@@ -1452,7 +1516,7 @@ function fdPanel() {
     if (e.type === 'comboEnd' && e.p === p && e.n > G.best[0]) G.best = [e.n, e.dmg];
   }
   if (F.t % 4 || !G.fdq) {
-    if (!G.fdq && F.t % 30 === 1) $('#fd').innerHTML = `<b>${t('wind')}${touch ? '' : ': ' + promptLabel(0, 'wi')}</b>`;
+    if (!G.fdq && F.t % 30 === 1) $('#fd').innerHTML = `<b>${t('wind')}${touch ? '' : ': ' + keyName('wi')}</b>`;
     return;
   }
   const [nm, q] = G.fdq;
@@ -1474,9 +1538,16 @@ function fdPanel() {
       .join('');
 }
 function tick() {
-  F.step([ai[0] ? ai[0].next() : inp.read(0), ai[1] ? ai[1].next() : G.mode === 'two' ? inp.read(1) : G.mode === 'train' ? dummy() : {}]);
+  const me = ai[0] ? ai[0].next() : inp.read(0),
+    co = G.coach;
+  F.step(co ? co.inputs(me) : [me, ai[1] ? ai[1].next() : G.mode === 'two' ? inp.read(1) : G.mode === 'train' ? dummy() : {}]);
+  co?.after();
+  if (G.coach !== co || (co && G.screen !== 'hud')) return; // the lesson moved on and set up a new fight
+  tipsAfter();
   if (G.mode === 'train') {
     fdPanel();
+    inputLog(me, G.inputs ?? innerHeight > 520); // on a phone held sideways there is no room unless asked for
+    if (F.t % 6 === 1) trainBar([[t('reset'), () => place(F)]], t('options'));
     view.boxes(F, G.boxes);
   }
   view.events(F, onEvent);
@@ -1492,6 +1563,7 @@ function frame(now) {
   last = now;
   if (G.auto) return;
   inp.pads(nav);
+  if (G.screen === 'hud') poll();
   if (G.screen === 'hud' && F && !paused && F.phase !== 'end') {
     const sp = slow > 0 ? 0.3 : 1;
     acc += dt * 60 * sp;
