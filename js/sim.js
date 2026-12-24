@@ -12,6 +12,8 @@ export const SUP = {
   sup: { lv: 2, cost: 200, freeze: 46 },
   sup3: { lv: 3, cost: 300, freeze: 58 },
 };
+// Throw escapes: a press up to `after` frames after being seized, or `before` frames ahead of it.
+export const ESCAPE = { before: 5, after: 10 };
 const MAXM = 300,
   GAIN = 1.55,
   RANK = { lp: 1, clp: 1, lk: 1, clk: 1, hp: 2, hk: 2.2, chp: 2.4, chk: 2.6, jp: 1, jk: 2, s1: 3, s2: 3, s3: 3, sup1: 4, sup: 4, sup3: 4 };
@@ -30,6 +32,9 @@ export const NORMALS = {
   jp: { dmg: 48, box: [-0.1, 0.95, 0.2, 1.45], hs: 20, bs: 13, kb: 0.04, stop: 7, hit: 'H', over: 1 },
   jk: { dmg: 68, box: [-0.1, 1.05, 0.1, 1.35], hs: 24, bs: 16, kb: 0.06, stop: 9, hit: 'H', over: 1, heavy: 1 },
 };
+
+/** a fighter's stance at one moment */
+const look = (p) => ({ state: p.state, move: p.move, f: p.f, air: p.air, free: p.free });
 
 class Fighter {
   constructor(id, idx, frames) {
@@ -83,6 +88,15 @@ class Fighter {
       used: {},
       airN: 0,
       hp0: 0,
+      dashReq: null,
+      prevDash: false,
+      press: {},
+      raw: false,
+      chase: 0,
+      lunge: 0,
+      lights: 0,
+      hold: 0,
+      counted: 0,
     });
   }
   get air() {
@@ -129,6 +143,7 @@ export class Fight {
     this.opt = opt;
     this.need = opt.need || 2;
     this.round = 1;
+    this.draws = 0; // drawn rounds so far in this match
     this.seed = opt.seed || 7;
     this.startRound();
   }
@@ -158,6 +173,8 @@ export class Fight {
     this.clock = (this.opt.time || ROUND_TIME) * 60;
     this.winner = null;
     this.first = true;
+    this.firstBy = null; // who landed the first blow
+    this.down = []; // knocked out in this step
   }
   ev(type, o = {}) {
     this.events.push({ type, ...o });
@@ -175,6 +192,7 @@ export class Fight {
       this.p.forEach((p) => {
         p.f++;
         p.buf = {};
+        p.dashReq = null;
       });
       if (this.pt >= 110) {
         this.phase = 'fight';
@@ -212,7 +230,9 @@ export class Fight {
     for (const p of this.p) this.tick(p, this.other(p));
     this.pushApart();
     this.projectiles();
-    for (const p of this.p) this.strike(p, this.other(p));
+    this.strikes();
+    for (const p of this.p) if (p.state === 'thrown' && !/^(grab|cine)$/.test(this.other(p).state)) this.letGo(p);
+    this.settle();
     for (const p of this.p) if (p.ghost > p.hp && p.stun <= 0 && p.state !== 'launch') p.ghost = Math.max(p.hp, p.ghost - 8);
     if (this.opt.training)
       for (const p of this.p) {
@@ -233,6 +253,10 @@ export class Fight {
         w.counted = 1;
       }
       if (this.pt > 260 || (!w && this.pt > 150)) {
+        if (w && !w.counted) {
+          w.wins++;
+          w.counted = 1;
+        }
         this.phase = 'over';
       }
     }
@@ -243,21 +267,42 @@ export class Fight {
       rb = b.hp / b.hp0;
     this.phase = 'ko';
     this.pt = 0;
-    this.winner = this.opt.survive ? a : ra === rb ? null : ra > rb ? a : b;
+    this.winner = this.opt.survive ? a : ra === rb ? this.drawn() : ra > rb ? a : b;
     this.ev('time', { draw: !this.winner });
+  }
+  /** A drawn round. The first one in a match is fought again. After that somebody must win: whoever struck first,
+   *  then whoever holds more strands, then more khiimori, then the toss of an ankle bone. */
+  drawn() {
+    if (++this.draws < 2) return null;
+    const [a, b] = this.p;
+    if (this.firstBy) return this.firstBy;
+    if (a.st !== b.st) return a.st > b.st ? a : b;
+    if (a.meter !== b.meter) return a.meter > b.meter ? a : b;
+    return this.p[this.rnd() < 0.5 ? 0 : 1];
   }
   ko(loser) {
     if (this.phase !== 'fight') return;
     if (this.opt.training) {
-      loser.hp = 1;
+      loser.hp = Math.max(1, loser.hp);
       return;
     }
-    const w = this.other(loser);
     loser.dead = true;
+    if (!this.down.includes(loser)) this.down.push(loser);
+  }
+  /** knockouts count at the end of the step, so two fighters can fall together */
+  settle() {
+    if (!this.down.length || this.phase !== 'fight') return;
+    const [l] = this.down,
+      double = this.down.length > 1;
+    this.down = [];
     this.phase = 'ko';
     this.pt = 0;
-    this.winner = w;
-    this.ev('ko', { p: loser, perfect: w.hp >= w.hp0 });
+    const w = (this.winner = double ? this.drawn() : this.other(l));
+    if (double && w) {
+      w.dead = false; // gets back up, barely
+      w.hp = 1;
+    }
+    this.ev('ko', { p: w ? this.other(w) : l, perfect: !double && w.hp >= w.hp0, double, draw: !w });
   }
 
   // ---- input: directions are relative to facing (numpad notation), buttons are buffered for a few frames
@@ -274,7 +319,7 @@ export class Fight {
       if (p.hist.length > 14) p.hist.pop();
     }
     for (const b of BTN) {
-      if (i[b] && !p.prev[b]) p.buf[b] = this.t;
+      if (i[b] && !p.prev[b]) p.buf[b] = p.press[b] = this.t;
       p.prev[b] = !!i[b];
     }
     if (i.dash && !p.prevDash) p.dashReq = { d: fx < 0 ? 4 : 6, t: this.t };
@@ -479,7 +524,7 @@ export class Fight {
           p.st -= STRANDS.guard;
           p.set('idle');
           p.inv = 14;
-          if (Math.abs(o.x - p.x) < 2.4 && !o.air && o.state !== 'cine') {
+          if (Math.abs(o.x - p.x) < 2.4 && !o.air && !o.dead && o.state !== 'cine') {
             o.move = null;
             o.set('hit', 'hitH');
             o.stun = 20;
@@ -541,6 +586,7 @@ export class Fight {
     o.comboDmg = 0;
     o.scale = 1;
     o.winds = 0;
+    o.lights = 0;
     this.other(o).juggle = 0;
   }
 
@@ -701,64 +747,115 @@ export class Fight {
       if (p.clip === 'crouch') p.f = 6;
     }
   }
-  strike(p, o) {
-    if (!p.move || p.stop > 0 || (p.state !== 'attack' && p.state !== 'jump')) return;
+  // ---- blows. Both fighters are looked at first and only then do blows land, so neither side of the screen has priority.
+  strikes() {
+    const [a, b] = this.p.map((p) => this.reach(p, this.other(p)));
+    if (!a && !b) return;
+    if (a && b) {
+      // two holds at once: equal ones cancel out, a special hold beats a plain throw
+      const ha = a.hold || (a.m.cine ? 3 : 0),
+        hb = b.hold || (b.m.cine ? 3 : 0);
+      if (ha && ha === hb) return this.tech(a.p, a.o);
+      if (ha === 3 || (ha && hb && ha > hb)) return this.land(a);
+      if (hb === 3 || (ha && hb)) return this.land(b);
+      // a blow stops a throw
+      if (ha) return this.land(b);
+      if (hb) return this.land(a);
+      a.trade = b.trade = true;
+    }
+    if (a) this.land(a);
+    if (b) this.land(b);
+  }
+  /** what p's move touches right now, or null */
+  reach(p, o) {
+    if (!p.move || p.stop > 0 || (p.state !== 'attack' && p.state !== 'jump')) return null;
     const fd = p.fd[p.move],
-      m = p.mv(p.move);
-    if (!m.box && !m.grab && p.move !== 'throw') return;
-    if (p.f < fd.s || p.f >= fd.s + fd.a) return;
+      m = p.mv(p.move),
+      c = { p, o, m, A: look(p), D: look(o) };
+    if (!m.box && !m.grab && p.move !== 'throw') return null;
+    if (p.f < fd.s || p.f >= fd.s + fd.a) return null;
     if (p.move === 'throw' || m.grab) {
-      if (p.hitDone) return;
       const r = m.grab ? m.grab : 0.62 + p.c.w + o.c.w,
         ok = o.free || o.state === 'attack' || o.state === 'dash';
-      if (ok && !o.air && o.inv <= 0 && Math.abs(o.x - p.x) < r) {
-        if (!m.grab && this.has(o, 'th', 9)) {
-          p.set('hit', 'hitL');
-          o.set('hit', 'hitL');
-          p.stun = o.stun = 16;
-          p.move = o.move = null;
-          p.kv = -p.face * 0.1;
-          o.kv = p.face * 0.1;
-          this.ev('tech', { x: (p.x + o.x) / 2, y: 1.2 });
-          return;
-        }
-        p.hitDone = 1;
-        p.set('grab', m.grab ? 'grab' : 'throwHit');
-        p.gm = m.grab ? m : { dmg: 130 };
-        p.move = null;
-        o.move = null;
-        o.set('thrown', m.grab ? 'hitL' : 'thrown');
-        o.vis = 1;
-        o.y = 0;
-        o.vy = 0;
-        o.face = -p.face;
-        this.ev('grab', { x: o.x, y: 1.2 });
-        if (Math.abs(p.x + p.face * 0.75) > WALL) p.x = (WALL - 0.75) * Math.sign(p.x);
-      }
-      return;
+      if (p.hitDone || !ok || o.air || o.inv > 0 || Math.abs(o.x - p.x) >= r) return null;
+      c.hold = m.grab ? 2 : 1;
+      return c;
     }
     const win = m.multi ? 1 + Math.floor((p.f - fd.s) / m.multi) : 1;
-    if (p.hitDone >= win) return;
+    if (p.hitDone >= win) return null;
     const h = o.hurt();
-    if (!h) return;
-    const [a, b, c, d] = m.box,
+    if (!h) return null;
+    const [a, b, lo, hi] = m.box,
       x0 = p.x + (p.face > 0 ? a : -b),
       x1 = p.x + (p.face > 0 ? b : -a);
-    if (x1 < h[0] || x0 > h[1] || p.y + d < h[2] || p.y + c > h[3]) return;
-    p.hitDone = win;
-    const y = Math.max(h[2] + 0.1, Math.min(h[3] - 0.1, p.y + (c + d) / 2)),
-      hx = p.face > 0 ? Math.min(x1, h[0] + 0.18) : Math.max(x0, h[1] - 0.18);
-    this.hit(p, o, m, hx, y, p.face);
+    if (x1 < h[0] || x0 > h[1] || p.y + hi < h[2] || p.y + lo > h[3]) return null;
+    c.win = win;
+    c.y = Math.max(h[2] + 0.1, Math.min(h[3] - 0.1, p.y + (lo + hi) / 2));
+    c.x = p.face > 0 ? Math.min(x1, h[0] + 0.18) : Math.max(x0, h[1] - 0.18);
+    c.dir = p.face;
+    return c;
   }
-  hit(p, o, m, x, y, dir, projectile) {
+  land(c) {
+    const { p, o, m } = c;
+    if (!c.hold) {
+      p.hitDone = c.win;
+      return this.hit(p, o, m, c.x, c.y, c.dir, false, c);
+    }
+    // two plain throws within a moment of each other cancel out
+    if (!m.grab && this.escapes(o, ESCAPE.before)) return this.tech(p, o);
+    p.hitDone = 1;
+    p.set('grab', m.grab ? 'grab' : 'throwHit');
+    p.gm = m.grab ? m : { dmg: 130 };
+    p.move = null;
+    o.move = null;
+    o.set('thrown', m.grab ? 'hitL' : 'thrown');
+    o.vis = 1;
+    o.y = 0;
+    o.vy = 0;
+    o.face = -p.face;
+    this.ev('grab', { x: o.x, y: 1.2, p, o, big: !!m.grab });
+    if (Math.abs(p.x + p.face * 0.75) > WALL) p.x = (WALL - 0.75) * Math.sign(p.x);
+  }
+  /** a fresh press of Throw, or of light punch and light kick together, no more than n frames ago. Holding does not count. */
+  escapes(p, n) {
+    const { th = -99, lp = -99, lk = -99 } = p.press;
+    return this.t - th <= n || (Math.abs(lp - lk) <= 2 && this.t - Math.max(lp, lk) <= n);
+  }
+  tech(p, o) {
+    for (const [a, b] of [
+      [p, o],
+      [o, p],
+    ]) {
+      a.set('hit', 'hitL');
+      a.stun = 16;
+      a.move = null;
+      a.vis = 1;
+      a.y = a.vy = a.vx = 0;
+      a.kv = (Math.sign(a.x - b.x) || -a.face) * 0.1;
+      a.buf = {};
+      a.press = {};
+    }
+    this.ev('tech', { x: (p.x + o.x) / 2, y: 1.2, p, o });
+  }
+  /** the thrower was knocked away: whoever was being held drops to the ground */
+  letGo(p) {
+    p.set('launch');
+    p.vx = 0;
+    p.vy = 0.02;
+    p.y = Math.max(p.y, 0.02);
+    p.stop = 0;
+    p.inv = Math.max(p.inv, 30);
+  }
+  /** A and D say how attacker and defender stood when the blow touched; in a trade the first blow has already changed them */
+  hit(p, o, m, x, y, dir, projectile, { A = look(p), D = look(o), trade } = {}) {
     if (o.dead && o.state !== 'launch') return;
-    const special = projectile || RANK[p.move] >= 3,
+    const special = projectile || RANK[A.move] >= 3,
       back = o.ix * dir > 0,
-      canBlock = (o.free || o.state === 'guard') && !o.air && back && !m.ub && !(m.low && o.iy >= 0) && !(m.over && o.iy < 0);
+      canBlock = (D.free || D.state === 'guard') && !D.air && back && !m.ub && !(m.low && o.iy >= 0) && !(m.over && o.iy < 0);
     const stop = m.stop ?? 8;
     if (!projectile) {
-      p.stop = stop;
-      p.contact = p.contact || p.f;
+      p.stop = Math.max(p.stop, stop);
+      if (p.state === A.state) p.contact = p.contact || p.f;
     }
     if (canBlock) {
       o.set('guard', o.iy < 0 ? 'blockC' : 'block');
@@ -779,28 +876,45 @@ export class Fight {
     if (m.cine && !projectile) return this.startCine(p, o);
     if (this.first) {
       this.first = false;
+      if (!trade) this.firstBy = p;
       this.ev('first', { p });
     }
-    const counter = o.state === 'attack' && o.f < (o.fd[o.move]?.s ?? 0) + 2;
+    const counter = D.state === 'attack' && D.f < (o.fd[D.move]?.s ?? 0) + 2;
     p.combo++;
-    const sc = Math.max(SUP[p.move] || m.sup ? 0.4 : 0.16, p.scale);
-    p.scale *= p.air ? 0.92 : RANK[p.move] === 1 ? 0.93 : special ? 0.88 : 0.9;
+    const sc = Math.max(SUP[A.move] || m.sup ? 0.4 : 0.16, p.scale);
+    p.scale *= A.air ? 0.92 : RANK[A.move] === 1 ? 0.93 : special ? 0.88 : 0.9;
     const full = p.st >= STRANDS.max;
     const dmg = Math.max(1, Math.round(m.dmg * sc * (counter ? 1.2 : 1) * (full ? 1.12 : 1) * (p.dmgMul ?? 1)));
     if (counter && (m.heavy || special)) this.strand(p, 1, o);
     if (p.combo === 10 || p.combo === 20) this.strand(p, 1, o);
-    o.hp = Math.max(0, o.hp - dmg);
+    // nobody is knocked out in training, nor once the round is decided
+    o.hp = Math.max(this.opt.training || (this.phase !== 'fight' && !o.dead) ? 1 : 0, o.hp - dmg);
     p.comboDmg += dmg;
     o.vis = 1;
-    if (!SUP[p.move] && !m.sup) this.gain(p, dmg * 0.085);
+    if (!SUP[A.move] && !m.sup) this.gain(p, dmg * 0.085);
     this.gain(o, dmg * 0.06);
-    const armour = o.c.armour && o.state === 'attack' && RANK[o.move] >= 3 && !m.heavy && !special && o.hp > 0;
-    this.ev('hit', { x, y, dir, dmg, heavy: m.heavy || special, counter, fx: m.fx, p, o, big: m.sup || m.big, n: p.combo });
-    o.stop = stop + (counter ? 3 : 0);
-    if (armour) return;
+    const armour = o.c.armour && D.state === 'attack' && RANK[D.move] >= 3 && !m.heavy && !special && o.hp > 0;
+    this.ev('hit', {
+      x,
+      y,
+      dir,
+      dmg,
+      heavy: m.heavy || special,
+      counter,
+      fx: m.fx,
+      p,
+      o,
+      big: m.sup || m.big,
+      n: p.combo,
+      m: A.move,
+      trade,
+      armour,
+    });
+    o.stop = Math.max(trade ? o.stop : 0, stop + (counter ? 3 : 0));
+    if (armour) return this.endCombo(p); // no hit stun, so the combo ends here
     o.move = null;
     o.face = -dir;
-    const airborne = o.air || o.y > 0;
+    const airborne = D.air || o.y > 0;
     if (o.hp <= 0) {
       const l = m.launch || [0.05, 0.085];
       o.vx = dir * Math.max(l[0], 0.045);
@@ -810,25 +924,28 @@ export class Fight {
       return;
     }
     if (m.launch || airborne) {
-      const l = m.launch || (p.air ? [0.03, m.heavy ? 0.06 : 0.078] : [0.024, 0.07]);
-      o.juggle += RANK[p.move] === 1 ? 0.6 : p.air ? 0.8 : 1;
+      const l = m.launch || (A.air ? [0.03, m.heavy ? 0.06 : 0.078] : [0.024, 0.07]);
+      o.juggle += RANK[A.move] === 1 ? 0.6 : A.air ? 0.8 : 1;
       const j = Math.max(0.34, 1 - o.juggle * 0.06);
       o.vx = dir * l[0];
       o.vy = Math.max(l[1] * j, l[1] > 0.06 ? 0.034 : 0);
       o.set('launch');
       o.y = Math.max(o.y, 0.02);
-      if (p.air && p.state === 'jump') {
+      if (A.air && p.state === 'jump') {
         p.vy = Math.max(p.vy, 0.04);
       }
       if (o.juggle > 11) o.inv = 60;
       return;
     }
     o.set('hit', o.iy < 0 && o.clip.match(/crouch|C$/) ? 'hitC' : m.hit === 'L' ? 'hitL' : 'hitH');
-    o.stun = Math.max(8, (m.hs ?? 18) + (counter ? 5 : 0) - Math.floor(Math.max(0, p.combo - 9) / 2));
+    if (RANK[A.move] === 1) p.lights++;
+    // long combos hold for less and less time, and a string of light blows soon stops holding at all
+    o.stun = Math.max(8, (m.hs ?? 18) + (counter ? 5 : 0) - Math.floor(Math.max(0, p.combo - 9) / 2) - 3 * Math.max(0, p.lights - 4));
     o.kv = dir * (m.kb ?? 0.06);
   }
   // scripted throws: carry the victim along a path in the thrower's space
   grab(p, o) {
+    if (p.clip !== 'grab' && p.f <= ESCAPE.after && this.escapes(o, p.f - 1)) return this.tech(p, o);
     const big = p.clip === 'grab',
       path = big
         ? [
@@ -869,10 +986,7 @@ export class Fight {
         if (!big) o.face = p.face;
         o.stop = p.stop = 9;
         this.ev('slam', { x: o.x, y: 0.1, dmg: d, big, p, o });
-        if (o.hp <= 0) {
-          o.dead = true;
-          this.ko(o);
-        }
+        if (o.hp <= 0) this.ko(o);
       }
     } else if (p.f >= p.fd[p.clip].n) p.set('idle');
   }
@@ -880,7 +994,10 @@ export class Fight {
   startCine(p, o) {
     const C = CINE[p.id];
     for (const q of this.proj) q.dead = true;
-    if (this.first) this.first = false;
+    if (this.first) {
+      this.first = false;
+      this.firstBy = p;
+    }
     p.combo++;
     this.strand(p, 2, o);
     p.cs = Math.max(0.5, p.scale);
@@ -941,8 +1058,11 @@ export class Fight {
       o.set('ground');
       this.ev('slam', { x: o.x, y: 0.1, dmg: 0, big: C.big, p, o });
       if (o.hp <= 0) {
-        o.dead = true;
-        p.hold = 1;
+        if (this.opt.training) o.hp = 1;
+        else {
+          o.dead = true;
+          p.hold = 1;
+        }
       }
     }
     if (p.f >= p.fd.cine.n) {
