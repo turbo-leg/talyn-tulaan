@@ -1216,6 +1216,24 @@ export const T = {
   stolen: ['Strand cut', 'Хялгас таслав'],
   air: ['jump after it', 'араас нь үсэр'],
   survived: ['Still standing', 'Тогтож үлдлээ'],
+  learn: ['Learn to fight', 'Тулаанд сурах'],
+  learnD: ['Five minutes with grandmother', 'Эмээтэй таван минут'],
+  hello: [
+    'First time on the steppe? Grandmother can teach you in five minutes.',
+    'Талд анх удаа ирж байна уу? Эмээ таван минутад зааж өгье.',
+  ],
+  trials: ['Combo trials', 'Холбоо цохилтын сорил'],
+  lessons: ['Lessons', 'Хичээлүүд'],
+  skipL: ['Skip this lesson', 'Энэ хичээлийг алгасах'],
+  show: ['Show me', 'Үзүүлээч'],
+  list: ['All trials', 'Бүх сорил'],
+  inputs: ['Show my buttons', 'Дарсан товчийг харуулах'],
+  options: ['Options', 'Тохиргоо'],
+  reset: ['Start position', 'Эхний байрлал'],
+  dAfter: ['blocks after the first hit', 'эхний цохилтын дараа хаана'],
+  dWake: ['wakes up attacking', 'босонгуутаа довтолно'],
+  tipsOn: ['Tips: turn on', 'Зөвлөгөөг нээх'],
+  tipsOff: ['Tips: turn off', 'Зөвлөгөөг хаах'],
 };
 
 /** practice routes shown in the move list; tools check that each one really connects */
