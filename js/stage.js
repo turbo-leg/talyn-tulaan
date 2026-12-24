@@ -135,8 +135,7 @@ export class Stage {
       s.remove(this.g);
       this.g.traverse((o) => {
         if (o.userData.own) {
-          o.geometry?.dispose();
-          o.material?.dispose?.();
+          o.geometry?.dispose(); // the material stays, so its compiled shader does too: a cut between places must not stutter
         }
       });
     }
@@ -144,15 +143,8 @@ export class Stage {
     s.add(g);
     const own = (m) => ((m.userData.own = true), g.add(m), m),
       R = rnd(id.length * 7919 + 13);
-    s.fog = new THREE.Fog(P.fog[0], P.fog[1], P.fog[2]);
-    s.background = C(P.fog[0]);
-    this.key.color.set(P.key[0]);
-    this.key.intensity = P.key[1];
-    this.hemi.color.set(P.hemi[0]);
-    this.hemi.groundColor.set(P.hemi[1]);
-    this.hemi.intensity = P.hemi[2];
-    toonUniforms.rimColor.value.set(P.rim);
     this.keyOff = new THREE.Vector3(P.sun[0] < 0 ? -3.2 : 3.2, 7.5, 6);
+    this.u = { mt: [] };
     if (P.home) {
       this.fans = [];
       this.sway = [];
@@ -171,12 +163,11 @@ export class Stage {
       g.traverse((o) => {
         if (o.isMesh) o.receiveShadow = false;
       });
-      this.hearth.intensity = 3;
+      this.look(null);
       return;
     }
-    this.hearth.intensity = 0;
     // sky dome
-    own(
+    const dome = own(
       new THREE.Mesh(
         new THREE.SphereGeometry(180, 40, 24),
         new THREE.ShaderMaterial({
@@ -204,7 +195,9 @@ export class Stage {
       }`,
         }),
       ),
-    ).renderOrder = -10;
+    );
+    dome.renderOrder = -10;
+    this.u.sky = dome.material.uniforms;
     // mountain ranges: faceted, two-tone, optional snow caps
     const hash = (x, z) => {
         const v = Math.sin(x * 127.1 + z * 311.7 + id.length * 17) * 43758.5453;
@@ -258,6 +251,7 @@ export class Stage {
       f.setAttribute('color', new THREE.BufferAttribute(col, 3));
       const m = own(new THREE.Mesh(f, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })));
       m.position.z = z;
+      this.u.mt.push(m.material);
     });
     // ground
     const gm = new THREE.MeshLambertMaterial({ color: '#fff' }),
@@ -275,6 +269,7 @@ export class Stage {
       float r=length(vec2(max(abs(gp.x)-5.2,0.),gp.y*1.05))+(.5-fbm(gp*1.6))*1.1;float dd=smoothstep(1.75,1.35,r);vec3 dq=gd*(.90+.16*step(.5,fbm(gp*vec2(3.,8.))));q=mix(q,dq,dd*.92);diffuseColor.rgb=q;`,
         );
     };
+    this.u.gr = gu;
     const gr = own(new THREE.Mesh(new THREE.PlaneGeometry(260, 130, 1, 1).rotateX(-Math.PI / 2), gm));
     gr.position.z = -45;
     gr.geometry.translate(0, 0, 0);
@@ -327,8 +322,76 @@ export class Stage {
       ),
     );
     gs.frustumCulled = false;
+    this.u.gs = gs.material.uniforms;
+    this.u.gsM = gs;
     this.decor(P, R);
     this.weather(P, R);
+    this.look(null);
+  }
+  /** the light of the place. A cutscene can lay changes over it (same fields as PAL, and off, mt, wx, speed, lamp, reach, walls),
+   *  or stand k of the way between two sets of changes; look(null) is the place as it always is */
+  look(o, o2, k = 0) {
+    const P = PAL[this.id],
+      base = { off: this.keyOff.toArray(), mt: '#fff', wx: 1, speed: 1, lamp: P.home ? 3 : 0, reach: 5, walls: 0, tufts: 1 },
+      A = { ...base, ...P, ...o },
+      B = o2 ? { ...base, ...P, ...o2 } : A,
+      n = (a, b) => a + (b - a) * k,
+      c = (t, a, b) => (t.set(a), k && t.lerp(_f.set(b), k), t),
+      s = this.scene;
+    s.fog ??= new THREE.Fog();
+    c(s.fog.color, A.fog[0], B.fog[0]);
+    s.fog.near = n(A.fog[1], B.fog[1]);
+    s.fog.far = n(A.fog[2], B.fog[2]);
+    s.background = c(s.background || new THREE.Color(), A.fog[0], B.fog[0]);
+    c(this.key.color, A.key[0], B.key[0]);
+    this.key.intensity = n(A.key[1], B.key[1]);
+    c(this.hemi.color, A.hemi[0], B.hemi[0]);
+    c(this.hemi.groundColor, A.hemi[1], B.hemi[1]);
+    this.hemi.intensity = n(A.hemi[2], B.hemi[2]);
+    c(toonUniforms.rimColor.value, A.rim, B.rim);
+    this.off = A.off.map((x, i) => n(x, B.off[i]));
+    this.aim = A.aim || null;
+    this.speed = n(A.speed, B.speed);
+    this.lampI = n(A.lamp, B.lamp);
+    this.hearth.position.set(...(A.lampAt || [0.1, 0.5, 1.1]));
+    this.hearth.color.set(A.lampC || '#ff8a3a');
+    const q = this.key.shadow.camera;
+    if (q.right !== A.reach) {
+      q.right = A.reach;
+      q.left = -A.reach;
+      q.top = A.reach * 0.92;
+      q.bottom = -A.reach * 0.5;
+      q.updateProjectionMatrix();
+    }
+    const u = this.u;
+    if (u.sky) {
+      ['a', 'b', 'c'].forEach((x, i) => c(u.sky[x].value, A.sky[i], B.sky[i]));
+      c(u.sky.sc.value, A.sun[2], B.sun[2]);
+      c(u.sky.cc.value, A.cloud[0], B.cloud[0]);
+      u.sky.sun.value.set(n(A.sun[0], B.sun[0]), n(A.sun[1], B.sun[1]), -1).normalize();
+      u.sky.k.value.set(n(A.sun[3], B.sun[3]), n(A.cloud[1], B.cloud[1]), n(A.stars || 0, B.stars || 0), n(A.aurora || 0, B.aurora || 0));
+      u.mt.forEach((m) => c(m.color, A.mt, B.mt));
+      ['ga', 'gb', 'gd'].forEach((x, i) => c(u.gr[x].value, A.ground[i], B.ground[i]));
+      c(u.gs.a.value, A.grass[0], B.grass[0]);
+      c(u.gs.b.value, A.grass[1], B.grass[1]);
+      c(u.gs.f.value, A.fog[0], B.fog[0]);
+      u.gsM.visible = !!A.tufts;
+      u.wx.visible = !!A.wx;
+      u.wx.material.uniforms.k.value = u.wx.userData.k * (A.wx === 1 ? 1 : A.wx);
+    }
+    if (P.home)
+      this.g.traverse((m) => {
+        if (m.isMesh) m.receiveShadow = !!A.walls;
+        if (m.isMesh) m.castShadow = !A.walls;
+      });
+  }
+  /** leave things out of the picture: 'all', or the names of props ('fans' is the crowd) */
+  dress(hide) {
+    const no = (n) => hide === 'all' || !!hide?.includes(n);
+    for (const o of this.g?.children || []) if (o.userData.prop) o.visible = !no(o.userData.name);
+    this.fans?.forEach((m) => (m.visible = !no('fans')));
+    if (this.falcon) this.falcon.visible = !no('falcon');
+    this.cold = !!hide && (hide === 'all' || hide.includes('fires'));
   }
   /** clear the left side for the title lettering */
   hero(on) {
@@ -346,6 +409,7 @@ export class Stage {
     o.scale.setScalar(s);
     o.rotation.y = ry;
     o.userData.prop = 1;
+    o.userData.name = name;
     this.g.add(o);
     return o;
   }
@@ -424,6 +488,8 @@ export class Stage {
         m.position.set(x, 0.8, -7 - R() * 3);
         m.rotation.y = i % 2 ? 0 : Math.PI;
         m.userData.own = true;
+        m.userData.prop = 1;
+        m.userData.name = 'bones';
         this.g.add(m);
       }
     if (P.falcon) {
@@ -471,14 +537,17 @@ export class Stage {
     );
     m.frustumCulled = false;
     m.userData.own = true;
+    m.userData.k = m.material.uniforms.k.value;
+    this.u.wx = m;
     this.g.add(m);
   }
   update(dt, camX) {
-    const t = (this.time.value += dt);
-    this.key.position.set(camX * 0.6 + this.keyOff.x, this.keyOff.y, this.keyOff.z);
-    this.key.target.position.set(camX * 0.6, 0.8, 0);
+    const t = (this.time.value += dt * this.speed),
+      [ax, ay, az] = this.aim || [camX * 0.6, 0.8, 0];
+    this.key.position.set(ax + this.off[0], (this.aim ? ay : 0) + this.off[1], az + this.off[2]);
+    this.key.target.position.set(ax, ay, az);
     this.flash.intensity *= Math.pow(0.0008, dt);
-    if (this.P.home) this.hearth.intensity = 3 + Math.sin(t * 9) * 0.5 + Math.sin(t * 23) * 0.5;
+    this.hearth.intensity = this.lampI && this.lampI * (1 + (Math.sin(t * 9) + Math.sin(t * 23)) / 6);
     this.cheer = Math.max(0, this.cheer - dt);
     if (this.fans?.length && this.fr++ % 2 === 1) {
       const o = _o,

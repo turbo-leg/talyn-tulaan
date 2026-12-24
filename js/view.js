@@ -428,6 +428,9 @@ export class View {
       this.comp.setSize(w, h);
     }
   }
+  make(id, tint) {
+    return new Actor(this, id, tint);
+  }
   setActors(list) {
     this.actors.forEach((a) => a.dispose());
     this.actors = list.map((q) => q && new Actor(this, q.id, q.tint)).filter(Boolean);
@@ -1332,7 +1335,8 @@ export class View {
       const up = Math.max(0, hy - 0.35) + (b.c.h > 2 || a.c.h > 2 ? 0.14 : 0);
       P.set(cx, 1.32 + up * 0.4 + (z - 6) * 0.05, z + up * 0.7);
       T.set(cx, 1.08 + up * 0.42 + (asp < 1 ? 0.25 : 0), 0);
-      if (F.phase === 'intro') {
+      if (F.phase !== 'intro') this.matched = 0;
+      if (F.phase === 'intro' && !this.matched) {
         const t = Math.min(1, F.pt / 90),
           e = 1 - (1 - t) ** 3;
         P.x += (1 - e) * 5;
@@ -1395,7 +1399,11 @@ export class View {
       T.set(Math.sin(t * 0.08) * 1.2, 2.3, -4);
       k = 0.03;
     }
-    if (this.mode === 'cut' && this.shot) {
+    const lens = this.mode === 'cut' && this.shot?.at ? this.shot : null; // a directed shot: js/cine.js moves the camera
+    if (lens) {
+      lens.at(P, T, dt, asp);
+      k = 1;
+    } else if (this.mode === 'cut' && this.shot) {
       const s = this.shot,
         t = Math.min(1, (s.t += dt) / s.dur),
         w = asp < 1 ? Math.min(1.9, 0.95 / asp) : asp < 1.4 ? 1.15 : 1;
@@ -1439,6 +1447,8 @@ export class View {
     this.cam.position.y += (Math.random() - 0.5) * s;
     this.cam.lookAt(this.camT.x, this.camT.y, this.camT.z);
     if (aim?.roll) this.cam.rotateZ(aim.roll);
+    if (lens?.roll) this.cam.rotateZ(lens.roll);
+    this.setLens(lens?.fov || 30, lens?.lift || 0);
     const D = this.dim.material;
     D.opacity += (dim - D.opacity) * 0.25;
     this.dim.visible = D.opacity > 0.01;
@@ -1447,9 +1457,20 @@ export class View {
     B.t.value = this.t * 6;
     this.burst.visible = B.a.value > 0.02;
   }
+  /** focal length, and how far the picture is raised to clear the subtitles */
+  setLens(fov, lift) {
+    const c = this.cam;
+    if (c.fov === fov && (this.lift || 0) === lift) return;
+    c.fov = fov;
+    this.lift = lift;
+    if (lift) c.setViewOffset(c.aspect * 1000, 1000, 0, lift * 1000, c.aspect * 1000, 1000);
+    else if (c.view) c.clearViewOffset();
+    c.updateProjectionMatrix();
+  }
   idleActors(dt) {
+    dt *= this.rate ?? 1;
     for (const a of this.actors) {
-      a.tt = (a.tt ?? 0) + dt * 60;
+      a.tt = (a.tt ?? 0) + dt * 60 * (a.rate ?? 1);
       if (a.to !== undefined) {
         const s = Math.sign(a.to - a.px),
           v = a.c.walk * 60 * dt;
@@ -1462,12 +1483,13 @@ export class View {
       a.place(a.px, a.py || 0, a.pf, a.pz || 0);
       a.pivot.rotation.y = Math.PI / 2 - (a.turn || 0);
       extras(a, nm, a.tt);
-      a.physics(0.9);
+      a.rig?.(a, dt);
+      a.physics(a.wind ?? this.breeze ?? 0.9);
       {
         const sp = this.speaker,
-          me = sp && sp.who === a.id && (this.actors.length < 2 || this.actors.indexOf(a) === (sp.side ?? 0)),
+          me = sp && sp.who === a.id && (a.talks ?? (this.actors.length < 2 || this.actors.indexOf(a) === (sp.side ?? 0))),
           m = me ? (this.mouth?.() ?? 0) : 0;
-        a.express(m > 0.62 ? 'shout' : m > 0.16 ? 'talk' : a.blink() ? 'blink' : null);
+        a.express(m > 0.62 ? 'shout' : m > 0.16 ? 'talk' : a.mood || (a.blink() ? 'blink' : null));
         a.look.smear.value = 0;
         if (a.boy) {
           a.boyS = a.boyS || 'ride';
@@ -1477,7 +1499,7 @@ export class View {
       a.trail.pts.length = 0;
       a.trail.update();
     }
-    if (this.stage.fires?.length) this.burnFires();
+    if (this.stage.fires?.length && !this.stage.cold) this.burnFires();
     this.fx.update();
   }
   render(dt) {
