@@ -1,7 +1,7 @@
 // Every lesson of "Learn to fight" can be finished with real button presses, and every likely mistake gets a hint.
 import fs from 'fs';
 import { Fight } from '../js/sim.js';
-import { LESSONS, LINES, Lesson, YOU, FOE } from '../js/tutorial.js';
+import { LESSONS, LINES, Lesson, YOU, FOE, FRIENDLY, friend } from '../js/tutorial.js';
 import { pupil } from './pupil.mjs';
 import { allLines } from '../js/story.js';
 const fr = JSON.parse(fs.readFileSync(new URL('../assets/frames.json', import.meta.url)));
@@ -60,6 +60,25 @@ say(3, () => { let n = 0; return (l) => (l.g ? {} : n++ % 40 < 3 ? { th: 1 } : {
 say(5, () => { let n = 0; return () => (n++ % 90 < 3 ? { lp: 1 } : {}); }, 'Too late'); // prettier-ignore
 say(9, () => { let n = 0; return () => (n++ % 200 === 60 ? { wi: 1 } : {}); }, 'Too early'); // prettier-ignore
 say(10, () => (l) => ({ x: -l.F.p[0].face }), 'do not block');
+// the friendly fight is friendly: somebody who walks up and presses single, slow buttons wins most of the time
+for (const [name, b] of [
+  ['one slow button', () => ({ lp: 1 })],
+  ['slow, mixed buttons', (n) => ({ [['lp', 'hp', 'lk', 'hk', 'sp', 'th'][(n * 7) % 6]]: 1 })],
+]) {
+  let won = 0;
+  const N = 40;
+  for (let k = 0; k < N; k++) {
+    const F = new Fight(YOU, FOE, fr, { ...FRIENDLY, seed: 5 + k * 13 }),
+      she = friend(F),
+      [p, o] = F.p;
+    for (let t = 0; F.phase !== 'over' && t < 9000; t++) {
+      const i = F.phase !== 'fight' ? {} : Math.abs(p.x - o.x) > 1.15 ? { x: p.face } : t % 40 < 3 ? b((t / 40) | 0) : {};
+      F.step([i, she.next()]);
+    }
+    won += p.wins;
+  }
+  check(`friendly fight, ${name}: wins at least 7 of 10`, won >= N * 0.7, `${won}/${N}`);
+}
 // the lines can be recorded
 const all = allLines(),
   ids = new Set(all.map((x) => x.id));

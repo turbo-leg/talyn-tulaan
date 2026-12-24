@@ -613,7 +613,7 @@ export function startLesson(n) {
   const { G } = C,
     real = !!LESSONS[i].real,
     live = G.coach === learn && G.screen === 'hud' && C.F && C.F.phase === 'fight' && !learn.ai && !real;
-  learn.opts = real ? { need: 1, hp: [1, 0.7], dmg: [1.25, 0.6], seed: 5 } : { free: 1, seed: 5 };
+  learn.opts = real ? { ...FRIENDLY } : { free: 1, seed: 5 };
   learn.skip = !real;
   if (G.coach !== learn) G.coach?.end();
   G.mode = 'learn';
@@ -621,7 +621,7 @@ export function startLesson(n) {
   G.stage = STAGE;
   G.coach = learn;
   if (!live) C.fight();
-  learn.ai = real ? new AI(1, C.F, 0.04) : null;
+  learn.ai = real ? friend(C.F) : null;
   l = real ? null : new Lesson(C.F, i);
   hud();
   draw();
@@ -634,6 +634,17 @@ function hud() {
   h.toggle('khii', q.hud === 'khii' || !!q.real);
   h.toggle('str9', q.hud === 'str9' || !!q.real);
   h.toggle('grow', q.hud === 'str9');
+}
+/** the friendly fight: she hits softly, and stands still to think every few seconds. tests/lessons.mjs checks that a beginner mostly wins. */
+export const FRIENDLY = { need: 1, hp: [1, 0.6], dmg: [1.25, 0.5], seed: 5 };
+export function friend(F) {
+  const ai = new AI(1, F, 0.04);
+  return {
+    next() {
+      const i = ai.next();
+      return F.t % 240 < 130 ? i : {};
+    },
+  };
 }
 const goNext = () => startLesson(Math.min(i + 1, LESSONS.length - 1));
 function draw() {
