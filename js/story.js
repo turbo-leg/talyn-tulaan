@@ -222,8 +222,8 @@ Object.assign(PAIRS, {
   },
   'nomin-suren': {
     d: [
-      'Both of them were looking for the same person. Neither of them knew it yet.',
-      'Хоёулаа нэг хүнийг хайж явав. Тэгснээ хоёул мэдсэнгүй.',
+      'They had both been following the same white hair, from opposite ends.',
+      'Хоёулаа нэг цагаан хялгасны мөрөөр, хоёр талаас нь явж байжээ.',
     ], // draft
     nomin: ['I found a white hair. Is it yours?', 'Би цагаан хялгас оллоо. Чинийх үү?'], // draft
     suren: ['It belongs on this pole. Give it to me.', 'Энэ ишнийх. Надад өг.'], // draft
@@ -246,7 +246,7 @@ Object.assign(PAIRS, {
   },
   'salkhi-suren': {
     d: ['There is hair from that mare’s grandmother in the ninth banner.', 'Тэр гүүний эмгийн хялгас ес дэх тугт бий.'], // draft
-    boy: ['She likes you! She never likes anybody.', 'Чи түүнд таалагдаж байна! Тэр хэнд ч дурладаггүй юм.'], // draft
+    boy: ['She likes you! She never likes anybody.', 'Чи түүнд таалагдаж байна! Тэр хэнийг ч тоодоггүй юм шүү дээ.'], // draft
     suren: ['Get down from there, boy. You will be hurt.', 'Буу, хүү минь. Гэмтчихнэ.'], // draft
   },
   'suren-mangas': {
