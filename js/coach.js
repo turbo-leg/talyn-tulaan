@@ -61,6 +61,24 @@ export const STEP = {
   ak: { m: 'jk', k: ['hk'], i: { hk: 1 } },
   ag: { m: 'ag', k: ['th'], i: { th: 1 } },
 };
+/** What may follow what without a pause (RANK in sim.js). Anything else is a link: wait until the last blow is over, then press */
+const ORDER = { lp: 1, '2lp': 1, lk: 1, '2lk': 1, hp: 2, hk: 2.2, '2hp': 2.4, '2hk': 2.6, s1: 3, s2: 3, s3: 3, sup1: 4, sup: 4, sup3: 4 },
+  UP = /^(ap|ak|ag)$/;
+export const linked = (a, b) =>
+  UP.test(a) ? !UP.test(b) && b !== 'wind' : !!ORDER[a] && !!ORDER[b] && ORDER[b] <= ORDER[a] && !(ORDER[a] === 1 && ORDER[b] === 1);
+/** is this the moment to press the next step? */
+export function ready(F, steps, i) {
+  const [p, o] = F.p;
+  if (p.stop > 0) return false;
+  if (i === 0) return p.free;
+  if (linked(steps[i - 1], steps[i])) return p.y <= 0 && (p.free || (p.state === 'land' && p.f >= 2)) && !o.free;
+  return (
+    (p.free && !o.free) ||
+    (p.state === 'attack' && !!p.contact) ||
+    (p.state === 'jump' && p.prejump <= 0 && (!p.airAct || !!p.contact) && (steps[i - 1] !== 'jump' || p.combo > 0 || p.vy < 0)) ||
+    (p.state === 'wind' && p.f >= 2)
+  );
+}
 /** the hands of the computer: plays combo steps with real button presses, each held for three frames */
 export class Hands {
   constructor(F, steps, delay = 0) {
@@ -68,20 +86,13 @@ export class Hands {
   }
   /** `landed` is how many steps have landed so far */
   next(landed) {
-    const [p, o] = this.F.p;
+    const [p] = this.F.p;
     if (this.hold > 0) {
       this.hold--;
       return this.cur;
     }
     if (this.i >= this.steps.length || landed < this.i) return {};
-    const ready =
-      this.i === 0
-        ? p.free
-        : (p.free && !o.free) ||
-          (p.state === 'attack' && p.contact) ||
-          (p.state === 'jump' && p.prejump <= 0 && (!p.airAct || p.contact)) ||
-          (p.state === 'wind' && p.f >= 2);
-    if (!ready || p.stop > 0 || ++this.wait <= 1 + this.delay) return {};
+    if (!ready(this.F, this.steps, this.i) || ++this.wait <= 1 + this.delay) return {};
     const q = STEP[this.steps[this.i++]].i;
     this.cur = { ...q, x: (q.x || 0) * p.face };
     this.hold = 3;
@@ -115,7 +126,9 @@ export class Track {
       else if ((e.type === 'hit' || e.type === 'cine' || (e.type === 'grab' && this.pend === 'ag')) && this.pend) land();
       else if (e.type === 'block' && this.i) return this.fail('late');
     }
-    if (this.i && !this.done && p.combo === 0) this.fail(this.pend ? 'miss' : 'late');
+    if (p.combo) this.struck = true;
+    if (this.i && !this.done && p.combo === 0 && (this.struck || p.state === 'land'))
+      this.fail(this.pend || !this.struck ? 'miss' : 'late');
   }
   fail(why, m) {
     this.drop = { why, m, at: this.i };
@@ -145,8 +158,9 @@ export function place(F, x = [-1.35, 1.35]) {
 
 // ---------- the panel under the fighters
 let last = '',
+  bar = '',
   keys = [];
-/** draws the panel. m: { face, n, title, say, hint, goal, row, on, btns: [[label, fn]] } */
+/** draws the panel. m: { face, n, title, more, say, hint, goal, row, on, btns: [[label, fn]], bar: 1 for buttons at the top of the screen } */
 export function panel(m) {
   const e = $('#coach');
   if (!m) {
@@ -154,6 +168,7 @@ export function panel(m) {
     keys = [];
     e.classList.remove('on');
     e.innerHTML = '';
+    if (bar) $('#trn').innerHTML = bar = '';
     $('#hud').classList.remove('coach', 'khii', 'str9', 'grow');
     lift(false);
     warn(null);
@@ -161,11 +176,9 @@ export function panel(m) {
   }
   keys = m.btns || [];
   const dev = device(),
-    html = `<img src="${m.face}" alt=""><div class="b"><div class="h"><span class="n">${m.n}</span><b>${m.title}</b><span class="act">${keys
-      .map(([l], i) => `<button data-c="${i}" tabindex="-1">${dev === 'key' ? `<kbd>${i + 1}</kbd>` : ''}${l}</button>`)
-      .join(
-        '',
-      )}</span></div><p class="${m.hint ? 'hint' : ''}">${rich(m.hint || m.say)}</p><div class="r">${m.goal ? `<span class="g">${rich(m.goal)}</span>` : ''}${m.row}</div></div>`;
+    btns = keys.map(([l], i) => `<button data-c="${i}" tabindex="-1">${dev === 'key' ? `<kbd>${i + 1}</kbd>` : ''}${l}</button>`).join(''),
+    html = `<img src="${m.face}" alt=""><div class="b"><div class="h"><span class="n">${m.n}</span><b>${m.title}</b>${m.more || ''}${m.bar ? '' : `<span class="act">${btns}</span>`}</div><p class="${m.hint ? 'hint' : ''}">${rich(m.hint || m.say)}</p><div class="r">${m.goal ? `<span class="g">${rich(m.goal)}</span>` : ''}${m.row}</div></div>`;
+  if (m.bar && bar !== btns) $('#trn').innerHTML = bar = btns;
   if (html === last) return;
   last = html;
   e.innerHTML = html;
@@ -227,7 +240,7 @@ export function init(ctx) {
   C = ctx;
   addEventListener('keydown', (e) => {
     if (C.G.screen !== 'hud' || C.busy() || e.repeat) return;
-    const n = { Digit1: 0, Digit2: 1 }[e.code];
+    const n = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4 }[e.code];
     if (n !== undefined && spare(e.code) && press(n)) e.preventDefault();
   });
   const click = (e) => {

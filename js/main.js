@@ -1463,7 +1463,7 @@ function pause(why) {
 /** the practice menu takes the place of the pause. Where: a door out of it (js/labmenu.js) */
 function practice() {
   const go = {
-      trials: () => trialList(G.p[0], () => pause()),
+      trials: () => trialList(G.p[0], () => pause(), G.p[1]),
       moves: () => moves(F.p[0].id, () => pause()),
       settings: () => prefs(pause),
       select() {
@@ -1789,7 +1789,7 @@ function frame(now) {
   inp.pads((k, i) => (G.screen === 'select' && !$('#over').classList.contains('on') ? sel.pad(k, i) : nav(k)));
   if (G.screen === 'hud') poll();
   if (G.screen === 'hud' && F && !paused && F.phase !== 'end') {
-    acc += dt * 60 * out.rate(dt) * view.brute.rate(dt) * room.rate() + (room.step() ? 1 : 0);
+    acc += dt * 60 * out.rate(dt) * view.brute.rate(dt) * (G.coach?.rate?.() ?? 1) * room.rate() + (room.step() ? 1 : 0);
     let n = 0;
     while (acc >= 1 && n++ < 5 && G.screen === 'hud' && F.phase !== 'end') {
       acc--;

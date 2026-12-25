@@ -45,7 +45,7 @@ def press(p):
     ck('arrows and Enter: the right corner',sh() and S('spot')=='R',S('spot')); pg.click('#sheet [data-f="go:corner"]'); ck('one press, and corner combos begin',not sh() and S('spot')=='R' and S('guard')=='after',[S('spot'),S('guard')])
     k('Escape'); pg.click('#sheet [data-f="go:drill"]'); r=J('''()=>{const L=TT.room.now(),K=TT.K;let g=0;for(let i=0;i<2500&&L.dr.ok<2;i++){const F=TT.F,[p,o]=F.p,d=L.dr,away=o.x>p.x?'l':'r',tp=TT.inp.tp;for(const q in tp)tp[q]=0;if(d.q&&!d.done){if(d.blocked&&p.free&&p.state!=='guard')tp.lp=i%3?0:1;else if(d.t>d.go-2){tp[away]=1;if(d.q.low)tp.d=1}}TT.tick()}for(const q in TT.inp.tp)TT.inp.tp[q]=0;return [L.dr.ok,document.querySelector('#labP').className]}''') if J('!!TT.inp') else None
     ck('the drill counts',r is None or r[0]>=2,r); ck('the drill speaks',J("document.querySelector('#labP').classList.contains('on')"))
-    for out,sel in (('trials','#sheet .less'),('moves','#sheet h2'),('settings','#sheet .setT')):
+    for out,sel in (('trials','#sheet .cbL'),('moves','#sheet h2'),('settings','#sheet .setT')):
         if not sh(): k('Escape')
         pg.click(f'#sheet [data-f="out:{out}"]'); ck('a door: '+out,sh() and J('s=>!!document.querySelector(s)',sel) and J("!document.querySelector('#sheet .lab')")); k('Escape'); pg.wait_for_timeout(40); ck('and back to practice',J("!!document.querySelector('#sheet .lab')"))
     pg.click('#sheet [data-f="out:title"]'); ck('main menu, and nothing is left',J("TT.G.screen")=='title' and J("!TT.room.now()&&!document.querySelector('#trn').innerHTML&&!document.querySelector('#hud').classList.contains('lab')"))
