@@ -1654,13 +1654,17 @@ export class View {
     this.fx.update();
   }
   render(dt) {
+    if (this.own) return this.own(dt); // a screen that draws its own picture: js/select.js
     const still = this.brute?.still; // a clean cut: for a moment not even the grass moves
     if (!still || this.brute.frozen) this.camera(dt);
     this.stage.update(still ? 0 : dt, this.camT.x);
     if (this.quality === 2 && this.comp) this.comp.render(dt);
     else this.r.render(this.scene, this.cam);
     this.brute?.drawn();
-    // drop quality if the machine cannot keep up
+    this.pace(dt);
+  }
+  /** drop quality if the machine cannot keep up */
+  pace(dt) {
     if (!this.locked && dt < 0.2) {
       this.slow.push(dt);
       if (this.slow.length > 100) {
