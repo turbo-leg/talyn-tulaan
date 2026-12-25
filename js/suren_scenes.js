@@ -32,7 +32,8 @@ export const flip = (m, cuts) => {
       x: -(q.x || 0),
       yaw: -(q.yaw || 0),
       ...(Array.isArray(q.gaze) ? { gaze: v3(q.gaze) } : {}),
-      ...(q.path ? { path: { ...q.path, p: q.path.p.map((a) => [-a[0], a[1]]) } } : {}),
+      ...(q.path?.p ? { path: { ...q.path, p: q.path.p.map((a) => [-a[0], a[1]]) } } : {}),
+      ...(q.path?.v ? { path: { ...q.path, v: [-q.path.v[0], q.path.v[1]] } } : {}),
     }),
     fit = (f) => (Array.isArray(f) ? (typeof f[0] === 'number' ? v3(f) : f.map((q) => (Array.isArray(q) ? v3(q) : q))) : f);
   return cuts.map((c) => ({
