@@ -25,7 +25,7 @@ class Props(Char):
 c=Props('props'); c.bone('b',(0,0,0),(0,0,1)); G={}
 def grp(n): c.parts=[]; G[n]=c.parts
 M=c.mat
-M('spirit',(.75,.92,1.)); M('wood',hexc('#a8562a')); M('white',hexc('#f3ede0')); M('rope',hexc('#a9854f')); M('gold',hexc('#e0a83c'),gloss=.8); M('stone',hexc('#8d8078')); M('stone2',hexc('#a89a8c')); M('blue',hexc('#1f74c9')); M('red',hexc('#c62f2a')); M('hair',hexc('#1a1416')); M('yellow',hexc('#f0c23a')); M('steel',hexc('#c9d3dc'),gloss=.9); M('brown',hexc('#6b3d24')); M('green',hexc('#2c9a5b')); M('skin',hexc('#c98c62')); M('body',hexc('#ffffff')); M('feather',hexc('#5f4028')); M('cream',hexc('#e9dcc0'))
+M('spirit',(.75,.92,1.)); M('wood',hexc('#a8562a')); M('white',hexc('#f3ede0')); M('rope',hexc('#a9854f')); M('gold',hexc('#e0a83c'),gloss=.8); M('stone',hexc('#8d8078')); M('stone2',hexc('#a89a8c')); M('blue',hexc('#1f74c9')); M('red',hexc('#c62f2a')); M('hair',hexc('#1a1416')); M('yellow',hexc('#f0c23a')); M('steel',hexc('#c9d3dc'),gloss=.9); M('brown',hexc('#6b3d24')); M('green',hexc('#2c9a5b')); M('body',hexc('#ffffff')); M('feather',hexc('#5f4028')); M('cream',hexc('#e9dcc0'))
 # --- running wolf (forward = -Y)
 def leg(b,x,y,z,k1,k2,r): b.add(cap((x,y,z),k1,r,r*.62),.05).add(cap(k1,k2,r*.6,r*.34),.02).add(cap(k2,(k2[0],k2[1]-.07,k2[2]-.02),r*.4,r*.3),.02)
 grp('wolf'); b=S(); b.add(ell((0,-.28,.62),(.15,.26,.19))).add(ell((0,.18,.62),(.12,.28,.145)),.1).add(cap((0,-.45,.70),(0,-.72,.84),.125,.095),.08).add(ell((0,-.80,.88),(.09,.12,.085)),.05).add(cap((0,-.88,.86),(0,-1.05,.82),.05,.03),.03).add(cap((0,-.88,.81),(0,-1.0,.755),.032,.018),.01)
@@ -84,12 +84,7 @@ def tug(name,hm):
     b=S(); [b.add(cap((math.cos(a)*.2,math.sin(a)*.2,3.1),(math.cos(a)*.25,math.sin(a)*.25,2.15+.1*math.cos(a*5)),.055,.02),.03) for a in np.linspace(0,6.283,17)[:-1]]; c.part('hr',sculpt(b,(-.36,-.36,1.98),(.36,.36,3.2),.02),hm,'b',tris=2200)
     c.part('sp',tube([(0,0,3.3),(0,0,3.85)],lambda t:.05*math.sin(.3+t*2.8)+.004,8),'steel','b'); [c.part('sd',tube(curve([(0,0,3.4),(s*.15,0,3.45),(s*.17,0,3.66)],8),lambda t:.022*(1-t)+.004,8),'steel','b') for s in(1,-1)]
 tug('tug_white','white'); tug('tug_black','hair')
-# --- spectators
-hats=['red','blue','yellow','green']; 
-for i,(d,h) in enumerate((('red','blue'),('blue','gold'),('green','red'),('brown','hair'),('yellow','brown'))):
-    grp(f'fan{i}'); b=S().add(cap((0,0,.5),(0,0,1.3),.2,.17)).mir(lambda s:cap((s*.17,0,1.32),(s*.27,-.05,.85),.075,.055),.03); c.part('b',sculpt(b,(-.4,-.3,.25),(.4,.3,1.55),.03),d,'b',tris=500,smooth=1); c.part('s',loft([((0,0,.05),.3,.26),((0,0,.75),.2,.18)],14),d,'b'); c.part('sa',loft([((0,0,.82),.215,.2),((0,0,.95),.215,.2)],14),'yellow' if d!='yellow' else 'blue','b')
-    c.part('h',sculpt(S().add(ell((0,0,1.60),(.1,.11,.125))),(-.14,-.15,1.44),(.14,.15,1.76),.025),'skin','b',tris=200); [c.part('ey',sculpt(S().add(ell((sx*.038,-.104,1.605),(.016,.012,.01 if sx else .01))),(sx*.038-.03,-.13,1.57),(sx*.038+.03,-.08,1.64),.006),'hair','b',tris=60) for sx in(1,-1)]; c.part('mo',tube([(-.03,-.1,1.545),(0,-.109,1.535),(.03,-.1,1.545)],.006,5),'red','b'); c.part('hr',sculpt(S().add(ell((0,.03,1.62),(.108,.108,.12))).keep(plane((0,-1,0),.01),.01),(-.14,-.05,1.46),(.14,.16,1.76),.02),'hair','b',tris=160); c.part('bt',loft([((0,0,0),.2,.2),((0,0,.07),.2,.2)],10),'hair','b')
-    c.part('ht',loft([((0,0,1.67),.15,.16),((0,0,1.71),.13,.14),((0,0,1.86),.015,.015)],14,closed=(False,True)),h,'b')
+# the spectators are in people.py
 # --- Dolgor's ger, seen from inside (north wall is at +Y)
 p=Paint('home_wall',2048,512,'#e8d8b6'); 
 for i in range(40): x=i/40; p.line([(x,0),(x+.10,.86)],9,'#b8672e'); p.line([(x+.10,0),(x,.86)],9,'#c4743a')

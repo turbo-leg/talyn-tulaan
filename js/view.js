@@ -8,6 +8,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { toonify } from './toon.js';
 import { Stage } from './stage.js';
+import { People } from './people.js';
 import { FX, Trail } from './fx.js';
 import { extras } from './outcome.js';
 import { Scabbard } from './victory.js';
@@ -469,8 +470,8 @@ export class View {
     this.size();
   }
   async load(onProgress) {
-    const names = [...ORDER, 'dolgor', 'boy', 'khaan', 'props'],
-      total = 54.1e6,
+    const names = [...ORDER, 'dolgor', 'boy', 'khaan', 'props', 'people'],
+      total = 57.1e6,
       got = {};
     const L = new GLTFLoader();
     this.frames = await (await fetch('assets/frames.json')).json();
@@ -510,7 +511,9 @@ export class View {
     );
     this.props = {};
     for (const o of [...this.assets.props.scene.children]) this.props[o.name] = o;
+    this.folk = new People(this.assets.people.scene);
     this.stage = new Stage(this.scene, this.props, this.low);
+    this.stage.folk = this.folk;
     this.fx = new FX(this.scene, this.low);
     this.brute = new Brute(this);
     onProgress(1);

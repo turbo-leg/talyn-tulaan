@@ -374,6 +374,7 @@ export class Brute {
   /** the ground gives way. size in metres from the middle to the rim */
   crater(x, size, slabs = 0) {
     if (this.rug) return this.shock(x, size);
+    this.st.jolt?.(size); // the first row of the crowd feels it
     x = clamp(x, -9, 9);
     this.mark(CRATER, x, 0.05, size, size * 0.72, R() * 0.6 - 0.3, 1, 6);
     slabs = Math.round(slabs * (this.view.low ? 0.7 : 1));
@@ -833,6 +834,7 @@ export class Brute {
     this.gust(e.x, 0.4 + k * 0.5);
     this.clods(e.x, e.big ? 6 : 2, dir, 0.8, 0.5);
     if (this.rug) this.shock(e.x, k * 0.6);
+    else this.st.jolt?.(k * 0.6);
     if (e.big) {
       this.rock(0.075);
       this.say('sub_l', 1, e.x);
