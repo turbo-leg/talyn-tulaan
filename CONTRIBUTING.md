@@ -17,6 +17,7 @@ Plain ES modules, no build step. three.js 0.187 comes from an importmap in `inde
 ## Checks
 - `npm test`: rules, practice combos, balance (Node only, fast).
 - `tests/*.py`: Playwright checks that drive the real game with software rendering. `tests/pw.py` serves the project folder, `tests/st3h.py` has `game()`, `shot()` and `sheetimg()`. Pictures go to `tests/out/` (not committed). `TT_DEPS` can point to a shared `node_modules`.
+- `tests/boxes.py`: the boxes of the rules over the real fighters, one sheet per fighter.
 - `tests/impact.py`: the weight of the blows. A contact sheet per fighter, or `clean` (nothing left behind) and `rules` (the picture never changes the fight).
 - `tests/victory.py`: the end of a match. `posters <en|mn> <WxH>`, `move <id>`, `press` (nothing is skipped by a held button, nothing is left behind) and `calm`.
 - `tests/places.py`: one night of the story is one place at one hour. Numbers for every chapter, `heroes` for every hero, or `sheet` for pictures.
@@ -34,6 +35,15 @@ Plain ES modules, no build step. three.js 0.187 comes from an importmap in `inde
 
 ## The ordinary people
 Ten people stand and sit behind the fights and in the story: `fan0` broad herder, `fan1` young woman, `fan2` grandmother, `fan3` old man, `fan4` young man, `fan5` girl, `fan6` small boy, `fan7` mother with a baby, `fan8` man with a khadag, `fan9` tall herder with a bowl. `blender/people.py` makes them (one row in `CAST` each; `python blender/people.py`, then `node blender/pack.mjs . people`), `js/people.js` moves them. They have no clips: a pose in `POSES` says where the two hands are, and the arms follow. In a scene, `s.prop('fan3', x, z, size, turn, { pose, sit, look, quiet, joy, dye })` or `people(s, list, o)`; `look` is a point or somebody in the cast. The crowd shouts with `stage.cheer` and feels `stage.jolt`. Check with `tests/people.py`: `cast`, `poses <id>`, `crowd <WxH>`, `cost`, `rules`.
+
+## Where a body is hit
+Nobody writes these boxes by hand. `node tools/boxes.mjs` poses every fighter in every clip of the fight, measures the body and the limb or weapon that strikes, and writes `assets/boxes.js`; `node tools/boxes.mjs salkhi` does it for one fighter and leaves the others alone. Run it after every change to a model, a clip or the timing (`fd` in `js/data.js`, `assets/frames.json`). `npm test` runs it with `--check` and fails when boxes and models are more than 2 cm apart.
+- `js/body.js` is the only place that reads the file: `hurtParts` (what can be hit now), `hitBoxes` (where a blow is now), `reachOf(p, move, o)` (how far it reaches, for the computer player and for tests).
+- Standing, walking, guarding and reeling share one steady set of parts, so that a combo never depends on a breath. In an attack the parts follow the pose, and the limb that strikes can be hit from two frames before the blow until eight after it. Weapons cannot be hit.
+- `WITH` in the tool says what each special strikes with; a new special needs an entry there. Fire, ropes, shock waves and the like have no limb: give those a `box` in `js/data.js`. It always wins over the measurement.
+- `LONGER`, `TIP` and `MUZZLE` are the scales: a few centimetres more or less for one fighter. Compare `node tests/bal.mjs 60` before and after.
+- `w` of a fighter only says how close two of them can stand.
+- Look at it: `python3 tests/boxes.py <id>` draws every attack with its boxes over the real model, `pair <a> <b> <move>` shows the furthest distance at which it still hits, and the training mode has the same boxes (Options, Hitboxes).
 
 ## The victory of a new fighter
 The winner of a match makes one move, and on its accent the picture freezes into a poster. A new fighter needs one clip and one table entry:

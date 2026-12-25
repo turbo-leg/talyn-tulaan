@@ -635,9 +635,6 @@ export const CHARS = {
     moves: {
       hp: { dmg: 78 },
       hk: { dmg: 86 },
-      lk: { adv: [3, 7, 0.02] },
-      clk: { adv: [2, 6, 0.03] },
-      chk: { adv: [5, 10, 0.05] },
       s1: {
         name: ['Dust of the Finish Line', 'Барианы тоос'],
         tick: (f, p, o, F) => {
@@ -672,7 +669,6 @@ export const CHARS = {
       s3: {
         name: ['Double Hoof', 'Хос туурай'],
         dmg: 128,
-        adv: [7, 14, 0.035],
         launch: [0.085, 0.095],
         bs: 19,
         kb: 0.11,
@@ -2155,6 +2151,11 @@ export const T = {
   reA: ['Reach', 'Хүрэх зай'],
   health: ['Health', 'Амь'],
   boxes: ['Hitboxes', 'Цохилтын хүрээ'],
+  bxbody: ['Body', 'Цохигдох бие'],
+  bxlimb: ['Limb held out', 'Сунгасан гар, хөл'],
+  bxhit: ['Blow', 'Цохилт'],
+  bxshot: ['From afar', 'Алсын цохилт'],
+  bxpush: ['Footing', 'Түлхэлцэх зай'],
   dummy: ['Opponent', 'Өрсөлдөгч'],
   dStand: ['stands', 'зогсоно'],
   dBlock: ['blocks', 'хаана'],

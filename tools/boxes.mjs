@@ -47,10 +47,10 @@ const WITH = {
     clp: ['head', 'neck'],
     hp: ['head', 'neck'],
     jp: ['head', 'neck'],
-    lk: ['aR', 'aL'],
-    clk: ['aR', 'aL'],
-    chk: ['aR', 'aL'],
-    hk: ['aR', 'aL'],
+    lk: ['aR'],
+    clk: ['aR'],
+    chk: ['aR'],
+    hk: ['lL'], // she has turned round
     chp: ['aR', 'aL'],
     jk: ['aR', 'aL', 'neck', 'head'],
     s2: ['head', 'neck', 'torso', 'aR', 'aL'],
@@ -75,19 +75,20 @@ function segment(id, bone, mat) {
   if (bone.startsWith('dyn')) return null;
   if (bone === 'pole') return 'pole';
   const side = bone.at(-1),
-    hand = /^(forearm|hand)/.test(bone);
+    hand = /^(forearm|hand|fhoof)/.test(bone);
   if (hand && HELD[id]?.test(mat)) return 'w' + side;
   if (LOOSE[id]?.test(mat)) return null;
   if (hand) return (id === 'salkhi' ? 'f' : 'a') + side;
   if (/^upperarm/.test(bone)) return 'u' + side;
   if (/^thigh/.test(bone)) return 't' + side;
-  if (/^(shin|foot|hoof)/.test(bone)) return 's' + side;
+  if (/^(shin|foot|past|hoof)/.test(bone)) return 's' + side;
   if (/^(head|jaw)/.test(bone)) return id === 'salkhi' || mat === 'face' ? 'head' : null;
-  if (/^neck/.test(bone)) return id === 'salkhi' ? 'neck' : null;
+  if (/^neck/.test(bone)) return id === 'salkhi' ? (bone === 'neck' ? 'neck0' : 'neck1') : null; // her neck bends in the middle
+  if (/^(ear|dock)/.test(bone)) return null;
   return 'torso';
 }
 /** long slanted things are cut into pieces along their length, so that they do not become one big box */
-const CUT = { suren: { pole: 4 }, tomor: { wR: 4 }, nomin: { wL: 4 }, salkhi: { neck: 2 } };
+const CUT = { suren: { pole: 4 }, tomor: { wR: 4 }, nomin: { wL: 4 } };
 
 /** one fighter, ready to be posed */
 export async function rig(id, every = 3) {
@@ -128,12 +129,12 @@ export async function rig(id, every = 3) {
       let s = segment(id, sk.bones[w[0][0]].name, o.material.name);
       if (!s) continue;
       const p = [G.position.getX(i), G.position.getY(i), G.position.getZ(i)];
-      if (/^(pole|w[LR]|neck)$/.test(s)) (seg['~' + s] ??= []).push([vs.length, p]);
+      if (/^(pole|w[LR])$/.test(s)) (seg['~' + s] ??= []).push([vs.length, p]);
       (seg[s] ??= []).push(vs.length);
       vs.push([p, w]);
     }
   });
-  for (const s of ['pole', 'wL', 'wR', 'neck']) {
+  for (const s of ['pole', 'wL', 'wR']) {
     const v = seg['~' + s];
     if (!v) continue;
     delete seg['~' + s];
@@ -168,8 +169,9 @@ export async function rig(id, every = 3) {
     sk.update();
     const B = sk.boneMatrices;
     for (const s in seg) {
-      const X = [],
-        Y = [];
+      const X = new Float32Array(seg[s].length),
+        Y = new Float32Array(seg[s].length);
+      let j = 0;
       for (const i of seg[s]) {
         const [p, w] = vs[i];
         let x = 0,
@@ -179,11 +181,11 @@ export async function rig(id, every = 3) {
           x += W * (B[o] * p[0] + B[o + 4] * p[1] + B[o + 8] * p[2] + B[o + 12]);
           y += W * (B[o + 1] * p[0] + B[o + 5] * p[1] + B[o + 9] * p[2] + B[o + 13]);
         }
-        X.push(x);
-        Y.push(y);
+        X[j] = x;
+        Y[j++] = y;
       }
-      X.sort((q, r) => q - r);
-      Y.sort((q, r) => q - r);
+      X.sort();
+      Y.sort();
       const e = Math.floor(X.length * 0.01);
       out[s] = [X[e], X.at(-1 - e), Y[e], Y.at(-1 - e)];
     }
@@ -214,11 +216,24 @@ const DUCK = 0.15; // whoever crouches also ducks the head: the clip bends the k
 const REACH = [0.06, 0.04, 0.04], // a blow is this much larger than the limb: forward, up and down
   AIR = [0.1, 0.06, 0.06], // both are flying
   // The scales. A few centimetres more or less keep the nine fighters level (tests/bal.mjs), and nobody sees them
-  LONGER = { khuder: -0.1, nomin: 0.02, tomor: -0.06, mangas: -0.09, tselmeg: 0.04, erkhem: 0.05, zairan: 0.03, suren: -0.05, salkhi: 0.18 },
-  MUZZLE = 0.3, // a horse carries its head far out in front: the muzzle can strike, but a blow against it does not count
+  LONGER = {
+    khuder: -0.1,
+    nomin: 0.02,
+    tomor: -0.06,
+    mangas: -0.09,
+    tselmeg: 0.04,
+    erkhem: 0.03,
+    zairan: 0.03,
+    suren: -0.05,
+    salkhi: 0.06,
+  },
+  MUZZLE = 0.2, // a horse carries its head far out in front: the muzzle can strike, but a blow against it does not count
   TIP = -0.15, // Süren's pole is over two metres long and hits as if it were a little shorter
   SUPER = [0.14, 0.45, 0.2]; // and a super is more than a limb: light, wind and dust go with it
 
+/** her head without the end that is furthest from her: in some kicks she has turned round */
+const muzzle = ([a, b, lo, hi], t) =>
+  a + b > t[0] + t[1] ? [a, Math.max(a + 0.15, b - MUZZLE), lo, hi] : [Math.min(b - 0.15, a + MUZZLE), b, lo, hi];
 /** the body as parts that can be hit; `skip`: limbs that are listed on their own */
 function body(P, id, skip = []) {
   // the upper arms make a body wider, but only half of what they stick out is counted
@@ -228,7 +243,7 @@ function body(P, id, skip = []) {
     parts =
       id === 'salkhi'
         ? [
-            [P.head[0], Math.max(P.head[0] + 0.15, P.head[1] - MUZZLE), P.head[2], P.head[3]],
+            muzzle(P.head, P.torso),
             P.neck0,
             P.neck1,
             P.torso,
@@ -305,6 +320,7 @@ export async function measure(id) {
     launch = body(P('launch', 16), id).map((b) => grow(b, id === 'salkhi' ? 0.14 : 0.08)), // somebody in the air is a generous target
     out = { stand, crouch, hitC, jump, launch };
   if (id !== 'salkhi') for (const i of [2, 3]) crouch[0][i] -= DUCK;
+  else for (const b of crouch) b[3] = Math.min(b[3], 1.27); // low enough for an arrow to pass
   // thrown through the air: the legs hang towards the one who struck, and count only down to the shins
   if (id !== 'salkhi') for (const b of launch) b[1] = Math.min(b[1], 0.7);
   for (const k in out) out[k] = out[k].map(cm);
@@ -335,7 +351,7 @@ export async function measure(id) {
         const put = (q, _, all) => [
             q[0],
             // only the point of a pole is shortened, or there would be holes in it
-            q[1] + (who[0][0] !== 'p' ? wide[0] + (LONGER[id] || 0) : all.every((o) => o[1] <= q[1]) ? TIP : 0),
+            q[1] + (who[0][0] !== 'p' ? wide[0] + (RISES(id, mv) ? 0 : LONGER[id] || 0) : all.every((o) => o[1] <= q[1]) ? TIP : 0),
             q[2] - wide[2],
             q[3] + wide[1],
           ],
@@ -344,27 +360,48 @@ export async function measure(id) {
         if (f === s && RISES(id, mv)) first = [f, ...(id === 'salkhi' ? [0, 1, 2] : [0, 1, 2, 3]).flatMap((k) => at(f - k).map(put))];
         else {
           const was = at(f === s ? f : f - 0.5); // half a frame ago, so that nothing quick jumps over anybody
-          list.push([f, at(f).map((q, i) => join(q, was[i])).map(put)]);
+          list.push([
+            f,
+            at(f)
+              .map((q, i) => join(q, was[i]))
+              .map(put),
+          ]);
         }
       }
-      M.hit = [...(first ? [first] : []), ...keys(list, m.multi ? 0.6 : 0.15, first ? 3 : 4, 'all')].map(([f, ...b]) => [f, ...tidy(b.map(cm))]);
+      M.hit = [...(first ? [first] : []), ...keys(list, m.multi ? 0.6 : 0.15, first ? 3 : 4, 'all')].map(([f, ...b]) => [
+        f,
+        ...tidy(b.map(cm)),
+      ]);
     }
     // the body, over the whole move
-    const legs = who.filter((w) => w[0] !== 'p'),
+    const legs = who.filter((w) => (id === 'salkhi' ? /^[al][LR]$/.test(w) : w[0] !== 'p')), // her head, neck and barrel are always part of the body
       full = [];
     for (let f = 1; f < n; f++) {
-      const b = body(P(mv, f), id, f >= s - 2 && f < s + a + 8 && id !== 'salkhi' ? legs : []);
+      const b = body(P(mv, f), id, f >= s - 2 && f < s + a + 8 ? legs : []);
       full.push([f, mv[0] === 'j' ? b.map((q) => [q[0], q[1], Math.min(Math.max(q[2], FEET), q[3] - 0.05), q[3]]) : b]);
     }
     M.body = sections(full, id, mv, s, a);
-    if (who.length && id !== 'salkhi') {
+    if (who.length && (id !== 'salkhi' || legs.length)) {
       const list = [];
       for (let f = Math.max(1, s - 2); f < Math.min(n, s + a + 8); f++) {
         // an uppercut goes through what it meets: its arm can be hit once it has struck
         if (mv === 'chp' && f < s + a) continue;
-        const b = who.flatMap((w) => limb(P(mv, f), w, id)[1]);
+        const b = (id === 'salkhi' ? legs : who).flatMap((w) => limb(P(mv, f), w, id)[1]);
         // whoever comes from above keeps the foot and the fist: a jump must stay worth something
-        list.push([f, b.map((q) => grow([q[0], mv[0] === 'j' ? q[0] + (q[1] - q[0]) * 0.7 : q[1], mv[0] === 'j' ? Math.min(Math.max(q[2], FEET), q[3] - 0.1) : q[2], q[3]], -INSET - 0.01))]);
+        list.push([
+          f,
+          b.map((q) =>
+            grow(
+              [
+                q[0],
+                mv[0] === 'j' ? q[0] + (q[1] - q[0]) * 0.7 : q[1],
+                mv[0] === 'j' ? Math.min(Math.max(q[2], FEET), q[3] - 0.1) : q[2],
+                q[3],
+              ],
+              -INSET - 0.01,
+            ),
+          ),
+        ]);
       }
       M.limb = [...keys(list, 0.2, a > 6 ? 7 : 4).map(([f, ...b]) => [f, ...b.map(cm)]), [list.at(-1)[0] + 1]];
     }
@@ -394,7 +431,7 @@ function sections(full, id, mv, s, a) {
   }
   const n = full.length;
   return runs.flatMap(({ l }) =>
-    keys(l, 0.24, Math.max(1, Math.round((l.length / n) * (n > 60 ? 7 : 4)))).map(([f, ...b]) => [f, ...b.map(cm)]),
+    keys(l, 0.24, Math.max(1, Math.round((l.length / n) * (n > 60 ? 7 : id === 'salkhi' ? 6 : 4)))).map(([f, ...b]) => [f, ...b.map(cm)]),
   );
 }
 

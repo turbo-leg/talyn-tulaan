@@ -20,7 +20,7 @@ def pics(pg,a,only=None,sz=(300,250)):
         J("([s,c,m,f])=>BX.pose(s,c,m,f)",*v); im=Image.open(io.BytesIO(pg.screenshot(type='jpeg',quality=90))).resize(sz); ImageDraw.Draw(im).text((6,4),label,fill='white',stroke_width=2,stroke_fill='black'); return im
     if not only:
         st=J("TT.F.p[0].c.stand||'idle'")
-        out.append([snap('idle','idle',st,None,10),snap('crouch','crouch','crouch',None,30),snap('jump 16','jump','jump',None,16),snap('launch 16','launch','launch',None,16),snap('hit','hit','hitH',None,6),snap('hitC','hit','hitC',None,6),snap('block','block','block',None,15),snap('walk','walkF','walkF',None,9)])
+        out.append([snap('idle','idle',st,None,10),snap('crouch','crouch','crouch',None,30),snap('jump 16','jump','jump',None,16),snap('launch 16','launch','launch',None,16),snap('hit','hit','hitH',None,6),snap('hitC','hit','hitC',None,6),snap('block','block','block',None,15),snap('on the knees','hit',*(['sink',None,56] if J("!!TT.F.p[0].fd.sink") else ['lose',None,50]))])
     row=[]
     for m in (only or 'lp clp lk clk hp hk chp chk jp jk s1 s2 s3 sup1 sup3 sup'.split()):
         fd=J("([m])=>{const p=TT.F.p[0],f=p.fd[m],v=p.mv(m);return f&&f.s!==undefined?[f.s,f.a,f.n]:null}",m)
@@ -35,7 +35,7 @@ if __name__=='__main__':
     with sync_playwright() as p:
         if a[0]=='legend':
             for l,(w,h) in ((0,(1280,720)),(1,(1280,720)),(1,(844,390)),(1,(390,844))):
-                b,pg=game(p,w,h); pg.evaluate("l=>{TT.settings.prefs.lang=l;TT.G.mode='train';TT.G.p=['khuder','nomin'];TT.G.stage='naadam';if(TT.setLang)TT.setLang(l);TT.fight();TT.G.boxes=1;TT.F.phase='fight';TT.F.p[0].x=-.55;TT.F.p[1].x=.55;for(let i=0;i<20;i++)TT.tick();TT.F.start(TT.F.p[0],'hk');for(let i=0;i<13;i++)TT.tick();for(let i=0;i<60;i++)TT.view.camera(1/60);TT.view.render(1/60)}",l); pg.screenshot(path=f'{ROOT}/tests/out/boxes_legend_{l}_{w}.jpg',type='jpeg',quality=88); b.close()
+                b,pg=game(p,w,h); l==(pg.evaluate("document.documentElement.lang")=='mn') or pg.evaluate("document.querySelector('#lang').click()"); pg.evaluate("l=>{TT.G.mode='train';TT.G.p=['khuder','nomin'];TT.G.stage='naadam';TT.fight();TT.G.boxes=1;TT.F.phase='fight';TT.F.p[0].x=-.55;TT.F.p[1].x=.55;for(let i=0;i<20;i++)TT.tick();TT.F.start(TT.F.p[0],'hk');for(let i=0;i<13;i++)TT.tick();for(let i=0;i<60;i++)TT.view.camera(1/60);TT.view.render(1/60)}",l); pg.screenshot(path=f'{ROOT}/tests/out/boxes_legend_{l}_{w}.jpg',type='jpeg',quality=88); b.close()
             raise SystemExit
         b,pg=game(p,480,400); pg.on('pageerror',lambda e:errs.append(str(e))); pg.evaluate(JS)
         if a[0]=='pair':

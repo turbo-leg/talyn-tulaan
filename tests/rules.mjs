@@ -4,6 +4,7 @@ import { Fight } from '../js/sim.js';
 import { AI } from '../js/ai.js';
 import { ORDER } from '../js/data.js';
 import { reachOf } from '../js/body.js';
+import { rig } from '../tools/boxes.mjs';
 import { READ } from '../js/punish.js';
 const fr = JSON.parse(fs.readFileSync(new URL('../assets/frames.json', import.meta.url)));
 let bad = 0;
@@ -587,5 +588,120 @@ for (const [n, id, inp] of [
     }
     check('from the knees: heavy, heavy, launcher, for everybody', !thin.length, thin.join());
   }
+}
+// ---- bodies and blows (js/body.js, measured by tools/boxes.mjs)
+{
+  const NORMAL = ['lp', 'clp', 'lk', 'clk', 'hp', 'hk', 'chp', 'chk'],
+    /** a does m at that distance, by its own hand; does it touch? inp: what the other one holds. side: who does it, and from where */
+    meets = (a, b, m, d, { inp = {}, who = 0, dir = 1 } = {}) => {
+      const F = who ? stage(b, a, d) : stage(a, b, d),
+        p = F.p[who],
+        o = F.p[1 - who];
+      p.x = (-dir * d) / 2;
+      o.x = (dir * d) / 2;
+      const hold = Array.from({ length: 2 }, (_, i) => (i === who ? {} : inp));
+      for (let t = 0; t < 8; t++) F.step(hold);
+      p.x = (-dir * d) / 2;
+      o.x = (dir * d) / 2;
+      F.start(p, m);
+      F.freeze = 0;
+      for (let t = 0; t < p.fd[m].s + p.fd[m].a + 1; t++) {
+        F.step(hold);
+        if (F.events.some((e) => e.type === 'hit' && e.p === p)) return true;
+      }
+      return false;
+    },
+    step = (p, m) => {
+      const v = p.mv(m).adv;
+      return v ? (Math.min(v[1], p.fd[m].s + p.fd[m].a) - v[0] + 1) * v[2] : 0; // how far the move itself walks
+    },
+    pair = (a, b) => stage(a, b, 3).p,
+    wrong = [],
+    uneven = [],
+    under = [];
+  let highs = 0;
+  for (const a of ORDER)
+    for (const b of ORDER)
+      for (const m of NORMAL) {
+        const [p, o] = pair(a, b),
+          r = reachOf(p, m, o),
+          near = Math.max(r.far - 0.04, p.c.w + o.c.w - 0.02),
+          past = r.far + step(p, m) + 0.04;
+        if (!meets(a, b, m, near)) wrong.push(`${a} ${m} ${b} at ${near.toFixed(2)}`);
+        if (meets(a, b, m, past)) wrong.push(`${a} ${m} ${b} still at ${past.toFixed(2)}`);
+        for (const d of [near, past])
+          for (const s of [{ dir: -1 }, { who: 1 }, { who: 1, dir: -1 }])
+            if (meets(a, b, m, d, s) !== (d === near)) uneven.push(`${a} ${m} ${b}`);
+        if (r.high) {
+          highs++;
+          if (meets(a, b, m, near, { inp: { y: -1 } })) under.push(`${a} ${m} ${b}`);
+        }
+      }
+  check(
+    'every normal touches somebody who stands where the picture reaches, and nobody just beyond',
+    !wrong.length,
+    wrong.slice(0, 5).join(', '),
+  );
+  check('the same from the left, from the right and for both players', !uneven.length, uneven.slice(0, 5).join(', '));
+  check('whoever crouches is under a high blow', highs > 10 && !under.length, `${highs} blows, ${under.slice(0, 5).join(', ')}`);
+  const arrows = ORDER.filter((b) => {
+    const F = stage('nomin', b, 2.5);
+    return play(F, 90, at(3, { sp: 1 }), () => ({ y: -1 })).some((e) => e.type === 'hit');
+  });
+  check('and under an arrow, except the Mangas', arrows.join() === 'mangas', arrows.join());
+  // the body mirrored, on every frame of every attack
+  let off = 0;
+  for (const id of ORDER) {
+    const [p, o] = pair(id, id);
+    p.x = -(o.x = 1.3);
+    for (const m of [...NORMAL, 'jp', 'jk', 's1', 's2', 's3', 'sup1', 'sup', 'sup3'])
+      for (let f = 1; f < p.fd[m].n; f++) {
+        for (const q of [p, o]) Object.assign(q, { state: m[0] === 'j' ? 'jump' : 'attack', move: m, clip: m, f, inv: 0 });
+        const [A, B] = [p.hurt(), o.hurt()];
+        if (A.length !== B.length || A.some((a, i) => a[0] !== -B[i][1] || a[1] !== -B[i][0] || a[2] !== B[i][2] || a[3] !== B[i][3] || !(a[1] > a[0] && a[3] > a[2]))) off++; // prettier-ignore
+      }
+  }
+  check('a body is the same body in the mirror', !off, off);
+  // an arm or a leg that has missed can be hit, further out than the body behind it
+  const safe = [];
+  for (const b of ORDER)
+    for (const m of ['hp', 'hk', 'chk']) {
+      const [, o] = pair('tomor', b);
+      Object.assign(o, { x: 0, face: 1, state: 'attack', move: m, clip: m, f: o.fd[m].s + o.fd[m].a + 1 });
+      const parts = o.hurt(),
+        far = (k) => Math.max(...parts.filter((q) => !k || q[4] === k).map((q) => q[1])),
+        [, still] = pair('tomor', b);
+      Object.assign(still, { x: 0, face: 1 });
+      const stand = Math.max(...still.hurt().map((q) => q[1]));
+      if (b !== 'salkhi' && far('limb') < stand + 0.05 && far('limb') < far('body') + 0.1)
+        safe.push(`${b} ${m} ${far('limb').toFixed(2)}/${stand.toFixed(2)}`);
+      if (b === 'salkhi' && far() < 0.6) safe.push(`${b} ${m}`);
+    }
+  check('a blow that has missed leaves the limb open', safe.length <= 2, safe.join(', '));
+  {
+    // Tömör kicks at nothing. Nomin stands where her own light punch would not reach his body, and strikes the leg
+    const F = stage('nomin', 'tomor', 1.62),
+      hit = play(F, 60, at(12, { lp: 1 }), at(0, { hk: 1 })).find((e) => e.type === 'hit' && e.p.idx === 0),
+      G = stage('nomin', 'tomor', 1.62),
+      idle = play(G, 60, at(12, { lp: 1 })).find((e) => e.type === 'hit');
+    check('...in a real fight', hit?.counter === 'punish' && !idle, `${hit?.counter} ${!!idle}`);
+  }
+  // no blow lands across a gap that anybody can see: the real models, at the furthest distance at which it still hits
+  const seen = [];
+  const R = {};
+  for (const id of ['khuder', 'nomin', 'salkhi', 'erkhem']) R[id] = await rig(id);
+  for (const a in R)
+    for (const b in R)
+      for (const m of NORMAL) {
+        const [p, o] = pair(a, b),
+          s = p.fd[m].s,
+          body = Object.values(R[b].pose('idle', 0));
+        let gap = 9;
+        for (let f = s; f < s + p.fd[m].a; f++)
+          for (const l of Object.values(R[a].pose(m, f)))
+            for (const q of body) if (l[2] < q[3] + 0.06 && l[3] > q[2] - 0.06) gap = Math.min(gap, reachOf(p, m, o).far - q[1] - l[1]);
+        if (gap > 0.14) seen.push(`${a} ${m} ${b} ${gap.toFixed(2)}`);
+      }
+  check('no blow lands across a gap', !seen.length, seen.join(', '));
 }
 process.exit(bad ? 1 : 0);
