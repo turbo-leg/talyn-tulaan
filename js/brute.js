@@ -278,7 +278,9 @@ export class Brute {
   settle() {
     this.reset();
     this.line.visible = false;
-    this.st.wave.value.w = this.st.pull.value.y = this.st.sag = 0;
+    this.st.wave.value.w = this.st.pull.value.y = this.st.sag = this.st.sagged = 0;
+    this.st.hemi.intensity = this.st.hemiI;
+    this.st.key.intensity = this.st.keyI;
   }
   /** no slab stands between us and somebody at x */
   open(x) {

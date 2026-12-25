@@ -398,6 +398,15 @@ export class Poster {
     this.eye = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     this.view.r.compile(this.quad, this.eye);
   }
+  /** a target asks for other shaders than the screen does: have them built while the winner is still moving, not at the freeze */
+  warm(...things) {
+    const { r, scene, cam } = this.view,
+      rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
+    r.setRenderTarget(rt);
+    for (const o of things) r.compileAsync(o, cam, scene).catch(() => {});
+    r.setRenderTarget(null);
+    rt.dispose();
+  }
   /** cuts the given things out of the world, one cut for every entry of passes: [things, look], and lays them on a canvas in that order */
   shoot(passes, o) {
     const { view, W, H } = this,

@@ -1646,7 +1646,8 @@ function tick() {
   view.events(F, onEvent);
   out.tick(F);
   if (F.phase === 'over') roundOver();
-  if (F) {
+  if (F && !out.res) {
+    // a match that has just ended belongs to js/victory.js from this very step
     view.sync(F);
     hud();
   }

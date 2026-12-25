@@ -1114,6 +1114,7 @@ export class Victory {
     view.aim = (P, T, asp) => this.aim(P, T, asp);
     view.brute.open(r.x);
     this.poster.ready();
+    if (view.quality < 2) this.poster.warm(r.a.root, r.b.root);
     this.jobs = this.paint();
     this.hush(q.at / 60);
     this.step();
@@ -1282,7 +1283,16 @@ export class Victory {
     const id = this.r.a.id,
       c = new THREE.Color(this.o.CHARS[id].color),
       hx = (k) => '#' + c.clone().multiplyScalar(k).getHexString();
-    return this.q.pal || { A: hx(0.8), A2: hx(0.6), B: '#17110f', C: hx(0.35), P: '#fbf1da' };
+    return (
+      this.q.pal || {
+        A: hx(0.8),
+        A2: hx(0.6),
+        B: '#17110f',
+        C: hx(0.35),
+        P: '#fbf1da',
+        T: '#' + c.lerp(new THREE.Color('#fff'), 0.4).getHexString(),
+      }
+    );
   }
   /** the light of the place, on the fighters only: the ground behind them has `dim` */
   light(k) {

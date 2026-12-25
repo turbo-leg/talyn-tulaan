@@ -744,7 +744,15 @@ export const GAIN = {
   bolt: 0.75,
   horn: 1.3,
   ui_move: 1.4,
-  roar: 1.15,
+    roar: 1.15,
+  scabbard: 3,
+  slide: 3.6,
+  wings: 4.5,
+  pour: 2,
+  stamp: 0.75,
+  onebeat: 0.7,
+  arrowfall: 0.85,
+
 };
 export const MIX = [
   [/^step_heavy/, 0.55],

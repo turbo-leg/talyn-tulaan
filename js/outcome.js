@@ -482,6 +482,8 @@ const CSS =
 .res .sts{flex:none;display:grid;grid-template-columns:repeat(4,auto);gap:0 clamp(12px,1.8vw,26px);text-align:center;align-items:end}.res .sts span{font-size:14px;font-weight:600;opacity:.85;line-height:1.2}.res .sts b{font:italic 900 27px/1.05 var(--big);white-space:nowrap}.res .sts b i{color:var(--gold)}.res .sts b em{opacity:.45;font-size:.8em;margin:0 .18em}
 .res .why{flex:1 1 200px;max-width:460px;font-size:15px;line-height:1.3}.res .why q{display:block;font-weight:800;font-size:17px;quotes:none}.res .why span{opacity:.9}.res .why span b{color:var(--gold)}
 @media(max-height:520px){#over.res #sheet{flex-wrap:wrap;padding-block:7px max(8px,env(safe-area-inset-bottom));gap:5px 14px}.res .sts{column-gap:12px}.res .sts b{font-size:20px}.res .sts span{font-size:12px}.res .why{order:-1;flex:1 0 100%;max-width:none;display:flex;align-items:center;gap:10px}.res .why span{display:none}.res .why q{font-size:14.5px;line-height:1.15}.res .bdg{margin:0}#over.res .btn{padding:5px 12px;min-height:40px}.res .bdg b{font-size:15px;padding:2px 9px 3px}}
+@media(max-width:1000px) and (min-aspect-ratio:1/1){.res .why span{display:none}}
+@media(max-width:760px) and (min-aspect-ratio:1/1){#over.res #sheet{column-gap:8px}.res .sts{column-gap:9px}.res .sts span{font-size:11px}#over.res .btn{padding:4px 8px;font-size:14px}#over.res .row{gap:5px}}
 @media(max-aspect-ratio:1/1){#over.res #sheet{flex-direction:column;align-items:stretch;gap:10px;padding:12px 5vw max(14px,env(safe-area-inset-bottom))}.res .sts{justify-content:space-between}.res .why{flex:none;max-width:none}#over.res .row{margin:0}#over.res .btn{flex:1 1 40%;padding:8px 10px;white-space:normal}}`;
 
 export class Outcome {
