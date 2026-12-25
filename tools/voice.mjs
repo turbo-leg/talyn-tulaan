@@ -32,6 +32,21 @@ for (const lang of langs)
       h = createHash('sha1').update([l[lang], MODEL, cast[l.who].voice_id].join('|')).digest('hex').slice(0, 12);
     if (done[key] !== h || !man[key] || !fs.existsSync(path.join(out, man[key]))) jobs.push({ key, h, lang, ...l });
   }
+// --prune: throw away recordings whose words have changed since, so that nobody hears one sentence and reads another
+if (arg('prune')) {
+  const old = jobs.filter((j) => man[j.key]),
+    known = new Set(allLines().flatMap((l) => ['en/' + l.id, 'mn/' + l.id])),
+    gone = [...old.map((j) => j.key), ...Object.keys(man).filter((k) => !known.has(k))];
+  for (const k of gone) {
+    fs.rmSync(path.join(out, man[k]), { force: true });
+    delete man[k];
+    delete done[k];
+  }
+  fs.writeFileSync(manFile, JSON.stringify(man, null, 1));
+  fs.writeFileSync(hashFile, JSON.stringify(done, null, 1));
+  console.log(`${gone.length} old recordings removed, ${Object.keys(man).length} kept`);
+  process.exit();
+}
 const chars = jobs.reduce((n, j) => n + j[j.lang].length, 0);
 if (arg('dry')) {
   console.log(`${jobs.length} recordings to make, ${chars} characters.`);
