@@ -22,6 +22,16 @@ export const SAGA = [
     ],
     k: [
       {
+        id: 'e',
+        who: 'erkhem',
+        not: ['khuder', 'erkhem'],
+        x: [
+          'You put down the wrong man. That title was never his to lose.',
+          'Чи буруу хүнийг унагалаа. Тэр цол анхнаасаа түүнийх биш байсан.',
+        ],
+      },
+      {
+        id: 0,
         who: 'dolgor',
         x: [
           'An old man was sitting under the middle banner, holding up his hand for a wind that was not there. Somebody asked me who he was. I said that I did not know him.',
@@ -29,6 +39,33 @@ export const SAGA = [
         ],
       },
     ],
+    own: {
+      // Khüder does not have to look for an opponent
+      id: '1e',
+      foe: 'erkhem',
+      quiet: 1,
+      rule: ['He has waited eleven years for his turn.', 'Тэр ээлжээ арван нэгэн жил хүлээсэн.'],
+      a: [
+        [
+          'Khüder walked out to the middle of the field, and the crowd went quiet, as it always did. Then a man in the front row stood up.',
+          'Хүдэр талбайн голд гарахад олон түмэн ердийнхөөрөө чимээгүй болов. Тэгтэл түрүү эгнээнээс нэг хүн босож ирлээ.',
+        ],
+        {
+          who: 'erkhem',
+          x: [
+            'Eleven years you have worn a dead man’s title. That day I was next in line. I still am.',
+            'Арван нэгэн жил чи үхсэн хүний цолыг зүүж явна. Тэр өдөр дараагийн ээлж минийх байсан. Одоо ч минийх.',
+          ],
+        },
+      ],
+      z: {
+        who: 'erkhem',
+        x: [
+          'Softly. You put me down softly. That is just how you did it to him.',
+          'Зөөлөн. Чи намайг зөөлөн тавилаа. Түүнийг ч яг ингэж тавьсан.',
+        ],
+      },
+    },
   },
   {
     t: ['The horse that would not stop', 'Зогсдоггүй морь'],
@@ -143,6 +180,16 @@ export const SAGA = [
     z: [
       'He did not sit down when he had lost. He put away his sword, turned back to the poles, and went on guard again.',
       'Ялагдсан ч тэр суусангүй. Илдээ хуйлаад, шонгууд руугаа эргэж, манаандаа дахин зогслоо.',
+    ],
+    k: [
+      {
+        who: 'dolgor',
+        not: 'suren',
+        x: [
+          'That same morning a woman came up the hill and pulled the ninth pole out of the ground. Her family had put it there. She asked me who had cut the hair. I said that the tea was ready.',
+          'Тэр өглөө нэг бүсгүй толгой өөд гарч ирээд, ес дэх ишийг газраас суга татав. Өвөг дээдэс нь босгосон иш юм байж. «Хялгасыг хэн хайчилсан бэ?» гэж надаас асуулаа. «Цай болчихсон» гэж би хэлсэн.',
+        ],
+      },
     ],
   },
   {
@@ -272,6 +319,27 @@ export const SAGA = [
           'Найм. Амьд ахуйдаа би шөнө бүр хүмүүсээ тоолдог байв. Хамгийн ард хэн зогсож байгааг ямагт мэддэг байв.',
         ],
       },
+      {
+        who: 'suren',
+        not: 'suren',
+        x: [
+          'When it falls, do not sing to it. I am coming behind you, and I have not brought a song.',
+          'Тэр унахад бүү дуул. Би араас чинь явж байна. Надад дуу алга.',
+        ],
+      },
+      {
+        who: 'erkhem',
+        only: ['khuder', 'erkhem'],
+        x: [
+          'Your brother was hurt before he stepped onto that field. He asked me to say nothing. I said nothing.',
+          'Ах чинь талбайд гарахаасаа өмнө бэртсэн байсан. Хэнд ч бүү хэл гэж надаас гуйсан. Би хэлээгүй.',
+        ],
+      },
+      {
+        who: 'khuder',
+        only: ['khuder', 'erkhem'],
+        x: ['Then the two of us have been carrying him.', 'Тэгвэл бид хоёр түүнийг хамт үүрч явжээ.'],
+      },
     ],
   },
   {
@@ -316,14 +384,83 @@ export const SAGA = [
           'Би хайчилсан юм. Есүүлэнг нь. Сүүлчийнхийг нь анхны шөнөөс хойш ханцуйдаа нууж явлаа. Хуурт нь хялгас татаж, дууг нь сонсгоод, гэрт нь ирүүлэх гэсэн юмсан.',
         ],
       },
+    ],
+    gift: 0, // nobody ties anything to your banner that night
+  },
+  {
+    // she heard the confession. For Süren herself it is told the other way round
+    id: '9s',
+    n: ['The same night', 'Мөн тэр шөнө'],
+    t: ['The ninth pole', 'Ес дэх иш'],
+    foe: 'suren',
+    stage: 'waste',
+    quiet: 1,
+    o: { need: 1, foeHp: 1, foeSt: 6 },
+    rule: [
+      'She is right about most of it. You are standing in front of him anyway.',
+      'Түүний хэлсэн үг ихэвчлэн зөв. Гэсэн ч чи урд нь зогсож байна.',
+    ],
+    a: [
+      {
+        who: 'suren',
+        x: [
+          'So it was you. For eight hundred years we have combed those banners, mother and daughter. You cut them to string a fiddle.',
+          'Та байжээ. Найман зуун жил эхээс охинд өвлөн, бид тэр тугийг самнаж ирсэн. Та хуурын чавхдас болгох гэж хайчилжээ.',
+        ],
+      },
+      {
+        who: 'suren',
+        x: [
+          'Step away from him, {me}. What sleeps wakes up. Who will you send out here in sixty years?',
+          'Урдаас нь холд, {me}. Унтсан юм сэрдэг. Жаран жилийн дараа энд хэнийг явуулах вэ?',
+        ],
+      },
+    ],
+    z: {
+      who: 'suren',
+      x: [
+        'Then you watch over him. If he wakes again, let it be your name they say, and not mine. I have carried it long enough.',
+        'Тэгвэл чи сахи. Дахин сэрвэл миний биш, чиний нэрийг хэлэг. Би хангалттай удаан үүрлээ.',
+      ],
+    },
+    k: [
       {
         who: 'dolgor',
         x: ['No. I am sorry, {me}. Give me back what I tied on you.', 'Үгүй. Намайг уучлаарай, {me}. Чамд уяж өгснөө би буцааж авъя.'],
       },
     ],
     gift: 0, // nobody ties anything to your banner that night
+    own: {
+      id: '9t',
+      foe: 'khuder',
+      rule: [
+        'He is right about almost none of it. He is standing in front of you anyway.',
+        'Түүний зөв гэх юм бараг алга. Гэсэн ч тэр чиний урд зогсож байна.',
+      ],
+      a: [
+        [
+          'Süren raised the pole over him, and there was nobody who could say that she was wrong. Khüder walked in under it, and stood there with his hands open.',
+          'Сүрэн түүний дээр ишээ өргөв. Буруу гэж хэлж чадах хүн байсангүй. Гэтэл Хүдэр ишин доогуур нь орж ирээд, алгаа дэлгэн зогслоо.',
+        ],
+        {
+          who: 'khuder',
+          x: [
+            'You are right, sister. Nearly all of it. But his mother might be watching.',
+            'Чиний зөв, эгч минь. Бараг бүгд зөв. Гэхдээ эх нь харж байж мэднэ.',
+          ],
+        },
+      ],
+      z: {
+        who: 'suren',
+        x: [
+          'I do not forgive it. But I have looked at him too long. Now I know the colour of his eyes.',
+          'Би уучлаагүй. Гэвч хэтэрхий удаан харчихлаа. Одоо би нүднийх нь өнгийг мэддэг болчихлоо.',
+        ],
+      },
+    },
   },
   {
+    id: 10,
     n: ['Before morning', 'Үүрийн өмнө'],
     t: ['Tea for two', 'Хоёр аяга цай'],
     foe: 'dolgor',
@@ -431,6 +568,14 @@ export const ENDS = {
         'Тэр нойрсож байна. Орой болгон би гарч, бөхөд хэн түрүүлснийг хэлж өгдөг юм. Цайгаа нэг нь аягалчих. Өнөөдөр миний гар салганаад байна.',
       ],
     },
+    {
+      who: 'suren',
+      not: 'suren',
+      x: [
+        'I tied the ninth one myself, and pulled the knot tight. I did not do it for her.',
+        'Ес дэхийг нь би өөрөө уяж, зангилааг нь чангалсан. Түүний төлөө биш шүү.',
+      ],
+    },
   ],
   enough: [
     {
@@ -447,6 +592,14 @@ export const ENDS = {
         'Өглөө нь бид бүгдээрээ нэг нэгээр нь хялгасаа буцаан уялаа. Салхи ирэхэд тэр, тэргэн дээр гэртээ харьж яваа хүү шиг нүдээ анив.',
       ],
     },
+    {
+      who: 'dolgor',
+      not: 'suren',
+      x: [
+        'Süren would not come in. She held the ninth pole straight while we tied it, and she has not drunk my tea, that year or any other.',
+        'Сүрэн гэрт ороогүй. Биднийг уяж дуустал ес дэх ишийг цэх барьж зогссон. Харин миний цайг тэр жил ч, түүнээс хойш ч нэг удаа уугаагүй.',
+      ],
+    },
   ],
   name: [
     {
@@ -461,6 +614,14 @@ export const ENDS = {
       x: [
         'He stood in my door in bare feet. I gave him his boots. They still fitted. We did not say anything clever. In the morning the wind came down the hill like a dog that knows the way.',
         'Тэр үүдэнд минь хөл нүцгэн зогсож байлаа. Би гутлыг нь өгөв. Одоо ч таарч байна. Бид цэцэн үг хэлсэнгүй. Өглөө нь салхи гэрийнхээ замыг мэддэг нохой шиг уулнаас уруудаад ирэв.',
+      ],
+    },
+    {
+      who: 'suren',
+      not: 'suren',
+      x: [
+        'I had eight hundred years of things to say to him. He was an old man with bare feet. I held the door.',
+        'Түүнд хэлэх найман зуун жилийн үг надад байсан. Гэтэл хөл нүцгэн нэг өвгөн зогсож байв. Би хаалгыг нь барьж өглөө.',
       ],
     },
   ],
@@ -550,3 +711,7 @@ export const SHADE = {
     'Унахад нь улаан тоос, бас нэг цагаан хялгас л үлдэв. Тэр хялгас угаасаа түүнийх биш байж.',
   ],
 };
+/** the number of a chapter in the ids of its lines: those of the nine nights count, the others carry their own */
+export const num = (i) => SAGA[i].id ?? i + 1;
+/** some lines are not for every hero: because they say it themselves, or because it is only between two people */
+export const hears = (q, me) => ![q.not].flat().includes(me) && (!q.only || q.only.includes(me));

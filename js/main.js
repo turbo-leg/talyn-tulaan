@@ -7,7 +7,7 @@ import * as settings from './settings.js';
 import { Sound } from './audio.js';
 import { CHARS, ORDER, STAGES, PROLOGUE, T } from './data.js';
 import { duel, NIGHTS, TALE_AFTER, voice, fill } from './story.js';
-import { SAGA, BARKS, TURN, FINAL, FINAL_RULE, ENDS, BOONS, SHADE, LAST_WORD } from './saga.js';
+import { SAGA, num, hears, BARKS, TURN, FINAL, FINAL_RULE, ENDS, BOONS, SHADE, LAST_WORD } from './saga.js';
 import { ROUTES } from './data.js';
 import { Outcome } from './outcome.js';
 import { Teller } from './dolgor.js';
@@ -437,7 +437,10 @@ const cast = () => ({
   stage: G.stage,
   met: G.S?.met || [],
   boy: G.S?.flags?.boy === 'yes',
+  fallen: fallen(),
 });
+/** the night of the ninth pole: the Mangas lies where it fell, and they fight in front of it */
+const fallen = () => G.mode === 'story' && /^9[st]$/.test(G.C?.id);
 /** a shadow of the Mangas is dark, the real one is not */
 const shade = () => (G.mode === 'story' && G.C?.quiet && G.p[1] === 'mangas' ? '#3a2f5c' : null);
 /** where they meet, how each of them arrives, what they say, and the picture that the fight begins with */
@@ -572,6 +575,8 @@ const tell = (id, q, n, title, sub) => {
   if (q.who) Object.assign(shot.say, { who: q.who, as: q.as });
   return shot;
 };
+/** a list of lines, without those that a hero cannot hear because they are the one who says them */
+const said = (list, id, title) => list.map((q, i) => hears(q, G.S.me) && tell(id + (q.id ?? i), q, i, i ? '' : title)).filter(Boolean);
 function chapter() {
   const S = G.S,
     i = S.ch;
@@ -587,8 +592,10 @@ function chapter() {
     });
   const alt = C.fork && S.flags.road === 'smoke' ? 'b' : '';
   if (alt) C = { ...C, ...C.alt };
+  const turned = C.own && C.foe === S.me; // the same night, seen from the other side
+  if (turned) C = { ...C, ...C.own };
   G.C = C;
-  G.Cid = `saga_${i + 1}${alt}`;
+  G.Cid = `saga_${turned ? C.id : num(i)}${alt}`;
   const own = C.foe === S.me,
     list =
       C.foe === 'gauntlet' ? S.met.filter((c) => c !== S.me && CHARS[c]).slice(-2) : [C.foe === 'self' ? S.me : own ? 'mangas' : C.foe];
@@ -673,10 +680,10 @@ function storyWon() {
     );
   }
   for (const c of S.queue) if (!S.met.includes(c) && c !== S.me && c !== 'mangas') S.met.push(c);
-  const shots = [tell(G.Cz[0], G.Cz[1], 1), ...(C.k || []).map((q, i) => tell(`saga_${S.ch + 1}_k${i}`, q, i))],
+  const shots = [tell(G.Cz[0], G.Cz[1], 1), ...said(C.k || [], `saga_${num(S.ch)}_k`)],
     next = () => {
       S.ch++;
-      reached(S.ch);
+      reached(Math.min(9, S.ch));
       save.set(S);
       chapter();
     };
@@ -747,7 +754,7 @@ function finale() {
   save.set(null);
   play(
     [
-      ...ENDS[k].map((q, i) => tell(`fin_${k}_${i}`, q, i, i ? '' : t('end'))),
+      ...said(ENDS[k], `fin_${k}_`, t('end')),
       told('end_' + id, CHARS[id].end, 0, tx(CHARS[id].name)),
       tell('fin_last', LAST_WORD, 0),
       { dur: 3.2, cuts: scene('last', cast()) },
@@ -757,7 +764,7 @@ function finale() {
 }
 /** how many nights of the story this player has ever finished; 10 once an ending has been seen */
 const reached = (n = 0) => {
-  const was = Math.max(+store.get('reached', 0) || 0, save.get()?.ch || 0),
+  const was = Math.max(+store.get('reached', 0) || 0, Math.min(9, save.get()?.ch || 0)),
     now = Math.max(was, n);
   store.set('reached', now);
   return now;
@@ -803,6 +810,7 @@ function fight() {
   });
   tipsStart(!G.coach && !G.demo && G.mode !== 'train' && G.mode !== 'two');
   view.cheerer(G.mode === 'story' && G.S.flags.boy === 'yes');
+  if (fallen()) cine.lay('mangas');
   G.dummy = 0;
   G.best = [0, 0];
   view.boxes(null, false);
@@ -932,12 +940,15 @@ const X = (e) => {
   const x = e?.x ?? e?.p?.x;
   return x === undefined ? 0 : (x - view.camP.x) / 3.2;
 };
+/** a blow of Süren's that is struck with the pole */
+const POLE = (p) => p?.id === 'suren' && /^(c?[lh]p|c?hk|jp|s2|sup3)$/.test(p.move || '');
 /** what a blow sounds like: how it was struck, then what it landed on */
 function impact(e, heavy) {
   const p = X(e),
     o = e.o?.id,
     mv = e.p?.move || '',
     kick = /k$/.test(mv);
+  if (POLE(e.p)) snd.play('pole', heavy ? 1 : 0.6, p);
   if (e.fx === 'slash') snd.play('slash', heavy ? 1 : 0.8, p);
   else if (e.fx === 'fire') {
     snd.play('fire', 0.8, p);
@@ -950,7 +961,7 @@ function impact(e, heavy) {
   if (heavy && Math.random() < 0.75) snd.play('ow_' + o, 0.8, p, 0.03);
 }
 /** clothes and armour move with the fighter */
-const wear = (p, v) => snd.play({ tomor: 'plates', tselmeg: 'jingle' }[p.id], v, X(p));
+const wear = (p, v) => snd.play({ tomor: 'plates', tselmeg: 'jingle', erkhem: 'silk' }[p.id], v, X(p));
 const GROUND = {
   naadam: 'step_grass',
   orkhon: 'step_grass',
@@ -1026,10 +1037,11 @@ function onEvent(e) {
     case 'cineHit':
       impact(e, true);
       if (e.fx === 'spirit') snd.play('drum');
+      if (e.p.id === 'suren' && e.end) (snd.play('plant', 1.2), snd.play('hairwind', 1.2, 0, 0.1));
       if (e.end) {
         snd.play('slam');
         snd.play(e.fx === 'spirit' ? 'bolt' : 'punch_h');
-        snd.play('cheer', 0.8, 0, 0.25);
+        if (e.p.id !== 'erkhem') snd.play('cheer', 0.8, 0, 0.25); // the field goes quiet
       }
       combo(e.p.idx, e.n);
       break;
@@ -1060,10 +1072,15 @@ function onEvent(e) {
     case 'clash':
       snd.play('block_steel');
       break;
+    case 'grab':
+      if (e.how) snd.play('caught', e.how === 'catch' ? 1.2 : 0.8, X(e));
+      break;
     case 'swing': {
       const p = e.p,
         b = p?.id === 'tomor' && /^(hp|chp|jp|s\d|sup)/.test(p.move || '');
-      snd.play(b ? 'swing_blade' : e.heavy ? 'swing_h' : 'swing_l', 1, X(e));
+      if (p?.id === 'erkhem' && p.move === 's1') return snd.play('silk', 0.9, X(e)); // open hands make no noise
+      snd.play(b ? 'swing_blade' : POLE(p) && e.heavy ? 'swing_pole' : e.heavy ? 'swing_h' : 'swing_l', 1, X(e));
+      if (p?.id === 'suren' && p.move === 's3') snd.play('rope', 1, X(e), 0.16);
       if (p && e.heavy) {
         wear(p, 0.8);
         if (Math.random() < 0.7) snd.play('hey_' + p.id, 0.8, X(e));
@@ -1106,6 +1123,10 @@ function onEvent(e) {
         step(e.p.id, 0.9, X(e));
       }
       break;
+    case 'plant':
+      snd.play('plant', e.big ? 1.15 : 0.95, X(e));
+      snd.play('hairwind', e.big ? 1.2 : 0.9, X(e), 0.05);
+      break;
     case 'shoot': {
       const k = e.kind;
       snd.play(
@@ -1120,6 +1141,7 @@ function onEvent(e) {
           tea: 'splash',
           puddle: 'hiss',
           gale: 'wind',
+          answer: 'stomp',
         }[k],
         1,
         X(e.q || e),

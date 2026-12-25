@@ -209,6 +209,64 @@ for (const [n, id, inp] of [
   }
   check('light punch alone makes a short combo', top > 1 && top <= 7, top);
 }
+// open hands (Erkhem): they take a blow from the hand, the foot or a jump, at any moment of the window, and nothing else
+{
+  const meets = (foe, b, when, gap = 0.95) => {
+      const F = stage('erkhem', foe, gap),
+        log = play(F, 150, at(20, { sp: 1 }), at(when, b));
+      return { log, F, got: log.some((e) => e.type === 'grab' && e.how === 'catch'), lost: [0, 1].map((i) => F.p[i].hp0 - F.p[i].hp) };
+    },
+    fd = new Fight('erkhem', 'nomin', fr).p[0].fd.s1;
+  // a light punch, one frame later each time
+  const touch = [];
+  for (let n = -8; n <= 34; n++) touch.push(meets('tomor', { lp: 1 }, 20 + n).got ? 1 : 0);
+  const runs = touch.join('').match(/1+/g) || [],
+    len = runs[0]?.length || 0;
+  check(
+    'open hands catch for as long as the frame data says, without a gap',
+    runs.length === 1 && Math.abs(len - fd.a) <= 3,
+    `${len} of ${fd.a}`,
+  );
+  const bad = [];
+  for (const foe of ORDER)
+    for (const b of ['hp', 'hk']) {
+      const w = new Fight(foe, 'nomin', fr).p[0].fd[b].s,
+        r = meets(foe, { [b]: 1 }, 32 - w, 1.0);
+      if (!r.got || r.lost[0] || r.lost[1] < 150 || !r.F.p.every((p) => isFinite(p.x) && p.y === 0)) bad.push(foe + ' ' + b);
+    }
+  check('heavy punches and kicks of every fighter are caught and thrown', !bad.length, bad.join());
+  for (const [n, b, t] of [
+    ['a low kick', { y: -1, lk: 1 }, 18],
+    ['a sweep', { y: -1, hk: 1 }, 16],
+    ['a throw', { th: 1 }, 20],
+  ]) {
+    const r = meets('tomor', b, t, 0.8);
+    check(`${n} beats open hands`, !r.got && r.lost[0] > 0 && !r.lost[1], r.lost.join('/'));
+  }
+  const far = meets('nomin', { sp: 1 }, 6, 2.6),
+    late = meets('tomor', { hk: 1 }, 20 + fd.s + fd.a, 1.0);
+  check('an arrow beats open hands', !far.got && far.lost[0] > 0, far.lost.join('/'));
+  check('so does waiting until they close', !late.got && late.lost[0] > 0 && !late.lost[1], late.lost.join('/'));
+  // every hold of his in the corner, on both sides of the screen: both stay inside and both stand up again
+  const out = [];
+  for (const side of [-1, 1])
+    for (const [n, m] of Object.entries({
+      s1: { sp: 1 },
+      s3: { sp: 1, y: -1 },
+      throw: { th: 1 },
+      sup: { su: 1, x: -side },
+      sup3: { su: 1, y: -1 },
+    })) {
+      const F = stage('erkhem', 'mangas', 1.1);
+      F.p[0].x = side * 5.3;
+      F.p[1].x = side * 4.4;
+      F.p[0].meter = 300;
+      const log = play(F, 460, at(3, m, 2), n === 's1' ? at(3, { lp: 1 }) : null),
+        held = log.some((e) => e.type === 'grab' || e.type === 'cine');
+      if (!held || !F.p.every((p) => Math.abs(p.x) <= F.wall + 1e-9 && p.y === 0 && p.free)) out.push(n + side + (held ? '' : ' missed'));
+    }
+  check('his holds end inside the place, with both on their feet', !out.length, out.join());
+}
 // the computer does not open every match alike, and an equal seed gives an equal opponent
 {
   const open = (seed, opt) => {

@@ -278,6 +278,42 @@ const BEATS = {
       [98, 'hey_mangas', 0.45],
     ],
   },
+  suren: {
+    win: [
+      [24, 'plant', 0.9, 'dust'],
+      [26, 'hairwind', 1],
+      [80, 'cloth', 0.5],
+      [106, 'hairwind', 0.5],
+    ],
+    win2: [
+      [12, 'swing_pole', 0.7],
+      [25, 'plant', 1.1, 'quake'],
+      [27, 'hairwind', 1.1],
+    ],
+    lose: [
+      [30, 'cloth', 0.5],
+      [46, 'plant', 0.35, 'dust'],
+      [94, 'hairwind', 0.4],
+    ],
+  },
+  erkhem: {
+    win: [
+      [22, 'caught', 0.5, 'puff'],
+      [36, 'caught', 0.45, 'puff'],
+      [58, 'silk', 0.6],
+      [96, 'silk', 0.9],
+    ],
+    win2: [
+      [18, 'caught', 1.1, 'dust'],
+      [20, 'hey_erkhem', 0.9],
+      [46, 'silk', 1],
+    ],
+    lose: [
+      [30, 'cloth', 0.5],
+      [83, 'caught', 0.9, 'dust'],
+      [84, 'sub_l', 0.5],
+    ],
+  },
   dolgor: {
     win: [
       [22, 'cloth', 0.6],
@@ -308,11 +344,11 @@ const SHOUT = {
     ],
   },
 };
-const HEAD = { khuder: 1.6, nomin: 1.55, tomor: 1.62, tselmeg: 1.55, salkhi: 1.75, mangas: 1.95, dolgor: 1.28 }, // where the face is when they stand
-  WIDE = { khuder: 2.05, nomin: 1.7, tomor: 1.9, tselmeg: 1.7, salkhi: 2.5, mangas: 2.4, dolgor: 1.7 }, // room their performance needs
-  TALL = { khuder: 2.15, nomin: 2.15, tomor: 2.35, tselmeg: 2.3, salkhi: 2.5, mangas: 2.75, dolgor: 1.75 },
-  HALF = { khuder: 0.55, nomin: 0.5, tomor: 0.5, tselmeg: 0.5, salkhi: 0.95, mangas: 0.75, dolgor: 0.45 },
-  DOWN = { khuder: 1.5, nomin: 1.12, tomor: 1.45, tselmeg: 1.05, salkhi: 1.6, mangas: 1.2, dolgor: 0.85 }, // where the face is when they have lost
+const HEAD = { khuder: 1.6, nomin: 1.55, tomor: 1.62, tselmeg: 1.55, salkhi: 1.75, mangas: 1.95, dolgor: 1.28, suren: 1.68, erkhem: 1.7 }, // where the face is when they stand
+  WIDE = { khuder: 2.05, nomin: 1.7, tomor: 1.9, tselmeg: 1.7, salkhi: 2.5, mangas: 2.4, dolgor: 1.7, suren: 1.75, erkhem: 1.95 }, // room their performance needs
+  TALL = { khuder: 2.15, nomin: 2.15, tomor: 2.35, tselmeg: 2.3, salkhi: 2.5, mangas: 2.75, dolgor: 1.75, suren: 2.45, erkhem: 2.25 },
+  HALF = { khuder: 0.55, nomin: 0.5, tomor: 0.5, tselmeg: 0.5, salkhi: 0.95, mangas: 0.75, dolgor: 0.45, suren: 0.55, erkhem: 0.55 },
+  DOWN = { khuder: 1.5, nomin: 1.12, tomor: 1.45, tselmeg: 1.05, salkhi: 1.6, mangas: 1.2, dolgor: 0.85, suren: 1.08, erkhem: 1.12 }, // where the face is when they have lost
   WALKS = { khuder: 0.93, salkhi: -0.1 }; // how far the losing clip carries them forward
 /** the last blow, seen the way each of them fights: height of the camera, how close, how far to the side, how tilted, how dark, rays of light */
 const LAST = {
@@ -321,7 +357,10 @@ const LAST = {
   tomor: [1.02, 1.32, 0, 0, 0.86, 0],
   tselmeg: [2.5, 1.12, 0.4, -0.13, 0.9, 0],
   salkhi: [0.4, 1.12, -0.9, -0.05, 0.4, 0.6],
+  suren: [0.5, 1.34, -0.35, 0, 0.8, 0],
+  hush: [1.05, 1.42, 0, 0, 0.45, 0], // the night of the ninth pole: nobody wanted this
   mangas: [0.24, 1.4, -0.6, 0.12, 0.88, 0],
+  erkhem: [0.5, 1.22, 0.5, 0, 0.72, 0],
 };
 const TAN = Math.tan((15 * Math.PI) / 180);
 const W = {
@@ -551,13 +590,14 @@ export class Outcome {
     const { snd, view } = this,
       c = document.querySelector('#c');
     const own = this.k.fin2,
-      late = own === 'tomor' ? this.stops() : 0; // his is silent until it is over
-    snd.play('ko', 1.15, 0, late);
-    snd.play('slam', 0.8, 0, late);
-    snd.play('ooh', 0.9, 0, 0.1 + late);
-    this.duck(own === 'tomor' ? 0 : 0.05);
+      still = /^(tomor|suren|hush|erkhem)$/.test(own),
+      late = still ? this.stops() : 0; // theirs are silent until it is over
+    if (own !== 'hush') snd.play('ko', 1.15, 0, late);
+    if (!/^(suren|hush)$/.test(own)) snd.play('slam', 0.8, 0, late);
+    if (!/^(hush|erkhem)$/.test(own)) snd.play('ooh', 0.9, 0, 0.1 + late); // after his, nobody makes a sound
+    this.duck(still ? 0 : 0.05);
     view.burst.material.uniforms.c.value.set('#ffe9c4');
-    if (this.view.amp < 1 || own === 'tomor') return;
+    if (this.view.amp < 1 || still) return;
     // two impact frames, like the ones an animator draws by hand
     c.style.filter = 'grayscale(1) contrast(5) invert(1)';
     setTimeout(() => (c.style.filter = 'grayscale(1) contrast(4)'), 70);
@@ -738,6 +778,23 @@ export class Outcome {
     }
     if (id === 'khuder' && p.t % 9 === 0) X.puff(x + (R() - 0.5) * 1.8, 0, 1, 0.03, 0.14);
     if (id === 'tselmeg' && p.t % 3 === 0) X.aura(x, 0.1, [0.45, 0.8, 1]);
+    if (id === 'suren' && p.t % 26 === 5)
+      this.view.fx.add.emit({
+        x: x - 2.6,
+        y: 0.9 + R() * 1.4,
+        z: z - 0.8,
+        k: 1,
+        vx: 0.05,
+        vy: 0.001,
+        drag: 1,
+        s: 0.022,
+        st: 170,
+        life: 100,
+        r: 0.9,
+        gc: 0.96,
+        b: 1,
+        a: 0.5,
+      }); // a hair on the wind
     if (id === 'salkhi' && (p.t === 20 || p.t === 38 || p.t === 60))
       this.view.guest('mount', x - 4.6, z - 2.6 - (p.t % 3), face * 0.13, 80, '#c8f0ff');
     if (id === 'tselmeg' && (p.t === 70 || p.t === 92)) this.view.guest('wolf', x + 4.6, z - 1.9, -0.12, 80, '#8fdcff');

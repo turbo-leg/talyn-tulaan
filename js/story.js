@@ -1,6 +1,6 @@
 // Every spoken line in the game, [English, Mongolian]. The voice script reads this same file, so text and recordings cannot drift apart.
 import { CHARS, ORDER, PROLOGUE } from './data.js';
-import { SAGA, TURN, FINAL, ENDS, BARKS, LAST_WORD, MORE_PAIRS, MORE_MIRROR, SHADE } from './saga.js';
+import { SAGA, num, hears, TURN, FINAL, ENDS, BARKS, LAST_WORD, MORE_PAIRS, MORE_MIRROR, SHADE } from './saga.js';
 import { LINES } from './tutorial.js';
 // Before a fight: d = grandmother Dolgor, then what each fighter says. Keys follow the order khuder, nomin, tomor, tselmeg, mangas.
 export const PAIRS = {
@@ -213,6 +213,103 @@ export const NIGHTS = [
 ];
 Object.assign(PAIRS, MORE_PAIRS);
 Object.assign(MIRROR, MORE_MIRROR);
+/** Süren, who keeps the ninth banner, against everybody */
+Object.assign(PAIRS, {
+  'khuder-suren': {
+    d: [
+      'He puts everybody down gently. She does not think that everything should be put down gently.',
+      'Хүдэр хэнийг ч зөөлөн тавьдаг. Сүрэн болохоор бүхнийг зөөлөн тавих албагүй гэж боддог.',
+    ],
+    khuder: ['Put the pole down, sister. I have only hands.', 'Ишээ тавьчих, эгч минь. Надад гараас өөр юм алга.'],
+    suren: [
+      'We have held it up for eight hundred years. Your arms would shake by noon.',
+      'Бид үүнийг найман зуун жил өргөж ирсэн. Чиний гар үд гэхэд л салгална.',
+    ],
+  },
+  'nomin-suren': {
+    d: ['Both of them look at a thing for a long time before they strike it.', 'Хоёулаа цохихынхоо өмнө удаан хардаг хүмүүс.'],
+    nomin: ['I found a white hair. Answer me one question and it is yours.', 'Цагаан хялгас олсон. Ганц асуултад минь хариулбал чинийх.'],
+    suren: [
+      'It was tied with my grandmother’s knot. I do not answer for it. I take it back.',
+      'Тэр хялгасыг эмээгийн минь зангилаагаар уясан байсан. Би хариулдаггүй, буцааж авдаг.',
+    ],
+  },
+  'tomor-suren': {
+    d: [
+      'He was on guard the night the banners were cut. She had slept that night, because he was on guard.',
+      'Туг хайчилсан шөнө Төмөр манаанд байсан. Төмөр манаанд байгаа болохоор Сүрэн тэр шөнө санаа амар унтжээ.',
+    ],
+    tomor: ['It was my watch. I have nothing to say for myself. Strike.', 'Миний манаа байсан. Өмөөрч хэлэх үг алга. Цохь.'],
+    suren: [
+      'No. You want to be punished. I want to know whose tea bowl that is.',
+      'Үгүй. Чи шийтгүүлэхийг хүсэж байна. Би тэр аяга хэнийх болохыг мэдэхийг хүсэж байна.',
+    ],
+  },
+  'tselmeg-suren': {
+    d: [
+      'One of them could hear that there was a person in there. The other could hear what he had done.',
+      'Нэг нь дотор нь хүн байгааг сонсдог. Нөгөө нь тэр хүн юу хийснийг сонсдог.',
+    ],
+    tselmeg: ['He asks about the salt in the tea, Süren. He is still somebody.', 'Тэр цайны давс асуудаг юм, Сүрэн. Хүн хэвээрээ байгаа.'],
+    suren: ['So were the people he ate.', 'Түүний идсэн улс ч бас хүн байсан.'],
+  },
+  'salkhi-suren': {
+    d: ['There is hair from that mare’s grandmother in the ninth banner.', 'Тэр гүүний эмэг эхийн хялгас ес дэх тугт бий.'],
+    boy: ['Salkhi does not like that stick!', 'Салхи тэр ишинд чинь дургүй байна!'],
+    suren: ['Good. Nothing that runs has ever liked it.', 'Зөв. Гүйдэг юм бүхэн үүнд дургүй.'],
+  },
+  'suren-mangas': {
+    d: [
+      'Everybody else had brought it a question. Süren had brought the pole.',
+      'Бусад нь түүнд асуулт авчирсан. Сүрэн болохоор ишээ авчирчээ.',
+    ],
+    suren: [
+      'My mother sang to you. Her mother sang to you. I am done with singing.',
+      'Ээж минь чамд дуулсан. Эмээ минь ч чамд дуулсан. Би дуулахгүй.',
+    ],
+    mangas: ['That stick. We remember that stick.', 'Тэр иш. Бид тэр ишийг мэднэ.'],
+  },
+});
+MIRROR.suren = ['There is only one ninth banner. Let go of it.', 'Ес дэх туг ганцхан. Тавь.'];
+/** Erkhem, who says that Khüder's title belongs to a dead man, against everybody */
+Object.assign(PAIRS, {
+  'khuder-erkhem': {
+    d: ['One of them had the title. The other had the next seat.', 'Нэг нь цолтой. Нөгөө нь дараагийн суудалд.'],
+    khuder: ['You want my title. Come and take it off me.', 'Чи цолыг минь хүсэж байна. Ирээд ав.'],
+    erkhem: ['It is not yours to give. It belongs to a dead man.', 'Чинийх биш юмыг чи өгч чадахгүй. Эзэн нь үхсэн.'],
+  },
+  'nomin-erkhem': {
+    d: ['She wanted distance. He wanted her arm.', 'Номинд зай хэрэгтэй. Эрхэмд гар нь хэрэгтэй.'],
+    nomin: ['One more step, and this goes through your hand.', 'Дахиад нэг алхвал алгыг чинь нэвт харвана.'],
+    erkhem: ['Shoot. Then your bow is empty, and you are mine.', 'Харва. Нум чинь хоосорно. Тэгээд чи минийх.'],
+  },
+  'tomor-erkhem': {
+    d: ['Behind every sword there is a hand. That is all he looks at.', 'Илдний цаана гар бий. Эрхэм зөвхөн түүнийг хардаг.'],
+    tomor: ['Open hands, against this sword?', 'Энэ илдний өөдөөс хоосон гараар уу?'],
+    erkhem: ['Swing it. I only need your wrist.', 'Далай. Надад бугуй чинь л хэрэгтэй.'],
+  },
+  'tselmeg-erkhem': {
+    d: ['She called the others. He waited until they came.', 'Цэлмэг бусдыгаа дуудлаа. Эрхэм иртэл нь хүлээв.'],
+    tselmeg: ['Four of them are standing behind me.', 'Миний ард тэд дөрвүүлээ зогсож байна.'],
+    erkhem: ['Then five of you will lie here.', 'Тэгвэл энд тавуулаа хэвтэнэ.'],
+  },
+  'salkhi-erkhem': {
+    d: ['Nobody had ever thrown that mare.', 'Тэр гүүг хэн ч хаяж үзээгүй.'],
+    boy: ['Nobody can stop her! Get out of the way!', 'Түүнийг хэн ч зогсоож чадахгүй! Замаас зайл!'],
+    erkhem: ['She only has to put one foot wrong.', 'Ганц хөлөө буруу тавихад нь л болно.'],
+  },
+  'suren-erkhem': {
+    d: ['The pole is longer than his arms. He came anyway.', 'Иш нь гараас нь урт. Тэр мэдсээр байж ирсэн.'],
+    suren: ['Come closer, and I plant you here.', 'Ойртвол энд чинь шигтгэнэ.'],
+    erkhem: ['Hit me with it. Once.', 'Түүгээрээ цохь. Ганц удаа.'],
+  },
+  'erkhem-mangas': {
+    d: ['Nobody had ever taken hold of it before.', 'Түүнээс урьд нь хэн ч зуурч үзээгүй.'],
+    erkhem: ['Three heads. One neck is enough for me.', 'Гурван толгой. Надад нэг хүзүү хангалттай.'],
+    mangas: ['Put your hand in. You will not get it back.', 'Гараа хий. Буцааж авахгүй.'],
+  },
+});
+MIRROR.erkhem = ['You wait. I wait. One of us will not get up.', 'Чи хүлээ. Би хүлээе. Нэг нь босохгүй.'];
 /** Salkhi does not talk; the boy talks for her */
 export const voice = (c) => CHARS[c].voice || c;
 const pairKey = (a, b) => [a, b].sort((x, y) => ORDER.indexOf(x) - ORDER.indexOf(y)).join('-');
@@ -238,6 +335,8 @@ const CASE = {
   tomor: ['Төмөрийн', 'Төмөрийг', 'Төмөрт'],
   tselmeg: ['Цэлмэгийн', 'Цэлмэгийг', 'Цэлмэгт'],
   salkhi: ['Салхины', 'Салхийг', 'Салхинд'],
+  suren: ['Сүрэнгийн', 'Сүрэнг', 'Сүрэнд'],
+  erkhem: ['Эрхэмийн', 'Эрхэмийг', 'Эрхэмд'],
   mangas: ['Мангасын', 'Мангасыг', 'Мангаст'],
 };
 export const fill = (x, me) =>
@@ -266,20 +365,25 @@ export function allLines() {
   for (const w in MIRROR) add('mirror_' + w, w === 'd' ? 'dolgor' : w, MIRROR[w]);
   NIGHTS.forEach((n, i) => n.p.forEach((p, j) => add(`night_${i + 1}_${j}`, 'dolgor', p)));
   // story mode: lines that name the fighter are recorded once for each of them
-  const each = (id, who, x, not) => {
+  const each = (id, who, x, not, q = {}) => {
     if (!x?.[0]) return;
     if (/\{(me|say)/.test(x[0] + x[1]))
-      for (const c of ORDER.filter((q) => q !== 'mangas' && q !== not)) add(`${id}--${c}`, who, fill(x, c));
+      for (const c of ORDER.filter((w) => w !== 'mangas' && w !== not && hears(q, w))) add(`${id}--${c}`, who, fill(x, c));
     else add(id, who, x);
   };
-  const part = (id, q, not) => (q.who ? each(id, q.who, q.x, not) : each(id, 'dolgor', q, not));
+  const part = (id, q, not) => (q.who ? each(id, q.who, q.x, not, q) : each(id, 'dolgor', q, not));
   SAGA.forEach((c, i) => {
-    c.a.forEach((x, j) => part(`saga_${i + 1}_${j}`, x, j ? c.foe : null));
-    part(`saga_${i + 1}_z`, c.z, c.foe);
-    c.k?.forEach((x, j) => part(`saga_${i + 1}_k${j}`, x));
+    const id = `saga_${num(i)}`;
+    c.a.forEach((x, j) => part(`${id}_${j}`, x, j || c.own ? c.foe : null));
+    part(`${id}_z`, c.z, c.foe);
+    c.k?.forEach((x, j) => part(`${id}_k${x.id ?? j}`, x));
     if (c.alt) {
-      c.alt.a.forEach((x, j) => part(`saga_${i + 1}b_${j}`, x));
-      part(`saga_${i + 1}b_z`, c.alt.z);
+      c.alt.a.forEach((x, j) => part(`${id}b_${j}`, x));
+      part(`${id}b_z`, c.alt.z);
+    }
+    if (c.own) {
+      c.own.a.forEach((x, j) => part(`saga_${c.own.id}_${j}`, x));
+      part(`saga_${c.own.id}_z`, c.own.z);
     }
   });
   SHADE.a.forEach((x, i) => each('home_' + i, 'dolgor', x));

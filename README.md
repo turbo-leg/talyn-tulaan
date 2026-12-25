@@ -10,16 +10,20 @@ Open http://localhost:8000 (needs internet for three.js and the fonts).
 ## Where things are
 | Path | What it is |
 |---|---|
-| `blender/*.blend` | The six fighters, Dolgor, Temüülen the boy and the stage props, rigged and animated. Made with Blender 5.3, so open them in 5.3 or newer. |
+| `blender/*.blend` | The eight fighters, Dolgor, Temüülen the boy and the stage props, rigged and animated. Made with Blender 5.3, so open them in 5.3 or newer. |
 | `blender/kit.py` | Modelling tools: sculpting, cloth, texture painting, weights, shading |
 | `blender/chars.py` | The people and the Mangas, one function each |
 | `blender/horse.py` | Salkhi the horse: model, four-legged rig and all her moves |
 | `blender/moves.py` | Every pose and attack |
+| `blender/suren.py` | Süren: her model, her clips, and the rig that lets hands follow a pole |
+| `blender/erkhem.py` | Erkhem: his model and his clips |
 | `blender/props.py` | Ger, ovoo, banners, wolf, falcon, horse, crowd |
 | `js/sim.js` | Fight rules: hits, blocks, combos, throws. No graphics in here. |
 | `js/data.js` | Health, damage, reach, special moves, story text in both languages |
 | `js/saga.js` | Story mode: the nine nights, their rules, choices, gifts and endings |
 | `js/story.js` | Cutscene dialogue and the grandmother's tales, in both languages |
+| `js/suren.js` | Süren’s rope, the ground that answers her, the pole in cutscenes |
+| `js/erkhem.js` | Erkhem’s hands, which hold whoever he throws; his silk, and the quiet after his last blow |
 | `js/ai.js` | Computer opponent |
 | `js/tutorial.js` | "Learn to fight": the lessons, what Dolgor says in them, and the tips of the first six fights |
 | `js/trials.js` | Combo trials: `TRIALS` holds the steps, and `tests/trials.mjs` proves that each one is possible |
