@@ -164,7 +164,7 @@ export class Sound {
   }
   /** play an effect. v loudness, pan -1 to 1, late seconds */
   play(k, v = 1, pan = 0, late = 0) {
-    if (!this.x || !this.on || !k) return;
+    if (!this.x || !this.on || !k || (this.alone && /^(cheer|ooh)$/.test(k))) return;
     const x = this.x,
       t = x.currentTime + 0.002 + late;
     let o = this.fxb;
@@ -384,6 +384,7 @@ export class Sound {
     const P = {
         boy: [392, 0.8],
         dolgor: [196, 1.02],
+        khaan: [110, 1.18],
         khuder: [98, 1.2],
         nomin: [294, 0.86],
         tomor: [131, 1],

@@ -6,10 +6,12 @@ import { Input, promptLabel, keyLabel, padLabel, touchLabel, device } from './in
 import * as settings from './settings.js';
 import { Sound } from './audio.js';
 import { CHARS, ORDER, STAGES, PROLOGUE, T } from './data.js';
-import { duel, NIGHTS, voice, fill } from './story.js';
-import { SAGA, TURN, FINAL, FINAL_RULE, ENDS, BOONS, SHADE } from './saga.js';
+import { duel, NIGHTS, TALE_AFTER, voice, fill } from './story.js';
+import { SAGA, BARKS, TURN, FINAL, FINAL_RULE, ENDS, BOONS, SHADE, LAST_WORD } from './saga.js';
 import { ROUTES } from './data.js';
 import { Outcome } from './outcome.js';
+import { Teller } from './dolgor.js';
+import { GER_WALL } from './ger.js';
 import { Cine } from './cine.js';
 import { scene, staged } from './scenes.js';
 import { init, poll, inputLog, trainBar, place, keyName } from './coach.js';
@@ -66,6 +68,7 @@ const out = new Outcome({
   humans: () => ai.filter((q) => !q).length,
   G,
 }); // the end of a round, the results
+const teller = new Teller({ snd, tx, lang: () => L, CHARS, BARKS }); // Dolgor talks while she fights
 inp.touch($('#pads'));
 settings.init({ inp, snd, view });
 /** lessons and combo trials run the fight through G.coach: { opts, skip, inputs(me), after(), pause(), over(winner), end() } */
@@ -100,6 +103,7 @@ function show(id) {
   cine.bars(id === 'cut');
   if (id !== 'cut') cine.clear();
   if (id !== 'hud') {
+    teller.off();
     view?.boxes(null, false);
     $('#fd').classList.remove('on');
     G.coach?.end();
@@ -352,7 +356,7 @@ function nextShot() {
     if (s.say) {
       const b = document.createElement('b'),
         p = document.createElement('p');
-      b.textContent = tx(CHARS[s.say.who].name);
+      b.textContent = tx(s.say.as || CHARS[s.say.who].name);
       b.style.setProperty('--c', CHARS[s.say.who].color);
       p.textContent = tx(s.say.text);
       S.append(b, document.createElement('br'), p);
@@ -478,7 +482,7 @@ function bout() {
     const S = G.S,
       op = (G.p[1] = S.queue[G.leg]);
     G.stage = G.C.stage;
-    if (G.half || G.leg) return fight();
+    if (G.half || G.leg || G.C.last) return fight(); // she has already said what there is to say
     return opening(fight);
   }
   const op = (G.p[1] = G.path[G.step]);
@@ -543,8 +547,11 @@ const levelAct = (d) => [
   },
   { stay: 1, label: () => `${t('level')}: ${t(['easy', 'normal', 'hard'][G.level])}` },
 ];
-const chName = (i) => (L ? `${i + 1}${t('chapter')}` : `${t('chapter')} ${i + 1}`),
-  nine = (n) => `<div class="nine">${SAGA.map((_, i) => `<i class="${i < n ? 'f' : ''}"></i>`).join('')}</div>`;
+const chName = (i) => (SAGA[i].n ? tx(SAGA[i].n) : L ? `${i + 1}${t('chapter')}` : `${t('chapter')} ${i + 1}`),
+  nine = (n) =>
+    `<div class="nine">${SAGA.slice(0, 9)
+      .map((_, i) => `<i class="${i < n ? 'f' : ''}"></i>`)
+      .join('')}</div>`;
 function newStory() {
   G.S = { me: G.p[0], ch: 0, got: [], met: [], flags: {} };
   save.set(G.S);
@@ -557,7 +564,13 @@ function newStory() {
     chapter,
   );
 }
-const tell = (id, x, n, title, sub) => told(/\{(me|say)/.test(x[0] + x[1]) ? `${id}--${G.S.me}` : id, fill(x, G.S.me), n, title, sub);
+/** one spoken line of the story: plain text is Dolgor's, { who, x, as } is somebody else's */
+const tell = (id, q, n, title, sub) => {
+  const x = q.who ? q.x : q,
+    shot = told(/\{(me|say)/.test(x[0] + x[1]) ? `${id}--${G.S.me}` : id, fill(x, G.S.me), n, title, sub);
+  if (q.who) Object.assign(shot.say, { who: q.who, as: q.as });
+  return shot;
+};
 function chapter() {
   const S = G.S,
     i = S.ch;
@@ -603,7 +616,7 @@ function bannerThen(go) {
   show('cut');
   sheet(
     () =>
-      `<h2 class="big">${tx(C.t)}</h2>${nine(G.S.ch)}<p>${tx(C.rule)}</p><p>${t('yours')}: ${[...new Set(G.S.got)].map((b) => tx(BOONS[b].t) + (G.S.got.filter((q) => q === b).length > 1 ? ' ×2' : '')).join(', ') || t('nothing')}</p>`,
+      `<h2 class="big">${tx(C.t)}</h2>${nine(C.last ? 0 : G.S.ch)}<p>${tx(C.rule)}</p><p>${t('yours')}: ${(!C.last && gifts().join(', ')) || t('nothing')}</p>`,
     [
       ['begin', go],
       ['menu', () => leave(() => bannerThen(go)), { stay: 1 }],
@@ -614,7 +627,8 @@ function rules() {
   const S = G.S,
     C = G.C,
     o = { ...C.o },
-    has = (b) => S.got.filter((x) => x === b).length,
+    bare = C.last && !G.half, // she has taken her gifts back; they return with the banner's own spirit
+    has = (b) => (bare ? 0 : S.got.filter((x) => x === b).length),
     fin = G.half ? FINAL_RULE[S.flags.end] : {},
     f = { ...o, ...fin };
   return {
@@ -624,12 +638,14 @@ function rules() {
     noWind: f.noWind,
     hp: [(G.carry ?? 1) * (1 + 0.12 * has('curd') + (S.flags.boy === 'no' ? 0.08 : 0)), (f.foeHp ?? 1) * (S.ch < 2 ? 0.9 : 1)],
     dmg: [1 + 0.08 * has('fat'), (f.foeDmg ?? 1) * [0.72, 0.88, 1.06][G.level]],
-    st: [Math.min(9, 4 + 2 * has('hair') + (S.ch === 8 && S.flags.box ? 3 : 0)), f.foeSt ?? 4],
+    st: [Math.min(9, 4 + 2 * has('hair') + (S.ch === 8 && S.flags.box ? 3 : 0) + (G.half ? 9 : 0)), f.foeSt ?? 4],
     floor: 3 + has('bone'),
     regen: has('bone') ? 150 : 300,
     meter: Math.min(300, 100 * has('milk') + (S.flags.boy === 'yes' ? 50 : 0)),
     freeWind: has('silk'),
     half: f.half,
+    foeMeter: f.foeMeter,
+    ...(C.last ? { kneel: G.half ? 170 : 60, wall: GER_WALL, ...(G.half ? { gifts: 1, intro: 200 } : { intro: 125 }) } : {}),
   };
 }
 /** what happens when a story fight is over */
@@ -642,26 +658,29 @@ function storyWon() {
     G.carry = Math.max(0.35, Math.min(1, p.hp / p.hp0 + 0.25));
     return bout();
   }
-  if (S.ch === 8 && !G.half && S.me !== 'mangas') {
+  if (C.last) {
+    if (G.half) return finale();
     G.half = 1;
-    return play(turnShots(), () =>
+    const lines = TURN.map((q, i) => tell('turn_' + i, q, i));
+    return play(lines, () =>
       ask(FINAL, (v) => {
         S.flags.end = v;
+        if (v === 'enough') return finale(); // sitting down ends it
         save.set(S);
         bout();
       }),
     );
   }
-  if (S.ch === 8) return finale();
   for (const c of S.queue) if (!S.met.includes(c) && c !== S.me && c !== 'mangas') S.met.push(c);
-  const shots = G.Cz[1][0] ? [tell(G.Cz[0], G.Cz[1], 1)] : [];
+  const shots = [tell(G.Cz[0], G.Cz[1], 1), ...(C.k || []).map((q, i) => tell(`saga_${S.ch + 1}_k${i}`, q, i))],
+    next = () => {
+      S.ch++;
+      reached(S.ch);
+      save.set(S);
+      chapter();
+    };
   play(shots, () => {
-    const on = () =>
-      boon(() => {
-        S.ch++;
-        save.set(S);
-        chapter();
-      });
+    const on = () => (C.gift === 0 ? next() : boon(next));
     if (C.pick && !S.flags[C.pick.key] && S.me !== 'salkhi')
       ask(C.pick, (v) => {
         S.flags[C.pick.key] = v;
@@ -670,14 +689,8 @@ function storyWon() {
     else on();
   });
 }
-function turnShots() {
-  const me = G.S.me;
-  return TURN.map((q, i) => {
-    const x = fill(q.x, me),
-      id = /\{(me|say)/.test(q.x[0]) ? `turn_${i}--${me}` : 'turn_' + i;
-    return { say: { id, who: q.who, side: 1, text: x }, cuts: scene(id, cast()) };
-  });
-}
+/** what is on the banner, in words */
+const gifts = () => [...new Set(G.S.got)].map((b) => tx(BOONS[b].t) + (G.S.got.filter((q) => q === b).length > 1 ? ' ×2' : ''));
 function boon(done) {
   const S = G.S,
     keys = Object.keys(BOONS)
@@ -726,27 +739,37 @@ function choice(head, list, done, small) {
 }
 function finale() {
   const S = G.S,
-    k = S.me === 'mangas' ? null : S.flags.end,
+    k = S.flags.end,
     id = S.me;
   snd.music('title');
+  reached(10);
   save.set(null);
   play(
     [
-      ...(k ? ENDS[k].map((x, i) => tell(`fin_${k}_${i}`, x, i, i ? '' : t('end'))) : []),
-      told('end_' + id, CHARS[id].end, 0, k ? tx(CHARS[id].name) : t('lose')),
+      ...ENDS[k].map((q, i) => tell(`fin_${k}_${i}`, q, i, i ? '' : t('end'))),
+      told('end_' + id, CHARS[id].end, 0, tx(CHARS[id].name)),
+      tell('fin_last', LAST_WORD, 0),
       { dur: 3.2, cuts: scene('last', cast()) },
     ],
     () => title(),
   );
 }
+/** how many nights of the story this player has ever finished; 10 once an ending has been seen */
+const reached = (n = 0) => {
+  const was = Math.max(+store.get('reached', 0) || 0, save.get()?.ch || 0),
+    now = Math.max(was, n);
+  store.set('reached', now);
+  return now;
+};
 function tales() {
+  const far = reached();
   snd.music('title');
   sheet(
     () =>
-      `<h2 class="big">${t('tales')}</h2>${snd.hasVoice ? '' : `<p>${t('novoice')}</p>`}<div class="nights">${NIGHTS.map((n, i) => `<button data-n="${i}">${i + 1}. ${tx(n.t)}</button>`).join('')}</div>`,
+      `<h2 class="big">${t('tales')}</h2>${snd.hasVoice ? '' : `<p>${t('novoice')}</p>`}<div class="nights">${NIGHTS.map((n, i) => (far >= TALE_AFTER[i] ? `<button data-n="${i}">${i + 1}. ${tx(n.t)}</button>` : `<button disabled style="opacity:.55">${i + 1}. ${t('sealed')}</button>`)).join('')}</div>`,
     [['back', null]],
     () =>
-      $$('.nights button').forEach(
+      $$('.nights button[data-n]').forEach(
         (b) =>
           (b.onclick = () => {
             closeSheet();
@@ -768,7 +791,7 @@ function night(i) {
 // ---------- the fight
 function fight() {
   snd.hush();
-  view.stage.set(G.stage);
+  view.stage.set(G.stage === 'home' ? 'ger' : G.stage); // the small ger is for sitting in
   view.stage.hero(false);
   view.setActors([{ id: G.p[0] }, { id: G.p[1], tint: G.p[0] === G.p[1] ? '#9fb0ff' : shade() }]);
   F = new Fight(G.p[0], G.p[1], view.frames, {
@@ -811,7 +834,8 @@ function fight() {
   paused = false;
   out.begin();
   show('hud');
-  snd.music(G.p.includes('mangas') ? 'boss' : 'fight');
+  if (G.p[1] === 'dolgor') teller.begin(F, G.half ? { back: [t('giftsB'), [t('nine9'), ...gifts()].join('  ·  ')] } : {});
+  snd.music(G.p.includes('mangas') || G.half ? 'boss' : 'fight');
   $$('.nm .big').forEach((e, i) => (e.textContent = tx(F.p[i].c.name)));
   hudState = {};
   newRound();
@@ -823,6 +847,7 @@ function newRound() {
     F.pt = 0;
     return;
   }
+  if (F.opt.kneel) return snd.play(G.half ? 'horn' : 'gong'); // no counting of rounds in here
   const fin = F.need > 1 && F.p[0].wins === F.need - 1 && F.p[1].wins === F.need - 1;
   announce(fin ? t('final') : L ? `${F.round}${t('round')}` : `${t('round')} ${F.round}`, 1100, '');
   snd.play(F.round === 1 ? 'horn' : 'gong');
@@ -931,6 +956,7 @@ const GROUND = {
   khuvsgul: 'step_grass',
   altai: 'step_snow',
   waste: 'step_ash',
+  ger: 'step_rug',
   home: 'step_grass',
 };
 function step(id, v = 1, pan = 0) {
@@ -959,6 +985,16 @@ function onEvent(e) {
     case 'gust':
       snd.play('wind', 1.1, X(e));
       snd.play('punch_h', 0.5, X(e));
+      break;
+    case 'gift':
+      snd.play('strand', 0.8, X(e));
+      if (e.n >= 9) snd.play('full');
+      break;
+    case 'knock':
+      snd.play('knock');
+      break;
+    case 'song':
+      for (const k of [0, 1, 2]) snd.play('khuus', 1, X(e), k * 0.42);
       break;
     case 'strand':
       if (e.from) {
@@ -1065,7 +1101,18 @@ function onEvent(e) {
     case 'shoot': {
       const k = e.kind;
       snd.play(
-        { herd: 'horse', arrow: 'bow', wolf: 'wolf', bolt: 'bolt', falcon: 'falcon', rider: 'horse', meteor: 'swing_h' }[k],
+        {
+          herd: 'horse',
+          arrow: 'bow',
+          wolf: 'wolf',
+          bolt: 'bolt',
+          falcon: 'falcon',
+          rider: 'horse',
+          meteor: 'swing_h',
+          tea: 'splash',
+          puddle: 'hiss',
+          gale: 'wind',
+        }[k],
         1,
         X(e.q || e),
       );
@@ -1112,6 +1159,11 @@ function onEvent(e) {
 }
 function roundOver() {
   const [a, b] = F.p;
+  if (F.yielded) {
+    F.phase = 'end';
+    G.done = true;
+    return storyWon();
+  }
   if (a.wins >= F.need || b.wins >= F.need) {
     const w = a.wins >= F.need ? 0 : 1;
     return result(w);
@@ -1555,6 +1607,9 @@ function tick() {
   co?.after();
   if (G.coach !== co || (co && G.screen !== 'hud')) return; // the lesson moved on and set up a new fight
   tipsAfter();
+  teller.tick(F);
+  if (F.yielded && F.phase === 'yield' && G.half && F.p[1].state === 'knee' && F.p[1].f === 8)
+    teller.line('lose_dolgor', CHARS.dolgor.lose, 1);
   if (G.mode === 'train') {
     fdPanel();
     inputLog(me, G.inputs ?? innerHeight > 520); // on a phone held sideways there is no room unless asked for
@@ -1599,7 +1654,10 @@ view
     faces = view.portraits();
     snd.voices();
     snd.sounds();
-    view.stage.onSet = (id) => snd.place(id);
+    view.stage.onSet = (id) => {
+      snd.alone = id === 'ger'; // nobody to cheer in there
+      snd.place(id === 'ger' ? 'home' : id);
+    };
     snd.place(view.stage.id);
     title();
     requestAnimationFrame(frame);

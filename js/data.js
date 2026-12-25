@@ -17,14 +17,14 @@ export const CHARS = {
     stats: [5, 2, 2],
     story: [
       'Khüder has never lost at Naadam, and he has never found out why the crowd went quiet the day his brother did not get up. He wrestles now for the ones who cannot stand.',
-      'Хүдэр наадамд нэг ч удаа өвдөг шороодоогүй. Харин ах нь босож ирээгүй тэр өдөр цугласан олон яагаад чимээгүй болсныг одоо хүртэл мэдэхгүй. Одоо тэр босож чадахгүй хүмүүсийн төлөө барилддаг.',
+      'Хүдэр наадамд нэг ч удаа өвдөг шороодож үзээгүй. Гэвч ах нь босож ирээгүй тэр өдөр олон түмэн яагаад чимээгүй болсныг өнөө хүртэл мэдэхгүй явна. Одоо тэр босож чадахгүй болсон хүний төлөө зодоглодог.',
     ],
-    line: ['Take hold of my jacket. If you can.', 'Зодгоос минь бариад үз. Чадвал шүү.'],
-    win: ['Your knee touched the earth. Get up, and greet it.', 'Өвдөг чинь газар хүрлээ. Босоод газартаа мөргө.'],
-    lose: ['My knee found the earth. It is good earth. Thank you.', 'Өвдөг минь газар хүрлээ. Сайхан газар шүү. Баярлалаа.'],
+    line: ['Take hold of my jacket. If you can.', 'Зодгоос минь барь даа. Барьж чадвал шүү.'],
+    win: ['Your knee touched the earth. Get up, and greet it.', 'Өвдөг чинь шороодлоо. Босоод газар эхдээ мэхий.'],
+    lose: ['My knee found the earth. It is good earth. Thank you.', 'Өвдөг минь шороодлоо. Сайхан шороо байна. Баярлалаа.'],
     end: [
       'Khüder carries the ninth strand home on his shoulders. In the silent field he dances the eagle, slowly, for his brother. Halfway through, the wind joins in.',
-      'Хүдэр ес дэх хялгасыг мөрөн дээрээ үүрч нутагтаа ирэв. Чимээгүй талбайд ахынхаа төлөө аажуухан дэвлээ. Дундуур нь салхи хамт дэвж эхлэв.',
+      'Хүдэр ес дэх хялгасыг мөрлөөд нутагтаа буцжээ. Нам гүм дэвжээнд ахдаа зориулан аажуухан дэвлээ. Дэвээнийх нь дундуур салхи нийлж, хамт дэвж эхлэв.',
     ],
     fd: {
       lp: [5, 3, 17],
@@ -141,14 +141,14 @@ export const CHARS = {
     stats: [3, 5, 4],
     story: [
       'Nomin’s falcon flew into the red waste and came back with a white horsehair in its claws. She is following the line it drew across the sky.',
-      'Номингийн шонхор улаан цөл рүү нисээд сарвуундаа цагаан хялгас атгаж буцаж ирэв. Номин шувууныхаа тэнгэрт татсан зурлагыг даган явна.',
+      'Номингийн шонхор улаан цөл рүү нисэн одоод, савартаа цагаан хялгас атган буцаж ирэв. Шувууныхаа тэнгэрт татсан замыг Номин газраар мөшгөж явна.',
     ],
-    line: ['You are already inside my range.', 'Чи аль хэдийн миний онох зайд орчихсон.'],
-    win: ['Eight arrows left. I only needed the one.', 'Найман сум үлдлээ. Нэг нь л хангалттай байв.'],
-    lose: ['I missed. That happens about once a year.', 'Оносонгүй. Жилд нэг удаа ийм юм болдог.'],
+    line: ['You are already inside my range.', 'Миний сумны тусгалд чи хэдийнээ орчихсон.'],
+    win: ['Eight arrows left. I only needed the one.', 'Найман сум үлдэв. Нэгээс илүүг хэрэглэсэнгүй.'],
+    lose: ['I missed. That happens about once a year.', 'Алдлаа. Жилдээ нэг л алддаг юм.'],
     end: [
       'Her last arrow carries the strand up until nobody can see it. Nomin waits all night with her glove raised. At dawn two falcons land on it.',
-      'Сүүлчийн сум нь хялгасыг нүдэнд үзэгдэхгүй болтол өөд авч одов. Номин бээлийгээ өргөөд шөнөжин хүлээлээ. Үүрээр хоёр шонхор буув.',
+      'Сүүлчийн сум нь хялгасыг дээш авч, нүднээс далд ортол одов. Номин бээлийтэй гараа өргөөд шөнөжин зогслоо. Үүр цайхад гар дээр нь хоёр шонхор суужээ.',
     ],
     fd: {
       lp: [4, 3, 14],
@@ -305,14 +305,14 @@ export const CHARS = {
     stats: [4, 4, 3],
     story: [
       'The kheshig guarded the nine banners. Tömör was on watch the night they were cut. He woke with the shears in his own hand.',
-      'Хишигтэн есөн тугийг сахидаг байв. Тугийг огтолсон шөнө Төмөр манаанд зогсож байлаа. Сэрэхэд нь хайч өөрийнх нь гарт байв.',
+      'Есөн цагаан тугийг хишигтэн сахидаг байжээ. Хялгасыг нь хайчилсан шөнө манаанд Төмөр гарсан байв. Нэг сэрэхэд нь хайч өөрийнх нь гарт байлаа.',
     ],
-    line: ['My watch is not over.', 'Миний манаа дуусаагүй.'],
-    win: ['Stand down. The banner is behind me.', 'Ухар. Туг миний ард байна.'],
-    lose: ['I can stand. A guard stands.', 'Би зогсож чадна. Манаач хүн зогсдог юм.'],
+    line: ['My watch is not over.', 'Манаа минь дуусаагүй.'],
+    win: ['Stand down. The banner is behind me.', 'Ухарна уу. Миний ард туг буй.'],
+    lose: ['I can stand. A guard stands.', 'Би зогсож чадна. Хишигтэн хүн зогсдог ёстой.'],
     end: [
       'Tömör ties the last strand back with his own hands, sits down under the banner, and sleeps for the first time in a year. Nobody wakes him.',
-      'Төмөр сүүлчийн хялгасыг өөрийн гараар эргүүлэн уяад, тугийн дор суужээ. Бүтэн жилийн дараа анх удаа унтлаа. Хэн ч түүнийг сэрээсэнгүй.',
+      'Төмөр сүүлчийн хялгасыг өөрийн гараар буцаан уяад, тугийн дор суув. Бүтэн жил нойр үзээгүй хүн суусан чигтээ нойрсжээ. Түүнийг хэн ч сэрээсэнгүй.',
     ],
     fd: {
       lp: [5, 3, 15],
@@ -447,17 +447,17 @@ export const CHARS = {
     stats: [4, 5, 3],
     story: [
       'The spirits stopped answering Tselmeg’s drum the night the wind dropped. Only one voice still comes through, and it is asking her to open the door.',
-      'Салхи намдсан шөнөөс хойш онгод Цэлмэгийн хэнгэрэгт хариулахаа больжээ. Ганц хоолой л сонсогдох бөгөөд хаалга нээж өгөхийг гуйж байна.',
+      'Салхи намдсан шөнөөс хойш онгод Цэлмэгийн хэнгэрэгт хариулахаа больжээ. Ганц хоолой л ирсээр, хаалгаа тайлж өгөөч хэмээн гуйна.',
     ],
-    line: ['Listen. The sky is holding its breath.', 'Чагна. Тэнгэр амьсгаагаа түгжээд байна.'],
-    win: ['The storm knew your name before I did.', 'Шуурга чиний нэрийг надаас түрүүлж мэдсэн.'],
+    line: ['Listen. The sky is holding its breath.', 'Чагна даа, чагна. Тэнгэр амьсгаа даран хүлээнэ.'],
+    win: ['The storm knew your name before I did.', 'Чиний нэрийг надаас урьд шуурга мэдсэн байна лээ.'],
     lose: [
       'They all went quiet at once. I think they are being polite.',
-      'Онгодууд минь зэрэг чимээгүй болчихлоо. Эелдэг аашилж байгаа байх.',
+      'Онгодууд минь зэрэг дуугаа хураалаа. Ёс гаргаж байгаа бололтой.',
     ],
     end: [
       'She hangs the strand inside her drum and strikes it once. From every valley on the steppe, something strikes back.',
-      'Тэр хялгасыг хэнгэрэгтээ уяад ганц удаа цохив. Талын хөндий бүрээс хариу цохих чимээ сонсогдлоо.',
+      'Цэлмэг хялгасыг хэнгэргийнхээ дотор өлгөөд, ганц удаа цохив. Талын хөндий бүрээс хариу цохих чимээ ирлээ.',
     ],
     fd: {
       lp: [4, 3, 15],
@@ -510,7 +510,7 @@ export const CHARS = {
           if (f === 10) {
             const s = Math.sign(o.x - p.x) || 1;
             let nx = o.x + s * 0.95;
-            if (Math.abs(nx) > WALLX) nx = o.x - s * 0.95;
+            if (Math.abs(nx) > F.wall - 0.1) nx = o.x - s * 0.95;
             p.x = nx;
             p.face = Math.sign(o.x - p.x) || 1;
           }
@@ -614,14 +614,14 @@ export const CHARS = {
     },
     story: [
       'Temüülen is nine and has never lost a race, because of Salkhi. The night the wind dropped every herd on the steppe stood still. Salkhi kept running, and she would not say where to.',
-      'Тэмүүлэн есөн настай, Салхины ачаар нэг ч удаа уралдаанд хоцроогүй. Салхи намдсан шөнө талын бүх адуу зогсов. Салхи л зогссонгүй, хаашаа давхиж байгаагаа ч хэлсэнгүй.',
+      'Тэмүүлэн есөн настай. Уралдаанд нэг ч хоцроогүй нь Салхи гүүнийх нь буян юм. Салхи намдсан шөнө талын адуу бүгд зогтусав. Гүү л ганцаар давхисаар, хаашаа гэдгээ ч хэлсэнгүй.',
     ],
-    line: ['Wait, wait, I am not holding on yet!', 'Хүлээгээрэй, би барьж амжаагүй байна!'],
-    win: ['We won! I mean, she won. I was over there.', 'Бид яллаа! Уг нь тэр ялсан юм. Би тэнд байсан.'],
-    lose: ['She is not sad. She is just not looking at you.', 'Тэр гуниглаагүй ээ. Зүгээр л чам руу харахгүй байгаа юм.'],
+    line: ['Wait, wait, I am not holding on yet!', 'Хүлээ, хүлээ, би барьж амжаагүй байна!'],
+    win: ['We won! I mean, she won. I was over there.', 'Бид түрүүллээ! Үгүй ээ, тэр түрүүлсэн. Би тэнд байсан.'],
+    lose: ['She is not sad. She is just not looking at you.', 'Салхи гуниглаагүй ээ. Зүгээр л чам руу харахгүй байгаа юм.'],
     end: [
       'Salkhi runs out onto the steppe with the ninth strand in her mane, and behind her, one after another, the herds begin to move. Temüülen runs after them all, shouting that he won.',
-      'Салхи ес дэх хялгасыг дэлэндээ зүүгээд тал руу давхив. Араас нь адуун сүргүүд нэг нэгээр хөдөлж эхлэв. Тэмүүлэн би түрүүлсэн гэж хашхирсаар бүгдийнх нь араас гүйв.',
+      'Салхи ес дэх хялгасыг дэлэндээ зүүгээд тал руу цахилан одоход, араас нь адуун сүрэг дараа дараагаар хөдлөв. Хамгийн ард Тэмүүлэн «Би түрүүллээ!» гэж орилсоор гүйж явлаа.',
     ],
     moves: {
       lp: { box: [0.3, 1.42, 0.9, 1.7] },
@@ -751,14 +751,14 @@ export const CHARS = {
     stats: [5, 3, 2],
     story: [
       'Three heads, one stomach. The first is hungry, the second is angry, and the third remembers being a man who asked for more.',
-      'Гурван толгой, ганц ходоод. Нэг нь өлсгөлөн, хоёр дахь нь ууртай, гурав дахь нь урьд илүүг хүссэн хүн байснаа санадаг.',
+      'Гурван толгой, ганц гэдэс. Нэг нь үргэлж өлсөнө, нөгөө нь үргэлж уурлана. Гурав дахь нь хүн байгаад илүүг гуйж явснаа санадаг.',
     ],
-    line: ['Your wind horse smells of summer.', 'Чиний хийморь зун үнэртэж байна.'],
-    win: ['Still hungry.', 'Өлссөн хэвээр.'],
-    lose: ['One of us thinks this is funny.', 'Бидний нэг нь үүнд инээгээд байна.'],
+    line: ['Your wind horse smells of summer.', 'Бидэнд чиний хийморь зун үнэртэнэ.'],
+    win: ['Still hungry.', 'Бид цадсангүй.'],
+    lose: ['One of us thinks this is funny.', 'Бидний нэгийнх нь инээд хүрээд байна.'],
     end: [
       'No banner, no wind, no hoofbeats. The Mangas sits in the middle of the steppe and finds that there is nobody left to be feared by.',
-      'Туг ч үгүй, салхи ч үгүй, туурайн чимээ ч үгүй. Мангас талын дунд суугаад өөрөөс нь айх хэн ч үлдээгүйг ойлгов.',
+      'Туг ч үгүй, салхи ч үгүй, туурайн чимээ ч үгүй. Мангас талын дунд суугаад, өөрөөс нь айх амьтан нэг ч үлдээгүйг сая л мэджээ.',
     ],
     fd: {
       lp: [6, 4, 19],
@@ -1063,9 +1063,213 @@ CINE.salkhi = {
     [144, 170],
   ],
 };
-const WALLX = 5.3;
 CHARS.boy = { name: ['Temüülen', 'Тэмүүлэн'], color: '#2f86d8', h: 1.22, walk: 0.05 };
-CHARS.dolgor = { name: ['Grandmother Dolgor', 'Долгор эмээ'], color: '#c9566f', h: 1.4 };
+/** She tells the story, and at the end of it she fights. Nobody can pick her: she is not in ORDER. d: what a move is, in words */
+CHARS.dolgor = {
+  name: ['Grandmother Dolgor', 'Долгор эмээ'],
+  title: ['The one who tells it', 'Үлгэрийг ярьдаг хүн'],
+  style: ['Ladle, shears, nine strands', 'Шанага, хайч, есөн хялгас'],
+  color: '#c9566f',
+  stage: 'home',
+  boss: 1,
+  hp: 1000,
+  w: 0.25,
+  h: 1.4,
+  walk: 0.022,
+  jump: 0.04,
+  dash: 0.108,
+  stats: [3, 5, 2],
+  stand: 'stance', // her clip `idle` is the one on the stool, for the cutscenes
+  line: ['I will tell you how it ends. You get tired. You sleep.', 'Төгсгөлийг нь хэлчихье дээ. Чи ядарна. Тэгээд унтана.'],
+  win: ['Rest now. When I tell it, I will say that you won.', 'Одоо амар даа. Ярихдаа би чамайг ялсан гэж ярина.'],
+  lose: ['All right. All right. The tea is getting cold.', 'За, за. Яах вэ дээ. Цай хөрөх нь.'],
+  fd: {
+    lp: [5, 3, 17],
+    clp: [5, 3, 17],
+    lk: [6, 3, 19],
+    clk: [6, 3, 18],
+    hp: [11, 5, 33],
+    hk: [13, 4, 37],
+    chp: [8, 6, 37],
+    chk: [10, 5, 35],
+    jp: [6, 9, 30],
+    jk: [7, 11, 31],
+  }, // startup, active, total frames
+  moves: {
+    lp: { d: ['The ladle, on the nose', 'Шанагаар хамар дээр нь'] },
+    clp: { box: [0.1, 1.05, 0.5, 1.1] },
+    lk: { d: ['A boot to the shin', 'Шилбэ рүү нь өшиглөнө'], box: [0.1, 0.95, 0.2, 0.9] },
+    hp: {
+      d: ['The strands, like a whip', 'Хялгасаар ташуурдана'],
+      dmg: 66,
+      box: [0.2, 1.75, 0.75, 1.5],
+      fx: 'hair',
+    },
+    hk: { d: ['His boots, by the laces', 'Ахынхаа гутлаар, үдээснээс нь бариад'], dmg: 82, box: [0.1, 1.3, 0.6, 1.6] },
+    chp: { d: ['The kettle, straight up', 'Данхаар доороос нь дээш'], box: [0, 0.95, 0.5, 2.2], fx: 'tea' },
+    chk: { box: [0.1, 1.55, 0, 0.45], fx: 'hair' },
+    jk: { d: ['She sits down on you', 'Дээр чинь суучихна'], box: [-0.1, 0.95, 0.1, 1.2] },
+    s1: {
+      name: ['Mind, It Is Hot', 'Халуун шүү, болгоомжтой'],
+      d: [
+        'A ladle of boiling tea. It leaves a puddle: do not stand in it.',
+        'Буцалсан цай шанагаар цацна. Шалбааг нь үлдэнэ, дээр нь бүү зогс.',
+      ],
+      tick: (f, p, o, F) => {
+        if (f === 16)
+          F.shoot(p, 'tea', {
+            solo: 's1',
+            x: p.x + p.face * 0.75,
+            y: 1.5,
+            vx: p.face * Math.max(0.03, Math.min(0.092, (near(o, p) - 0.75) / 37)),
+            vy: 0.05,
+            w: 0.2,
+            h: 0.2,
+            life: 60,
+            m: { dmg: 60, hs: 24, bs: 15, kb: 0.05, stop: 7, hit: 'H', fx: 'tea' },
+            think: (q, F) => {
+              q.vy -= 0.0045;
+              if (q.y > 0.14) return;
+              q.dead = true;
+              F.shoot(q.o, 'puddle', {
+                solo: 's1',
+                x: q.x,
+                y: 0.08,
+                w: 0.4,
+                h: 0.12,
+                life: 66,
+                m: { dmg: 26, hs: 20, bs: 12, kb: 0.07, stop: 5, hit: 'L', low: 1, fx: 'tea' },
+              });
+            },
+          });
+      },
+    },
+    s2: {
+      name: ['Come Here, Child', 'Наашаа ир, хүү минь'],
+      d: ['All nine strands go out, and you come back with them', 'Есөн хялгас гарч, чамайг дагуулаад буцна'],
+      dmg: 48,
+      box: [0.3, 2.5, 0.5, 1.45],
+      hs: 32,
+      bs: 14,
+      kb: 0.03,
+      pull: 1,
+      stop: 9,
+      hit: 'H',
+      heavy: 1,
+      fx: 'hair',
+    },
+    s3: {
+      name: ['The Shears of That Night', 'Тэр шөнийн хайч'],
+      d: ['Cuts one strand from your banner', 'Тугнаас чинь нэг хялгас таслана'],
+      dmg: 78,
+      box: [0, 1.12, 0.6, 1.6],
+      adv: [5, 9, 0.07],
+      hs: 25,
+      bs: 14,
+      kb: 0.08,
+      stop: 10,
+      hit: 'H',
+      heavy: 1,
+      cut: 1,
+      fx: 'slash',
+    },
+    sup1: {
+      name: ['Khuus, Khuus, Khuus', 'Хөөс, хөөс, хөөс'],
+      d: ['The song that puts camels to sleep. It is slow. Jump over it.', 'Ботго авахуулдаг дуу. Удаан явна. Дээгүүр нь үсэр.'],
+      tick: (f, p, o, F) => {
+        if (f === 24) {
+          F.ev('song', { p, x: p.x });
+          F.shoot(p, 'song', {
+            x: p.x + p.face * 0.6,
+            y: 0.58,
+            vx: p.face * 0.056,
+            w: 0.38,
+            h: 0.58,
+            life: 84,
+            hits: 4,
+            every: 12,
+            m: { dmg: 46, hs: 36, bs: 16, kb: 0.03, stop: 4, hit: 'L', sup: 1, fx: 'song' },
+          });
+        }
+      },
+    },
+    sup: {
+      name: ['The Wind I Kept', 'Гэртээ хорьсон салхи'],
+      d: ['She opens her hands, and it all goes round at once', 'Гараа нээхэд салхи бүхэлдээ нэг дор эргэлдэнэ'],
+      tick: (f, p, o, F) => {
+        if (f >= 44 && f <= 92 && (f - 44) % 8 === 0) {
+          const i = (f - 44) / 8;
+          F.shoot(p, 'gale', {
+            x: p.x - p.face * 0.5,
+            y: 0.95,
+            vx: p.face * 0.21,
+            w: 0.55,
+            h: 1,
+            n: i,
+            life: 46,
+            m: {
+              dmg: i === 6 ? 104 : 38,
+              hs: 30,
+              bs: 18,
+              kb: 0.07,
+              stop: 3,
+              hit: i % 2 ? 'H' : 'L',
+              sup: 1,
+              big: i === 6,
+              fx: 'song',
+              ...(i === 6 ? { launch: [0.09, 0.11] } : {}),
+            },
+          });
+        }
+      },
+    },
+    sup3: {
+      name: ['How It Ends', 'Яаж төгсдөг вэ гэхээр'],
+      d: ['She stops the fight and tells you the rest', 'Тулааныг зогсоогоод үлдсэнийг нь ярьж өгнө'],
+      cine: 1,
+      dmg: 60,
+      box: [0, 1.7, 0.3, 1.6],
+      adv: [6, 11, 0.06],
+      bs: 24,
+      kb: 0.1,
+      stop: 10,
+      heavy: 1,
+      sup: 1,
+      fx: 'hair',
+    },
+  },
+};
+/** you sit still, she talks, the wall shows it (js/dolgor.js), and then the ladle */
+CINE.dolgor = {
+  reach: 1.6,
+  fx: 'hair',
+  me: [
+    [0, 0, 0],
+    [170, 0, 0],
+    [190, 0.42, 0],
+    [240, 0.42, 0],
+  ],
+  vic: [
+    [0, 1.2, 0],
+    [20, 1.3, 0],
+    [201, 1.3, 0],
+    [214, 1.5, 0.12],
+    [224, 1.65, 0, 'i'],
+  ],
+  clips: [
+    [0, 'hitL'],
+    [18, 'crouch', 6, 0.5, 60],
+    [201, 'launch', 6],
+  ],
+  dmg: [
+    [1, 40],
+    [92, 60],
+    [140, 60],
+    [200, 250],
+  ],
+};
+/** Chinggis Khaan speaks in the story only: nobody plays or fights him */
+CHARS.khaan = { name: ['Chinggis Khaan', 'Чингис хаан'], color: '#d9b45b', h: 1.8 };
 export const ORDER = ['khuder', 'nomin', 'tomor', 'tselmeg', 'salkhi', 'mangas'];
 export const STAGES = {
   naadam: { name: ['Naadam field', 'Наадмын талбай'] },
@@ -1077,15 +1281,15 @@ export const STAGES = {
 export const PROLOGUE = [
   [
     'Nine white banners stood on the steppe, and the wind in them kept the Mangas asleep under the earth. Every sixty years, when the great cycle closes, the wind drops for one night. This year it did not come back.',
-    'Эрт цагт тал нутагт есөн цагаан туг мандаж, тугийн салхи нь мангасыг газрын гүнд нойрсуулж байв. Жаран жил тутам, их мөчлөг хаагдах шөнө салхи намддаг. Харин энэ жил салхи эргэж ирсэнгүй.',
+    'Эрт урьд цагт уудам талд есөн цагаан туг намирч, тугийн салхи нь мангасыг газрын гүнд нойрсуулдаг байжээ. Жаран жилд нэг удаа, их жаран гүйцэх шөнө салхи намддаг. Харин энэ жил намдсан салхи эргэж ирсэнгүй.',
   ],
   [
     'Someone had cut a strand from every banner. The Mangas woke, and it eats khiimori, the wind horse that carries a person’s luck and courage. Herds stand still. Hearths burn low.',
-    'Хэн нэгэн туг бүрээс нэг хялгас огтолжээ. Мангас сэрж, хүний аз зоригийг тээдэг хийморийг идэж эхлэв. Адуу хөдлөхөө больж, гал голомт бүдгэрлээ.',
+    'Хэн нэгэн туг бүрээс нэг хялгас хайчилжээ. Мангас сэрж, хүний аз зоригийг тээдэг салхин морь буюу хийморийг идэж эхлэв. Адуу мал зогтусаж, гал голомт бөхөх шахлаа.',
   ],
   [
     'So a Naadam is called with no prize. Whoever is left standing takes the ninth strand into the red waste, alone.',
-    'Ингээд бай шагналгүй наадам зарлалаа. Сүүлд үлдсэн нэг нь ес дэх хялгасыг авч, улаан цөл рүү ганцаараа явна.',
+    'Ингээд бай шагналгүй наадам зарлав. Эцэст нь хөл дээрээ үлдсэн нь ес дэх хялгасыг авч, улаан цөлийг зорин ганцаар мордох ёстой.',
   ],
 ];
 export const T = {
@@ -1102,6 +1306,7 @@ export const T = {
   lore: ['Grandmother’s nine nights', 'Эмээгийн есөн шөнө'],
   loreD: ['Sit down and listen', 'Суугаад сонс'],
   legend: ['The legend', 'Домог'],
+  sealed: ['Told later in the story', 'Түүхийн явцад нээгдэнэ'],
   pick: ['Choose your fighter', 'Дүрээ сонго'],
   pick2: ['Choose the opponent', 'Өрсөлдөгчөө сонго'],
   p2pick: ['Player 2, choose', '2-р тоглогч сонго'],
@@ -1205,6 +1410,8 @@ export const T = {
   choose: ['What do you do?', 'Та яах вэ?'],
   yours: ['On your banner', 'Тугт чинь'],
   nothing: ['nothing yet', 'одоохондоо юу ч алга'],
+  giftsB: ['The banner remembers you', 'Туг чамайг санаж байна'],
+  nine9: ['All nine strands', 'Есөн хялгас бүгд'],
   bankEnd: ['Tell it again', 'Дахин ярих'],
   strands: ['Strands', 'Хялгас'],
   wind: ['Wind', 'Салхи'],

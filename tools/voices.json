@@ -23,6 +23,10 @@
     "voice_id": "ROAljyhR8VQN3g8JjkfB",
     "description": "A colossal ancient mythical giant from Mongolian folklore. Extremely deep, slow, cavernous, gravelly bass voice with heavy weary breaths between words, hiding a trace of a tired, polite young man underneath. Studio quality."
   },
+  "khaan": {
+    "voice_id": "",
+    "description": "The spirit of an old Mongolian ruler, seventy years old. Deep, quiet, weathered voice, very calm and unhurried, plain noble dignity, warm but never soft, with long pauses. He never raises his voice. Close to the microphone. Studio quality."
+  },
   "boy": {
     "voice_id": "",
     "description": "A cheerful, breathless nine-year-old Mongolian boy, a race jockey, talking fast, always a little out of breath and proud of his horse. Bright, natural, funny. Studio quality."

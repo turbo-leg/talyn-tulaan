@@ -15,7 +15,7 @@ const LEVELS = [
 ].filter((l) => !process.argv[4] || l[1] === process.argv[4]);
 const to = (p, o) => (o.x >= p.x ? 1 : -1),
   gap = (p, o) => Math.abs(o.x - p.x) - p.c.w - o.c.w;
-const S = {
+export const S = {
   'special, standing still': (F) => (F.t % 15 < 3 ? { sp: 1 } : {}),
   'jab, walking in': (F, p, o) => (F.t % 10 < 3 ? { lp: 1 } : { x: to(p, o) }),
   'heavy punch, walking in': (F, p, o) => (F.t % 15 < 3 ? { hp: 1 } : { x: to(p, o) }),
@@ -30,43 +30,46 @@ const S = {
   'forward special': (F, p, o) => ({ x: to(p, o), ...(gap(p, o) < 2 && F.t % 15 < 3 ? { sp: 1 } : {}) }),
   'down special': (F, p, o) => (gap(p, o) < 1 ? { y: -1, ...(F.t % 15 < 3 ? { sp: 1 } : {}) } : { x: to(p, o) }),
 };
-let bad = 0;
-const fail = (s) => {
-  bad++;
-  console.log('FAIL', s);
-};
-for (const [lv, name, hi, lo, hiS, hiP] of LEVELS) {
-  console.log(`\n${name} (${lv})`.padEnd(29) + ORDER.map((o) => o.padStart(8)).join('') + '     all');
-  let sum = 0,
-    n = 0;
-  for (const k in S) {
-    if (only && !only.some((o) => k.includes(o))) continue;
-    let all = 0,
-      row = '';
-    for (const a of ORDER) {
-      let w = 0;
-      for (const b of ORDER)
-        for (let s = 1; s <= N; s++) {
-          const F = new Fight(a, b, fr, { seed: s * 977 }),
-            B = new AI(1, F, lv, { seed: s * 733 + 11 });
-          let q = s * 7919;
-          const r = () => (q = (q * 16807) % 2147483647) / 2147483647;
-          let i = 0;
-          while (F.phase !== 'over' && i++ < 9000) F.step([F.phase === 'fight' ? S[k](F, F.p[0], F.p[1], r) : {}, B.next()]);
-          if (F.winner?.idx === 0) w++;
-        }
-      const c = Math.round((100 * w) / (N * ORDER.length));
-      row += String(c).padStart(8);
-      all += c / ORDER.length;
-      if (c > hiP && N >= 4) fail(`${name}: ${a} wins ${c}% with "${k}"`);
+if (process.argv[1].endsWith('strategies.mjs')) run();
+function run() {
+  let bad = 0;
+  const fail = (s) => {
+    bad++;
+    console.log('FAIL', s);
+  };
+  for (const [lv, name, hi, lo, hiS, hiP] of LEVELS) {
+    console.log(`\n${name} (${lv})`.padEnd(29) + ORDER.map((o) => o.padStart(8)).join('') + '     all');
+    let sum = 0,
+      n = 0;
+    for (const k in S) {
+      if (only && !only.some((o) => k.includes(o))) continue;
+      let all = 0,
+        row = '';
+      for (const a of ORDER) {
+        let w = 0;
+        for (const b of ORDER)
+          for (let s = 1; s <= N; s++) {
+            const F = new Fight(a, b, fr, { seed: s * 977 }),
+              B = new AI(1, F, lv, { seed: s * 733 + 11 });
+            let q = s * 7919;
+            const r = () => (q = (q * 16807) % 2147483647) / 2147483647;
+            let i = 0;
+            while (F.phase !== 'over' && i++ < 9000) F.step([F.phase === 'fight' ? S[k](F, F.p[0], F.p[1], r) : {}, B.next()]);
+            if (F.winner?.idx === 0) w++;
+          }
+        const c = Math.round((100 * w) / (N * ORDER.length));
+        row += String(c).padStart(8);
+        all += c / ORDER.length;
+        if (c > hiP && N >= 4) fail(`${name}: ${a} wins ${c}% with "${k}"`);
+      }
+      console.log(('  ' + k).padEnd(28) + row + all.toFixed(0).padStart(8));
+      if (all > hiS) fail(`${name}: "${k}" wins ${all.toFixed(0)}%`);
+      sum += all;
+      n++;
     }
-    console.log(('  ' + k).padEnd(28) + row + all.toFixed(0).padStart(8));
-    if (all > hiS) fail(`${name}: "${k}" wins ${all.toFixed(0)}%`);
-    sum += all;
-    n++;
+    const m = sum / n;
+    console.log('  average'.padEnd(76) + m.toFixed(0).padStart(8));
+    if (!only && (m > hi || m < lo)) fail(`${name}: average ${m.toFixed(0)}%, allowed ${lo} to ${hi}%`);
   }
-  const m = sum / n;
-  console.log('  average'.padEnd(76) + m.toFixed(0).padStart(8));
-  if (!only && (m > hi || m < lo)) fail(`${name}: average ${m.toFixed(0)}%, allowed ${lo} to ${hi}%`);
+  process.exit(bad ? 1 : 0);
 }
-process.exit(bad ? 1 : 0);
