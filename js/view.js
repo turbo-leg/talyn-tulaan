@@ -10,6 +10,7 @@ import { toonify } from './toon.js';
 import { Stage } from './stage.js';
 import { FX, Trail } from './fx.js';
 import { extras } from './outcome.js';
+import { Scabbard } from './victory.js';
 import { Granny } from './dolgor.js';
 import { Keeper } from './suren.js';
 import { Hands } from './erkhem.js';
@@ -141,6 +142,7 @@ export class Actor {
     if (id === 'suren') this.seated(false);
     if (id === 'suren') this.kit = new Keeper(this); // her rope, her pole, and what the ground does
     if (id === 'erkhem') this.kit = new Hands(this); // his hands hold whoever he throws
+    if (id === 'tomor') this.scab = new Scabbard(this);
     if (id === 'zairan') {
       this.kit = new Hollow(this); // what is in his drum, what comes out of the ground, and his shadow
       this.seated(false);
@@ -315,6 +317,7 @@ export class Actor {
       }
     }
     m.updateMatrixWorld(true);
+    this.scab?.step();
   }
   at(k, v = V()) {
     return this.pt[k].getWorldPosition(v);
@@ -621,8 +624,8 @@ export class View {
       this.fan.tt = 0;
     }
   }
-  clearProj() {
-    this.brute?.clear();
+  clearProj(ground) {
+    ground ? this.brute.settle() : this.brute?.clear();
     (this.guests || []).forEach((w) => w.g.removeFromParent());
     this.guests = [];
     this.falconPass?.g.removeFromParent();
@@ -1595,7 +1598,7 @@ export class View {
     if (mine?.roll) this.cam.rotateZ(mine.roll);
     if (aim?.roll) this.cam.rotateZ(aim.roll);
     if (lens?.roll) this.cam.rotateZ(lens.roll);
-    this.setLens(lens?.fov || 30, lens?.lift || 0);
+    this.setLens(lens?.fov || aim?.fov || 30, lens?.lift || 0);
     const D = this.dim.material;
     D.opacity += (dim - D.opacity) * 0.25;
     this.dim.visible = D.opacity > 0.01;

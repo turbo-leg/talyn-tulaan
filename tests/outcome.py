@@ -20,4 +20,4 @@ if __name__=='__main__':
         br,pg=game(p,W,H); pg.on('pageerror',lambda e:errs.append(str(e))); pg.evaluate(JS)
         if lang=='mn': pg.evaluate("document.querySelector('#lang').onclick()")
         k=.375 if W>H else .5; p1,p2=(b,a) if w else (a,b)
-        ims=play(pg,p1,p2,w,[.1,.5,1.3,2.4,3.2,4.4,5.6,7,8.6,10.6,13.5,15.5],(int(W*k),int(H*k))); os.makedirs(ROOT+'/tests/out',exist_ok=True); grid(ims,4 if W>H else 6,f'{ROOT}/tests/out/outcome_{a}_{b}_{lang}_{size}.jpg'); print('errors',errs); br.close()
+        ims=play(pg,p1,p2,w,[.1,.5,1.3,2.2,2.6,3.0,3.4,3.8,4.2,4.6,6],(int(W*k),int(H*k))); pg.evaluate('TT.out.press()'); ims+=[(pg.evaluate('ST.adv(.6)'),pg.wait_for_timeout(400),pic(pg,(int(W*k),int(H*k))))[2]]; print('results',pg.evaluate('ST.info()')); os.makedirs(ROOT+'/tests/out',exist_ok=True); grid(ims,4 if W>H else 6,f'{ROOT}/tests/out/outcome_{a}_{b}_{lang}_{size}.jpg'); print('errors',errs); br.close()
