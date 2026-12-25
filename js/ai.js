@@ -16,6 +16,7 @@ function skill(lv) {
     air: pick(0.15, 0.42, 0.72), // answers a jump
     tech: pick(0.12, 0.35, 0.6), // escapes a throw
     learn: pick(0.5, 0.75, 1), // how strongly habits change its choices
+    trick: pick(0.3, 1, 1), // how well it works out somebody who does one thing over and over; on Easy, hardly
     idle: pick(29, 11, 5), // longest pause between two ideas
     wind: pick(0.25, 0.6, 1), // use of the strands
     aim: pick(0.35, 0.13, 0), // misjudged distance, metres
@@ -171,7 +172,7 @@ export class AI {
   /** somebody who presses buttons without a pause and never guards: 0 to 1. The cure is patience */
   wild() {
     const { block, open } = this.hab;
-    return this.k.learn * (this.style === STYLE.dolgor ? .35 : 1) * Math.max(0, Math.min(1, (this.sum - 6) / 3.5)) * Math.max(0, 1 - (4 * block) / (block + open + 0.5));
+    return this.k.learn * this.k.trick * (this.style === STYLE.dolgor ? .35 : 1) * Math.max(0, Math.min(1, (this.sum - 6) / 3.5)) * Math.max(0, 1 - (4 * block) / (block + open + 0.5));
   }
   /** how much of what the other one does has to be blocked low, and how much standing */
   heights() {
@@ -332,7 +333,7 @@ export class AI {
       // reeling: hold back so that the next blow meets a guard, or forget to
       this.wait = 0;
       this.strung = 0;
-      if (p.stop > 0 || p.stun > 8 || !this.once('reel', this.took, Math.min(0.95, K.guard + 0.35 * this.top()))) return {};
+      if (p.stop > 0 || p.stun > 8 || !this.once('reel', this.took, Math.min(0.95, K.guard + 0.35 * K.trick * this.top()))) return {};
       this.cover = 7;
       return this.block(X, o, z);
     }
@@ -381,9 +382,10 @@ export class AI {
     const key = this.strung + ':' + this.took + ':' + (over ? 1 : 0) + (low ? 1 : 0);
     if (!this.did.h || this.did.h[0] !== key) {
       const [lows, overs] = this.heights(),
+        T = this.k.trick,
         habit = over ? overs : lows,
-        right = this.r() < Math.min(0.97, this.k.low + 0.35 * habit);
-      this.did.h = [key, over ? !right : low ? right : this.r() < Math.min(0.97, 0.3 + 0.5 * this.lv + 0.7 * lows - 0.5 * overs)];
+        right = this.r() < Math.min(0.97, this.k.low + 0.35 * T * habit);
+      this.did.h = [key, over ? !right : low ? right : this.r() < Math.min(0.97, 0.3 + 0.5 * this.lv + T * (0.7 * lows - 0.5 * overs))];
     }
     return X(-1, { y: this.did.h[1] ? -1 : 0 });
   }
@@ -499,7 +501,7 @@ export class AI {
       }
       const a = this.did.s?.[0] === d.key ? this.did.s[1] : null;
       if (a === 'duck') return X(0, { y: -1 });
-      if (!this.once('guard', d.key, a && a !== 'eat' ? K.guard + (1 - K.guard) * 0.5 : Math.min(0.95, K.guard + 0.35 * read))) return null;
+      if (!this.once('guard', d.key, a && a !== 'eat' ? K.guard + (1 - K.guard) * 0.5 : Math.min(0.95, K.guard + 0.35 * K.trick * read))) return null;
       this.q.length = 0;
       this.cover = 3;
       return this.block(X, o, z);
@@ -508,7 +510,7 @@ export class AI {
     const time = d.m.s - o.f;
     if (d.m.drop && read > 0.4 && gap > 1.7) {
       if (time > 0) return X(0);
-      if (this.once('under', d.key, K.learn * (0.4 + 0.5 * read))) {
+      if (this.once('under', d.key, K.learn * K.trick * (0.4 + 0.5 * read))) {
         this.plan({ n: 15, dir: 1 }, { n: 8, dir: 1, if: (g) => g < this.kit.lk.far }, { n: 2, ...BTN.lk });
         return X(1, { dash: 1 });
       }
@@ -586,7 +588,7 @@ export class AI {
       if (t > 24 && gap > 1.6 && gap < 3.6 && p.st >= 4 && this.once('ride', this.key, K.punish * K.wind * 0.6)) return { wi: 1 };
       return null;
     }
-    if (!this.once('pun', this.key + o.state, Math.min(0.98, K.punish + Math.max(0.4 * this.share(o.move), 0.3 * this.wild())))) return null;
+    if (!this.once('pun', this.key + o.state, Math.min(0.98, K.punish + Math.max((0.15 + 0.25 * K.trick) * this.share(o.move), 0.3 * this.wild())))) return null;
     this.q.length = 0;
     this.cover = 0;
     this.strung = 0;
@@ -704,7 +706,7 @@ export class AI {
       const m = this.foe[k];
       if (!m.shot && !m.hold && m.safe < -4 && gap < Math.max(she ? 2.2 : 0, m.far + m.adv + 0.5)) top = Math.max(top, this.share(k));
     }
-    if (top < (she ? 0.36 : 0.42) || this.r() > (she ? 0.35 : 0.2) + top) return false;
+    if (top < (she ? 0.36 : 0.42) || this.r() > (she ? 0.35 : 0.2) + top || this.r() > this.k.trick) return false;
     this.wait = 0;
     this.cover = down ? 26 : 16;
     return true;
