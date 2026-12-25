@@ -229,7 +229,9 @@ function pick(k) {
 const solo = () => G.mode === 'arcade' || G.mode === 'story';
 function select() {
   show('select');
-  view.stage.set(CHARS[G.p[0]].stage);
+  // the story leaves its own place behind, and that is not always one to choose
+  if (solo() || !CHOICES.some(([p, h]) => p === G.stage && (h || '') === (G.time || ''))) [G.stage, G.time] = [CHARS[G.p[0]].stage];
+  view.stage.at(where(G));
   view.stage.hero(false);
   view.mode = 'select';
   view.cut = true;

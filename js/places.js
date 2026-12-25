@@ -181,7 +181,7 @@ export const HOURS = {
   night: ['night', 'шөнө'],
   dawn: ['dawn', 'үүр'],
   clear: ['clear day', 'цэлмэг өдөр'],
-  late: ['late', 'шөнө дунд'],
+  late: ['small hours', 'шөнө дунд'],
   dusk: ['dusk', 'бүрий'],
 };
 /** what the stage button goes through: every place as it always is, then its other hours */
