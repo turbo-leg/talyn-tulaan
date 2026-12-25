@@ -18,7 +18,16 @@ Plain ES modules, no build step. three.js 0.187 comes from an importmap in `inde
 - `npm test`: rules, practice combos, balance (Node only, fast).
 - `tests/*.py`: Playwright checks that drive the real game with software rendering. `tests/pw.py` serves the project folder, `tests/st3h.py` has `game()`, `shot()` and `sheetimg()`. Pictures go to `tests/out/` (not committed). `TT_DEPS` can point to a shared `node_modules`.
 - `tests/impact.py`: the weight of the blows. A contact sheet per fighter, or `clean` (nothing left behind) and `rules` (the picture never changes the fight).
+- `tests/victory.py`: the end of a match. `posters <en|mn> <WxH>`, `move <id>`, `press` (nothing is skipped by a held button, nothing is left behind) and `calm`.
 - `window.TT` exposes the game's internals for tests.
 
 ## Models
 `blender/build.py <name>` (Python with `bpy`) builds a `.blend` and `glb_raw/<name>.glb`; `node blender/pack.mjs <root> <name>` packs it into `assets/<name>.json`, which is what the game loads. Animations are written as key poses in `blender/moves.py` and `blender/horse.py`. `assets/frames.json` holds clip lengths.
+
+## The victory of a new fighter
+The winner of a match makes one move, and on its accent the picture freezes into a poster. A new fighter needs one clip and one table entry:
+1. A clip `vic` in Blender, 1.6 to 3.2 seconds, in `blender/vic.py` or in the fighter's own module. The pose on the accent is the picture, so give it a clear outline. Let the clip run on 10 to 20 frames after the accent: cloth and hair must still be moving there.
+2. An entry in `VIC` in `js/victory.js`: `at` (the frame of the accent), `turn`, `foe`, `shots`, `beats`, `end` (what is heard on the accent), `look` (light and ink) and `pal` (A ground, A2 its ornament, B ink, C second colour, P paper, T small title). The comment above the table explains the fields. `sx` moves the figure to the right to make room for the name; `tall` holds what is different on a phone held upright.
+3. If you like, a painter for the back (`draw`, a generator: `yield` between the slow parts) and one for the front (`fore`), made from the brushes and ornaments in `js/poster.js`.
+
+Without an entry the fighter still gets a poster in their own colour; without the clip it stops on `win`. Look at it with `tests/victory.py move <id>`, and at 1280x720, 844x390 and 390x844 in both languages.

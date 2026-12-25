@@ -70,6 +70,11 @@ const mesh = (scene, w, h, frag, uni, order) => {
   scene.add(m);
   return m;
 };
+/** the same things for a picture in js/zairan_scenes.js, added to g */
+export const DARK = {
+  inside: (g) => mesh(g, 0.4, 0.4, INSIDE, { t: 0, eye: 0, stir: 0.5, look: new THREE.Vector2() }, 0),
+  hole: (g) => mesh(g, 1, 1, HOLE, { t: 0, k: 0, w: 0, sd: 2.4, a: 1 }, 3),
+};
 const N = 7; // holes that can be open at once
 
 /** goes with every actor called zairan: the Actor in view.js makes one */
@@ -79,6 +84,9 @@ export class Hollow {
     this.view = a.view;
     this.t = R() * 50;
     this.f = 0;
+    /** what a cutscene wants instead: eye 0 to 1, look [x, y]; shade { to, n, a, arms, k } lies on the ground toward `to` (as yaw),
+     *  k times as long as he is, and 0 leaves him the shadow of a man; wall { x, y, z, k, a, n, arms } stands */
+    this.ask = null;
     this.eye = this.stir = this.dim = this.three = this.stand = this.flat = 0;
     const s = this.view.scene;
     this.in = mesh(s, 0.4, 0.4, INSIDE, { t: 0, eye: 0, stir: 0.4, look: new THREE.Vector2() }, 0);
@@ -94,6 +102,20 @@ export class Hollow {
     this.low = mesh(s, 2.7, 1.75, SHADOW, { t: 0, n: 0, a: 0, arms: 0, up: 0 }, 2); // on the ground
     this.low.rotation.x = -Math.PI / 2;
     this.high = mesh(s, 6.4, 4.9, SHADOW, { t: 0, n: 1, a: 0, arms: 1, up: 1 }, 7); // standing, in front of the light of a super
+    // the hair at the back of his head, between the braids: in a story he is seen from behind more often than in a fight
+    const sk = a.look.skeleton,
+      head = sk.bones.findIndex((b) => b.name === 'head'),
+      G = new THREE.SphereGeometry(1, 40, 12, Math.PI - 0.2, Math.PI + 0.4, 0.3, 2.2),
+      q = G.attributes.position;
+    for (let i = 0; i < q.count; i++) {
+      const k = 1 + 0.035 * Math.sin(Math.atan2(q.getX(i), -q.getZ(i)) * 22);
+      q.setXYZ(i, q.getX(i) * 0.098 * k, q.getY(i) * 0.14 + 1.7, q.getZ(i) * 0.108 * k - 0.004);
+    }
+    G.computeVertexNormals();
+    this.nape = new THREE.Mesh(G, new THREE.MeshLambertMaterial({ color: '#201820', side: THREE.DoubleSide, flatShading: true }));
+    this.nape.applyMatrix4(sk.boneInverses[head]);
+    this.nape.frustumCulled = false;
+    sk.bones[head].add(this.nape);
     const play = a.play.bind(a),
       phys = a.physics.bind(a);
     a.play = (c, f, blend) => ((this.f = f), play(c, f, blend));
@@ -106,13 +128,26 @@ export class Hollow {
     return [this.in, this.big, this.low, this.high, ...this.holes.flatMap((h) => [h.g, h.arm])];
   }
   dispose() {
-    for (const m of this.all) {
+    for (const m of [...this.all, this.nape]) {
       m.removeFromParent();
       m.geometry.dispose();
       m.material.dispose();
     }
   }
   stiff() {}
+  /** the picture that he was in is over */
+  hide() {
+    this.ask = null;
+    this.flat = this.three = this.eye = 0;
+    this.cast(true);
+    for (const m of this.all) m.visible = false;
+  }
+  /** the shadow of the man himself, which is in the way when the other one is there */
+  cast(on) {
+    if (this.own === !on) return;
+    this.own = !on;
+    this.a.model.traverse((o) => o.isMesh && !o.userData.ink && (o.castShadow = on));
+  }
   /** in cutscenes: he only has another lap when he sits, not when he kneels; and where he leaves the drum outside, all of it stays there */
   lay(on, no) {
     this.drumOn = !no?.test('drum');
@@ -310,7 +345,8 @@ export class Hollow {
     I.position.copy(C).addScaledVector(Nn, -0.006);
     I.scale.setScalar(a.size || 1);
     const want =
-      c === 'vic'
+      this.ask?.eye ??
+      (c === 'vic'
         ? f < OPENS
           ? 0
           : 1
@@ -320,7 +356,7 @@ export class Hollow {
             ? hill(f, 38, 42, 70, 76)
             : c === 's3'
               ? hill(f, 10, 13, 20, 26) * 0.8
-              : 0;
+              : 0);
     this.eye += (want - this.eye) * (c === 'vic' ? 0.42 : 0.3);
     this.stir += ((this.eye > 0.1 ? 1.4 : 0.55) - this.stir) * 0.05;
     const u = I.u;
@@ -328,7 +364,8 @@ export class Hollow {
     u.eye.value = this.eye < 0.02 ? 0 : this.eye * (calm ? 1 : 1 + 0.05 * Math.sin(this.t * 31));
     u.stir.value = this.stir;
     const g = Math.floor(this.t / 0.85); // it looks about in jerks, and then at you
-    if (c === 'vic' && f > OPENS + 16) u.look.value.lerp(_z.set(0, 0), 0.5);
+    if (this.ask?.look) u.look.value.lerp(_z.set(...this.ask.look), 0.3);
+    else if (c === 'vic' && f > OPENS + 16) u.look.value.lerp(_z.set(0, 0), 0.5);
     else u.look.value.lerp(_z.set(Math.sin(g * 4.1), Math.sin(g * 7.7) * 0.7), 0.4);
     this.openings();
     this.shadows(c, f);
@@ -407,6 +444,7 @@ export class Hollow {
     }
   }
   shadows(c, f) {
+    if (this.ask?.shade !== undefined || this.ask?.wall) return this.told();
     const a = this.a,
       p = this.p,
       F = this.view.F,
@@ -421,10 +459,7 @@ export class Hollow {
     this.flat += ((n && a.root.visible ? 1 : 0) - this.flat) * 0.09;
     const L = this.low;
     L.visible = this.flat > 0.02;
-    if (this.flat > 0.02 !== this.own) {
-      this.own = this.flat > 0.02;
-      a.model.traverse((o) => o.isMesh && !o.userData.ink && (o.castShadow = !this.own)); // the shadow of the man would only be in the way
-    }
+    this.cast(!L.visible);
     if (L.visible) {
       // it lies beside him, on the side away from the other one, where it can be seen
       const d = vic ? 1 : -a.face,
@@ -460,6 +495,34 @@ export class Hollow {
       B.u.f.value = 0.62 * span(f, 96, 112);
       B.u.lit.value = hill(f, 94, 97, 98, 112) + hill(f, 124, 127, 128, 140) + hill(f, 158, 160, 162, 176);
       B.u.a.value = 1 - span(f, 164, 178);
+    }
+  }
+  /** the shadow in a cutscene lies where the picture needs it */
+  told() {
+    const { shade: q, wall: w } = this.ask,
+      { x, y, z } = this.a.root.position,
+      L = this.low,
+      H = this.high;
+    L.visible = !!q && q.a > 0.01;
+    this.cast(!L.visible);
+    if (L.visible) {
+      const k = q.k ?? 1;
+      L.rotation.z = q.to + Math.PI;
+      L.scale.set(q.wide ?? 1, k, 1);
+      L.position.set(x + Math.sin(q.to) * 0.86 * k, 0.018, z + Math.cos(q.to) * 0.86 * k);
+      L.u.t.value = this.t;
+      L.u.n.value = q.n ?? 1;
+      L.u.arms.value = q.arms ?? 0.6;
+      L.u.a.value = 0.86 * q.a;
+    }
+    H.visible = !!w && w.a > 0.01;
+    if (H.visible) {
+      H.position.set(x + (w.x || 0), y + (w.y ?? 2.3), z + (w.z ?? -1.4));
+      H.scale.set(w.k ?? 1, w.k ?? 1, 1);
+      H.u.t.value = this.t;
+      H.u.n.value = w.n ?? 1;
+      H.u.arms.value = w.arms ?? 1;
+      H.u.a.value = w.a;
     }
   }
   /** after both have been posed */
