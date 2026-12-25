@@ -19,6 +19,7 @@ import { CHARS } from './data.js';
 import { LIES, MAKE, ease, span } from './cine.js';
 import { surenScenes, surenMeets, ninthNight, flip } from './suren_scenes.js';
 import { erkhemScenes, erkhemMeets } from './erkhem_scenes.js';
+import { zairanScenes, zairanMeets } from './zairan_scenes.js';
 const R = Math.PI / 2, // facing the right of the picture, the left, the camera, away from it
   L = -R,
   CAM = 0,
@@ -7328,7 +7329,7 @@ const KIT = {
   ...{ who, foe, others, people, STANDS, KHAAN, OLD, CAM, AWAY, R, L, DAWN, NIGHT, FLAT, SUNSET, HOME_NIGHT, NINE, HEAD, FACE },
   ...{ flow, door, barefoot, steam, ring, box, knock },
 };
-Object.assign(SCENES, surenScenes(KIT), erkhemScenes(KIT));
+Object.assign(SCENES, surenScenes(KIT), erkhemScenes(KIT), zairanScenes(KIT));
 /** the older tales: she tells them in the ger, and we look away to a picture that another scene already has */
 const TALE = {
   night_1_0: ['prologue_0', 0],
@@ -7363,11 +7364,6 @@ const ID = (id) => id.replace(/--.*/, '');
 export function scene(id, x) {
   x = { ...x, y: FACE[x.me] || 1.6, k: x.me === 'salkhi' ? 1.35 : x.me === 'mangas' ? 1.2 : 1, oy: FACE[x.op] || 1.6 };
   id = ID(id);
-  // the night at the edge of the waste has no pictures of its own yet: the two of them, as before any other fight
-  if (!SCENES[id] && /^saga_8[yz]_[01z]$/.test(id)) {
-    const by = staged(x, true);
-    return id.endsWith('_0') ? by.arrive : by.speak(id === 'saga_8y_z' ? 0 : 1);
-  }
   return SCENES[id] ? SCENES[id](x) : TALE[id] ? tale(id, x) : [seat(x.n || 0)];
 }
 
@@ -8045,6 +8041,9 @@ Object.assign(MEETS, {
 const { mirror: twins, ...his } = erkhemMeets({ ...KIT, ENTER, held, thing, DIM });
 Object.assign(MEETS, his);
 MEETS.mirror.erkhem = twins;
+const { mirror: both, ...theirs } = zairanMeets({ ...KIT, held, DIM });
+Object.assign(MEETS, theirs);
+MEETS.mirror.zairan = both;
 MEETS.mirror.line = {
   // Something behind you has just sat up. Do not turn round.
   tselmeg: (x) => [

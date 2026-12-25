@@ -1039,6 +1039,7 @@ export class Cine {
     for (const a of this.pool.values()) {
       a.root.visible = false;
       a.trail.m.visible = false;
+      a.kit?.hide?.();
       if (a.boy) a.boy.root.visible = false;
     }
     this.view.rate = 1;
