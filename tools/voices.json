@@ -34,5 +34,9 @@
   "suren": {
     "voice_id": "",
     "description": "A Mongolian woman of thirty-five who has worked outdoors all her life. Low, level, dry alto voice, exact and controlled, grief held far back, cold when she is angry, never loud. Short sentences, no ornament. Studio quality."
+  },
+  "erkhem": {
+    "voice_id": "",
+    "description": "A Mongolian man of thirty-eight, a champion wrestler. Dark, dry baritone with grit in it, loud without shouting, used to being heard across a field. Proud, blunt, a little mocking, never clowning. Short sentences with a full stop after each one. Studio quality."
   }
 }

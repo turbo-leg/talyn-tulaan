@@ -52,6 +52,14 @@ export const TRIALS = {
     { n: ['Ride the wind', 'Салхи унах'], s: 'lk hp hk wind lp hp 2hp ' + AIR },
     { n: ['For the ninth', 'Ес дэхийн төлөө'], s: 'lk hp s3 wind hp hk sup3' },
   ],
+  erkhem: [
+    { n: ['Elbows on the table', 'Ширээн дээр тохойлдоггүй'], s: 'lp hp s2' },
+    { n: ['Mind your heel', 'Өсгийгөө болгоомжил'], s: 'lk hp hk s3' },
+    { n: ['Look at the sky', 'Тэнгэр өөд хар'], s: 'lk hp 2hp ' + AIR },
+    { n: ['Nothing held back', 'Бүх хүчээрээ'], s: 'lp hp hk sup1' },
+    { n: ['Ride the wind', 'Салхи унах'], s: 'lk hp hk wind lp hp 2hp ' + AIR },
+    { n: ['The field goes quiet', 'Талбай нам гүм'], s: 'lk hp hk wind lk hp hk sup3' },
+  ],
   mangas: [
     { n: ['A small bite', 'Жаахан хазах'], s: 'hp s3' },
     { n: ['Dinner is hot', 'Хоол халуун байна'], s: 'lk hp hk s1' },

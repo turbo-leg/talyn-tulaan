@@ -268,6 +268,51 @@ Object.assign(PAIRS, {
   },
 });
 MIRROR.suren = ['There is only one ninth banner.', 'Ес дэх туг ганц л бий.'];
+/** Erkhem, who says that Khüder's title belongs to a dead man, against everybody. draft: his real words are still to be written */
+Object.assign(PAIRS, {
+  'khuder-erkhem': {
+    d: [
+      'They had wrestled at the same Naadams for ten years, and had never been drawn against each other.',
+      'Хоёулаа арван жил нэг наадамд барилдсан ч нэг ч удаа таарч байгаагүй юм.',
+    ], // draft
+    khuder: ['I know you. You were sitting in the front row.', 'Би чамайг таньж байна. Чи түрүү эгнээнд суусан.'], // draft
+    erkhem: ['I was next. That title of yours belongs to a dead man.', 'Дараагийнх нь би байсан. Тэр цол чинь нас барсан хүнийх.'], // draft
+  },
+  'nomin-erkhem': {
+    d: ['She does not let people come close. He does not go to them.', 'Номин хүнийг ойртуулдаггүй. Эрхэм хүн рүү очдоггүй.'], // draft
+    nomin: ['Eleven paces. You will have to walk all of them.', 'Арван нэгэн алхам. Бүгдийг нь чи өөрөө алхана.'], // draft
+    erkhem: ['I have time. How many arrows do you have?', 'Надад цаг бий. Чамд хэдэн сум бий?'], // draft
+  },
+  'tomor-erkhem': {
+    d: ['Two men who know how to stand still. It was a long evening.', 'Хөдлөлгүй зогсож чаддаг хоёр эр. Урт орой болсон доо.'], // draft
+    tomor: ['Take your hands out of my way, wrestler. This is a blade.', 'Гараа зайлуул, бөх өө. Энэ чинь илд шүү.'], // draft
+    erkhem: ['A blade has an arm behind it. That will do.', 'Илдний цаана гар байдаг. Надад тэр нь хангалттай.'], // draft
+  },
+  'tselmeg-erkhem': {
+    d: ['She asked him a question, and he answered another one.', 'Цэлмэг нэг юм асуухад Эрхэм өөр юмны хариу хэлэв.'], // draft
+    tselmeg: ['You wear a lot of silk. Who tied it on you?', 'Торго ихтэй юм аа. Хэн зүүж өгсөн бэ?'], // draft
+    erkhem: ['People who lost their bets. Put the drum down.', 'Бооцоогоо алдсан улс. Хэнгэргээ тавь.'], // draft
+  },
+  'salkhi-erkhem': {
+    d: ['Nobody had ever asked him to wrestle a horse.', 'Морьтой барилдаач гэж түүнээс хэн ч гуйж байгаагүй.'], // draft
+    boy: ['Can you throw a horse? Nobody can throw a horse!', 'Чи морь хаяж чадах уу? Морийг хэн ч хаяж чадахгүй!'], // draft
+    erkhem: ['A horse has four heels. I only need one.', 'Морь дөрвөн туурайтай. Надад нэг нь л хэрэгтэй.'], // draft
+  },
+  'suren-erkhem': {
+    d: ['The pole is longer than his arms. He knew that, and came anyway.', 'Иш нь Эрхэмийн гараас урт. Үүнийг мэдсээр байж тэр ирсэн.'], // draft
+    suren: ['That is close enough.', 'Тэндээ зогс.'], // draft
+    erkhem: ['Then hit me with it. Go on.', 'Тэгвэл цохиод үз. Цохь.'], // draft
+  },
+  'erkhem-mangas': {
+    d: ['He counted the heads, and then he counted the feet.', 'Тэр эхлээд толгойг нь, дараа нь хөлийг нь тоолов.'], // draft
+    erkhem: [
+      'Three heads, and still only two feet. You will fall like anybody.',
+      'Гурван толгойтой мөртлөө хоёрхон хөлтэй. Чи бусадтай адилхан л унана.',
+    ], // draft
+    mangas: ['Come here. We will hold you, too.', 'Нааш ир. Бид ч бас чамайг барина.'], // draft
+  },
+});
+MIRROR.erkhem = ['Stand up straight. People are watching.', 'Цэх зогс. Хүмүүс харж байна.']; // draft
 /** Salkhi does not talk; the boy talks for her */
 export const voice = (c) => CHARS[c].voice || c;
 const pairKey = (a, b) => [a, b].sort((x, y) => ORDER.indexOf(x) - ORDER.indexOf(y)).join('-');
@@ -286,6 +331,8 @@ export function duel(me, op) {
     other = first === me ? op : me;
   return [{ id: k + '_d', who: 'dolgor', text: P.d }, say(first), say(other)];
 }
+/** lines that are still placeholders: tools/voice.mjs does not record them. Take this out when Erkhem has his real words */
+export const DRAFT = /^((story|end|line|win|lose|mirror)_erkhem$|[a-z]+-erkhem_|erkhem-[a-z]+_)/;
 /** put the fighters' names into a story line */
 const CASE = {
   khuder: ['Хүдэрийн', 'Хүдэрийг', 'Хүдэрт'],
@@ -294,6 +341,7 @@ const CASE = {
   tselmeg: ['Цэлмэгийн', 'Цэлмэгийг', 'Цэлмэгт'],
   salkhi: ['Салхины', 'Салхийг', 'Салхинд'],
   suren: ['Сүрэнгийн', 'Сүрэнг', 'Сүрэнд'],
+  erkhem: ['Эрхэмийн', 'Эрхэмийг', 'Эрхэмд'],
   mangas: ['Мангасын', 'Мангасыг', 'Мангаст'],
 };
 export const fill = (x, me) =>

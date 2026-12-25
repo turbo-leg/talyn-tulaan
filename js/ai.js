@@ -32,6 +32,8 @@ const STYLE = {
   salkhi: { want: 1.6, press: 1.2, zone: 0.7, jump: 1.3, hold: 0.6, back: 1.6, dash: 1.8 },
   // she keeps people at the end of the pole and does not like it when they come inside
   suren: { want: 1.9, press: 0.75, zone: 1.2, jump: 0.25, hold: 0.6, back: 1.5, dash: 0.45 },
+  // he lets them come, and does not chase anybody
+  erkhem: { want: 0.75, press: 1.15, zone: 0, jump: 0.35, hold: 2.1, back: 0.6, dash: 1.8 },
   // she has told this story before: she waits, and she knows what comes next
   dolgor: { want: 1.5, press: 0.8, zone: 1.3, jump: 0.12, hold: 0.9, back: 0.7, dash: 0.4 },
   mangas: { want: 0.7, press: 1.5, zone: 0.3, jump: 0.6, hold: 1.4, back: 0.2, dash: 1 },
@@ -64,7 +66,7 @@ function kitOf(p) {
       const m = p.mv(k),
         { s = LEAVES[p.id + k] ?? 0, a = 0, n = 30 } = p.fd[k] || {},
         adv = m.adv && (Math.min(m.adv[1], s + a) - m.adv[0]) * m.adv[2],
-        shot = !m.box && !m.grab && k !== 'throw';
+        shot = !m.box && !m.grab && !m.catch && k !== 'throw';
       return [
         k,
         {
@@ -72,7 +74,8 @@ function kitOf(p) {
           s,
           a,
           n,
-          far: k === 'throw' ? 0.6 + p.c.w : m.grab ? m.grab - 0.3 : shot ? 9 : m.box[1],
+          far: k === 'throw' ? 0.6 + p.c.w : m.catch ? -9 : m.grab ? m.grab - 0.3 : shot ? 9 : m.box[1],
+          catch: m.catch, // open hands: only a throw, a low blow or patience is any good
           adv: { tselmegs2: 9, mangass2: 2.2 }[p.id + k] || adv || 0, // how far it carries
           speed: { tselmegs2: 9, mangass2: 0.5 }[p.id + k] || m.adv?.[2] || 0,
           shot,
@@ -80,7 +83,7 @@ function kitOf(p) {
           hold: !!m.grab || k === 'throw',
           low: m.low,
           over: m.over,
-          dmg: k === 'throw' ? 130 : (m.dmg || 60) * (m.multi ? 2 : 1),
+          dmg: k === 'throw' ? 130 : (m.dmg || 60) * (m.multi ? 2 : 1) + (m.hold && m.box ? 110 : 0),
           safe: (m.bs ?? 14) - (n - s), // frames ahead after a block
         },
       ];
@@ -219,7 +222,7 @@ export class AI {
         this.shy = 0;
       } else if (e.type === 'hit' && e.o === p) this.took++;
       else if (e.type === 'grab' && e.o === p) {
-        const m = e.big ? 's3' : 'throw'; // being thrown is not soon forgotten
+        const m = e.how === 'catch' ? 's1' : e.big || e.how ? 's3' : 'throw'; // being thrown is not soon forgotten
         this.seen[m] = (this.seen[m] || 0) + 1;
       }
     }
@@ -243,7 +246,7 @@ export class AI {
   think(F, p, o, z, K, gap, X, go) {
     // ---- held: a chance to break free, once, a little late
     if (p.state === 'thrown') {
-      if (o.state !== 'grab' || o.clip === 'grab') return {};
+      if (o.state !== 'grab' || o.clip !== 'throwHit') return {};
       if (!this.esc) this.esc = this.r() < K.tech + 0.25 * this.share('throw') ? 3 + ((this.r() * 9) | 0) : -1;
       return this.esc > 0 && --this.esc === 1 ? { th: 1 } : {};
     }
@@ -413,6 +416,14 @@ export class AI {
       if (often > 0.45 && this.once('thru', d.key, 0.3 * K.learn) && o.f < d.m.s) {
         if ((p.id === 'nomin' || p.id === 'tomor') && gap < 1) return go('s2');
       }
+      // open hands, if there is time to open them and the blow is one that hands can take
+      if (this.kit.s1.catch && !d.m.low && !d.m.hold) {
+        const left = d.m.s - o.f;
+        if (left > 4 && left < 21 && this.once('hands', d.key, K.punish * (0.35 + 0.8 * often))) {
+          this.q.length = 0;
+          return go('s1');
+        }
+      }
       if (!this.once('guard', d.key, Math.min(0.97, K.guard + 0.12 * often + (COST[d.k] ? 0.2 : 0)))) return null;
       this.q.length = 0;
       this.cover = Math.max(this.cover, 5);
@@ -489,8 +500,16 @@ export class AI {
     if (!(o.state === 'attack' || o.state === 'land') || o.y > 1) return null;
     const own = this.strung > 0 || this.key === this.lastKey || z.key === this.key || (o.f > 6 && this.share(o.move) > 0.4);
     if (o.state === 'attack' && !own) return null;
-    const m = this.foe[o.move],
-      left = o.state === 'land' ? 7 - o.f : o.fd[o.move].n - o.f + o.stop,
+    const m = this.foe[o.move];
+    if (m?.catch && o.f < m.s + m.a) {
+      // somebody stands there with open hands: take hold of him, go for the legs, or let him stand
+      if (!this.once('hands', this.key, K.punish)) return null;
+      this.q.length = 0;
+      if (o.f > m.s + m.a - 6) return X(0);
+      if (gap < this.kit.throw.far - 0.05) return go('throw');
+      return gap < this.kit.clk.far ? go('clk') : X(0);
+    }
+    const left = o.state === 'land' ? 7 - o.f : o.fd[o.move].n - o.f + o.stop,
       before = m && m.shot ? m.s - o.f : m && o.f < m.s + m.a ? 0 : 99;
     if (before === 0) return null; // still swinging
     // someone who repeats one move will be open during the next one too
@@ -562,7 +581,7 @@ export class AI {
       m = p.move,
       r = this.r(),
       cost = 1 + p.winds,
-      end = p.id === 'mangas' || p.id === 'dolgor' ? 's3' : 's2';
+      end = p.id === 'mangas' || p.id === 'dolgor' || (p.id === 'erkhem' && this.r() < 0.5) ? 's3' : 's2';
     if (p.state === 'jump') {
       if (!on) return null;
       if (o.state !== 'launch') return null; // a jump-in: carry on from the ground
@@ -593,7 +612,7 @@ export class AI {
     if (/^(hk|s1|s3)$/.test(m) && p.st >= cost + 1 && this.r() < K.wind * (p.st > 4 ? 0.75 : 0.35)) return 'wind';
     if (m === 'hk') return this.r() < 0.45 ? 'chp' : end;
     if (m === 'chp') return this.r() < 0.3 + 0.65 * K.combo ? 'up' : one && p.meter < 260 ? 'sup1' : end;
-    if (m === 'chk') return one && p.meter < 200 && this.r() < 0.4 ? 'sup1' : this.r() < 0.5 ? 's1' : null;
+    if (m === 'chk') return one && p.meter < 200 && this.r() < 0.4 ? 'sup1' : this.r() < 0.5 && !this.kit.s1.catch ? 's1' : null;
     if (/^s[123]$/.test(m) && one && p.meter < 280 && this.r() < 0.4) return p.meter >= 200 && this.r() < 0.5 ? 'sup' : 'sup1';
     return null;
   }
@@ -619,6 +638,7 @@ export class AI {
     if (jabs < 0.4 || gap > 1.6) return null;
     this.cover = 0;
     this.strung = 0;
+    if (this.kit.s1.catch && this.r() < 0.55 && this.share('clk') < 0.3) return go('s1');
     const m = { khuder: 's2', mangas: 's3', nomin: 's2', tomor: 's2', tselmeg: 's2', dolgor: 's3' }[p.id];
     if (m && this.r() < 0.6 && gap < this.kit[m].far + this.kit[m].adv) return go(m);
     if (Math.abs(p.x) > this.F.wall - 1.2 && this.r() < 0.6) return null;
@@ -657,6 +677,12 @@ export class AI {
       holds = this.holds(),
       shots = Object.keys(this.seen).reduce((t, m) => t + (this.foe[m].shot ? this.share(m) : 0), 0),
       turtle = this.hab.block > 2 ? learn * (this.hab.block / (this.hab.block + this.hab.open)) : 0,
+      hands = this.foe.s1.catch ? this.share('s1') : 0, // one of those who wait with open hands
+      wait = kit.s1.catch
+        ? Math.max(0, 0.2 + 0.65 * jabs + 0.35 * share('hp', 'hk', 's2') - 1.4 * share('clk', 'chk')) *
+          (1 - 0.8 * holds) *
+          (1 - 0.7 * turtle)
+        : 0,
       down = o.state === 'ground' || o.state === 'getup' || o.state === 'launch',
       behind = p.hp / p.hp0 < o.hp / o.hp0 && F.clock < 900 ? 1 : 0;
     // a pause between two ideas: longer for a beginner
@@ -716,7 +742,10 @@ export class AI {
         shot: S.zone * (1 - 0.6 * Math.min(1, (this.hab.jump / 5) * learn)),
         leap: p.id === 'mangas' ? 0.5 : p.id === 'salkhi' ? 0.8 : p.id === 'tselmeg' ? 0.25 : 0,
         wind: p.st >= 5 ? 0.45 * K.wind * (S.press + shots) : 0,
-        sup: p.meter >= 200 && this.may('sup') && gap < 3.4 && /^(nomin|tselmeg|tomor|salkhi|dolgor|suren)$/.test(p.id) ? 0.25 * learn : 0,
+        sup:
+          p.meter >= 200 && this.may('sup') && gap < 3.4 && /^(nomin|tselmeg|tomor|salkhi|dolgor|suren|erkhem)$/.test(p.id)
+            ? 0.25 * learn
+            : 0,
         song: p.id === 'dolgor' && this.may('sup1') && p.meter >= 100 && gap < 3.6 ? 0.35 * learn : 0,
         reel: p.id === 'dolgor' && gap < 2.75 ? 0.9 : 0, // the strands bring them to her
         reach: p.id === 'suren' && gap < 2.6 ? 1.3 : 0, // nobody else can touch anybody from here
@@ -774,6 +803,7 @@ export class AI {
         guard: (0.5 * K.guard + 0.4 * learn * jabs) * (1 - 0.8 * holds),
         grab: p.id === 'khuder' && gap < 1.1 ? 0.9 + turtle : 0,
         rest: 1.6 * (1 - learn),
+        hands: gap < 1.6 ? 0.8 * wait : 0,
       };
       switch (this.pick(w)) {
         case 'poke': {
@@ -817,23 +847,25 @@ export class AI {
                         : this.r() < 0.5
                           ? 's2'
                           : 's1'
-                      : p.id === 'suren'
-                        ? gap > 1.45
-                          ? this.pick({ s1: 1, s2: 0.9, s3: 0.9 })
-                          : 's3'
-                        : p.id === 'mangas'
-                          ? gap < 1.4
-                            ? 's3'
-                            : 's1'
-                          : p.id === 'tomor'
-                            ? this.r() < 0.6
-                              ? 's1'
-                              : 's3'
-                            : this.r() < 0.7
-                              ? 's1'
-                              : p.id === 'tselmeg'
-                                ? 's2'
+                      : p.id === 'erkhem'
+                        ? this.pick({ s1: 0.5, s2: 1, s3: 0.8 })
+                        : p.id === 'suren'
+                          ? gap > 1.45
+                            ? this.pick({ s1: 1, s2: 0.9, s3: 0.9 })
+                            : 's3'
+                          : p.id === 'mangas'
+                            ? gap < 1.4
+                              ? 's3'
+                              : 's1'
+                            : p.id === 'tomor'
+                              ? this.r() < 0.6
+                                ? 's1'
                                 : 's3'
+                              : this.r() < 0.7
+                                ? 's1'
+                                : p.id === 'tselmeg'
+                                  ? 's2'
+                                  : 's3'
             ],
           });
           break;
@@ -850,16 +882,19 @@ export class AI {
         case 'grab':
           this.plan({ n: 2, ...BTN.s3 });
           break;
+        case 'hands':
+          return go('s1');
         default:
           this.plan({ n: 12 + this.r() * 16 });
       }
       return {};
     }
     const w = {
-      jab: 1.3 * (1 - 0.6 * jabs),
-      low: 1.0 + 0.4 * turtle,
-      throw: (0.55 + 1.6 * turtle) * S.hold,
-      heavy: 0.45 + 0.4 * (1 - learn),
+      jab: 1.3 * (1 - 0.6 * jabs) * (1 - hands),
+      low: 1.0 + 0.4 * turtle + 1.5 * hands,
+      throw: (0.55 + 1.6 * turtle + 2 * hands) * S.hold,
+      heavy: (0.45 + 0.4 * (1 - learn)) * (1 - hands),
+      hands: wait,
       sweep: 0.35,
       special: 0.25 + (p.id === 'tomor' || p.id === 'nomin' ? 0.35 * jabs * (1 - turtle) : 0),
       guard: (0.9 * K.guard * (1 + jabs) + 0.25 * learn) * (1 - 0.8 * holds),
@@ -876,12 +911,12 @@ export class AI {
         return go(p.id === 'khuder' && this.r() < 0.55 ? 's3' : 'throw');
       case 'heavy':
         return go(this.r() < 0.6 ? 'hp' : 'chp');
+      case 'hands':
+        return go('s1');
       case 'sweep':
         return go('chk');
       case 'special':
-        return go(
-          p.id === 'khuder' || p.id === 'salkhi' || p.id === 'mangas' || p.id === 'dolgor' ? 's3' : p.id === 'tselmeg' ? 's3' : 's2',
-        );
+        return go(/^(khuder|salkhi|mangas|dolgor|tselmeg)$/.test(p.id) || (p.id === 'erkhem' && this.r() < 0.5) ? 's3' : 's2');
       case 'guard':
         this.cover = 9 + this.r() * 15;
         return {};

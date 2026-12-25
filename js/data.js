@@ -898,6 +898,225 @@ export const CHARS = {
       },
     },
   },
+  erkhem: {
+    name: ['Erkhem', 'Эрхэм'],
+    title: ['Elephant of the front row', 'Түрүү эгнээний заан'],
+    style: ['Catch wrestler', 'Мэхийн бөх'],
+    color: '#3f66b8',
+    stage: 'naadam',
+    hp: 1270,
+    w: 0.28,
+    h: 1.85,
+    walk: 0.034,
+    jump: 0.052,
+    dash: 0.108,
+    stats: [5, 1, 2],
+    story: [
+      'Erkhem sat in the front row, next in line, on the day Khüder put his own brother down in the ninth round. He says that the title belongs to a dead man, and he has come to say it where everybody can hear.',
+      'Хүдэр төрсөн ахыгаа есийн даваанд тавьсан тэр өдөр Эрхэм түрүү эгнээнд, дараагийн ээлжээ хүлээж суусан. Тэр цол нас барсан хүнийх гэж Эрхэм хэлдэг. Одоо олны сонсох газар дахин хэлэхээр ирлээ.',
+    ], // draft
+    line: ['I do not have to come to you. You will put your hand out.', 'Би чам дээр очих хэрэггүй. Чи өөрөө гараа сунгана.'], // draft
+    win: ['You gave me that arm. I gave it back.', 'Гараа чи өөрөө өгсөн. Би буцаагаад л өглөө.'], // draft
+    lose: ['A clean fall. Write it down.', 'Цэвэр уналаа. Тэмдэглээд ав.'], // draft
+    end: [
+      'Erkhem goes home with the silk round his neck. At the next Naadam he sits in the front row again, and leaves the place beside him empty.',
+      'Эрхэм хүзүүндээ торгоо зүүгээд нутагтаа буцав. Дараагийн наадамд тэр дахиад л түрүү эгнээнд суулаа. Хажуугийн суудлыг нь хэн ч эзэлсэнгүй.',
+    ], // draft
+    fd: {
+      lp: [5, 3, 16],
+      clp: [5, 3, 16],
+      lk: [6, 3, 19],
+      clk: [6, 3, 20],
+      hp: [8, 4, 29],
+      hk: [11, 4, 33],
+      chp: [7, 5, 35],
+      chk: [9, 4, 34],
+      s1: [4, 18, 43],
+      s2: [11, 4, 38],
+      s3: [12, 5, 44],
+      jp: [7, 9, 30],
+      jk: [8, 11, 32],
+    }, // startup, active, total frames
+    moves: {
+      lp: { dmg: 32, box: [0.1, 1.04, 1.05, 1.6] },
+      clp: { box: [0.1, 1.04, 0.7, 1.2] },
+      clk: { dmg: 30 },
+      hp: { dmg: 84, box: [0.1, 1.12, 0.9, 1.65] },
+      hk: { dmg: 88, box: [0.1, 1.14, 0.6, 1.5] },
+      chp: { dmg: 74, box: [0, 1.0, 0.5, 2.35] },
+      chk: { dmg: 72, box: [0.1, 1.28, 0, 0.45] },
+      throw: {
+        // хавсрах: a leg across theirs, and over
+        hold: {
+          clip: 'throwHit',
+          turn: [30],
+          back: 1.0,
+          vic: {
+            flip: 1,
+            path: [
+              [0, null, 0],
+              [10, 0.6, 0],
+              [16, 0.42, 0.04],
+              [22, -0.12, 0.42],
+              [28, -0.98, 0, 'i'],
+            ],
+            clips: [[0, 'thrown', 0, 1, 28]],
+            dmg: [[28, 136]],
+          },
+        },
+      },
+      s1: {
+        name: ['The Open Hands', 'Тосох гар'],
+        d: [
+          'He waits. A hand, a foot or a blade that comes now, high or middle, is caught and thrown with its owner. A throw, a low blow, a shot or patience beats it.',
+          'Хүлээнэ. Энэ үед дээгүүр, дундуур ирсэн гар, хөл, зэвсгийг барьж аваад эзэнтэй нь хаяна. Барьц, доогуур цохилт, сум, эсвэл тэвчээр үүнийг ялна.',
+        ],
+        catch: 1,
+        dmg: 205,
+        hold: {
+          clip: 'catch',
+          turn: [32],
+          back: 1.1,
+          stop: 8,
+          big: 1,
+          vic: {
+            flip: 1,
+            // first nothing at all: they stand there with the arm they gave him
+            path: [
+              [0, null, 0],
+              [9, 0.78, 0],
+              [17, 0.42, 0.06],
+              [24, -0.12, 0.72],
+              [30, -1.02, 0, 'i'],
+            ],
+            clips: [
+              [0, null, 0, 0, 99],
+              [10, 'thrown', 6, 1.15, 28],
+            ],
+            dmg: [[30, 205]],
+          },
+        },
+      },
+      s2: {
+        name: ['The Elbow Goes First', 'Тохой түрүүлнэ'],
+        d: ['One step in, and the point of the elbow', 'Нэг алхам дотогш, тохойн үзүүрээр'],
+        dmg: 112,
+        box: [0, 1.0, 0.8, 1.6],
+        adv: [5, 11, 0.105],
+        launch: [0.055, 0.075],
+        bs: 16,
+        kb: 0.1,
+        stop: 14,
+        heavy: 1,
+        big: 1,
+      },
+      s3: {
+        name: ['The Hook', 'Дэгээ'],
+        d: [
+          'Low. His foot goes behind the heel, and he comes down on top of the fall.',
+          'Доогуур. Өсгийг нь дэгээдээд, унахад нь дээрээс нь бүх жингээрээ дарна.',
+        ],
+        dmg: 46,
+        box: [0.1, 1.32, 0, 0.45],
+        adv: [7, 12, 0.04],
+        low: 1,
+        hs: 24,
+        bs: 13,
+        kb: 0.05,
+        stop: 9,
+        hit: 'L',
+        heavy: 1,
+        hold: {
+          clip: 'hook',
+          back: 0.9,
+          vic: {
+            path: [
+              [0, null, 0],
+              [6, 0.7, 0.05],
+              [17, 0.98, 0, 'i'],
+            ],
+            clips: [[0, 'launch', 0, 0.9, 18]],
+            dmg: [[17, 112]],
+          },
+        },
+      },
+      sup1: {
+        name: ['All of Him', 'Бүтэн биеэрээ'],
+        d: ['The shoulder, and everything that is behind it', 'Мөр, тэгээд мөрний цаадах бүх жин'],
+        dmg: 186,
+        box: [0, 1.25, 0.5, 1.7],
+        adv: [6, 13, 0.11],
+        launch: [0.1, 0.085],
+        bs: 20,
+        kb: 0.15,
+        stop: 15,
+        heavy: 1,
+        big: 1,
+        sup: 1,
+        fx: 'dust',
+      },
+      sup3: {
+        name: ['The Field Goes Quiet', 'Талбай нам гүм'],
+        d: ['Two men lean on each other. Nobody claps.', 'Хоёр хүн бие биеэ түшнэ. Хэн ч алга ташихгүй.'],
+        cine: 1,
+        dmg: 60,
+        box: [0, 1.4, 0.3, 1.8],
+        adv: [6, 11, 0.12],
+        bs: 24,
+        kb: 0.1,
+        stop: 12,
+        heavy: 1,
+        sup: 1,
+        fx: 'dust',
+      },
+      sup: {
+        name: ['Once Left, Once Right', 'Нэг зүүн, нэг баруун'],
+        d: [
+          'He runs in and takes hold, throws them to one side, picks them up and throws them to the other.',
+          'Дайран орж барьж аваад нэг тийш нь хаяна. Тэгээд өргөж аваад нөгөө тийш нь хаяна.',
+        ],
+        dmg: 70,
+        box: [0, 1.0, 0.4, 1.7],
+        adv: [8, 34, 0.105],
+        halt: 1,
+        bs: 22,
+        kb: 0.08,
+        stop: 12,
+        heavy: 1,
+        big: 1,
+        sup: 1,
+        fx: 'dust',
+        hold: {
+          clip: 'both',
+          turn: [24, 60],
+          back: 1.1,
+          big: 1,
+          vic: {
+            path: [
+              [0, null, 0],
+              [6, 0.55, 0.02],
+              [14, 0.05, 0.55],
+              [22, -1.0, 0, 'i'],
+              [29, -0.95, 0],
+              [40, -0.62, 0.55],
+              [48, -0.05, 1.32],
+              [52, 0.05, 1.36],
+              [58, 1.05, 0, 'i'],
+            ],
+            clips: [
+              [0, 'thrown', 6, 1, 28],
+              [22, 'ground', 4, 1, 12],
+              [32, 'launch', 4, 1, 34, 1],
+            ],
+            dmg: [
+              [22, 100],
+              [58, 200],
+            ],
+          },
+        },
+      },
+    },
+  },
   mangas: {
     name: ['Mangas', 'Мангас'],
     title: ['The three-headed', 'Гурван толгойт'],
@@ -1261,6 +1480,37 @@ CINE.suren = {
     [120, 260],
   ],
 };
+CINE.erkhem = {
+  // two wrestlers lean on each other, for a long time. One elbow. Then one of them is in the air, and then he is not
+  reach: 1.4,
+  big: 1,
+  fx: 'dust',
+  me: [
+    [0, 0, 0],
+    [206, 0, 0],
+  ],
+  vic: [
+    [0, 0.95, 0],
+    [14, 0.74, 0],
+    [62, 0.74, 0],
+    [68, 0.92, 0],
+    [80, 0.66, 0],
+    [92, 0.08, 1.28],
+    [102, 0.08, 1.36],
+    [112, 1.0, 0, 'i'],
+  ],
+  clips: [
+    [0, 'hitL', 1, 0.3, 6],
+    [65, 'hitH', 1, 0.6, 7],
+    [78, 'hitL', 5, 0, 5],
+    [83, 'launch', 2, 1, 36],
+  ],
+  dmg: [
+    [1, 40],
+    [66, 70],
+    [112, 320],
+  ],
+};
 CHARS.boy = { name: ['Temüülen', 'Тэмүүлэн'], color: '#2f86d8', h: 1.22, walk: 0.05 };
 /** She tells the story, and at the end of it she fights. Nobody can pick her: she is not in ORDER. d: what a move is, in words */
 CHARS.dolgor = {
@@ -1468,7 +1718,7 @@ CINE.dolgor = {
 };
 /** Chinggis Khaan speaks in the story only: nobody plays or fights him */
 CHARS.khaan = { name: ['Chinggis Khaan', 'Чингис хаан'], color: '#d9b45b', h: 1.8 };
-export const ORDER = ['khuder', 'nomin', 'tomor', 'tselmeg', 'salkhi', 'suren', 'mangas'];
+export const ORDER = ['khuder', 'nomin', 'tomor', 'tselmeg', 'salkhi', 'suren', 'erkhem', 'mangas'];
 export const STAGES = {
   naadam: { name: ['Naadam field', 'Наадмын талбай'] },
   orkhon: { name: ['Orkhon valley', 'Орхоны хөндий'] },
