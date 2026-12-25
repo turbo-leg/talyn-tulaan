@@ -50,11 +50,7 @@ const borrow = (clip, f, bones) => {
   return fn;
 };
 /** the drum at his ear, and his head laid over to it */
-const EAR = borrow('win', 62, /(shoulder|upperarm|forearm|hand)_L|neck|head/),
-  /** the torn skin lifted before his face */
-  LIFT = borrow('vic', 112, /(shoulder|upperarm|forearm|hand)_L|neck|head/),
-  /** the drum given to us to look into, at the height of his chest */
-  SHOW = borrow('vic', 60, /(shoulder|upperarm|forearm|hand)_L|neck|head/);
+const EAR = borrow('win', 62, /(shoulder|upperarm|forearm|hand)_L|neck|head/);
 /** a hand that goes to a point: at(o) puts it into o. side is L or R */
 const touch = (side, at) => {
   const fn = (a) => {
@@ -339,7 +335,7 @@ const hands = () => ({
 /** what he shows of himself: eye, look, shade, wall (js/zairan.js) */
 const ask = (s, o, k = 'z') => Object.assign((s.a[k].kit.ask ??= {}), o);
 
-export function zairanScenes({ who, STANDS, AWAY, R, L, NIGHT, DAWN, box, FACE }) {
+export function zairanScenes({ who, AWAY, R, L, NIGHT, DAWN }) {
   const Z = { id: 'zairan', talks: false },
     T = { id: 'tselmeg', talks: false },
     /** with nothing in her hands: see bare() */
@@ -541,14 +537,15 @@ export function zairanScenes({ who, STANDS, AWAY, R, L, NIGHT, DAWN, box, FACE }
         ...WASTE(FACED),
         cast: {
           z: { ...Z, x: 0, z: 0, yaw: 1.15, do: 'lose', tt: 180 },
-          t: { ...TB, x: -0.14, z: 0.86, yaw: 2.05, do: 'kneel', gaze: [0.35, 0.93, 0.5], talks: true },
+          t: { ...TB, x: -0.04, z: 0.88, yaw: 2.05, do: 'kneel', gaze: [0.35, 0.93, 0.5], talks: true },
         },
         build(s) {
           still(s);
           s.palm = touch('R', (o) => {
             const d = s.a.z.at('drum', V()),
               n = s.a.z.at('drumN', V()).sub(d).normalize();
-            o.copy(d).addScaledVector(n, 0.06);
+            o.copy(d).addScaledVector(n, 0.07);
+            o.x += 0.1; // the middle of the hand, not the wrist
           });
           s.a.z.kit.stir = 1;
         },
@@ -1260,7 +1257,7 @@ export function zairanMeets({ AWAY, R, L, HEAD, door, held, DIM }) {
             at: 0.54,
             cast: { z: { ...Z, x: 0, z: -1.2, yaw: -0.2, do: 'stand', tt: 30, rate: 0.2, gaze: [-0.6, 1.6, 4] } },
             build: (s) => (still(s), s.sfx('hush', 0.7), ask(s, { shade: { to: -0.35 * m, n: 1, arms: 0.8, a: 1, k: 1.7, wide: 1.15 } })),
-            cam: cam([-0.3, 1.25, 4.6], [-0.26, 1.2, 4.4], [-0.1, 0.68, -0.6], 34, [-0.1, 1.05, -0.8], 0.85),
+            cam: cam([-0.3, 1.25, 4.6], [-0.26, 1.2, 4.6], [-0.1, 0.84, -0.6], 34, [-0.1, 1.05, -0.8], 0.85),
           }),
         ]),
       // Do not look at him, Salkhi! Just run!
