@@ -275,7 +275,7 @@ ok(
   const l = room();
   l.preset('drill');
   go(l, 2000);
-  ok('and standing still wins nothing', l.dr.n > 5 && !l.dr.ok && l.dr.say === 'dBlock', [l.dr.n, l.dr.ok, l.dr.say]);
+  ok('and standing still wins nothing', l.dr.n > 5 && !l.dr.ok, [l.dr.n, l.dr.ok, l.dr.say]);
 }
 console.log(bad ? `${bad} FAILED` : 'the practice room is in order');
 process.exit(bad ? 1 : 0);

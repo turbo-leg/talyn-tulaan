@@ -27,6 +27,9 @@ Plain ES modules, no build step. three.js 0.187 comes from an importmap in `inde
 ## The practice room
 `js/lab.js` is the logic (places, what the opponent does, reactions, recordings, saved moments, bars, the punish drill) and draws nothing; `js/labmenu.js` is the menu, the bar and the shortcuts; `js/meter.js` the frame meter and the key history. A new setting: a line in `OPT`, its words in `W` of `js/labmenu.js`, a row on a page in `PAGE`. A new ready-made situation: a line in `PRESET` and two words. COUNTER and PUNISH stay English in both languages. Checks: `node tests/lab.mjs` (in `npm test`), `tests/lab.py` (presses everything), `tests/lab.py pics <en|mn> <WxH> [touch]`.
 
+## Combo practice
+`js/combos/<id>.js` is the list of one fighter, `js/combos.js` explains the fields and the groups, `js/trials.js` is the list on screen and the room. Look for combos with `node tools/combos.mjs <id> find [mid|corner] [off|counter|punish] [steps]`, check them with `echo "lp hp s2 | corner | punish" | node tools/combos.mjs <id>`. `tests/trials.mjs` asks that every combo works against all nine, two frames late, and from both sides.
+
 ## Places and hours
 `js/places.js` holds the times of day of each place (`TIMES`) and `where(G)`, which answers "which place, which hour" for scenes, openings, fights and the lines after them. A chapter in `SAGA` has `stage` and `time`. A cut in the place of its chapter gets that light by itself: write only what is different in `look` (`speed`, `reach`, `off`), never a whole sky. For a memory in the same place, give the cut its own `time`. The wind is dead in the whole story (`air: 0`) except in the ger of the last night and in the last pictures; a memory with wind says `air: 1` in its `look`.
 
