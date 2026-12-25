@@ -499,8 +499,8 @@ const ORNAMENT = {
   },
   any: (x, u, c) => (x.translate(u * 12, -u * 8), horns(x, u * 17, u * 1.2, c)),
 };
-/** W by H is the plate; the letters lean with the brush */
-function plate(cv, W, H, text, c, id) {
+/** W by H is the plate, low the height of the line of words at its foot; the letters lean with the brush */
+function plate(cv, W, H, text, c, id, low) {
   cv.width = W;
   cv.height = H;
   const x = cv.getContext('2d'),
@@ -514,7 +514,7 @@ function plate(cv, W, H, text, c, id) {
     end = Math.min(W * 0.97, wide + u * 34),
     gap = u * 5,
     tall = f.reduce((n, q) => n + q.h, 0) + (two ? gap + f[0].d * 0.6 : 0),
-    foot = H * 0.8, // the letters stand here
+    foot = H * 0.95 - low - W * 0.035 - f.at(-1).d, // the letters stand here
     mid = foot - tall * 0.52;
   x.translate(0, W * 0.04);
   x.rotate(LEAN);
@@ -592,7 +592,7 @@ const CSS = `#arena{--a:#d2302a;--c:#f0b02c;--p:#fdf3dc;--b:#15100f;overflow:hid
 #arena.any .ring,#arena.any .hour{visibility:hidden}
 #arena{--dock:calc(var(--low) + var(--th) + 1.6vh);--low:3vh;--th:11.5vh;--tw:clamp(64px,8.2vw,158px);--gap:clamp(5px,.6vw,12px);--pw:60vw;--ph:50vh;--ry:37vh;--rr:min(23vh,190px);--rm:clamp(50px,9vh,88px)}
 @media(max-height:520px){#arena{--low:8px;--th:54px;--tw:66px;--gap:4px;--ry:41vh;--rr:100px;--rm:46px;--pw:58vw;--ph:50vh}#arena .go,#arena .back{padding:4px 14px 6px;font-size:21px}#arena .tiles img{width:22px;height:22px;top:-9px}}
-@media(max-aspect-ratio:1/1){#arena{--low:74px;--th:60px;--tw:calc((100vw - 58px)/7);--gap:5px;--ry:30vh;--rr:min(118px,15vh);--rm:50px;--pw:96vw;--ph:27vh}#arena .go,#arena .back{bottom:14px}#arena .say{font-size:17px;max-width:84vw}#arena .tiles canvas{left:-60%;width:220%}#arena .tiles img{width:22px;height:22px;top:-10px}}
+@media(max-aspect-ratio:1/1){#arena{--low:74px;--th:60px;--tw:calc((100vw - 58px)/7);--gap:5px;--ry:23vh;--rr:min(118px,15vh);--rm:50px;--pw:96vw;--ph:27vh}#arena .go,#arena .back{bottom:14px}#arena .say{font-size:17px;max-width:84vw}#arena .tiles canvas{left:-60%;width:220%}#arena .tiles img{width:22px;height:22px;top:-10px}}
 #clash{position:fixed;inset:0;z-index:5;overflow:hidden;display:none;cursor:pointer}#clash.on{display:block}#clash canvas{position:absolute;display:block}`;
 let E, // what main.js lends: view, snd, store, G, t(), tx(), lang(), faces(), show()
   el,
@@ -731,8 +731,16 @@ function words() {
     c = q('.plate'),
     z = Math.min(devicePixelRatio || 1, 1.5),
     s = q('.say');
-  plate(c, Math.round(c.offsetWidth * z), Math.round(c.offsetHeight * z), E.tx(ARENA_TEXT[k].name), ink(k, S.hour[k]), k);
   s.textContent = E.tx(ARENA_TEXT[k].line);
+  plate(
+    c,
+    Math.round(c.offsetWidth * z),
+    Math.round(c.offsetHeight * z),
+    E.tx(ARENA_TEXT[k].name),
+    ink(k, S.hour[k]),
+    k,
+    s.offsetHeight * z,
+  );
 }
 function enter() {
   for (const e of [q('.plate'), q('.say')]) {
@@ -835,7 +843,10 @@ function people() {
 function aim(P, T, asp) {
   const f = FLY[S?.shown];
   if (!f) return null;
-  const w = asp < 1 ? { ...f, ...f.tall } : f,
+  const w = f,
+    tall = asp < 1,
+    fov = tall ? (S.shown === 'home' ? 62 : 50) : w.fov,
+    tan = Math.tan((fov * Math.PI) / 360),
     s = E.view.calm ? 0.45 : 0.5 - 0.5 * Math.cos((Math.PI * S.fly) / w.sec),
     c = (w.curve ??= [w.p, w.t].map((l) => new THREE.CatmullRomCurve3(l.map((v) => new THREE.Vector3(...v)))));
   c[0].getPoint(s, P);
@@ -844,16 +855,21 @@ function aim(P, T, asp) {
   P.sub(T)
     .multiplyScalar(1 + push)
     .add(T);
+  if (tall) {
+    // far enough for both of them, and their feet over the name
+    P.multiplyScalar(2.15 / (tan * asp) / Math.hypot(P.x, P.z));
+    const d = Math.hypot(P.x, P.z);
+    T.setY(P.y - Math.hypot(T.x - P.x, T.z - P.z) * Math.tan(Math.atan2(P.y, d) - Math.atan(0.2 * tan)));
+  }
   P.y = Math.max(0.2, P.y);
   // the two of them stand right of the name; on a tall screen in the middle
   const F = _f.subVectors(T, P).normalize(),
     R = _r.crossVectors(F, UP).normalize(),
     d = _d.set(0, 0.9, 0).sub(P),
-    x = (w.x ?? (asp < 1 ? 0 : 0.34)) * d.dot(F) * Math.tan((w.fov * Math.PI) / 360) * asp,
-    m = d.dot(R) - x;
+    m = d.dot(R) - (tall ? 0 : 0.34) * d.dot(F) * tan * asp;
   P.addScaledVector(R, m);
   T.addScaledVector(R, m);
-  return { k: 1, fov: w.fov };
+  return { k: 1, fov };
 }
 
 // ---------- another place, another hour
