@@ -690,8 +690,7 @@ function storyWon() {
   });
 }
 /** what is on the banner, in words */
-const gifts = () =>
-  [...new Set(G.S.got)].map((b) => tx(BOONS[b].t) + (G.S.got.filter((q) => q === b).length > 1 ? ' ×2' : ''));
+const gifts = () => [...new Set(G.S.got)].map((b) => tx(BOONS[b].t) + (G.S.got.filter((q) => q === b).length > 1 ? ' ×2' : ''));
 function boon(done) {
   const S = G.S,
     keys = Object.keys(BOONS)

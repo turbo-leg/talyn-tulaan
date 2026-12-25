@@ -413,7 +413,7 @@ export const FINAL = {
 /** there is no second half when you sit down */
 export const FINAL_RULE = {
   strike: { foeHp: 0.8, foeSt: 9, foeDmg: 1.1, foeMeter: 200 },
-  name: { foeHp: 0.7, foeSt: 9, foeDmg: 1.2, foeMeter: 200, half: 1 }, // half: she stops now and then to listen at the door
+  name: { foeHp: 0.82, foeSt: 9, foeDmg: 1.2, foeMeter: 200, half: 1 }, // half: she stops now and then to listen at the door
 };
 export const ENDS = {
   strike: [

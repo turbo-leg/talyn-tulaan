@@ -926,7 +926,7 @@ export class Teller {
       this.h.snd.hush();
     }
     if (F.phase === 'ko') this.el.classList.remove('on');
-    for (const e of F.events) if (e.type === 'cine' && e.p === her) this.line('line_dolgor', this.h.CHARS.dolgor.line, 1);
+    for (const e of F.events) if (e.type === 'cine' && e.p === her) this.line('line_dolgor', this.h.CHARS.dolgor.line);
     if (F.phase !== 'fight' || her.state === 'cine' || me.state === 'cine') return;
     for (const e of F.events) {
       if (e.type === 'jump' && e.p === me && me.vx * me.face > 0.01 && Math.abs(me.x - her.x) < 3.2) this.jumps++;

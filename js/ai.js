@@ -632,6 +632,16 @@ export class AI {
     return c.length ? c[(this.r() * c.length) | 0] : 's1';
   }
 
+  /** Dolgor has heard this one before: somebody with a single trick gets a raised ladle and what comes after it */
+  waits(down, gap) {
+    if (gap > 2.2) return false;
+    let top = 0;
+    for (const k of ['s1', 's2', 's3']) if (!this.foe[k].shot && !this.foe[k].hold) top = Math.max(top, this.share(k));
+    if (top < 0.36 || this.r() > 0.35 + top) return false;
+    this.wait = 0;
+    this.cover = down ? 26 : 16;
+    return true;
+  }
   /** nothing forces its hand: choose something to do */
   idea(F, p, o, K, gap, X, go) {
     const S = this.style,
@@ -650,6 +660,7 @@ export class AI {
     this.wait = Math.round(K.idle * this.r());
     this.idle = gap > S.want + 0.6 ? (r < 0.55 ? X(1) : null) : r < 0.18 * S.back ? X(-1) : r > 0.8 ? { y: -1 } : null;
     gap += (this.r() - 0.5) * 2 * K.aim;
+    if (p.id === 'dolgor' && this.waits(down, gap)) return {};
     // the longest normal that reaches from here
     const poke = () => {
       const c = ['hp', 'hk', 'chk', 'lk', 'clk'].filter((k) => kit[k].far > gap - 0.02);

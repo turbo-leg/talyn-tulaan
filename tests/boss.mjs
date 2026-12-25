@@ -3,13 +3,13 @@
 import fs from 'fs';
 import { Fight } from '../js/sim.js';
 import { AI } from '../js/ai.js';
-import { CHARS, ROUTES } from '../js/data.js';
+import { ORDER, ROUTES } from '../js/data.js';
 import { SAGA, FINAL_RULE } from '../js/saga.js';
 import { S } from './strategies.mjs';
 import { route } from './routes.mjs';
 const fr = JSON.parse(fs.readFileSync(new URL('../assets/frames.json', import.meta.url)));
 const N = +process.argv[2] || 24,
-  ME = ['khuder', 'nomin', 'tomor', 'tselmeg', 'salkhi'],
+  ME = ORDER, // the Mangas cannot be picked in the story; its column is only for comparison
   R = SAGA.at(-1).o;
 /** the rules of main.js for somebody who picked an ordinary mix of gifts on the way */
 export function rules(level, half) {
@@ -104,14 +104,12 @@ if (process.argv[1].endsWith('boss.mjs')) {
     console.log(
       '  ' +
         q.n[0].padEnd(18) +
-        [...ME, 'mangas']
-          .map((m) => {
-            const x = route(m, 'dolgor', q.alt?.[m] ? [...q.s.slice(0, -1), q.alt[m][1]] : q.s);
-            all++;
-            if (x.mx >= x.hits) ok++;
-            return `${m} ${x.mx}/${x.hits}`.padStart(14);
-          })
-          .join(''),
+        ME.map((m) => {
+          const x = route(m, 'dolgor', q.alt?.[m] ? [...q.s.slice(0, -1), q.alt[m][1]] : q.s);
+          all++;
+          if (x.mx >= x.hits) ok++;
+          return `${m} ${x.mx}/${x.hits}`.padStart(14);
+        }).join(''),
     );
   if (ok < all * 0.7) fail(`only ${ok} of ${all} practice combos connect`);
   st.t.sort((a, b) => a - b);

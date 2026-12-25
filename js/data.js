@@ -1072,7 +1072,7 @@ CHARS.dolgor = {
   color: '#c9566f',
   stage: 'home',
   boss: 1,
-  hp: 1060,
+  hp: 1000,
   w: 0.25,
   h: 1.4,
   walk: 0.022,
