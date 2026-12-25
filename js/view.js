@@ -12,6 +12,7 @@ import { FX, Trail } from './fx.js';
 import { extras } from './outcome.js';
 import { Granny } from './dolgor.js';
 import { Keeper } from './suren.js';
+import { Hands } from './erkhem.js';
 import { Brute } from './brute.js';
 import { Wear } from './wear.js';
 import { CHARS, ORDER, CINE } from './data.js';
@@ -138,6 +139,7 @@ export class Actor {
     this.face = 1;
     if (id === 'suren') this.seated(false);
     if (id === 'suren') this.kit = new Keeper(this); // her rope, her pole, and what the ground does
+    if (id === 'erkhem') this.kit = new Hands(this); // his hands hold whoever he throws
   }
   /** the cloth of a long deel cannot be bent from standing to sitting: he has a second lap, and shows one or the other.
    *  Süren has two: on is 'kneel' for a single knee on the ground, anything else that is true for crossed legs */
@@ -372,6 +374,17 @@ const SHOTS = {
     [152, 2.4, 0.9, 5.0, 1.2, 1.0],
     [178, 1.0, 1.25, 3.4, 0.25, 1.4],
   ],
+  // close to the two of them, for longer than is comfortable; then far back, because that is where the ground is
+  erkhem: [
+    [0, 1.0, 1.1, 4.0, 0.5, 1.1],
+    [14, 1.7, 1.25, 2.5, 0.42, 1.28],
+    [38, -0.7, 1.0, 3.0, 0.4, 1.15],
+    [62, 1.1, 1.1, 3.6, 0.55, 1.15],
+    [80, -0.9, 0.4, 4.4, 0.25, 1.65],
+    [104, 1.0, 0.75, 5.6, 0.6, 1.1],
+    [116, 2.3, 0.7, 4.2, 0.75, 0.75],
+    [134, 0.5, 1.2, 3.3, 0.25, 1.35],
+  ],
   // from the side, then back: the wall behind them is the picture
   dolgor: [
     [0, 0.9, 1.1, 3.4, 0.6, 1.0],
@@ -436,7 +449,7 @@ export class View {
   }
   async load(onProgress) {
     const names = [...ORDER, 'dolgor', 'boy', 'khaan', 'props'],
-      total = 39.7e6,
+      total = 45.6e6,
       got = {};
     const L = new GLTFLoader();
     this.frames = await (await fetch('assets/frames.json')).json();
@@ -947,7 +960,8 @@ export class View {
                   : p.state === 'grab' || p.state === 'thrown' || p.state === 'cine'
                     ? 4
                     : 7;
-      if (/^(salkhi|dolgor|suren)$/.test(p.id) && F.phase === 'intro' && F.round === 1 && F.pt < a.fd.intro.n) a.play('intro', F.pt, 6);
+      if (/^(salkhi|dolgor|suren|erkhem)$/.test(p.id) && F.phase === 'intro' && F.round === 1 && F.pt < a.fd.intro.n)
+        a.play('intro', F.pt, 6);
       else {
         const own = this.brute.clip(p);
         a.play(own ? own[0] : this.pose ? this.pose(p) : p.clip, own ? own[1] : p.f, bl);
@@ -1015,7 +1029,8 @@ export class View {
         } else a.trail.fade();
       } else if ((live && strong && !/s1|s3|sup/.test(p.move)) || (live && p.id === 'mangas' && p.move === 's3')) {
         const k =
-          /k$/.test(p.move) || (p.id === 'nomin' && p.move === 's2')
+          a.kit?.lead?.(p.move) ||
+          (/k$/.test(p.move) || (p.id === 'nomin' && p.move === 's2')
             ? 'footR'
             : p.id !== 'khuder' && /^(nomin|tselmeg)$/.test(p.id) && p.move === 'hp'
               ? 'handL'
@@ -1023,7 +1038,7 @@ export class View {
                 ? 'handL'
                 : p.id === 'salkhi' && p.move === 'hp'
                   ? 'mouth'
-                  : 'handR';
+                  : 'handR');
         a.at(k, _v1);
         _v2.copy(_v1);
         _v1.y -= 0.07;
@@ -1041,6 +1056,7 @@ export class View {
         this.fx.aura(p.x, p.y, [c.r + 0.3, c.g + 0.3, c.b + 0.3]);
       }
     }
+    for (const a of this.actors) a.kit?.late?.(F); // hands that hold, once both of them stand where they should
     if (this.fan) {
       const b = this.fan,
         q = F.p[0],

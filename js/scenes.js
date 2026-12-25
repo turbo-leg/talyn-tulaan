@@ -23,7 +23,18 @@ const R = Math.PI / 2, // facing the right of the picture, the left, the camera,
   CAM = 0,
   AWAY = Math.PI,
   rnd = Math.random;
-const FACE = { khuder: 1.68, nomin: 1.62, tomor: 1.72, tselmeg: 1.62, suren: 1.7, mangas: 1.86, salkhi: 1.62, boy: 1.14, dolgor: 1.46 };
+const FACE = {
+  khuder: 1.68,
+  nomin: 1.62,
+  tomor: 1.72,
+  tselmeg: 1.62,
+  suren: 1.7,
+  erkhem: 1.72,
+  mangas: 1.86,
+  salkhi: 1.62,
+  boy: 1.14,
+  dolgor: 1.46,
+};
 const WHITE = '#fffaf0',
   SIT = { id: 'dolgor', x: -0.95, z: -0.55, yaw: 0.45 }, // her stool in the ger
   STANDS = { id: 'dolgor', without: /^(bone|tea)$/ }; // on her feet she carries no bowl
@@ -7455,6 +7466,37 @@ const ENTER = {
       fov: 34,
       fit: null,
       w: 0.6,
+    },
+  }),
+  // one palm shuts on the other wrist, and then the hands are open
+  erkhem: (x, a, d) => ({
+    set: x.stage,
+    cast: { a: { ...a, x: 0, z: 0, yaw: d * 0.6, do: 'win2', tt: 4, rate: 0.8 } },
+    build(s) {
+      s.sfx('silk', 0.7);
+    },
+    run(s) {
+      // the hands come down on the thighs at frame 18 of that clip
+      if (s.a.a.tt >= 18 && !s.hit) {
+        s.hit = 1;
+        s.sfx('caught', 1.1);
+        s.sfx('hey_erkhem', 0.7, 0, 0.05);
+        s.shake(0.04);
+      }
+    },
+    cam: {
+      p: [
+        [1.5 * d, 0.55, 2.7],
+        [0.8 * d, 0.95, 3.3],
+      ],
+      t: [
+        [0, 1.25, 0],
+        [0, 1.35, 0],
+      ],
+      fov: 36,
+      hand: 0.3,
+      fit: 'a',
+      w: 0.95,
     },
   }),
   suren: (x, a, d) => ({
