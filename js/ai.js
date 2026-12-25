@@ -518,6 +518,8 @@ export class AI {
     const time = d.m.s - o.f;
     if (d.m.drop && read > 0.4 && gap > 1.2) {
       // it always falls where the other one stands: be there first, or ride through it, or wait for it with the guard up
+      const hit = this.open(F, p, o, z, K, gap, X, go); // whoever strikes her in time never meets the falcon
+      if (hit) return hit;
       if (time > (gap < 2.3 ? 4 : 9) && this.once('first', d.key, K.learn * K.trick)) {
         this.plan({ n: 10, dir: 1 }, { n: 8, dir: 1, if: (g) => g < this.kit.lk.far }, { n: 2, ...BTN.lk });
         return X(1, { dash: 1 });
@@ -566,7 +568,10 @@ export class AI {
     if (before === 0) return null; // still swinging
     // someone who repeats one move will be open during the next one too
     const early = m && m.shot && before > 0,
-      t = (early ? before : Math.min(left, 99) + (m && this.share(o.move) > 0.4 ? m.s * (m.shot ? 0.9 : 0.4) : 0)) - K.slop;
+      t =
+        (early
+          ? before + (m.drop ? 16 : 0)
+          : Math.min(left, 99) + (m && this.share(o.move) > 0.4 ? m.s * (m.shot ? 0.9 : 0.15 + 0.85 * K.trick) : 0)) - K.slop;
     if (t < 4) return null;
     let best = null,
       top = 0;
@@ -703,7 +708,7 @@ export class AI {
     const m = { khuder: 's2', mangas: 's3', nomin: 's2', tomor: 's2', tselmeg: 's2', dolgor: 's3' }[p.id];
     if (m && this.r() < (p.id === 'dolgor' && jabs > 0.65 ? 0.1 : 0.6) && gap < this.kit[m].far + this.kit[m].adv) return go(m);
     if (Math.abs(p.x) > this.F.wall - 1.2 && this.r() < 0.6) return null;
-    this.plan({ n: 20 }, { n: 2, ...BTN[this.far(p, gap + 1)] });
+    this.plan({ n: 20, dir: -1 }, { n: 2, ...BTN[this.far(p, gap + 1)] });
     return X(-1, { dash: 1 });
   }
   /** something that reaches further than the quick blows of the other */
@@ -768,7 +773,7 @@ export class AI {
       });
       if (a === 'hold') return go('throw');
       if (a === 'out') {
-        this.plan({ n: 1, dash: 1, dir: -1 }, { n: 10 });
+        this.plan({ n: 1, dash: 1, dir: -1 }, { n: 26, dir: -1 });
         return {};
       }
       if (a === 'in') {
