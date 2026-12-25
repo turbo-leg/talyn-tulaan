@@ -1306,6 +1306,7 @@ export const T = {
   lore: ['Grandmother’s nine nights', 'Эмээгийн есөн шөнө'],
   loreD: ['Sit down and listen', 'Суугаад сонс'],
   legend: ['The legend', 'Домог'],
+  sealed: ['Told later in the story', 'Түүхийн явцад нээгдэнэ'],
   pick: ['Choose your fighter', 'Дүрээ сонго'],
   pick2: ['Choose the opponent', 'Өрсөлдөгчөө сонго'],
   p2pick: ['Player 2, choose', '2-р тоглогч сонго'],

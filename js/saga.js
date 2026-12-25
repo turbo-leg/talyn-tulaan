@@ -24,8 +24,8 @@ export const SAGA = [
       {
         who: 'dolgor',
         x: [
-          'An old man was sitting under the middle banner, holding up his hand for a wind that was not there. I said that I did not know him. That is the first lie in this story. Count them.',
-          'Дунд тугийн дор нэг өвгөн, байхгүй салхи руу гараа өргөөд сууж байлаа. Би түүнийг танихгүй гэж хэлсэн. Энэ үлгэрийн анхны худал тэр. Тоолоод яваарай.',
+          'An old man was sitting under the middle banner, holding up his hand for a wind that was not there. Somebody asked me who he was. I said that I did not know him.',
+          'Дунд тугийн дор нэг өвгөн, байхгүй салхи руу гараа өргөөд сууж байлаа. Тэр хэн бэ гэж надаас нэг хүн асуув. Би танихгүй гэсэн.',
         ],
       },
     ],
@@ -95,10 +95,7 @@ export const SAGA = [
       {
         who: 'khaan',
         as: ['An old man', 'Нэгэн өвгөн'],
-        x: [
-          'Good. Now ask the grandmother who carried the lamp that night.',
-          'Сайн байна. Одоо эмээгээс асуу. Тэр шөнө дэнг хэн барьж явсан юм бэ?',
-        ],
+        x: ['You fight well, for somebody who is asking the wrong question.', 'Буруу юм асууж яваа хүнд бол чи сайн тулалдаж байна.'],
       },
       {
         who: 'dolgor',
@@ -139,8 +136,8 @@ export const SAGA = [
         'Есөн шон, тэднийг тойрон цасан дунд алхах ганц хүн. Гишгэсэн мөр нь өвдөг хүрсэн жим болжээ.',
       ],
       [
-        'He told {me} the truth straight away. I had the shears in my hand, he said. I do not remember it. I could not look at the fire when I heard that. I had made his tea that night.',
-        'Тэр {me:d} шууд үнэнээ хэлсэн. Хайч миний гарт байсан, би санахгүй байна, гэж. Үүнийг сонсоод би гал руу харж чадаагүй. Тэр шөнийн цайг нь би чанасан юм.',
+        'I had the shears in my hand, he said, and I do not remember it. A tea bowl was standing in the snow beside the path. He had been walking round it for a year.',
+        'Хайч миний гарт байсан, би санахгүй байна, гэж тэр хэлэв. Замынх нь хажууд цасан дээр нэг цайны аяга байлаа. Тэр бүтэн жил түүнийг тойрон алхсан юм.',
       ],
     ],
     z: [
@@ -190,15 +187,15 @@ export const SAGA = [
       {
         who: 'khaan',
         x: [
-          'I raised those nine banners the spring they made me khaan. White, for peace. I have slept in the middle one ever since. Somebody woke me with a pair of shears.',
-          'Намайг хаан өргөмжилсөн хавар би тэр есөн тугийг мандуулсан. Цагаан нь энх тайвных. Түүнээс хойш дунд тугт нь нойрссон. Намайг нэг хүн хайчаар сэрээлээ.',
+          'I raised those nine banners the year they made me khaan. White, for peace. I have slept in the middle one ever since. Somebody woke me with a pair of shears.',
+          'Намайг хаан өргөмжилсөн жил би тэр есөн тугийг мандуулсан. Цагаан нь энх тайвных. Түүнээс хойш дунд тугт нь нойрссон. Намайг нэг хүн хайчаар сэрээлээ.',
         ],
       },
       {
         who: 'dolgor',
         x: [
-          'You will have guessed who he is. Everybody does. He is on the money.',
-          'Хэн болохыг нь таасан байх даа. Бүгд таадаг юм. Мөнгөн дэвсгэрт дээр байдаг болохоор.',
+          'You will have guessed who he is. Everybody does. He never learned to sit like an ordinary man.',
+          'Хэн болохыг нь таасан биз. Хүн бүр таадаг юм. Тэр жирийн хүн шиг сууж сураагүй.',
         ],
       },
     ],
@@ -212,8 +209,8 @@ export const SAGA = [
       ],
       a: [
         [
-          'Somebody had lit the stove in an empty ger. I knew that ger. I did not say so.',
-          'Хоосон гэрийн зуухыг хэн нэгэн галлачихсан байлаа. Би тэр гэрийг таньсан. Гэхдээ хэлээгүй.',
+          'Somebody had lit the stove in an empty ger. A man’s deel still hung on the hook, sixty years out of fashion. Nobody had moved it.',
+          'Хоосон гэрийн зуухыг хэн нэгэн галлачихсан байлаа. Жаран жилийн өмнөх загварын эр дээл өлгүүрт өлгөөтэй хэвээр. Хэн ч хөдөлгөөгүй ажээ.',
         ],
         [
           'A shadow was sitting by the fire with strands in its lap. It had put out two bowls, as if it were expecting a guest. {me} was not the guest.',
@@ -255,7 +252,7 @@ export const SAGA = [
     rule: ['Two opponents, one round each. Your wounds stay with you.', 'Хоёр өрсөлдөгч, тус бүр нэг даваа. Авсан шарх чинь үлдэнэ.'],
     a: [
       [
-        'They were all waiting at the edge of the red waste, everyone {me} had put on the ground. Nobody should go in there alone, said the wrestler. So we have come to stop you. Or else to be sure of you.',
+        'They were all waiting at the edge of the red waste, everyone {me} had put on the ground. Nobody should go in there alone, they said. So we have come to stop you. Or else to be sure of you.',
         'Улаан цөлийн захад {me:n} унагасан бүхэн хүлээж байв. Тийшээ ганцаараа ордоггүй юм, гэж тэд хэлэв. Бид чамайг зогсоох гэж ирлээ. Эсвэл чамд итгэхийн тулд.',
       ],
       [
@@ -264,8 +261,8 @@ export const SAGA = [
       ],
     ],
     z: [
-      'One after another they tied their hairs to {me}’s banner. That made eight. The ninth was in my sleeve.',
-      'Тэд нэг нэгээрээ {me:n} тугт хялгасаа уялаа. Нийт найм болов. Ес дэх нь миний ханцуйд байсан.',
+      'One after another they tied their hairs to {me}’s banner. That made eight. Nobody could say where the ninth had gone.',
+      'Тэд нэг нэгээрээ {me:n} тугт хялгасаа уялаа. Нийт найм болов. Ес дэх нь хаачсаныг хэн ч хэлж чадсангүй.',
     ],
     k: [
       {
@@ -285,12 +282,12 @@ export const SAGA = [
     rule: ['All of it, at last, and awake.', 'Эцэст нь бүхлээрээ, сэрүүн.'],
     a: [
       [
-        'It was sitting down when {me} found it. It is very big, but it was sitting the way my brother used to sit, with his back to the door.',
-        '{me} олоход тэр сууж байлаа. Маш том, гэхдээ яг ах минь шиг, нуруугаа хаалга руу харуулаад сууж байв.',
+        'It was sitting down when {me} found it, with its back to the way in, like somebody who has stopped expecting guests.',
+        '{me} олоход тэр сууж байлаа. Зочин хүлээхээ больсон хүн шиг ирэх зам руу нуруугаа харуулчихсан.',
       ],
       [
-        'I was the one who cut the strands. There. I have told you before I told anyone. I wanted to string his fiddle, so that he would hear it and come home.',
-        'Хялгасуудыг би огтолсон юм. За ингээд хэн нэгнээс өмнө чамд хэлчихлээ. Хуурыг нь хялгаслаж, дууг нь сонсгоод гэрт нь авчрах гэсэн юм.',
+        'It did not turn round. Put it by the door, it said, as you would say to whoever brings the milk.',
+        'Тэр эргэж харсангүй. Үүдэнд тавьчих, гэв. Сүү авчирсан хүнд хэлдэг шиг.',
       ],
     ],
     z: [
@@ -310,6 +307,13 @@ export const SAGA = [
         x: [
           'Sleeps. That is a nice word for it. I have been listening to that word for sixty years.',
           'Нойрсоно гэнэ ээ. Ямар сайхан үг вэ. Би тэр үгийг жаран жил сонслоо.',
+        ],
+      },
+      {
+        who: 'dolgor',
+        x: [
+          'I cut them. All nine. The last one has been in my sleeve since the first night. I only wanted to string his fiddle, so that he would hear it and come home.',
+          'Би огтолсон юм. Есүүлэнг нь. Сүүлчийнх нь анхны шөнөөс хойш миний ханцуйд байгаа. Хуурыг нь хялгаслаж, дууг нь сонсгоод гэрт нь авчрах гэсэн юм л даа.',
         ],
       },
       {
@@ -390,7 +394,10 @@ export const FINAL = {
     {
       v: 'enough',
       t: ['Sit down and drink the tea', 'Суугаад цайг нь ууя'],
-      d: ['No more fighting. Nobody has sat with her in sixty years.', 'Дахиж тулалдахгүй. Жаран жил хэн ч түүнтэй хамт суугаагүй.'],
+      d: [
+        'No more fighting. In sixty years nobody has sat down to that second bowl.',
+        'Дахиж тулалдахгүй. Жаран жил тэр хоёр дахь аяганы өмнө хэн ч суугаагүй.',
+      ],
     },
     {
       v: 'name',
