@@ -5,8 +5,8 @@
 #   python3 tests/victory.py calm                          without shake and flashes: a dissolve
 from outcome import *
 import sys
-IDS=['tomor','khuder','nomin','tselmeg','salkhi','mangas','suren','dolgor']; OUT=ROOT+'/tests/out/'
-FOE={'nomin':'tomor','salkhi':'khuder'}; PLACE={'tomor':'naadam','khuder':'orkhon','nomin':'khuvsgul','tselmeg':'orkhon','salkhi':'altai','mangas':'waste','suren':'altai','dolgor':'home'}
+IDS=['tomor','khuder','nomin','tselmeg','salkhi','mangas','suren','erkhem','dolgor']; OUT=ROOT+'/tests/out/'
+FOE={'nomin':'tomor','salkhi':'khuder'}; PLACE={'tomor':'naadam','khuder':'orkhon','nomin':'khuvsgul','tselmeg':'orkhon','salkhi':'altai','mangas':'waste','suren':'altai','erkhem':'naadam','dolgor':'home'}
 def begin(pg,a,b,stage,w=0,o=''):
     p1,p2=(b,a) if w else (a,b); pg.evaluate(f"ST.start('{p1}','{p2}',{w},{{stage:'{stage}'{o}}})")
     return pg.evaluate("()=>{let n=0;while(TT.G.screen==='hud'&&n++<900)ST.adv(1/60);return n}")

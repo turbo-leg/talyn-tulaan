@@ -361,6 +361,16 @@ export const SYNTH = {
       S.noise(t + d + 0.05, 0.05, 1900, 900, 1.4, 0.13 * v, 'bandpass', o);
     });
   },
+  oneclap(S, t, v, o) {
+    // two big dry palms, once, and the field gives it back
+    click(S, t, 1.0 * v, o, 3600);
+    S.noise(t, 0.05, 1500, 700, 0.9, 1.3 * v, 'bandpass', o);
+    S.noise(t + 0.004, 0.022, 3800, 2600, 1.2, 0.8 * v, 'bandpass', o);
+    thud(S, t, 0.2, 96, 0.8 * v, o);
+    S.noise(t + 0.24, 0.12, 1100, 600, 1.2, 0.14 * v, 'bandpass', o);
+    S.noise(t + 0.43, 0.12, 900, 500, 1.2, 0.07 * v, 'bandpass', o);
+    S.tone(t + 0.01, 1.2, 52, 38, 0.5 * v, 'sine', o, 0.01);
+  },
   jaws(S, t, v, o) {
     click(S, t, 1.0 * v, o, 2300);
     S.noise(t, 0.035, 1300, 620, 2.4, 1.1 * v, 'bandpass', o);
@@ -659,6 +669,29 @@ export const SYNTH = {
     throat(S, t, 0.2, 176, 0.32 * v, o, [420, 900, 2300]);
     S.noise(t + 0.08, 0.16, 1000, 520, 0.8, 0.16 * v, 'bandpass', o);
   },
+  caught(S, t, v, o) {
+    // a palm shuts on an arm: one flat slap, leather under it, and no echo at all
+    click(S, t, 0.7 * v, o, 1900);
+    S.noise(t, 0.035, 2100, 700, 0.9, 1.0 * v, 'bandpass', o);
+    S.noise(t + 0.004, 0.09, 420, 190, 1.1, 0.75 * v, 'bandpass', o);
+    thud(S, t, 0.12, 86, 0.6 * v, o);
+    S.noise(t + 0.05, 0.13, 900, 620, 9, 0.12 * v, 'bandpass', o); // the wrist wraps creak
+  },
+  silk(S, t, v, o) {
+    // seventeen strips and more, each a little later than the last
+    for (let i = 0; i < 6; i++)
+      S.noise(t + i * 0.028 * rnd(0.7, 1.3), 0.09, rnd(2400, 3800), rnd(1500, 2300), 2.4, 0.2 * v * rnd(0.5, 1), 'bandpass', o);
+    S.noise(t, 0.2, 1300, 700, 0.8, 0.12 * v, 'bandpass', o);
+  },
+  hey_erkhem(S, t, v, o) {
+    // half a word, through the nose that was broken twice
+    throat(S, t, 0.17, 122, 0.44 * v, o, [600, 1010, 2250]);
+    S.noise(t, 0.12, 900, 480, 1, 0.26 * v, 'bandpass', o);
+  },
+  ow_erkhem(S, t, v, o) {
+    throat(S, t, 0.21, 112, 0.42 * v, o, [420, 860, 2150]);
+    S.noise(t + 0.06, 0.12, 700, 380, 0.9, 0.18 * v, 'bandpass', o);
+  },
   ui_move(S, t, v, o) {
     S.noise(t, 0.018, 2300, 1500, 5, 0.5 * v, 'bandpass', o);
     S.tone(t, 0.035, 720, 640, 0.1 * v, 'triangle', o);
@@ -677,6 +710,7 @@ export const GAIN = {
   swing_pole: 4.6,
   hairwind: 2.6,
   rope: 1.8,
+  silk: 3.2,
   plant: 0.85,
   cloth: 3.4,
   bow_draw: 9,
@@ -723,6 +757,7 @@ export const MIX = [
   [/^(wind|neigh)/, 0.6],
   [/^hairwind/, 0.42],
   [/^rope/, 0.5],
+  [/^silk/, 0.35],
   [/^(land|bow_draw|vanish)/, 0.45],
   [/^(land|bow_draw|vanish|skid|bounce|whistle|shelf)/, 0.45],
   [/^(wrong|pin|rip)/, 0.6],

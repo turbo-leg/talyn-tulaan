@@ -235,6 +235,35 @@ export const VIC = {
     pal: { A: '#d9c49a', A2: '#c5ab7b', B: '#241210', C: '#9c2a20', P: '#fbf3e2' },
     draw: dolgorBack,
   },
+  erkhem: {
+    at: 112,
+    turn: 0,
+    foe: [1.9, -1.4],
+    wind: 1.6,
+    shots: [
+      [0, { T: [0.05, 1.42, 0], A: 14, E: 1, w: 1.2, h: 1.0 }, { h: 0.88, A: 8 }],
+      [54, { T: [0.15, 0.98, 0], A: -8, E: -5, w: 2.4, h: 2.3 }, { h: 2.15, A: -2 }],
+      [
+        92,
+        { T: [0, 1.15, 0], A: -6, E: -10, w: 1.7, h: 1.85, fov: 36, sx: 0.2, roll: 2, tall: { w: 1.3, ty: 0.03 } },
+        { h: 1.62, roll: 4, tall: { w: 1.15 } },
+        'in',
+      ],
+    ],
+    dim: (f) => 0.6 * ease((f - 70) / 36),
+    beats: [
+      [36, 'rope', 0.8],
+      [62, 'silk', 0.6],
+      [76, 'step_heavy', 0.5, 'puff'],
+      [90, 'step_heavy', 0.5, 'puff'],
+      [102, 'silk', 0.4],
+    ],
+    end: [['oneclap', 1.25]],
+    look: { ink: '#0e1424', rim: '#fff0cf', light: [-0.75, 0.6], rimW: 0.011, hemiI: 0.45, front: 1.7, keyI: 3.6 },
+    pal: { A: '#2c5bb8', A2: '#224a9c', B: '#0e1424', C: '#d59a2c', P: '#fbf1da', T: '#e6b04a' },
+    draw: erkhemBack,
+    fore: erkhemFore,
+  },
   suren: {
     clip: 'win',
     at: 32,
@@ -681,6 +710,70 @@ function* dolgorBack(k) {
   edge(k, pal.C, tall ? 5 : 9);
   yield;
   title(k);
+}
+function* erkhemBack(k) {
+  const { x, W, H, u, r, pal, tall } = k;
+  halves(k, pal.A, pal.B, 0.54, 0.34);
+  // the clap goes out over the field
+  const cx = W * (tall ? 0.42 : 0.6),
+    cy = H * (tall ? 0.38 : 0.52);
+  inCut(
+    k,
+    (x) => {
+      x.strokeStyle = pal.A2;
+      for (let i = 0; i < 5; i++) {
+        x.lineWidth = u * (3.4 - i * 0.5);
+        x.beginPath();
+        x.arc(cx, cy, u * (tall ? 12 : 22) * (1 + i * 0.62), 0, 7);
+        x.stroke();
+      }
+    },
+    true,
+  );
+  yield;
+  // the front row. Nobody sits beside him
+  const n = tall ? 7 : 13,
+    y0 = H * (tall ? 0.7 : 1.02);
+  for (let i = 0; i < n; i++) {
+    if (i === (tall ? 5 : 11)) continue;
+    const X = W * ((i + 0.5) / n),
+      q = (W / n) * (0.4 + 0.05 * r()),
+      y = y0 - (tall ? (X / W) * H * 0.1 : 0) - u * r() * 1.5,
+      c = !tall && X < W * 0.4 ? '#1b2540' : pal.B;
+    poly(
+      x,
+      c,
+      [X - q * 1.05, y + q],
+      [X - q * 0.95, y - q * 0.6],
+      [X - q * 0.45, y - q * 1.1],
+      [X + q * 0.45, y - q * 1.1],
+      [X + q * 0.95, y - q * 0.6],
+      [X + q * 1.05, y + q],
+    );
+    disc(x, X, y - q * 1.5, q * 0.46, c);
+    poly(x, c, [X - q * 0.62, y - q * 1.62], [X, y - q * 2.7], [X + q * 0.62, y - q * 1.62]);
+  }
+  yield;
+  edge(k, pal.C, tall ? 5 : 8);
+  yield;
+  title(k);
+}
+function erkhemFore(k) {
+  const { f: x, W, H, u, r, pal, tall } = k,
+    cx = W * (tall ? 0.42 : 0.6),
+    cy = H * (tall ? 0.38 : 0.52);
+  // short strokes away from the palms
+  for (let i = 0; i < 11; i++) {
+    const a = Math.PI * (0.78 + (i / 10) * 0.62) + (r() - 0.5) * 0.08,
+      d = u * (tall ? 13 : 21),
+      l = u * (tall ? 5 : 9) * (0.5 + r()),
+      p = (q) => [cx + Math.cos(a) * q, cy + Math.sin(a) * q],
+      w = u * 0.5;
+    poly(x, pal.P, [p(d)[0] - Math.sin(a) * w, p(d)[1] + Math.cos(a) * w], p(d + l), [
+      p(d)[0] + Math.sin(a) * w,
+      p(d)[1] - Math.cos(a) * w,
+    ]);
+  }
 }
 function* surenBack(k) {
   const { x, W, H, u, r, pal, tall } = k;

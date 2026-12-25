@@ -2,6 +2,7 @@
 // Only actors in a fight get this. It changes nothing for anybody else who wears the same model, and nothing in the fight itself.
 import * as THREE from 'three';
 import { inkMaterial } from './toon.js';
+import { PIECES as ERKHEM } from './erkhem.js';
 const V = () => new THREE.Vector3(),
   R = Math.random;
 /** Pieces of a model, found by material and by where they sit in the pose the model was made in (metres, x is its left).
@@ -80,6 +81,7 @@ const PIECES = {
       ],
     ],
   ],
+  erkhem: ERKHEM,
   mangas: [
     [
       1,
@@ -110,6 +112,7 @@ const TEAR = {
   tomor: { dark: [1, 0.44, 0.21, 0.45], under: [2, 0.84, 0.25, 0.8] },
   tselmeg: { sleeve: [1, 0.38, 0.26, 0.7], skirt: [2, 0.76, 0.34, 0.7] },
   salkhi: { pad: [1, 0.12, 0.17, 0.7] },
+  erkhem: { bansal: [2, 0.62, 0.17, 0.7] },
   mangas: { cloth: [2, 0.8, 0.26, 0.55] },
 };
 /** what the small scraps look like: colours of cloth, colours of plates */
@@ -134,6 +137,10 @@ export const RAGS = {
   mangas: [
     ['#6b3420', '#3a2230'],
     ['#bda674', '#b9812e', '#4a3040'],
+  ],
+  erkhem: [
+    ['#c8262f', '#2f6fd0', '#f0b429', '#2c9a58', '#eee6d6'],
+    ['#dba63c', '#1d3468'],
   ],
   dolgor: [[], []],
 };

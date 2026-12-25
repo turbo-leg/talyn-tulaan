@@ -7,7 +7,7 @@ import * as settings from './settings.js';
 import { Sound } from './audio.js';
 import { CHARS, ORDER, STAGES, PROLOGUE, T } from './data.js';
 import { duel, NIGHTS, TALE_AFTER, voice, fill } from './story.js';
-import { SAGA, num, BARKS, TURN, FINAL, FINAL_RULE, ENDS, BOONS, SHADE, LAST_WORD } from './saga.js';
+import { SAGA, num, hears, BARKS, TURN, FINAL, FINAL_RULE, ENDS, BOONS, SHADE, LAST_WORD } from './saga.js';
 import { ROUTES } from './data.js';
 import { Outcome } from './outcome.js';
 import { Teller } from './dolgor.js';
@@ -573,7 +573,7 @@ const tell = (id, q, n, title, sub) => {
   return shot;
 };
 /** a list of lines, without those that a hero cannot hear because they are the one who says them */
-const said = (list, id, title) => list.map((q, i) => q.not !== G.S.me && tell(id + i, q, i, i ? '' : title)).filter(Boolean);
+const said = (list, id, title) => list.map((q, i) => hears(q, G.S.me) && tell(id + (q.id ?? i), q, i, i ? '' : title)).filter(Boolean);
 function chapter() {
   const S = G.S,
     i = S.ch;
@@ -957,7 +957,7 @@ function impact(e, heavy) {
   if (heavy && Math.random() < 0.75) snd.play('ow_' + o, 0.8, p, 0.03);
 }
 /** clothes and armour move with the fighter */
-const wear = (p, v) => snd.play({ tomor: 'plates', tselmeg: 'jingle' }[p.id], v, X(p));
+const wear = (p, v) => snd.play({ tomor: 'plates', tselmeg: 'jingle', erkhem: 'silk' }[p.id], v, X(p));
 const GROUND = {
   naadam: 'step_grass',
   orkhon: 'step_grass',
@@ -1037,7 +1037,7 @@ function onEvent(e) {
       if (e.end) {
         snd.play('slam');
         snd.play(e.fx === 'spirit' ? 'bolt' : 'punch_h');
-        snd.play('cheer', 0.8, 0, 0.25);
+        if (e.p.id !== 'erkhem') snd.play('cheer', 0.8, 0, 0.25); // the field goes quiet
       }
       combo(e.p.idx, e.n);
       break;
@@ -1068,9 +1068,13 @@ function onEvent(e) {
     case 'clash':
       snd.play('block_steel');
       break;
+    case 'grab':
+      if (e.how) snd.play('caught', e.how === 'catch' ? 1.2 : 0.8, X(e));
+      break;
     case 'swing': {
       const p = e.p,
         b = p?.id === 'tomor' && /^(hp|chp|jp|s\d|sup)/.test(p.move || '');
+      if (p?.id === 'erkhem' && p.move === 's1') return snd.play('silk', 0.9, X(e)); // open hands make no noise
       snd.play(b ? 'swing_blade' : POLE(p) && e.heavy ? 'swing_pole' : e.heavy ? 'swing_h' : 'swing_l', 1, X(e));
       if (p?.id === 'suren' && p.move === 's3') snd.play('rope', 1, X(e), 0.16);
       if (p && e.heavy) {
