@@ -78,7 +78,7 @@ float z=sqrt(B)-sqrt(A),wide=.012+d*.0016,line=1.-smoothstep(wide*.5,wide,z),dee
 float s1=abs(vn(w.xz*vec2(1.1,1.7)+h22(id)*9.)-.5);float hair=(1.-smoothstep(.0,.012+d*.0012,s1))*step(.45,h21(id+3.));
 float fr=pow(1.-clamp(up,0.,1.),4.);vec3 sky=mix(c,mix(b,a,.4),smoothstep(.0,.42,up));
 float x=atan(v.x,-v.z)*3.2;float ray=pow(1.-abs(fract(vn(vec2(x*1.1+t*.03,3.))*3.+up*.5)-.5)*2.,3.);sky+=k.w*ray*mix(vec3(.1,.85,.62),vec3(.45,.3,.95),smoothstep(.15,.5,up))*.55;
-vec2 s=normalize(sun.xz),y2=normalize(v.xz);float gl=smoothstep(.955,1.,dot(s,y2)+(vn(w.xz*vec2(2.,.8))-.5)*.05);sky=mix(sky,sc,gl*.7);
+vec2 s=normalize(sun.xz),y2=normalize(v.xz);float gl=exp((min(dot(s,y2)+(vn(w.xz*vec2(2.,.8))-.5)*.03,1.)-1.)*62.);sky=mix(sky,sc,gl*.7);
 float snow=smoothstep(.56,.62,vn(w.xz*vec2(.28,.6)+4.)+.22*vn(w.xz*vec2(1.4,3.)));
 vec3 pale=mix(c,vec3(1.),.4)*(.35+.65*max(b.g,.28)/.8),q=sky*(.8+.34*h21(id));q=mix(q,pale,max(line*.85,hair*.4)*(1.-smoothstep(16.,42.,d)));q=mix(q,pale*.92,snow*.62);
 float o=max(max(.34+.5*fr,line*.8),max(snow*.7,max(hair*.45,gl*.6)));o=max(o,deep*.4)*smoothstep(9.,5.,w.z)*mix(.5,1.,smoothstep(1.3,3.2,abs(w.z+.4)));`;
