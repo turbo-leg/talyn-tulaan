@@ -569,7 +569,7 @@ const scale = (q, k) => Object.fromEntries(Object.entries(q).map(([a, v]) => [a,
 
 // ---------- the screen
 const CSS = `#arena{--a:#d2302a;--c:#f0b02c;--p:#fdf3dc;--b:#15100f;overflow:hidden;color:var(--p);touch-action:none}
-#arena>*{position:absolute}#arena canvas{display:block}
+#arena.pre{display:block;pointer-events:none}#arena.pre>:not(.wipe,.calm){visibility:hidden}#arena.pre~#corner{opacity:0;pointer-events:none;transition:opacity .08s}#arena>*{position:absolute}#arena canvas{display:block}
 #arena .shade{inset:0;pointer-events:none;background:linear-gradient(0deg,#0b0709d0,#0b070900 26%)}
 #arena .wipe{inset:0;pointer-events:none;visibility:hidden}#arena .wipe canvas{position:absolute;top:-6%;height:112%;left:-45%;width:190%}
 #arena .calm{inset:0;background:#0d0710;opacity:0;pointer-events:none}
@@ -626,24 +626,51 @@ export function init(h) {
     late = setTimeout(() => S && (words(), wipeInk(), (S.print = 0.5)), 120);
   });
 }
-/** choose an arena. done(): it is in G.stage and G.time, and the VS has been seen; back(): to the fighters */
-export function arena({ done, back }) {
-  const { G, store, view } = E,
+/** choose an arena. The brush comes over the screen that is still there; when it covers everything, ready() is called and this one opens
+    under it. done(): the place is in G.stage and G.time, and the VS has been seen; back(): to the fighters */
+export function arena({ done, back, ready }) {
+  const { G, store } = E,
     was = [G.stage, G.time],
     home = CHARS[G.p[0]].stage;
   let [p, h] = (store.get('arena', '') || '').split(' ');
   if (!IDS.includes(p)) [p, h] = [home];
-  E.show('arena');
-  S = { done, back, was, i: IDS.indexOf(p), hour: {}, x: -1, step: '', t: 0, fly: 0, idle: 0, walk: 1, print: 0.7, tw: null, cast: false };
+  S = {
+    done,
+    back,
+    ready,
+    was,
+    pre: true,
+    i: IDS.indexOf(p),
+    hour: {},
+    x: -1,
+    step: '',
+    t: 0,
+    fly: 0,
+    idle: 0,
+    walk: 1,
+    print: 0.7,
+    tw: null,
+    cast: false,
+  };
   for (const k in ARENAS) S.hour[k] = ARENAS[k].first;
   if (ARENAS[p]?.hours.includes(h || '')) S.hour[p] = h || '';
   if (p === 'any') S.at = home;
+  el.classList.add('pre');
+  wipeInk();
+  E.snd.play('swing_h', 0.7);
+  sweep();
+}
+/** covered: the other screen goes, this one is there */
+function open() {
+  const { view } = E;
+  S.pre = false;
+  el.classList.remove('pre');
+  E.show('arena');
+  S.ready?.();
   view.mode = 'arena';
   view.F = null;
   view.aim = aim;
   tiles();
-  wipeInk();
-  go();
   hush(true);
 }
 const id = () => IDS[S.i],
@@ -945,6 +972,7 @@ export function nav(k) {
 }
 function press(k) {
   if (k === 'start') k = 'ok';
+  if (S.pre) return;
   if (S.step === 'leave') return k === 'ok' ? (S.t = 9) : 0;
   if (k === 'left' || k === 'right') pick(S.i + (k === 'left' ? -1 : 1));
   if (k === 'up' || k === 'down') turn(ARENAS[id()]?.hours.indexOf(S.hour[id()]) + (k === 'up' ? -1 : 1));
@@ -971,6 +999,7 @@ function press(k) {
   }
 }
 function swap() {
+  if (S.pre) open();
   go();
   S.step = 'out';
   S.x = 0;
@@ -1042,6 +1071,7 @@ export function close(next) {
   if (!S) return;
   settle();
   S = null;
+  el.classList.remove('pre');
   hush(false);
   E.view.aim = null;
   q('.wipe').style.visibility = 'hidden';

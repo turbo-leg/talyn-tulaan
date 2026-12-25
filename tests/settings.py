@@ -46,7 +46,7 @@ def unplug(pg):
     txt = pg.evaluate("document.querySelector('#sheet').innerText") if over(pg) else ''; check('unplugging a gamepad pauses and says why', 'gamepad' in txt.lower(), txt)
 def defeat(pg):
     btn = lambda: pg.evaluate("[...document.querySelectorAll('#sheet button,#over button')].filter(b=>b.offsetParent).map(b=>b.textContent)") if over(pg) else []
-    pg.evaluate("()=>{TT.G.level=0;TT.G.mode='story';TT.G.S={me:'khuder',ch:0,got:[],met:[],flags:{},queue:['tomor']};TT.G.p=['khuder','tomor'];TT.G.C={o:{}};TT.G.leg=0;TT.G.half=0;TT.fight()}")
+    pg.evaluate("()=>{TT.G.level=0;TT.G.mode='story';TT.G.S={me:'khuder',ch:0,got:[],met:[],flags:{},queue:['tomor']};TT.G.p=['khuder','tomor'];TT.G.C={o:{},stage:'orkhon'};TT.G.leg=0;TT.G.half=0;TT.fight()}")
     pg.evaluate("()=>{const G=TT.G;G.auto=1;const F=TT.F;let n=0;while(F.phase!=='end'&&n++<9000){if(F.phase==='fight'){F.p[0].hp=1;F.p[1].hp=F.p[1].hp0;if(F.clock>9)F.clock=5}TT.tick()}G.auto=0;TT.out.go('C')}")
     pg.wait_for_timeout(500); a = btn(); push(pg, 'Difficulty'); z = btn(); lv = ['Easy', 'Normal', 'Hard'][pg.evaluate('TT.G.level')]
     check('after a defeat the difficulty is shown and changes in view', any('Easy' in x for x in a) and lv != 'Easy' and any(lv in x for x in z), (a, lv, z)); pg.evaluate('TT.G.level=1')
@@ -121,7 +121,7 @@ def screen(pg):
     fight(pg, 'cpu'); r = pg.evaluate("[TT.F.need,document.querySelector('#clock').textContent,[...document.querySelectorAll('.side.a .pips i')].filter(e=>e.offsetParent).length,TT.view.calm,document.documentElement.className]")
     check('three rounds, no clock, no shake, large text', r == [3, '∞', 3, True, 'lg'], r)
     pg.evaluate("TT.G.step=0;0"); fight(pg, 'arcade'); r = pg.evaluate("[TT.F.need,document.querySelector('#clock').textContent]"); check('legend road keeps its own rules', r[0] == 2 and r[1] != '∞', r)
-    pg.evaluate("()=>{TT.G.mode='story';TT.G.S={me:'khuder',ch:0,got:[],met:[],flags:{},queue:['nomin']};TT.G.C={o:{}};TT.G.leg=0;TT.G.half=0;TT.fight()}"); pg.wait_for_timeout(60); r = pg.evaluate("[TT.F.need,document.querySelector('#clock').textContent]"); check('the story keeps its own rules', r[0] == 2 and r[1] != '∞', r)
+    pg.evaluate("()=>{TT.G.mode='story';TT.G.S={me:'khuder',ch:0,got:[],met:[],flags:{},queue:['nomin']};TT.G.C={o:{},stage:'orkhon'};TT.G.leg=0;TT.G.half=0;TT.fight()}"); pg.wait_for_timeout(60); r = pg.evaluate("[TT.F.need,document.querySelector('#clock').textContent]"); check('the story keeps its own rules', r[0] == 2 and r[1] != '∞', r)
 def kept(pg):
     """a new browser with what the last one saved; then what is saved gets damaged"""
     for raw, want in ((None, [5, 3, 'I']), ('{"music":"loud","map":{"solo":[{"lp":[]}]', [8, 2, 'U']), ('{"need":3,"map":{"solo":7}}', [8, 3, 'U'])):

@@ -10,7 +10,7 @@ OUT=ROOT+'/tests/out/'; bad=[]
 JS='''window.AR={
  /** seconds of the screen without waiting for them */
  adv(s,dt=1/60){for(let t=0;t<s-1e-6;t+=dt){TT.inp.pads(TT.nav);if(TT.G.screen!=='hud')TT.view.idleActors(dt);TT.tickCut(dt);TT.arenas.update(dt);TT.view.camera(dt);TT.view.stage.update(dt,TT.view.camT.x)}},
- open(p,mode='cpu',at){if(at!==undefined)localStorage.setItem('tt.arena',at);if(TT.cut){TT.cut.done=null;TT.endCut()}TT.title();TT.G.mode=mode;TT.G.p=p;TT.G.turn=1;TT.select();document.querySelector('[data-a=go]').click();this.adv(1.2)},
+ open(p,mode='cpu',at){if(at!==undefined)localStorage.setItem('tt.arena',at);if(TT.cut){TT.cut.done=null;TT.endCut()}TT.title();TT.G.mode=mode;TT.G.p=p;TT.G.turn=1;TT.select();for(const _ of [0,1])document.querySelector('[data-a=go]').click();this.adv(1.2)}, // taken, and the second press does not wait for the show,
  S:()=>TT.arenas.state(),
  now(){const s=this.S(),V=TT.view,G=TT.G;return {screen:G.screen,id:s.id,hour:s.S?.hour[s.id],stage:V.stage.id,time:V.stage.hour,g:[G.stage,G.time||''],vs:s.clash.on,name:document.querySelector('#arena .say').textContent}},
  wait:()=>new Promise(r=>setTimeout(r,0)),
@@ -89,7 +89,7 @@ def keys(pg):
         ok&=q==hours and now()['stage']==sid(pl); J("AR.pad(15)")
     ck('gamepad: every place and hour',ok and now()['id']=='any'); J("AR.pad(14)"); J("()=>{PAD.axes[0]=-1;AR.adv(.8);PAD.axes[0]=0;AR.adv(.1)}"); ck('and the stick',now()['id']=='waste',now()); J("AR.pad(0,.1)"); a=now()['vs']; J("AR.pad(2,.05)"); n=now(); ck('A begins, any other button ends the VS',a and not n['vs'] and n['screen']=='cut',(a,n)); J("AR.open(['tomor','nomin'],'cpu')"); J("AR.pad(1,.1)"); ck('B goes back',now()['screen']=='select'); J("navigator.getGamepads=()=>[]")
     # the story and the legend road do not know this screen, nor what an arena adds to a place
-    r=J("()=>{TT.G.mode='arcade';TT.G.p=['khuder',null];TT.G.turn=0;TT.select();document.querySelector('[data-a=go]').click();const a=TT.G.screen;TT.G.p=['khuder','tomor'];TT.G.stage='altai';TT.G.time='';TT.fight();const n=!!TT.view.stage.nine,w=TT.view.stage.wet;TT.title();TT.G.mode='story';TT.G.p=['tomor',null];TT.newStory();return [a,n,w,TT.G.screen,TT.view.stage.wet]}"); ck('legend road and story as before',r==['cut',False,None,'cut',None],r)
+    r=J("()=>{TT.G.mode='arcade';TT.G.p=['khuder',null];TT.G.turn=0;TT.select();for(const _ of [0,1])document.querySelector('[data-a=go]').click();const a=TT.G.screen;TT.G.p=['khuder','tomor'];TT.G.stage='altai';TT.G.time='';TT.fight();const n=!!TT.view.stage.nine,w=TT.view.stage.wet;TT.title();TT.G.mode='story';TT.G.p=['tomor',null];TT.newStory();return [a,n,w,TT.G.screen,TT.view.stage.wet]}"); ck('legend road and story as before',r==['cut',False,None,'cut',None],r)
     # nothing left behind
     left="()=>{const V=TT.view;TT.title();V.camera(1/60);V.stage.update(0,0);return [V.scene.children.length,V.stage.g.children.length,V.cam.fov,!!V.aim,V.stage.wet||null,V.stage.nine,[...document.querySelectorAll('#arena canvas,#clash canvas')].reduce((s,c)=>s+c.width*c.height,0)<40,V.actors.filter(a=>a.look.flash.value>0).length,Math.round((TT.snd.mus?.gain.value??0)*0)]}"
     J("TT.title()"); a=J("()=>{TT.view.stage.set('naadam');return 0}"); a=J(left)

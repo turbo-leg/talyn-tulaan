@@ -20,6 +20,7 @@ import { init, poll, inputLog, trainBar, place, keyName } from './coach.js';
 import { openLearn, isNew, met, tipsStart, tipsAfter, tipsOn, setTips } from './tutorial.js';
 import { trialList, habit } from './trials.js';
 import * as arenas from './arena.js';
+import { Select } from './select.js';
 const $ = (s) => document.querySelector(s),
   $$ = (s) => [...document.querySelectorAll(s)],
   store = {
@@ -113,6 +114,7 @@ init({
 
 function show(id) {
   G.screen = id;
+  if (id !== 'select') sel.close();
   if (id !== 'hud' && id !== 'win') view.brute?.clear(); // nothing of the fight stays behind
   if (id !== 'win') out.stop();
   if (id !== 'arena') arenas.close(id);
@@ -157,7 +159,7 @@ $('#lang').onclick = () => {
   store.set('lang', L);
   texts();
   if (G.screen === 'title') title(1);
-  if (G.screen === 'select') drawSelect();
+  if (G.screen === 'select') sel.relang();
   if ($('#over').classList.contains('on')) G.sheet?.();
 };
 $('#snd').onclick = () => {
@@ -246,103 +248,36 @@ function select() {
   show('select');
   // the story leaves its own place behind, and that is not always one to choose
   if (solo() || !CHOICES.some(([p, h]) => p === G.stage && (h || '') === (G.time || ''))) [G.stage, G.time] = [CHARS[G.p[0]].stage];
-  view.stage.at(where(G));
-  view.stage.hero(false);
-  view.mode = 'select';
-  view.cut = true;
-  $('#grid').innerHTML = ORDER.map(
-    (id) => `<button data-id="${id}" aria-label="${CHARS[id].name[0]}"><img src="${faces[id]}" alt=""></button>`,
-  ).join('');
-  $$('#grid button').forEach((b) => {
-    b.onclick = () => {
-      if (G.p[G.turn] === b.dataset.id) confirmPick();
-      else setPick(b.dataset.id);
-    };
-  });
-  selActors();
-  drawSelect();
+  F = null;
+  view.F = null;
+  view.setActors([]); // the screen brings its own fighters: js/select.js
+  sel.open();
 }
-function selActors() {
-  const two = !solo();
-  view.setActors([{ id: G.p[0] }, two && G.p[1] ? { id: G.p[1], tint: G.p[0] === G.p[1] ? '#9fb0ff' : null } : null]);
-  const x = view.cam.aspect < 1 ? 0.85 : 1.35;
-  view.actors.forEach((a, i) =>
-    Object.assign(a, { px: !two ? 0 : i ? x : -x, pf: i ? -1 : 1, show: G.p[i] === 'salkhi' ? 'idle' : 'win', tt: 0 }),
-  );
-}
-function setPick(id) {
-  G.p[G.turn] = id;
-  snd.play('ui_move');
-  if (G.turn === 0) view.stage.set(CHARS[id].stage);
-  selActors();
-  if (G.turn === 0) [G.stage, G.time] = [CHARS[id].stage];
-  drawSelect();
-}
-function drawSelect() {
-  const two = !solo();
-  $('#pickT').textContent = G.turn === 0 ? t('pick') : G.mode === 'two' ? t('p2pick') : t('pick2');
-  const info = (id) => {
-    if (!id) return '';
-    const c = CHARS[id];
-    return `<div class="big">${tx(c.name)}</div><div class="t">${tx(c.title)}</div><div class="s">${tx(c.style)}</div><dl>${['power', 'reach', 'speed'].map((k, i) => `<dt>${t(k)}</dt><dd>${[1, 2, 3, 4, 5].map((n) => `<i class="${n <= c.stats[i] ? 'f' : ''}"></i>`).join('')}</dd>`).join('')}<dt>${t('health')}</dt><dd>${c.hp}</dd></dl>`;
-  };
-  $('#w0').innerHTML = info(G.p[0]);
-  $('#w1').innerHTML = two ? info(G.p[1]) : '';
-  $$('#grid button').forEach((b) => {
-    b.style.display = G.mode === 'story' && b.dataset.id === 'mangas' ? 'none' : '';
-    b.classList.toggle('p1', b.dataset.id === G.p[0]);
-    b.classList.toggle('p2', two && b.dataset.id === G.p[1]);
-  });
-  const o = [`<button class="btn" data-a="back">${t('back')}</button>`];
-  if (two) o.push(`<button class="btn" data-a="stage">${t('stage')}: <b>${placeName()}</b></button>`);
-  if (G.mode !== 'two' && G.mode !== 'train')
-    o.push(`<button class="btn" data-a="level">${t('level')}: <b>${t(['easy', 'normal', 'hard'][G.level])}</b></button>`);
-  if (G.mode === 'two') o.push(`<button class="btn" data-a="keys">${t('keysB')}: <b>${settings.layoutTitle('two', L)}</b></button>`);
-  o.push(`<button class="btn go" data-a="go">${two && G.turn === 0 ? t('next') : t('fight')}</button>`);
-  $('#opts').innerHTML = o.join('');
-  $$('#opts button').forEach(
-    (b) =>
-      (b.onclick = () => {
-        const a = b.dataset.a;
-        if (a === 'back') {
-          snd.play('ui_move');
-          if (G.turn) {
-            G.turn = 0;
-            drawSelect();
-          } else title();
-        }
-        if (a === 'stage') {
-          const i = CHOICES.findIndex(([p, h]) => p === G.stage && (h || '') === (G.time || ''));
-          [G.stage, G.time] = CHOICES[(i + 1) % CHOICES.length];
-          view.stage.at(where(G));
-          snd.play('ui_move');
-          drawSelect();
-        }
-        if (a === 'level') {
-          G.level = (G.level + 1) % 3;
-          store.set('level', G.level);
-          snd.play('ui_move');
-          drawSelect();
-        }
-        if (a === 'keys') prefs(drawSelect, 'keys', true);
-        if (a === 'go') confirmPick();
-      }),
-  );
-}
-function confirmPick() {
-  snd.play('ui_ok');
-  if (!solo() && G.turn === 0) {
-    G.turn = 1;
-    drawSelect();
-    return;
-  }
-  if (G.mode === 'arcade') return arcade();
-  if (G.mode === 'story') return newStory();
-  arenas.arena({
-    done: () => (G.mode === 'train' ? fight() : opening(fight)),
-    back: () => select(),
-  });
-}
+const setPick = (id) => sel.pick(id);
+const sel = new Select({
+  G,
+  view,
+  snd,
+  inp,
+  store,
+  t,
+  tx,
+  voice,
+  prefs,
+  lang: () => L,
+  leave: () => title(),
+  done: () => {
+    snd.play('ui_ok');
+    if (G.mode === 'arcade') return arcade();
+    if (G.mode === 'story') return newStory();
+    arenas.arena({
+      // the brush has covered everything: now the two of them are ordinary actors in an ordinary place
+      ready: () => view.setActors([{ id: G.p[0] }, { id: G.p[1], tint: G.p[0] === G.p[1] ? '#9fb0ff' : null }]),
+      done: () => (G.mode === 'train' ? fight() : opening(fight)),
+      back: () => select(), // G.turn is 1: the first one has been chosen, the second one is open again
+    });
+  },
+});
 
 // ---------- cutscenes: a list of shots, each with a set, a camera move and maybe a spoken line
 let cut = null;
@@ -1526,7 +1461,7 @@ function turnPage(cur, to, d) {
   e.scrollTop += d * q.height * 0.6;
   return Math.abs(e.scrollTop - y) > 1;
 }
-function nav(k, who = 0) {
+function nav(k) {
   if (G.screen === 'load' || out.nav(k) || arenas.nav(k)) return;
   const over = $('#over').classList.contains('on'),
     B = btns();
@@ -1548,18 +1483,11 @@ function nav(k, who = 0) {
     else if (k === 'ok') nextShot();
     return;
   }
+  if (G.screen === 'select' && !over) return sel.nav(k);
   let i = Math.max(
     0,
     B.findIndex((b) => b.classList.contains('hot')),
   );
-  if (G.screen === 'select' && !over && (k === 'left' || k === 'right')) {
-    const O = G.mode === 'story' ? ORDER.filter((c) => c !== 'mangas') : ORDER,
-      n = O.indexOf(G.p[G.turn]);
-    return setPick(O[(n + (k === 'right' ? 1 : O.length - 1)) % O.length]);
-  }
-  if (G.screen === 'select' && !over && k === 'ok') return confirmPick();
-  if (G.screen === 'select' && !over && (k === 'up' || k === 'down'))
-    return $(k === 'up' ? '[data-a=stage]' : '[data-a=level],[data-a=keys]')?.click();
   if (k === 'esc' || k === 'back') {
     if (over) {
       const way = ['back', 'resume', 'stay'].map((q) => $(`#sheet [data-k=${q}]`)).find(Boolean),
@@ -1567,7 +1495,7 @@ function nav(k, who = 0) {
       if (way) way.click();
       else if (paused || G.screen === 'title') b?.click();
       else if (/cut|win/.test(G.screen)) $('#sheet [data-k=menu]')?.click();
-    } else if (G.screen === 'select') $('[data-a=back]').click();
+    }
     return;
   }
   if (k === 'ok') return B[i]?.click();
@@ -1595,8 +1523,11 @@ addEventListener('keydown', (e) => {
     KeyM: 'menu',
   }[e.code];
   if (G.screen === 'cut' && !$('#over').classList.contains('on') && (e.code === 'Space' || e.code === 'KeyL')) return nextShot();
+  const pressed = document.activeElement?.tagName === 'BUTTON' && document.activeElement.matches(':focus-visible');
+  if (G.screen === 'select' && !$('#over').classList.contains('on') && !(pressed && /^(Enter|Space)$/.test(e.code)) && sel.key(e))
+    return e.preventDefault();
   if (!k || e.repeat) return;
-  if (e.code === 'Enter' && document.activeElement?.tagName === 'BUTTON' && document.activeElement.matches(':focus-visible')) return;
+  if (e.code === 'Enter' && pressed) return;
   if (G.screen !== 'hud' || $('#over').classList.contains('on') || k === 'esc') {
     e.preventDefault();
     nav(k);
@@ -1745,7 +1676,7 @@ function frame(now) {
   const dt = Math.max(0, Math.min(0.1, (now - last) / 1000 || 0));
   last = now;
   if (G.auto) return;
-  inp.pads(nav);
+  inp.pads((k, i) => (G.screen === 'select' && !$('#over').classList.contains('on') ? sel.pad(k, i) : nav(k)));
   if (G.screen === 'hud') poll();
   if (G.screen === 'hud' && F && !paused && F.phase !== 'end') {
     acc += dt * 60 * out.rate(dt) * view.brute.rate(dt);
@@ -1769,6 +1700,7 @@ view
   .load((p) => ($('#load .bar i').style.width = p * 100 + '%'))
   .then(() => {
     faces = view.portraits();
+    sel.load();
     snd.voices();
     snd.sounds();
     view.stage.onSet = (id) => {
@@ -1822,6 +1754,7 @@ window.TT = {
   title,
   select,
   setPick,
+  sel,
   ending,
   bout,
   moves,

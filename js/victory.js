@@ -991,7 +991,7 @@ function shadows(v, f) {
   });
 }
 /** Temüülen holds on: he leans with the back of the horse */
-function rider(v, f) {
+export function rider(v, f) {
   const { a } = v.r,
     b = a.boy;
   if (!b) return;

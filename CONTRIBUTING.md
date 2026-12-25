@@ -39,3 +39,6 @@ The winner of a match makes one move, and on its accent the picture freezes into
 3. If you like, a painter for the back (`draw`, a generator: `yield` between the slow parts) and one for the front (`fore`), made from the brushes and ornaments in `js/poster.js`.
 
 Without an entry the fighter still gets a poster in their own colour; without the clip it stops on `win`. Look at it with `tests/victory.py move <id>`, and at 1280x720, 844x390 and 390x844 in both languages.
+
+## A new fighter on the choosing screen
+`js/select.js` draws the whole screen itself (`view.own`). A new fighter needs an entry in `POSE` (how they arrive, their move when they are taken, sounds, how hard they are to play, the small picture), a painter in `ORN` (two layers of ornament behind them) and a sign in `SIGN` (their seal). The colours come from `pal` and `look` in `js/victory.js`. Where everything stands is in the table `SLOT`. Check with `tests/select.py`: `press`, `fit`, `look <WxH> <en|mn> [ids]`, `film <id> <id>`, `calm`.
