@@ -1439,6 +1439,7 @@ export class View {
     return g;
   }
   burnFires() {
+    if (this.stage.cold) return;
     for (const [x, z] of this.stage.fires) {
       const h = Math.random();
       this.fx.add.emit({
@@ -1649,7 +1650,7 @@ export class View {
       a.trail.pts.length = 0;
       a.trail.update();
     }
-    if (this.stage.fires?.length && !this.stage.cold) this.burnFires();
+    if (this.stage.fires?.length) this.burnFires();
     this.fx.update();
   }
   render(dt) {

@@ -143,7 +143,10 @@ export class Stage {
     this.air = air;
     this.absent = absent;
     this.P = T ? { ...PAL[id], ...T } : PAL[id];
+    const hills = T?.mount ? time : '';
     if (!there) this.build(id);
+    if (this.u.mt.length && (!there || this.hills !== hills)) this.paint(hills ? this.P : PAL[id]);
+    this.hills = hills;
     if (poles || this.nine) this.stand(poles);
     this.calm = air;
     this.look(null);
@@ -261,28 +264,10 @@ export class Stage {
       }
       const f = geo.toNonIndexed();
       f.computeVertexNormals();
-      const base = C(P.mount[0]).lerp(C(P.mount[1]), far),
-        hi = base.clone().lerp(C(P.key[0]), 0.34),
-        lo = base.clone().lerp(C(P.sky[0]), 0.3),
-        snow = C('#f4f9ff').lerp(C(P.mount[1]), 0.22),
-        q = f.attributes.position,
-        N = f.attributes.normal,
-        col = new Float32Array(q.count * 3),
-        L = this.keyOff.clone().setZ(3).normalize(),
-        haze = C(P.fog[0]);
-      for (let i = 0; i < q.count; i += 3) {
-        const y = (q.getY(i) + q.getY(i + 1) + q.getY(i + 2)) / 3,
-          lit = N.getX(i) * L.x + N.getY(i) * L.y * 0.55 + N.getZ(i) * L.z * 0.5;
-        const c = lit > 0.52 ? hi : lit > 0.3 ? base : lo;
-        const o = (P.mount[2] && y > H * 0.52 ? snow.clone().lerp(lo, lit > 0.4 ? 0 : 0.35) : c.clone()).lerp(
-          haze,
-          Math.max(0, 0.5 - y / H) * 0.85,
-        );
-        for (let k = 0; k < 3; k++) o.toArray(col, (i + k) * 3);
-      }
-      f.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      f.setAttribute('color', new THREE.BufferAttribute(new Float32Array(f.attributes.position.count * 3), 3)); // paint() fills it
       const m = own(new THREE.Mesh(f, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })));
       m.position.z = z;
+      m.material.userData = { geo: f, H, far };
       this.u.mt.push(m.material);
     });
     // ground
@@ -465,6 +450,31 @@ export class Stage {
     o.userData.name = name;
     this.g.add(o);
     return o;
+  }
+  /** the mountains carry their light in their corners. Hours that change them have a `mount` of their own, the others only a tint (mt) */
+  paint(P) {
+    const L = new THREE.Vector3(...(P.off || this.keyOff.toArray())).setZ(3).normalize(),
+      haze = C(P.fog[0]),
+      o = new THREE.Color();
+    for (const { userData } of this.u.mt) {
+      const { geo, H, far } = userData,
+        base = C(P.mount[0]).lerp(C(P.mount[1]), far),
+        hi = base.clone().lerp(C(P.key[0]), 0.34),
+        lo = base.clone().lerp(C(P.sky[0]), 0.3),
+        snow = C('#f4f9ff').lerp(C(P.mount[1]), 0.22),
+        q = geo.attributes.position,
+        N = geo.attributes.normal,
+        col = geo.attributes.color;
+      for (let i = 0; i < q.count; i += 3) {
+        const y = (q.getY(i) + q.getY(i + 1) + q.getY(i + 2)) / 3,
+          lit = N.getX(i) * L.x + N.getY(i) * L.y * 0.55 + N.getZ(i) * L.z * 0.5;
+        if (P.mount[2] && y > H * 0.52) o.copy(snow).lerp(lo, lit > 0.4 ? 0 : 0.35);
+        else o.copy(lit > 0.52 ? hi : lit > 0.3 ? base : lo);
+        o.lerp(haze, Math.max(0, 0.5 - y / H) * 0.85);
+        for (let k = 0; k < 3; k++) o.toArray(col.array, (i + k) * 3);
+      }
+      col.needsUpdate = true;
+    }
   }
   /** the nine poles of the hill in the Altai, in a half circle behind the fight */
   stand(on) {

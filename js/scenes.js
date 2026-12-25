@@ -7303,7 +7303,7 @@ const dust = (x, [near, far] = [2.5, 13]) => {
     mt: '#7a3a2c',
     sky: ['#2a0e12', '#5a2620', '#8a4028'],
     cloud: ['#6b3024', 0],
-    sun: [-0.2, 0.32, '#e8764a', 0.05],
+    sun: [-0.17, 0.2, '#e8764a', 0.05],
   };
 };
 // d is the way they face: 1 to the right, -1 to the left

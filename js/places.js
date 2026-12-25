@@ -57,13 +57,13 @@ export const TIMES = {
       fog: ['#f0e4c6', 24, 110],
       ground: ['#86a64c', '#6b8e3e', '#c4a76c'],
       grass: ['#587c30', '#b8cc60'],
-      mt: '#fff2dc',
+      mount: ['#7f9a62', '#b3c1b2', 0],
       rim: '#ffe0a4',
       off: [-5.4, 5, 4.4],
       reach: 6.5,
     },
     /** the sun lies on the hills in the west and every shadow points east */
-    sunset: { ...SUNSET, hemi: ['#b88aa4', '#55446c', 1.35], reach: 7.5 },
+    sunset: { ...SUNSET, hemi: ['#b88aa4', '#55446c', 1.35], reach: 7.5, mt: '#fff', mount: ['#6d5a4e', '#b4776c', 0] },
   },
   orkhon: {
     /** a lid of cloud before snow, and a strip of pale light under it */
@@ -76,7 +76,7 @@ export const TIMES = {
       fog: ['#c3c6c2', 14, 75],
       ground: ['#98926a', '#807b58', '#ae9f7a'],
       grass: ['#6c6844', '#bdb27e'],
-      mt: '#b4b6bc',
+      mount: ['#5f6a6c', '#98a3aa', 0],
       rim: '#f4ead2',
       off: [4, 6, 5],
       wx: 0,
@@ -87,10 +87,13 @@ export const TIMES = {
       key: ['#b4c8ff', 2.35],
       hemi: ['#5c75bc', '#232047', 1.55],
       fog: ['#20395f', 14, 80],
+      sun: [0.34, 0.185, '#e6eeff', 0.034],
       off: [3.4, 7, 5.5],
+      mt: '#fff',
+      mount: ['#16203f', '#2c4470', 0],
       wx: 0,
     },
-    dawn: DAWN,
+    dawn: { ...DAWN, mt: '#fff', mount: ['#6f6a86', '#c99a96', 0] },
   },
   altai: {
     /** morning on the hill of the nine poles: snow on snow */
@@ -104,6 +107,10 @@ export const TIMES = {
     late: {
       ...NIGHT,
       aurora: 0.25,
+      sun: [-0.3, 0.2, '#dfeaff', 0.03],
+      mt: '#fff',
+      mount: ['#141f42', '#294473', 1],
+      off: [-3.2, 7, 5.5],
       key: ['#b0c6ff', 2.3],
       hemi: ['#546cb4', '#211e42', 1.55],
       fog: ['#142746', 7, 38],
@@ -124,7 +131,7 @@ export const TIMES = {
     /** the ninth night: what is left of the light comes out of the ground */
     night: {
       sky: ['#07040c', '#1e0a16', '#7a2216'],
-      sun: [-0.2, 0.32, '#e8563a', 0.05],
+      sun: [-0.17, 0.2, '#e8563a', 0.05],
       stars: 0.7,
       cloud: ['#1c0a12', 0.7],
       key: ['#ffb493', 2.15],
@@ -132,7 +139,7 @@ export const TIMES = {
       fog: ['#4a1a1c', 12, 62],
       ground: ['#5c2620', '#3a161a', '#713326'],
       grass: ['#1c0a10', '#5a2119'],
-      mt: '#8a6a78',
+      mount: ['#1f0d16', '#54201f', 0],
       rim: '#ff7a44',
       off: [-3.2, 6.6, 5.5],
     },
