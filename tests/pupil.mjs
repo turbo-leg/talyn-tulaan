@@ -35,6 +35,9 @@ export function pupil(q) {
         return F.proj.length && p.free ? { wi: 1 } : {};
       case 11:
         return inn(1, { th: 1 });
+      case 12:
+        if (l.g === 0) return o.state === 'attack' && o.f > 13 && p.free ? tap({ hp: 1 }, 9) : { x: -f };
+        return o.state === 'attack' && o.f > 6 ? tap({ lk: 1 }, 9) : d > 1.15 ? { x: f } : {};
       default:
         if (l.track !== track) {
           track = l.track;

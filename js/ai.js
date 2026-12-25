@@ -1,6 +1,8 @@
 // Computer opponent. It plays by the player's rules: it presses the same buttons, it sees the other fighter late (13 to 25 frames),
 // it guesses, and it makes mistakes. Level 0..1 sets how late, how often it guesses right and how quickly it learns a habit.
 
+import { reachOf, duck } from './body.js';
+
 /** what a level means: Easy .3, Normal .6, Hard .86; the last chapters of the story go a little beyond */
 function skill(lv) {
   const lo = Math.max(0, (lv - 0.3) / 0.3),
@@ -8,16 +10,16 @@ function skill(lv) {
     pick = (easy, normal, hard) => (lv < 0.6 ? easy + (normal - easy) * lo : Math.max(0, normal + (hard - normal) * hi));
   return {
     delay: Math.round(pick(23, 18, 14)), // frames before it sees what the other fighter does
-    guard: pick(0.36, 0.6, 0.8), // blocks an attack it has seen
+    guard: pick(0.33, 0.6, 0.8), // blocks an attack it has seen
     low: pick(0.5, 0.75, 0.9), // blocks at the right height
-    punish: pick(0.2, 0.48, 0.76), // hits back when the other is left open
+    punish: pick(0.15, 0.48, 0.76), // hits back when the other is left open
     slop: pick(5, 2, 0), // frames it wastes when it does
     combo: pick(0.55, 0.72, 0.88), // goes on after each blow that lands
     air: pick(0.15, 0.42, 0.72), // answers a jump
     tech: pick(0.12, 0.35, 0.6), // escapes a throw
     learn: pick(0.5, 0.75, 1), // how strongly habits change its choices
     trick: pick(0.3, 1, 1), // how well it works out somebody who does one thing over and over; on Easy, hardly
-    idle: pick(32, 11, 5), // longest pause between two ideas
+    idle: pick(36, 11, 5), // longest pause between two ideas
     wind: pick(0.25, 0.6, 1), // use of the strands
     aim: pick(0.35, 0.13, 0), // misjudged distance, metres
   };
@@ -28,7 +30,7 @@ const KNOWS = (k) => ({
   trick: k.trick * 0.6,
   learn: k.learn * 1.3,
   combo: k.combo * 0.9,
-  punish: Math.min(0.9, k.punish * 1.15),
+  punish: Math.min(0.9, k.punish * 0.9),
 });
 // Characters. want: the gap they like to keep; the rest are weights.
 const STYLE = {
@@ -68,14 +70,16 @@ const COST = { sup1: 100, sup: 200, sup3: 300 };
 // frame at which a projectile leaves the hand, where frames.json does not say
 const LEAVES = { salkhis1: 14, salkhisup: 32, surens1: 20, surensup: 46, zairans1: 14, zairansup: 20 };
 const KITS = {};
-/** frame data of a fighter, read once: start-up, reach, danger on block */
-function kitOf(p) {
-  return (KITS[p.id] ??= Object.fromEntries(
+/** frame data of a fighter against somebody, read once: start-up, reach, danger on block. Distances run from the middle of p to the
+ *  other's edge, like `gap` in next() */
+function kitOf(p, o) {
+  return (KITS[p.id + ' ' + o.id] ??= Object.fromEntries(
     [...Object.keys(BTN), 'jp', 'jk'].map((k) => {
       const m = p.mv(k),
         { s = LEAVES[p.id + k] ?? 0, a = 0, n = 30 } = p.fd[k] || {},
         adv = m.adv && (Math.min(m.adv[1], s + a) - m.adv[0]) * m.adv[2],
-        shot = !m.box && !m.grab && !m.catch && k !== 'throw';
+        r = k === 'throw' ? null : reachOf(p, k, o),
+        shot = !r && !m.grab && !m.catch && k !== 'throw';
       return [
         k,
         {
@@ -83,7 +87,9 @@ function kitOf(p) {
           s,
           a,
           n,
-          far: k === 'throw' ? 0.6 + p.c.w : m.catch ? -9 : m.grab ? m.grab - 0.3 : shot ? 9 : m.box[1],
+          far: k === 'throw' ? 0.6 + p.c.w : m.catch ? -9 : m.grab ? m.grab - 0.3 : shot ? 9 : r.far - o.c.w,
+          air: r ? r.air - o.c.w : 0, // the same against somebody off the ground
+          high: r?.high, // it goes over somebody who crouches
           catch: m.catch, // open hands: only a throw, a low blow or patience is any good
           adv: { tselmegs2: 9, mangass2: 2.2 }[p.id + k] || adv || 0, // how far it carries
           speed: { tselmegs2: 9, mangass2: 0.5 }[p.id + k] || m.adv?.[2] || 0,
@@ -91,11 +97,11 @@ function kitOf(p) {
           hot: /^(fire|spirit)$/.test(m.fx || ''), // open hands cannot take it
           ghost: p.id + k === 'tselmegs2', // nothing touches her at the start of it, and she ends up behind you
           drop: p.id + k === 'nomins3', // it comes down from above, where the other one stood
-          near: m.box?.[0] || 0, // a long weapon misses whoever stands inside it
+          near: r ? r.near - o.c.w : -9, // a long weapon misses whoever stands inside it
           hold: !!m.grab || k === 'throw',
           low: m.low,
           over: m.over || p.id + k === 'nomins3',
-          dmg: k === 'throw' ? 130 : (m.dmg || 60) * (m.multi ? 2 : 1) + (m.hold && m.box ? 110 : 0),
+          dmg: k === 'throw' ? 130 : (m.dmg || 60) * (m.multi ? 2 : 1) + (m.hold && r ? 110 : 0),
           safe: (m.bs ?? 14) - (n - s), // frames ahead after a block
         },
       ];
@@ -114,8 +120,8 @@ export class AI {
     // the fight's own seed changes from match to match, so the opponent does too
     const s = opt.seed ?? (fight.opt?.seed ?? 7) * 31 + me * 7 + 99;
     this.seed = (Math.abs(Math.imul(s | 0, 48271) ^ 0x2f6e2b1) % 2147483645) + 1;
-    this.kit = kitOf(fight.p[me]);
-    this.foe = kitOf(fight.p[1 - me]);
+    this.kit = kitOf(fight.p[me], fight.p[1 - me]);
+    this.foe = kitOf(fight.p[1 - me], fight.p[me]);
     this.style = STYLE[fight.p[me].id] || STYLE.tomor;
     // what the eyes have taken in, oldest first
     this.eye = Array.from({ length: 32 }, () => ({ key: 0, state: 'idle', jump: 0 }));
@@ -328,6 +334,17 @@ export class AI {
       const a = this.open(F, p, o, z, K, gap, X, go);
       if (a) return a;
     }
+    // ---- a punish has put the other one on the knees: walk in and take the rest
+    if (
+      p.free &&
+      o.crumple &&
+      o.stun > 12 &&
+      this.once('fold', this.key + ':' + p.combo, (0.2 + 0.75 * K.combo) * Math.min(1, 1.6 * this.lv) * (p.id === 'dolgor' ? 0.5 : 1))
+    ) {
+      this.q.length = this.cover = this.wait = 0;
+      this.strung = 0;
+      return gap < this.kit.hp.far - 0.05 ? go(this.lv > 0.5 || this.r() < 0.5 ? 'hp' : 'lk') : X(1);
+    }
     if (this.q.length) {
       const s = this.q[0],
         { n, dir = 0, if: test, ...b } = s;
@@ -446,7 +463,7 @@ export class AI {
         c = p.id === 'nomin' || p.id === 'tomor' ? (this.did.dp?.[0] === d.key ? this.did.dp[1] : this.once('dp', d.key, 0.5)) : false,
         m = this.kit[c ? 's2' : 'chp'];
       if (this.once('aa', d.key, Math.min(0.95, K.air + 0.2 * K.learn * Math.min(1, this.hab.jump / 4)))) {
-        if (gap < m.far + 0.35 && t <= m.s + 5 && o.y > 0.3) {
+        if (gap < m.air + 0.35 && t <= m.s + 5 && o.y > 0.3) {
           this.q.length = 0;
           this.route = 0;
           return go(m.k);
@@ -485,7 +502,7 @@ export class AI {
       if (d.eta > 9 && !d.drop) {
         // time to spare: over it, through it, or on under cover
         const q = d.q,
-          flat = q && q.y - q.h > 1.2 && p.c.h * 0.68 < q.y - q.h,
+          flat = q && q.y - q.h > 1.2 && duck(p.id) < q.y - q.h,
           low = q && q.y + q.h < 1.1;
         if (!this.did.s || this.did.s[0] !== d.key) {
           this.did.s = [
@@ -582,22 +599,37 @@ export class AI {
           : Math.min(left, 99) + (m && this.share(o.move) > 0.4 ? m.s * (m.shot ? 0.9 : m.ghost ? 0.15 : 0.15 + 0.85 * K.trick) : 0)) -
         K.slop;
     if (t < 4) return null;
+    const slide = Math.abs(p.kv) * 5; // the push of the block is not over yet
     let best = null,
+      walk = 0,
       top = 0;
     for (const k in this.kit) {
       const c = this.kit[k];
+      if (c.high && /^(clp|clk|chk|crouch)$/.test(o.move || o.state)) continue; // over the head of somebody who crouches
       if (o.y > 0.25 && (c.hold || /^(clk|chk|lk)$/.test(k))) continue; // they are off the ground
       if (c.shot || !BTN[k] || k === 'clp' || (COST[k] && (p.meter < COST[k] || k === 'sup' || !this.may(k)))) continue;
-      const extra = gap - c.far,
-        need = c.s + 1 + (extra > 0 ? (c.speed ? extra / c.speed : 99) : 0);
-      if (extra > c.adv - 0.1 || need > t || c.near > gap + 2 * o.c.w) continue;
-      let v = LIGHT.test(k) ? 95 : k === 'hp' ? 190 : k === 'hk' ? 180 : k === 'chp' ? 200 : k === 'chk' ? 100 : c.dmg * 1.1;
+      const extra = gap + slide + K.aim - c.far, // a beginner is not sure that it reaches
+        steps = extra > c.adv - 0.1 && this.lv > 0.45 && !COST[k] && !c.speed ? Math.ceil((extra + 0.08) / p.c.walk) : 0, // a step or two closer first
+        need = c.s + 2 + (steps ? steps + 1 : extra > 0 ? (c.speed ? extra / c.speed : 99) : 0);
+      if ((extra > c.adv - 0.1 && !steps) || need > t || c.near > gap) continue;
+      let v = LIGHT.test(k)
+        ? 95
+        : k === 'hp'
+          ? 175 + 60 * this.lv
+          : k === 'hk'
+            ? 165 + 60 * this.lv
+            : k === 'chp'
+              ? 200
+              : k === 'chk'
+                ? 100
+                : c.dmg * 1.1;
       if (k === 'sup3') v = 330;
       else if (COST[k]) v = p.meter >= 250 ? 150 : 210;
       v *= 0.75 + this.r() * 0.5;
       if (v > top) {
         top = v;
         best = k;
+        walk = steps;
       }
     }
     if (!best) {
@@ -626,6 +658,11 @@ export class AI {
     this.cover = 0;
     this.strung = 0;
     this.wait = 0;
+    if (walk) {
+      const { dir, ...b } = BTN[best];
+      this.plan({ n: walk + 2, dir: 1, if: (g) => g < this.kit[best].far - 0.06 }, { n: 2, dir, ...b });
+      return X(1);
+    }
     return go(best);
   }
 
@@ -664,6 +701,7 @@ export class AI {
     }
     if (!on) {
       // blocked. More pressure, or stop and wait; a careful fighter does not end on something slow
+      if (this.lv < 0.5 && this.r() < 1.8 * (0.5 - this.lv)) return this.r() < 0.6 ? 'chp' : end; // a beginner swings on, wide open
       if (LIGHT.test(m)) return r < 0.42 ? (p.chain < 2 ? (this.r() < 0.5 ? 'clk' : 'lp') : null) : r < 0.55 ? 'hp' : null;
       if (m === 'hp' || m === 'hk') return r < 0.12 ? 'chk' : r < 0.12 + 0.3 * (1 - this.lv) ? 's1' : null;
       return null;
@@ -702,7 +740,8 @@ export class AI {
       }
       if (this.chase) return X(1);
     }
-    if (!p.airAct && p.vy < 0 && p.y < 1.05 && gap < 1.35 + this.k.aim) return X(1, this.r() < 0.7 ? { hk: 1 } : { hp: 1 });
+    if (!p.airAct && p.vy < 0 && p.y < 1.05 && gap < this.kit.jk.air + 0.2 + this.k.aim)
+      return X(1, this.r() < 0.7 ? { hk: 1 } : { hp: 1 });
     this.landed = p.airAct;
     return X(1);
   }

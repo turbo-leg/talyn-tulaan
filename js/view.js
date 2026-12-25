@@ -8,6 +8,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { toonify } from './toon.js';
 import { Stage } from './stage.js';
+import { People } from './people.js';
 import { FX, Trail } from './fx.js';
 import { extras } from './outcome.js';
 import { Scabbard } from './victory.js';
@@ -18,6 +19,7 @@ import { Hollow } from './zairan.js';
 import { Brute } from './brute.js';
 import { Wear } from './wear.js';
 import { CHARS, ORDER, CINE } from './data.js';
+import { stretch, hitBoxes } from './body.js';
 const V = () => new THREE.Vector3(),
   Q = () => new THREE.Quaternion(),
   M4 = () => new THREE.Matrix4(),
@@ -30,6 +32,7 @@ const LOOP = {
     walkB: 1,
     talk: 1,
     sip: 1,
+    trot: 1,
     gallop: 1,
     ride: 1,
     sit: 1,
@@ -61,6 +64,14 @@ const unpack = (s) => {
     u = new Uint8Array(b.length);
   for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
   return u.buffer;
+};
+/** the training boxes: colour, how strong the fill is */
+export const BOXC = {
+  body: ['#38e07a', 0.16],
+  limb: ['#ffd23c', 0.22],
+  hit: ['#ff3b30', 0.34],
+  shot: ['#e05cff', 0.28],
+  push: ['#5ab4ff', 0.05],
 };
 /** One fighter on screen. Shows a clip at a frame; never decides anything. */
 export class Actor {
@@ -196,19 +207,11 @@ export class Actor {
       this.cur.reset().play();
       this.cur.paused = false;
     }
-    const tw = this.c.fd?.[clip],
-      cf = this.fd[clip];
-    if (tw && cf?.s !== undefined) {
-      const [s, a, N] = tw;
-      f =
-        f <= s
-          ? (f * cf.s) / s
-          : f <= s + a
-            ? cf.s + ((f - s) * cf.a) / a
-            : cf.s + cf.a + ((f - s - a) * (cf.n - cf.s - cf.a)) / Math.max(1, N - s - a);
-    } // tuned timing: stretch the clip to fit
+    f = stretch(this.c.fd?.[clip], this.fd[clip], f); // tuned timing: stretch the clip to fit
     if (clip === 'walkF' || clip === 'walkB') {
-      const k = Math.floor(((f % 36) + 9) / 18) % 2;
+      const n = this.fd[clip].n,
+        beats = clip === 'walkF' ? 4 : 2, // a horse walks in four beats and backs up in two
+        k = this.id === 'salkhi' ? Math.floor(((f % n) / n + 0.0125) * beats) % beats : Math.floor(((f % 36) + 9) / 18) % 2;
       if (this.foot !== undefined && k !== this.foot) this.view.onStep?.(this);
       this.foot = k;
     } else this.foot = undefined;
@@ -469,8 +472,8 @@ export class View {
     this.size();
   }
   async load(onProgress) {
-    const names = [...ORDER, 'dolgor', 'boy', 'khaan', 'props'],
-      total = 54.1e6,
+    const names = [...ORDER, 'dolgor', 'boy', 'khaan', 'props', 'people'],
+      total = 57.1e6,
       got = {};
     const L = new GLTFLoader();
     this.frames = await (await fetch('assets/frames.json')).json();
@@ -510,7 +513,9 @@ export class View {
     );
     this.props = {};
     for (const o of [...this.assets.props.scene.children]) this.props[o.name] = o;
+    this.folk = new People(this.assets.people.scene);
     this.stage = new Stage(this.scene, this.props, this.low);
+    this.stage.folk = this.folk;
     this.fx = new FX(this.scene, this.low);
     this.brute = new Brute(this);
     onProgress(1);
@@ -963,6 +968,12 @@ export class View {
     this.scene.add(g);
     this.pv.set(q.id, g);
   }
+  /** the fight turns her to the other side in one step; a horse sits back on her hocks and swings the forehand round */
+  round(a, p) {
+    if (p.face !== a.face && a.name && Math.abs(p.x - a.root.position.x) < 0.5) a.about = 0;
+    if (!(a.about < a.fd.turn?.n) || !/^(idle|walkF|walkB|land|crouch)$/.test(p.state) || p.clip === 'blockC') return void (a.about = NaN);
+    return ['turn', a.about++, a.about === 1 ? 1 : 7];
+  }
   sync(F) {
     this.F = F;
     this.kit?.step(F);
@@ -971,23 +982,34 @@ export class View {
       const a = this.actors[p.idx],
         bl =
           p.state === 'attack'
-            ? 2
+            ? a.id === 'salkhi' && /^(hk|s3)$/.test(a.name) // her tail is where her head should be
+              ? 5
+              : 2
             : p.state === 'hit' || p.state === 'guard'
-              ? 2
+              ? a.id === 'salkhi' && p.crumple // 300 kilos go down more slowly
+                ? 6
+                : 2
               : p.state === 'launch'
                 ? 3
                 : p.state === 'ground'
                   ? 3
                   : p.state === 'grab' || p.state === 'thrown' || p.state === 'cine'
                     ? 4
-                    : 7;
+                    : p.state === 'dash' && a.id === 'salkhi' // she is off the ground in two frames
+                      ? 3
+                      : 7;
       if (/^(salkhi|dolgor|suren|erkhem|zairan)$/.test(p.id) && F.phase === 'intro' && F.round === 1 && F.pt < a.fd.intro.n)
         a.play('intro', F.pt, 6);
       else {
-        const own = this.brute.clip(p);
-        a.play(own ? own[0] : this.pose ? this.pose(p) : p.clip, own ? own[1] : p.f, bl);
+        const own = this.brute.clip(p) || (a.id === 'salkhi' && this.round(a, p));
+        a.play(own ? own[0] : this.pose ? this.pose(p) : p.clip, own ? own[1] : p.f, own?.[2] || bl);
       }
       this.brute.body(a, p); // bounce and skid
+      if (p.spun || a.spin) {
+        // thrown up by a punish: once round on the way
+        a.spin = p.spun && this.amp ? 1 : 0;
+        a.pivot.rotation.y = Math.PI / 2 + a.spin * 6.283 * (1 - (1 - Math.min(1, p.f / 30)) ** 2);
+      }
       const sh = p.state === 'guard' ? 0.016 : a.shiver || 0,
         j =
           p.stop > 0 && !/^(idle|walk|cine|grab)/.test(p.state) && (p.state !== 'attack' || p.c.armour)
@@ -1051,6 +1073,7 @@ export class View {
       } else if ((live && strong && !/s1|s3|sup/.test(p.move)) || (live && p.id === 'mangas' && p.move === 's3')) {
         const k =
           a.kit?.lead?.(p.move) ||
+          (p.id === 'salkhi' && { hk: 'footL', lk: 'handR', clk: 'handR', chk: 'handR', jk: 'handL' }[p.move]) ||
           (/k$/.test(p.move) || (p.id === 'nomin' && p.move === 's2')
             ? 'footR'
             : p.id !== 'khuder' && /^(nomin|tselmeg)$/.test(p.id) && p.move === 'hp'
@@ -1190,46 +1213,53 @@ export class View {
       A.put(5, q.x + d * 0.42, q.y + 0.24, 0.3, q.vx, 0, 0, 0.26, 3, 0.5, 0.8, 1, 0.5);
     }
   }
-  /** Training: green is where you can be hit, red is where you hit */
+  /** Training: what the rules see (js/body.js), each kind in its own colour (BOXC). A blow is drawn only on the frames on which it hits */
   boxes(F, on) {
-    if (!this.bx) {
-      this.bx = [0, 1, 2, 3].map((i) => {
-        const m = new THREE.Mesh(
-          new THREE.PlaneGeometry(1, 1),
-          new THREE.MeshBasicMaterial({
-            color: i < 2 ? '#38e07a' : '#ff3b30',
-            transparent: true,
-            opacity: 0.3,
-            depthTest: false,
-            depthWrite: false,
-          }),
+    const list = [];
+    if (on && F)
+      for (const p of F.p) {
+        const fd = p.move && p.fd[p.move],
+          m = p.move && p.mv(p.move),
+          live = fd && p.f >= fd.s && p.f < fd.s + fd.a;
+        if (p.state !== 'ground' && p.vis > 0) list.push([p.x - p.c.w, p.x + p.c.w, p.y, p.y + p.c.h * 0.5, 'push']);
+        for (const b of p.hurt() || []) list.push(b);
+        if (live && (p.move === 'throw' || m.grab)) {
+          const d = p.face * (p.move === 'throw' ? 0.62 + p.c.w : m.grab - 0.3); // as far as the near edge of somebody
+          list.push([Math.min(p.x, p.x + d), Math.max(p.x, p.x + d), 0.7, 1.4, 'hit']);
+        } else if (live) list.push(...hitBoxes(p));
+      }
+    if (on && F)
+      for (const q of F.proj)
+        if (!(q.delay > 0) && q.m?.dmg && q.t >= (q.from ?? 0) && q.t <= (q.to ?? 999))
+          list.push([q.x - q.w, q.x + q.w, q.y - q.h, q.y + q.h, 'shot']);
+    this.bx ??= [];
+    while (this.bx.length < list.length) {
+      const m = new THREE.Mesh(
+          (this.bxG ??= new THREE.PlaneGeometry(1, 1)),
+          new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false }),
+        ),
+        l = new THREE.LineSegments(
+          (this.bxE ??= new THREE.EdgesGeometry(this.bxG)),
+          new THREE.LineBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false }),
         );
-        m.renderOrder = 20;
-        this.scene.add(m);
-        return m;
-      });
+      m.renderOrder = 20;
+      l.renderOrder = 21;
+      m.add(l);
+      this.scene.add(m);
+      this.bx.push(m);
     }
-    if (!on || !F)
-      return this.bx.forEach((m) => {
-        m.visible = false;
-      });
-    const put = (m, b) => {
+    this.bx.forEach((m, i) => {
+      const b = list[i];
       m.visible = !!b;
-      if (b) {
-        m.position.set((b[0] + b[1]) / 2, (b[2] + b[3]) / 2, 0.5);
-        m.scale.set(Math.max(0.01, b[1] - b[0]), Math.max(0.01, b[3] - b[2]), 1);
-      }
-    };
-    F.p.forEach((p, i) => {
-      put(this.bx[i], p.hurt());
-      const fd = p.move && p.fd[p.move],
-        m = p.move && p.mv(p.move);
-      let b = null;
-      if (fd && m.box && p.f >= fd.s && p.f < fd.s + fd.a) {
-        const [x0, x1, y0, y1] = m.box;
-        b = [p.x + (p.face > 0 ? x0 : -x1), p.x + (p.face > 0 ? x1 : -x0), p.y + y0, p.y + y1];
-      }
-      put(this.bx[i + 2], b);
+      if (!b) return;
+      const [col, fill] = BOXC[b[4]],
+        l = m.children[0];
+      m.position.set((b[0] + b[1]) / 2, (b[2] + b[3]) / 2, 0);
+      m.scale.set(Math.max(0.01, b[1] - b[0]), Math.max(0.01, b[3] - b[2]), 1);
+      m.material.color.set(col);
+      m.material.opacity = fill;
+      l.material.color.set(col);
+      l.material.opacity = b[4] === 'push' ? 0.55 : 0.95;
     });
   }
   guest(name, x, z, vx, n, color) {
@@ -1459,6 +1489,12 @@ export class View {
     }
   }
   // ---- camera
+  /** the picture goes dark behind the fighters for a moment (js/callout.js) */
+  inkAt(x, y, k) {
+    this.inkK = k;
+    this.burst.material.uniforms.c.value.set('#ff6a3a');
+    this.burst.position.set(x, y, -1.4);
+  }
   camera(dt) {
     const asp = this.cam.aspect,
       P = _v1.copy(this.camP),
@@ -1546,6 +1582,11 @@ export class View {
       P.set(Math.sin(t * 0.08) * 2.4, 1.7, 8.4);
       T.set(Math.sin(t * 0.08) * 1.2, 2.3, -4);
       k = 0.03;
+    }
+    if (this.inkK > 0) {
+      if (this.mode !== 'fight' || (this.inkK -= dt * 1.5) <= 0) this.inkK = 0;
+      dim = Math.max(dim, Math.min(0.72, this.inkK * 1.8));
+      br = Math.max(br, this.amp * Math.min(0.24, this.inkK * 0.5));
     }
     const lens = this.mode === 'cut' && this.shot?.at ? this.shot : null; // a directed shot: js/cine.js moves the camera
     if (lens) {

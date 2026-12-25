@@ -942,6 +942,11 @@ export class Cine {
       if (a.show === 'walk' && a.id === 'suren') a.tt = a.gone * 61.5;
       if (a.show === 'walk' && a.id === 'erkhem') a.tt = a.gone * 62;
       if (a.show === 'walk' && a.id === 'zairan') a.tt = a.gone * 81;
+      if (a.id === 'salkhi' && w.v && d > 0 && /^(gallop|trot)$/.test(a.show)) {
+        // her hooves do not slide: 2.52 m to a stride of the gallop, 2 m to one of the trot, and nobody gallops slower than 3.6 m/s
+        if (d / dt < 3.6) a.show = 'trot';
+        a.tt = a.gone * (a.show === 'trot' ? 21 : 9.524);
+      }
       if (w.clip) {
         a.tt = a.gone * w.clip;
         a.show = w.show || a.show;
@@ -1035,6 +1040,7 @@ export class Cine {
     if (!s) return;
     s.g.removeFromParent();
     s.g.traverse((o) => {
+      o.userData.tex?.dispose();
       if (o.isMesh && o.material !== INK && !o.userData.shared) o.material.dispose?.();
     });
     for (const a of this.pool.values()) {
@@ -1085,6 +1091,24 @@ export class Cine {
 }
 const _g = V();
 
+/** what a person in a scene does this frame. o.look: a point [x, y, z] or a cast member they watch, or nothing: straight ahead. o.joy: how glad, 0 to 1 */
+const folk = (s, g, one, o) => {
+  let look = o.look ? 0 : Math.sin(s.life * 0.21 + one.soul.seed * 5) * 0.12,
+    down = 0;
+  const to = typeof o.look === 'string' ? s.a[o.look] && s.headOf(o.look, 0, _g) : o.look && _g.set(...o.look);
+  if (to) {
+    const x = to.x - g.position.x,
+      z = to.z - g.position.z;
+    look = Math.atan2(x, z) - g.rotation.y;
+    look = Math.atan2(Math.sin(look), Math.cos(look));
+    down = Math.max(
+      -0.5,
+      Math.min(0.6, Math.atan2(g.position.y + one.b.eye * g.scale.y - (o.sit ? one.b.drop : 0) - to.y, Math.hypot(x, z))),
+    );
+  }
+  one.step(s.life + one.soul.seed, s.dt || 0.016, { joy: Math.max(o.joy || 0, Math.min(1, s.stage.cheer)), look, down, calm: s.calm });
+};
+
 // ---------- what a scene can do: these become methods of s
 const HELP = {
   act(k, what) {
@@ -1126,9 +1150,10 @@ const HELP = {
   },
   /** a prop from the file, with the game's look; spirit is a colour */
   prop(name, x = 0, z = 0, k = 1, ry = 0, o = {}) {
-    const src = this.view.props[name],
-      g = src.clone(true),
-      lk = toonify(g, (o.ink ?? 0.01) / k);
+    const n = /^fan(\d)$/.exec(name)?.[1],
+      one = n && this.view.folk.one(+n, { ...o, ink: (o.ink ?? 0.006) / k }), // one of the people: js/people.js
+      g = one ? one.root : this.view.props[name].clone(true),
+      lk = one ? one.lk : toonify(g, (o.ink ?? 0.01) / k);
     if (o.dim) lk.materials.forEach((m) => m.color.multiplyScalar(o.dim));
     if (o.tint) lk.materials.forEach((m) => m.color.multiply(new THREE.Color(o.tint)));
     if (o.spirit) {
@@ -1145,6 +1170,10 @@ const HELP = {
       if (m.isMesh) m.castShadow = !m.userData.ink && !o.noShadow;
     });
     g.userData.lk = lk;
+    if (one) {
+      g.userData.folk = one;
+      this.tick.push((s) => folk(s, g, one, o));
+    }
     return this.add(g, x, o.y || 0, z, ry, k);
   },
   /** a banner whose hair answers to s.wind (0 hangs dead, 1 streams) */

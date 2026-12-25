@@ -1,10 +1,12 @@
 // random search for the longest and most damaging combo of each fighter, against a dummy that blocks the moment it can
+// node tests/find.mjs [tries] [fighter|all] [punish]: punish starts every combo in the recovery of a blow that has missed
 import fs from 'fs';
 import { Fight } from '../js/sim.js';
 import { ORDER } from '../js/data.js';
 const fr = JSON.parse(fs.readFileSync(new URL('../assets/frames.json', import.meta.url)));
 const N = +process.argv[2] || 1500,
-  only = process.argv[3];
+  only = process.argv[3] !== 'all' && process.argv[3],
+  missed = process.argv[4] === 'punish';
 const A = [
   ['lp', { lp: 1 }],
   ['lk', { lk: 1 }],
@@ -22,7 +24,7 @@ const A = [
   ['walk', { x: 1 }],
   ['sup1', { su: 1 }],
 ];
-export function sim(me, op, choose, { meter = 0, st = 4, corner = 0, max = 900 } = {}) {
+export function sim(me, op, choose, { meter = 0, st = 4, corner = 0, max = 900, punish = 0 } = {}) {
   const F = new Fight(me, op, fr, { seed: 3, flee: 0 });
   F.phase = 'fight';
   F.clock = 1e9;
@@ -58,6 +60,10 @@ export function sim(me, op, choose, { meter = 0, st = 4, corner = 0, max = 900 }
         hold = c[2] ?? 0;
         log.push(c[0]);
       }
+    }
+    if (punish && !started) {
+      if (o.state !== 'attack') F.start(o, 'hk');
+      o.f = o.fd.hk.s + o.fd.hk.a + 1;
     }
     F.step([inp, n ? { x: 1, y: 0 } : {}]);
     for (const e of F.events) {
@@ -104,7 +110,7 @@ if (process.argv[1].endsWith('find.mjs'))
             if (c[0] === 'sup1') return null;
             return c[0] === 'walk' ? [...c, 2 + Math.floor(R() * 4)] : c;
           },
-          { ...opt, corner: k % 2 },
+          { ...opt, corner: k % 2, punish: missed },
         );
         pool.push(r);
         pool.sort((a, b) => b.n * 18 + b.d - (a.n * 18 + a.d));

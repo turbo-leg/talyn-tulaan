@@ -1,7 +1,8 @@
 // Screens, HUD and the main loop.
-import { View } from './view.js';
+import { View, BOXC } from './view.js';
 import { Fight } from './sim.js';
 import { AI } from './ai.js';
+import { reachOf } from './body.js';
 import { Input, promptLabel, keyLabel, padLabel, touchLabel, device } from './input.js';
 import * as settings from './settings.js';
 import * as dev from './dev.js';
@@ -22,6 +23,7 @@ import { openLearn, isNew, met, tipsStart, tipsAfter, tipsOn, setTips } from './
 import { trialList, habit } from './trials.js';
 import * as arenas from './arena.js';
 import { Select } from './select.js';
+import { Callout } from './callout.js';
 const $ = (s) => document.querySelector(s),
   $$ = (s) => [...document.querySelectorAll(s)],
   store = {
@@ -821,9 +823,11 @@ function fight() {
   tipsStart(!G.coach && !G.demo && G.mode !== 'train' && G.mode !== 'two');
   view.cheerer(G.mode === 'story' && G.S.flags.boy === 'yes');
   if (fallen()) cine.lay('mangas');
-  G.dummy = 0;
+  G.dummy = G.read = 0;
+  G.adv = null;
   G.best = [0, 0];
   view.boxes(null, false);
+  boxLegend(false);
   $('#fd').classList.toggle('on', G.mode === 'train');
   $$('.pips').forEach((e) => {
     [...e.children].forEach((q, n) => (q.style.display = n < F.need ? '' : 'none'));
@@ -863,10 +867,12 @@ function fight() {
   snd.music(G.p.includes('mangas') || G.half ? 'boss' : 'fight');
   $$('.nm .big').forEach((e, i) => (e.textContent = tx(F.p[i].c.name)));
   hudState = {};
+  call.ready();
   newRound();
 }
 function newRound() {
   $$('.cmb').forEach((e) => e.classList.remove('on'));
+  call.clear();
   if (G.mode === 'train' || G.coach?.skip) {
     F.phase = 'fight';
     F.pt = 0;
@@ -946,11 +952,20 @@ function hud() {
 }
 function combo(i, n, note) {
   const e = el.cmb[i];
-  e.firstElementChild.innerHTML = n > 1 ? `${n}<small>${t('hits')}</small>` : '';
+  e.querySelector('.big').innerHTML = n > 1 ? `${n}<small>${t('hits')}</small>` : '';
   e.lastElementChild.textContent = note || '';
   e.classList.add('on');
   clearTimeout(e._t);
   e._t = setTimeout(() => e.classList.remove('on'), 1300);
+  e._f = F?.t;
+}
+const call = new Callout({ view, snd, lang: () => L, side: el.cmb });
+/** COUNTER or PUNISH: the word stands over the combo counter; a strand that was cut in the same moment is told under it */
+function read(e) {
+  if (!e.counter) return;
+  const c = el.cmb[e.p.idx];
+  combo(e.p.idx, 0, F.t - c._f < 3 ? c.lastElementChild.textContent : '');
+  call.event(e);
 }
 const X = (e) => {
   const x = e?.x ?? e?.p?.x;
@@ -989,11 +1004,11 @@ const GROUND = {
   ger: 'step_rug',
   home: 'step_grass',
 };
-function step(id, v = 1, pan = 0) {
+function step(id, v = 1, pan = 0, four) {
   if (id === 'zairan') return snd.play('strips', v * 0.12, pan); // nobody hears him walk
   if (id === 'salkhi') {
     snd.play('hoof', v * 0.5, pan);
-    snd.play('hoof', v * 0.35, pan, 0.09);
+    if (!four) snd.play('hoof', v * 0.35, pan, 0.04);
     return;
   }
   snd.play(view.stage.wet === 'ice' ? 'step_snow' : GROUND[view.stage.id] || 'step_grass', v, pan);
@@ -1002,10 +1017,11 @@ function step(id, v = 1, pan = 0) {
   if (id === 'tomor') snd.play('plates', v * 0.45, pan);
   if (id === 'tselmeg') snd.play('jingle', v * 0.3, pan);
 }
-view.onStep = (a) => step(a.id, 1, (a.root.position.x - view.camP.x) / 3.2);
+view.onStep = (a) => step(a.id, 1, (a.root.position.x - view.camP.x) / 3.2, a.name === 'walkF');
 view.say = (k, v, x, late) => snd.play(k, v, X({ x }), late);
 view.onBlow = (e) => {
   impact(e, e.heavy || e.big);
+  read(e);
   if (G.screen === 'hud' && !out.k) out.duck(0.34);
 };
 view.duck = (v) => out.duck(v);
@@ -1048,11 +1064,13 @@ function onEvent(e) {
       break;
     case 'hit': {
       if (e.armour) snd.play(e.o.id === 'mangas' ? 'hide' : 'punch_l', 0.4, X(e));
-      else if (view.brute.owed !== e) impact(e, e.heavy || e.big); // otherwise it is heard when the silence is over
+      else if (view.brute.owed !== e) (impact(e, e.heavy || e.big), read(e)); // otherwise it is heard when the silence is over
       if (e.n > 1) combo(e.p.idx, e.n);
-      else if (e.counter) combo(e.p.idx, 0, t('counter'));
       break;
     }
+    case 'cine':
+      read(e);
+      break;
     case 'cineHit':
       impact(e, true);
       if (e.fx === 'spirit') snd.play('drum');
@@ -1093,6 +1111,7 @@ function onEvent(e) {
       break;
     case 'grab':
       if (e.how) snd.play('caught', e.how === 'catch' ? 1.2 : 0.8, X(e));
+      read(e);
       break;
     case 'swing': {
       const p = e.p,
@@ -1386,7 +1405,7 @@ function pause(why) {
               () => {
                 G.boxes = !G.boxes;
                 paused = false;
-                if (!G.boxes) view.boxes(F, false);
+                if (!G.boxes) (view.boxes(F, false), boxLegend(false));
               },
             ],
             [
@@ -1395,6 +1414,15 @@ function pause(why) {
                 G.dummy = (G.dummy + 1) % DUM.length;
                 paused = false;
                 announce(`${t('dummy')} ${t(DUM[G.dummy])}`, 1100);
+              },
+            ],
+            [
+              'first1',
+              () => {
+                G.read = (G.read + 1) % RDS.length;
+                F.opt.verdict = RDS[G.read][1];
+                paused = false;
+                announce(`${t('first1')}: ${t(RDS[G.read][0])}`, 1100);
               },
             ],
           ]
@@ -1470,7 +1498,7 @@ function moves(id, back) {
   sheet(
     () => {
       const m = CHARS[id].moves;
-      return `<h2 class="big">${t('how')}</h2><div class="tabs">${ORDER.map((c) => `<button data-c="${c}" class="${c === id ? 'hot' : ''}" aria-label="${CHARS[c].name[0]}"><img src="${faces[c]}" alt=""></button>`).join('')}</div><h3>${tx(CHARS[id].name)}</h3><div class="mv">${key(tx(m.s1.name), `${btn('sp')}</kbd> ${t('or')} <kbd>↓ ↘ → + ${btn('lp')}`)}${key(tx(m.s2.name), `→ + ${btn('sp')}</kbd> ${t('or')} <kbd>→ ↓ ↘ + ${btn('lp')}`)}${key(tx(m.s3.name), `${D} + ${btn('sp')}</kbd> ${t('or')} <kbd>↓ ↙ ← + ${btn('lp')}`)}${key(`${tx(m.sup1.name)} (${t('su')}, ${t('lv')} 1)`, btn('su'))}${key(`${tx(m.sup.name)} (${t('su')}, ${t('lv')} 2)`, `→ + ${btn('su')}`)}${key(`${tx(m.sup3.name)} (${t('su')}, ${t('lv')} 3)`, `↓ + ${btn('su')}`)}</div><p style="margin-top:10px">${t('bars').replaceAll('{su}', btn('su'))}</p><h3>${t('strands')}</h3><p>${t('windT')}</p><h3>${t('routes')}</h3><div class="mv">${ROUTES.map((q) => key(tx(q.n), combo(q.alt?.[id]?.[0] || q.k))).join('')}</div><h3>${t('frames')}: ${tx(CHARS[id].name)}, ${CHARS[id].hp} ${t('health').toLowerCase()}</h3><p>${t('fdT')}</p>${table()}
+      return `<h2 class="big">${t('how')}</h2><div class="tabs">${ORDER.map((c) => `<button data-c="${c}" class="${c === id ? 'hot' : ''}" aria-label="${CHARS[c].name[0]}"><img src="${faces[c]}" alt=""></button>`).join('')}</div><h3>${tx(CHARS[id].name)}</h3><div class="mv">${key(tx(m.s1.name), `${btn('sp')}</kbd> ${t('or')} <kbd>↓ ↘ → + ${btn('lp')}`)}${key(tx(m.s2.name), `→ + ${btn('sp')}</kbd> ${t('or')} <kbd>→ ↓ ↘ + ${btn('lp')}`)}${key(tx(m.s3.name), `${D} + ${btn('sp')}</kbd> ${t('or')} <kbd>↓ ↙ ← + ${btn('lp')}`)}${key(`${tx(m.sup1.name)} (${t('su')}, ${t('lv')} 1)`, btn('su'))}${key(`${tx(m.sup.name)} (${t('su')}, ${t('lv')} 2)`, `→ + ${btn('su')}`)}${key(`${tx(m.sup3.name)} (${t('su')}, ${t('lv')} 3)`, `↓ + ${btn('su')}`)}</div><p style="margin-top:10px">${t('bars').replaceAll('{su}', btn('su'))}</p><h3>${t('strands')}</h3><p>${t('windT')}</p><h3>${t('reads')}</h3><p>${t('readsT')}</p><h3>${t('routes')}</h3><div class="mv">${ROUTES.map((q) => key(tx(q.n), combo(q.alt?.[id]?.[0] || q.k))).join('')}</div><h3>${t('frames')}: ${tx(CHARS[id].name)}, ${CHARS[id].hp} ${t('health').toLowerCase()}</h3><p>${t('fdT')}</p>${table()}
     ${device() === 'touch' ? `<h3>${t('touchB')}</h3>${keyT(touchLabel)}` : ''}<h3>${t('alone')}</h3>${keyT((a) => keyLabel(0, a, false))}${settings.arrowsToo() ? `<p style="margin-top:10px">${t('solo')}</p>` : ''}<h3>${t('two')}: ${t('pl1')}</h3>${keyT((a) => keyLabel(0, a, true))}<h3>${t('two')}: ${t('pl2')}</h3>${keyT((a) => keyLabel(1, a, true))}<h3>${t('gamepad')}</h3>${keyT(padLabel)}<p style="margin-top:14px">${t('block')}</p><p>${t('tips')} ${t('dashT')}</p>`;
     },
     [
@@ -1580,6 +1608,12 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // ---------- loop
+/** training: every first hit can count as a counter or a punish, to practise what comes after it */
+const RDS = [
+  ['rdOff', null],
+  ['rdC', 'counter'],
+  ['rdP', 'punish'],
+];
 const DUM = ['dStand', 'dBlock', 'dCrouch', 'dJump', 'dFight', 'dAfter', 'dWake'];
 function dummy() {
   const p = F.p[1],
@@ -1625,8 +1659,8 @@ function info(id, m) {
     v = f.mv(m),
     s = fd?.s,
     a = fd?.a,
-    box = v.box,
-    proj = !box && !v.grab && m !== 'throw';
+    far = reachOf(f, m, f),
+    proj = !far && !v.grab && m !== 'throw';
   if (!fd) return null;
   const big = /^s(\d|up)/.test(m) ? measure(id, m) : null;
   if (s === undefined)
@@ -1641,7 +1675,7 @@ function info(id, m) {
     hit: proj || v.launch || v.grab || m === 'throw' || v.cine ? null : (v.hs ?? 18) - rest,
     blk: proj || v.grab || m === 'throw' ? null : (v.bs ?? 14) - rest,
     dmg: big?.d || (v.dmg ?? (m === 'throw' ? 130 : null)),
-    reach: v.grab || (box ? box[1] : null),
+    reach: v.grab || (far ? far.tip : null),
     multi: v.multi,
   };
 }
@@ -1662,6 +1696,7 @@ function fdPanel() {
     }
     if (e.type === 'comboEnd' && e.p === p && e.n > G.best[0]) G.best = [e.n, e.dmg];
   }
+  advantage();
   if (F.t % 4 || !G.fdq) {
     if (!G.fdq && F.t % 30 === 1) $('#fd').innerHTML = `<b>${t('wind')}${touch ? '' : ': ' + keyName('wi')}</b>`;
     return;
@@ -1682,7 +1717,37 @@ function fdPanel() {
       .join('') +
     [nm, q?.s ?? '–', q?.a ?? '–', q?.r ?? '–', sg(q?.hit), sg(q?.blk), q?.dmg ?? '–', `${G.best[0]} / ${G.best[1]}`]
       .map((v) => `<b>${v}</b>`)
-      .join('');
+      .join('') +
+    `<span class="adv">${t('advN')} ${G.adv?.v === undefined ? '…' : G.adv.v === null ? '–' : sg(G.adv.v)}</span>`;
+}
+/** after a hit or a block: how many frames sooner the player can move again than the other one. A fall counts as nothing */
+function advantage() {
+  if (F.events.some((e) => /^(hit|block)$/.test(e.type) && !e.armour)) G.adv = { t: [0, 0] };
+  const a = G.adv;
+  if (!a || a.v !== undefined) return;
+  if (F.p.some((p) => /^(launch|ground|thrown|cine)$/.test(p.state))) return void (a.v = null);
+  F.p.forEach((p, i) => p.free && (a.t[i] ||= F.t));
+  if (a.t[0] && a.t[1]) a.v = a.t[1] - a.t[0];
+}
+/** training: what the colours of the boxes mean, and where in the move the blow is: before it, the blow itself, after it */
+function boxLegend(on) {
+  const e = $('#bxl'),
+    p = on && F.p[0],
+    fd = p && p.move && p.fd[p.move];
+  if (!on) return void (e.innerHTML && (e.innerHTML = ''));
+  if (e.dataset.l !== t('bxhit') || !e.innerHTML) {
+    e.dataset.l = t('bxhit');
+    e.innerHTML =
+      Object.entries(BOXC)
+        .map(([k, [c]]) => `<span><i style="border-color:${c};background:${c}55"></i>${t('bx' + k)}</span>`)
+        .join('') + '<u><b></b></u>';
+  }
+  const bar = e.lastChild,
+    pc = (f) => ((100 * f) / fd.n).toFixed(1) + '%';
+  bar.classList.toggle('on', fd?.s !== undefined);
+  if (fd?.s === undefined) return;
+  bar.style.background = `linear-gradient(90deg,#8a8f9e ${pc(fd.s)},${BOXC.hit[0]} ${pc(fd.s)} ${pc(fd.s + fd.a)},#4d6a8c ${pc(fd.s + fd.a)})`;
+  bar.firstChild.style.left = pc(Math.min(p.f, fd.n));
 }
 function tick() {
   const me = ai[0] ? ai[0].next() : inp.read(0),
@@ -1699,6 +1764,7 @@ function tick() {
     inputLog(me, G.inputs ?? innerHeight > 520); // on a phone held sideways there is no room unless asked for
     if (F.t % 6 === 1) trainBar([[t('reset'), () => place(F)]], t('options'));
     view.boxes(F, G.boxes);
+    boxLegend(G.boxes);
   }
   view.events(F, onEvent);
   if (fallenL && F.phase === 'ko' && F.pt === 22) lastLine(true);

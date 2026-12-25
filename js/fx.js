@@ -1,7 +1,7 @@
 // Effects: pooled billboards (sparks, dust, rings, flashes), blade trails, lightning.
 import * as THREE from 'three';
 const VS = `attribute vec3 p,v;attribute vec4 c,d;varying vec2 u;varying vec4 q;varying float k;
-void main(){u=position.xy*2.;q=c;k=d.z;vec4 m=viewMatrix*vec4(p,1.);vec2 s=(viewMatrix*vec4(v,0.)).xy;float L=length(s);vec2 e;if(k>.5&&k<1.5&&L>.0001){vec2 a=s/L;e=a*position.x*d.x*(1.+L*d.w)*2.+vec2(-a.y,a.x)*position.y*d.x*.32;}else{float a=d.y;e=mat2(cos(a),sin(a),-sin(a),cos(a))*position.xy*d.x*2.;}m.xy+=e;gl_Position=projectionMatrix*m;}`;
+void main(){u=position.xy*2.;q=c;k=d.z;vec4 m=viewMatrix*vec4(p,1.);vec2 s=(viewMatrix*vec4(v,0.)).xy;float L=length(s);vec2 e;if((k>5.5||k>.5&&k<1.5)&&L>.0001){vec2 a=s/L;e=a*position.x*d.x*(1.+L*d.w)*2.+vec2(-a.y,a.x)*position.y*d.x*.32;}else{float a=d.y;e=mat2(cos(a),sin(a),-sin(a),cos(a))*position.xy*d.x*2.;}m.xy+=e;gl_Position=projectionMatrix*m;}`;
 const FS = `varying vec2 u;varying vec4 q;varying float k;float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5);}
 void main(){float r=length(u),a=0.;vec3 c=q.rgb;
 if(k<.5)a=smoothstep(1.,.0,r)*smoothstep(1.,.0,r);
@@ -9,6 +9,7 @@ else if(k<1.5){a=smoothstep(1.,.0,abs(u.y))*smoothstep(1.,.55,abs(u.x));c=mix(c,
 else if(k<2.5){a=smoothstep(.80,.9,r)*smoothstep(1.,.93,r);}
 else if(k<3.5){float t=atan(u.y,u.x);float w=.34+.30*abs(sin(t*4.+1.))+.36*pow(abs(sin(t*2.5)),6.);a=smoothstep(w,w-.12,r);c=mix(c,vec3(1.),smoothstep(w*.75,w*.3,r));}
 else if(k<4.5){float t=atan(u.y,u.x);float w=.78+.12*sin(t*5.)+.09*sin(t*3.+2.);a=smoothstep(w,w-.08,r);c*=mix(.72,1.05,smoothstep(-.5,.5,u.y+u.x*.3));}
+else if(k>5.5){float w=.85*(1.-pow(max(0.,-u.x),1.5))*smoothstep(1.,-.2,u.x);a=smoothstep(w,w*.55,abs(u.y))*(1.-step(.62,h(floor(vec2(u.y*7.+3.,1.))))*smoothstep(-.2,.7,u.x));}
 else{a=pow(max(0.,1.-r),2.)*1.4+max(0.,(1.-abs(u.y)*26.))*(1.-abs(u.x));}
 gl_FragColor=vec4(c,a*q.a);
 #include <colorspace_fragment>
@@ -279,6 +280,7 @@ const RGB = {
   void: [0.95, 0.26, 0.2],
 };
 export class FX {
+  // kinds: 0 glow, 1 spark, 2 ring, 3 star, 4 dust, 5 flare, 6 a stroke of ink
   constructor(scene, low) {
     this.add = new Pool(scene, low ? 420 : 900, true);
     this.mix = new Pool(scene, 260, false);

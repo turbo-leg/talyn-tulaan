@@ -26,14 +26,14 @@ def play(pg,hand,name,shots=True,limit=6000):
     log={}; seen=set(); prev=-2
     for t in range(limit*12):
         s=pg.evaluate('''()=>{const l=P.cur();if(TT.G.screen!=='hud'||document.querySelector('#over').classList.contains('on'))return{end:1};
-          if(!l)return{i:12,phase:TT.F.phase,inp:null};if(P.l!==l){P.l=l;P.who=P.pupil(P.L[l.i])}
+          if(!l)return{i:13,phase:TT.F.phase,inp:null};if(P.l!==l){P.l=l;P.who=P.pupil(P.L[l.i])}
           const i=l.done?{}:P.who(l)||{};return{i:l.i,done:l.done,c:l.c.join(),warn:l.s.warn,inp:i}}''')
         if s.get('end'): break
         i=s['i']; log[i]=log.get(i,0)+1
         if i!=prev: print('  lesson',i+1,pg.evaluate("document.querySelector('#coach .h b')?.textContent"),flush=True); prev=i
-        key=(i,s.get('c') if i in(2,3,7) else s.get('done'))
-        if shots and key not in seen and log[i]>=(26 if i!=12 else 200): seen.add(key); snap(pg,f'out/learn_{name}_{i+1:02d}_{len(seen):02d}.jpg',24)
-        if i==12: # the friendly fight: walk up and use the four buttons
+        key=(i,s.get('c') if i in(2,3,7,12) else s.get('done'))
+        if shots and key not in seen and log[i]>=(26 if i!=13 else 200): seen.add(key); snap(pg,f'out/learn_{name}_{i+1:02d}_{len(seen):02d}.jpg',24)
+        if i==13: # the friendly fight: walk up and use the four buttons
             hand.want(pg.evaluate("()=>{const F=TT.F,[p,o]=F.p,d=Math.abs(p.x-o.x),t=F.t;return F.phase!=='fight'?{}:d>1.1?{x:p.face}:t%26<3?{[['lp','hp','hk','sp'][(t/26|0)%4]]:1}:{}}"))
         else: hand.want(s['inp'])
         pg.evaluate('TT.tick()')

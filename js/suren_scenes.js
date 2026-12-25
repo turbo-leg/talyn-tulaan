@@ -1843,9 +1843,9 @@ export function surenMeets({ STANDS, AWAY, R, L, NIGHT, FACE, HEAD, flow, knock,
             [0.2, -1.4, 0, 2],
             [1.1, -1.8, -0.1, 3],
             [1.75, -1.15, -0.25, 4],
-            [-2.3, -2.3, 0.2, 3],
+            [-2.3, -2.3, 0.2, 8],
           ],
-          { spirit: '#a9c8f0', noShadow: 1 },
+          { spirit: '#a9c8f0', noShadow: 1, quiet: 1, look: 's' },
         );
         s.sfx('wind', 0.3);
       },

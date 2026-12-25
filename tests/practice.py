@@ -17,15 +17,15 @@ if __name__=='__main__':
         check('gamepad names',pg.evaluate("['lp','sp','wi','r'].map(a=>K.keyName(a,0,'pad')).join(' ')").startswith('X RB L3'),pg.evaluate("['lp','sp','wi','r'].map(a=>K.keyName(a,0,'pad')).join(' ')"))
         # -- lessons: skip, resume where it was left, the list, Esc, and a gamepad
         head=lambda:pg.evaluate("document.querySelector('#coach .n')?.textContent||''"); k=lambda x:(pg.keyboard.press(x),pg.wait_for_timeout(60)); sh=lambda:pg.evaluate("document.querySelector('#over').classList.contains('on')")
-        pg.click('[data-k=learn]'); check('the first time straight into lesson 1',head()=='1/13'); k('1'); k('1'); pg.evaluate('TT.tick()'); check('the 1 key skips a lesson',head()=='3/13',head())
-        k('Escape'); check('Esc pauses',sh()); k('Escape'); check('Esc resumes',not sh() and head()=='3/13')
-        k('Escape'); pg.click('#sheet .btn:text-is("Lessons")'); check('the list opens over the fight',sh() and pg.evaluate("document.querySelectorAll('#sheet .less button').length")==13); k('Escape'); check('Esc goes back to the pause menu',sh() and pg.evaluate("!document.querySelector('#sheet .less')")); k('Escape')
-        pg.evaluate('TT.title()'); pg.click('[data-k=learn]'); check('later the list comes first, and Continue is the lit choice',pg.evaluate("document.querySelector('#sheet .hot').textContent")=='Continue'); k('Enter'); pg.evaluate('TT.tick()'); check('continues where it was left',head()=='3/13',head())
-        k('Escape'); pg.click('#sheet .btn:text-is("Lessons")'); pg.click('#sheet [data-n="1"]'); pg.evaluate('TT.tick()'); check('any lesson from the list',head()=='2/13' and not sh(),head())
+        pg.click('[data-k=learn]'); check('the first time straight into lesson 1',head()=='1/14'); k('1'); k('1'); pg.evaluate('TT.tick()'); check('the 1 key skips a lesson',head()=='3/14',head())
+        k('Escape'); check('Esc pauses',sh()); k('Escape'); check('Esc resumes',not sh() and head()=='3/14')
+        k('Escape'); pg.click('#sheet .btn:text-is("Lessons")'); check('the list opens over the fight',sh() and pg.evaluate("document.querySelectorAll('#sheet .less button').length")==14); k('Escape'); check('Esc goes back to the pause menu',sh() and pg.evaluate("!document.querySelector('#sheet .less')")); k('Escape')
+        pg.evaluate('TT.title()'); pg.click('[data-k=learn]'); check('later the list comes first, and Continue is the lit choice',pg.evaluate("document.querySelector('#sheet .hot').textContent")=='Continue'); k('Enter'); pg.evaluate('TT.tick()'); check('continues where it was left',head()=='3/14',head())
+        k('Escape'); pg.click('#sheet .btn:text-is("Lessons")'); pg.click('#sheet [data-n="1"]'); pg.evaluate('TT.tick()'); check('any lesson from the list',head()=='2/14' and not sh(),head())
         pg.evaluate('''()=>{const p={index:0,id:'pad',connected:true,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};window.PAD0=p;navigator.getGamepads=()=>[p];TT.G.auto=0}''')
         pb=lambda n:(pg.evaluate("n=>{PAD0.buttons[n].pressed=true}",n),pg.wait_for_timeout(400),pg.evaluate("n=>{PAD0.buttons[n].pressed=false}",n),pg.wait_for_timeout(400))
         pb(2); check('a gamepad gets gamepad buttons',pg.evaluate("[...document.querySelectorAll('#coach .chip .cap')].map(b=>b.textContent).join(' ')")=='X Y A B',pg.evaluate("[...document.querySelectorAll('#coach .chip .cap')].map(b=>b.textContent).join(' ')"))
-        snap(pg,'out/pad.jpg'); pb(8); check('and View skips',head()=='3/13',head()); pg.evaluate("TT.G.auto=1;navigator.getGamepads=()=>[]"); pg.keyboard.press('x'); pg.evaluate("TT.title()")
+        snap(pg,'out/pad.jpg'); pb(8); check('and View skips',head()=='3/14',head()); pg.evaluate("TT.G.auto=1;navigator.getGamepads=()=>[]"); pg.keyboard.press('x'); pg.evaluate("TT.title()")
         # -- every trial of every fighter through the keyboard; then the demonstration of one
         for c in ('khuder','nomin','tomor','tselmeg','salkhi','erkhem','zairan','mangas'):
             pg.evaluate("c=>{B.startTrial(c,0)}",c); n=0; last=None
