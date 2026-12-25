@@ -40,6 +40,24 @@ const HEADS = {
       [162, 4, 52, -6],
     ],
   },
+  vic: {
+    L: [
+      [0, 40, 40, 20],
+      [12, 40, 40, 20],
+      [34, -4, -26, 6],
+      [96, -8, -22, 6],
+      [110, -34, -14, -4],
+      [116, 14, -12, 2],
+    ],
+    R: [
+      [0, 44, -40, -20],
+      [36, 44, -40, -20],
+      [56, -2, 28, -8],
+      [96, -6, 24, -8],
+      [110, -30, 16, 4],
+      [116, 16, 12, -2],
+    ],
+  },
   win2: {
     L: [
       [0, 0, 0, 0],
@@ -129,12 +147,12 @@ function thing(a, names, size) {
 }
 const local = (a, k, v) => a.root.worldToLocal(a.at(k, v));
 /** Nomin's falcon: comes down to her glove at frame 66 and stays there */
-function falcon(a, f) {
+function falcon(a, f, up = 0) {
   const x = (a.ex ??= { g: thing(a, ['falcon_body', 'falcon_wingL', 'falcon_wingR'], 1.05) }),
     g = x.g,
     h = local(a, 'handR', _a),
     t = ease((f - 26) / 40),
-    fold = ease((f - 74) / 16);
+    fold = ease((f - 74) / 16) * (1 - 0.8 * up);
   g.visible = f > 26;
   h.y += 0.17;
   g.position.set(h.x + (1 - t) * 3.4, h.y + (1 - t) ** 1.6 * 2.3 + Math.sin(t * Math.PI) * 0.12, h.z - (1 - t) * 1.6);
@@ -175,6 +193,7 @@ export function extras(a, clip, f) {
   }
   if (a.id === 'mangas') heads(a, clip, f);
   if (a.id === 'nomin' && clip === 'win') falcon(a, f);
+  if (a.id === 'nomin' && clip === 'vic') falcon(a, f - 38, ease((f - 134) / 5));
   if (a.id === 'nomin' && clip === 'lose') arrow(a, f);
 }
 
@@ -829,6 +848,7 @@ export class Outcome {
     if (this.G.demo) return r.acts[0][1]();
     this.sheet(() => this.panel(), r.acts);
     document.querySelector('#over').classList.add('res');
+    this.vic.lift(document.querySelector('#sheet').offsetHeight);
   }
   /** nothing moves any more, and nothing needs to be drawn */
   get still() {

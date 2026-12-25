@@ -208,6 +208,82 @@ export function strands(x, w, h, lean, col, r, n = 9) {
     brush(x, P, (w / n) * 0.62, col, r, 0.75, 9);
   }
 }
+/** what answers her drum when it answers in earnest: h tall, standing on (0, 0). Antlers, a long neck, more legs than it should have.
+    look 0: it stands and does not care; 1: it has turned its head, and has eyes */
+export function beast(x, h, seed, col, eye, look) {
+  const r = rng(seed * 7919 + 13),
+    n = 5 + Math.floor(r() * 4),
+    d = r() < 0.5 ? 1 : -1,
+    line = (w0, w1, ...p) => {
+      // a limb: a thin wedge through the points
+      const L = [],
+        Q = [];
+      p.forEach(([a, b], i) => {
+        const [c, e] = p[Math.min(i + 1, p.length - 1)],
+          [f, g] = p[Math.max(i - 1, 0)],
+          t = Math.atan2(e - g, c - f),
+          w = (w0 + ((w1 - w0) * i) / (p.length - 1)) / 2;
+        L.push([a - Math.sin(t) * w, b + Math.cos(t) * w]);
+        Q.unshift([a + Math.sin(t) * w, b - Math.cos(t) * w]);
+      });
+      poly(x, col, ...L, ...Q);
+    };
+  x.save();
+  // body: a hunched back on stilts
+  const by = -h * 0.5,
+    bw = h * (0.15 + r() * 0.05);
+  x.fillStyle = col;
+  x.beginPath();
+  x.moveTo(-d * bw * 1.25, by + h * 0.03);
+  x.bezierCurveTo(-d * bw * 1.2, by - h * 0.16, d * bw * 0.2, by - h * 0.17, d * bw, by - h * 0.05);
+  x.bezierCurveTo(d * bw * 0.9, by + h * 0.05, -d * bw * 0.4, by + h * 0.1, -d * bw * 1.25, by + h * 0.03);
+  x.fill();
+  for (let i = 0; i < n; i++) {
+    const o = (i / (n - 1) - 0.5) * 2,
+      a = o * bw * 0.95,
+      kn = a + o * h * 0.06 + (r() - 0.5) * h * 0.09,
+      f = a + o * h * 0.1 + (r() - 0.5) * h * 0.05;
+    line(h * 0.034, h * 0.009, [a, by], [kn, by * (0.5 + r() * 0.14)], [kn + (f - kn) * 0.6, by * 0.24], [f, 0]);
+  }
+  // neck and head
+  const nx = d * bw * (1.15 + r() * 0.35),
+    ny = -h * (0.72 + r() * 0.05);
+  line(h * 0.085, h * 0.04, [d * bw * 0.62, by - h * 0.05], [d * bw * 1.15, by - h * 0.13], [nx, ny]);
+  x.translate(nx, ny);
+  x.rotate(look ? (r() - 0.5) * 0.5 : d * 0.35);
+  x.beginPath();
+  if (look) {
+    x.moveTo(-h * 0.034, -h * 0.03);
+    x.quadraticCurveTo(0, -h * 0.05, h * 0.034, -h * 0.03);
+    x.quadraticCurveTo(h * 0.022, h * 0.035, 0, h * 0.066);
+    x.quadraticCurveTo(-h * 0.022, h * 0.035, -h * 0.034, -h * 0.03);
+  } else {
+    x.moveTo(-d * h * 0.03, -h * 0.03);
+    x.quadraticCurveTo(d * h * 0.04, -h * 0.045, d * h * 0.095, h * 0.012);
+    x.quadraticCurveTo(d * h * 0.02, h * 0.035, -d * h * 0.02, h * 0.02);
+  }
+  x.fill();
+  const fork = (a, b, g, len, w, k) => {
+    const c = a + Math.cos(g) * len,
+      e = b + Math.sin(g) * len,
+      m = g + (r() - 0.5) * 0.35;
+    line(w, w * 0.55, [a, b], [(a + c) / 2 + Math.cos(m) * len * 0.04, (b + e) / 2 - len * 0.05], [c, e]);
+    if (k) {
+      fork(c, e, g - 0.42 - r() * 0.3, len * 0.72, w * 0.62, k - 1);
+      fork(c, e, g + 0.34 + r() * 0.3, len * 0.66, w * 0.6, k - 1);
+    }
+  };
+  for (const s of [1, -1]) fork(s * h * 0.018, -h * 0.03, -Math.PI / 2 + s * (0.62 + r() * 0.2), h * 0.088, h * 0.017, 2);
+  if (look) {
+    x.fillStyle = eye;
+    for (const s of [1, -1]) {
+      x.beginPath();
+      x.ellipse(s * h * 0.0155, -h * 0.006, h * 0.0085, h * 0.0055, s * 0.35, 0, TAU);
+      x.fill();
+    }
+  }
+  x.restore();
+}
 let GRAIN;
 /** paper: a tile of specks, laid over flat colour */
 export function grain(x, W, H, a) {
@@ -258,7 +334,7 @@ float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h
 vec3 srgb(vec3 c){return mix(c*12.92,1.055*pow(max(c,vec3(1e-5)),vec3(1./2.4))-.055,step(.0031308,c));}
 void main(){vec4 s=texture2D(m,u);float a=s.a;vec3 c=clamp(srgb(s.rgb/max(a,.004)),0.,1.);
 float L=dot(c,vec3(.32,.56,.12)),wob=n(u/px*.045)*.7+n(u/px*.16)*.3;
-float lo=smoothstep(.16,.24,L+(wob-.5)*.05),mi=smoothstep(.40,.50,L+(wob-.5)*.06),hi=smoothstep(.80,.88,L);
+float lo=smoothstep(.23,.32,L+(wob-.5)*.05),mi=smoothstep(.44,.54,L+(wob-.5)*.06),hi=smoothstep(.80,.88,L);
 vec3 sat=clamp(mix(vec3(L),c,1.24),0.,1.);
 vec3 p=mix(mix(ink,sat,.42+.3*L),sat*.88,lo);p=mix(p,min(sat*1.16+.02,vec3(1.)),mi);p=mix(p,mix(p,vec3(1.,.98,.93),.55),hi);
 p=mix(c,p,tone);

@@ -3,7 +3,7 @@
 // To give a fighter their own: a clip `vic` in blender/vic.py and one entry in VIC. Without an entry they get BASE and the clip `win`.
 import * as THREE from 'three';
 import { toonify } from './toon.js';
-import { Poster, rng, brush, spatter, hammer, horns, cloud, trident, strands, grain, poly, fit, word } from './poster.js';
+import { Poster, rng, brush, spatter, hammer, horns, cloud, trident, strands, beast, grain, poly, fit, word } from './poster.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   RAD = Math.PI / 180,
   clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)),
@@ -27,26 +27,220 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
 export const VIC = {
   tomor: {
     at: 148,
-    turn: 52,
-    foe: [-1.9, -1.5],
+    turn: 138,
+    foe: [1.9, -1.4],
+    wind: 2.4,
     shots: [
-      [0, { T: [0.05, 0.86, 0], A: -18, E: -3, w: 1.9, h: 2.1, roll: 0 }, { A: -13, h: 1.95 }],
-      [48, { T: [0.12, 1.12, 0], A: 24, E: 7, w: 1.05, h: 1.1 }, { T: [0.1, 1.08, 0], A: 15, h: 0.98 }],
-      [104, { T: [0.02, 1.22, 0], A: 2, E: -7, w: 1.25, h: 1.62, sx: 0.17, roll: -3 }, { h: 1.5, roll: -4 }],
+      [0, { T: [0.1, 0.92, 0], A: 16, E: -4, w: 2.3, h: 2.35 }, { A: 10, h: 2.1, T: [0, 0.95, 0] }],
+      [52, { T: [-0.2, 1.36, 0], A: -22, E: 3, w: 1.35, h: 1.2 }, { T: [-0.12, 1.26, 0], A: -14, h: 1.08 }],
+      [
+        104,
+        { T: [0.05, 1.0, 0], A: 2, E: -9, w: 1.7, h: 1.75, fov: 36, sx: 0.2, roll: 2, tall: { w: 1.25, ty: 0.07 } },
+        { h: 1.62, roll: 5, tall: { w: 1.1 } },
+      ],
     ],
+    dim: (f) => 0.62 * ease((f - 96) / 44),
     beats: [
-      [25, 'swing_blade', 1],
-      [27, 'cloth', 0.6],
+      [26, 'swing_blade', 1],
+      [28, 'cloth', 0.6],
       [58, 'plates', 0.4],
       [93, 'scabbard', 0.7],
       [98, 'slide', 0.8],
     ],
-    cut: [24, 32],
-    end: [['click', 1.2]],
-    look: { ink: '#15100f', rim: '#fff3d2', light: [-0.75, 0.6], rimW: 0.01 },
+    cut: [26, 33],
+    end: [['sheathed', 1.2]],
+    look: { ink: '#15100f', rim: '#fff3d2', light: [-0.8, 0.5], rimW: 0.011, hemiI: 0.42, front: 1.7, keyI: 3.6 },
     pal: { A: '#dd9a1f', A2: '#c98312', B: '#17110f', C: '#b0201f', P: '#fbf1da' },
     draw: tomorBack,
     fore: tomorFore,
+  },
+  khuder: {
+    at: 114,
+    turn: (f) => -90 + 180 * ease((f - 44) / 20),
+    go: (f) => [0, 0.9 - 1.0 * Math.min(1, f / 42)],
+    foe: [-1.75, -1.1],
+    wind: 0.4,
+    shots: [
+      [0, { T: [0, 1.15, 0], A: 14, E: -4, w: 2.0, h: 2.3 }, { h: 2.0, A: 8 }],
+      [58, { T: [0, 1.25, 0], A: -16, E: -8, w: 2.6, h: 2.1, fov: 40 }, { A: -9, h: 2.0 }],
+      [
+        96,
+        { T: [0, 1.12, 0], A: 5, E: -22, w: 2.1, h: 2.0, fov: 58, sx: 0.09, roll: -4, tall: { w: 1.9, ty: 0.03 } },
+        { h: 1.85, roll: -7 },
+        'in',
+      ],
+    ],
+    dim: (f) => 0.5 * ease((f - 80) / 26),
+    beats: [...[10, 29].map((f) => [f, 'step_heavy', 0.7, 'puff']), [60, 'cloth', 0.8], [70, 'swing_h', 0.7], [92, 'cloth', 0.6]],
+    face: (f) => (f > 100 ? 'shout' : null),
+    end: [
+      ['stamp', 1.2],
+      ['hey_khuder', 1, 0.02],
+    ],
+    halt(v) {
+      const B = v.view.brute;
+      B.crater(v.r.x, 1.7, 16);
+      B.clods(v.r.x, 40, 0, 1.7, 1.6);
+      for (let i = 0; i < 9; i++) v.view.fx.stones(); // the stones are in the air when time stops
+      v.still(9);
+    },
+    keep: (v) => [v.view.fx.rock],
+    look: { ink: '#170c10', rim: '#ffe9c0', light: [0.75, 0.65], rimW: 0.011, hemiI: 0.45, front: 1.8, keyI: 3.6 },
+    pal: { A: '#c92a26', A2: '#a81d1e', B: '#170c10', C: '#1f62b4', P: '#fbf1da' },
+    draw: khuderBack,
+    fore: khuderFore,
+  },
+  nomin: {
+    at: 140,
+    turn: 22,
+    go: (f) => [-0.55 + 0.55 * Math.min(1, f / 32), 0],
+    foe: [-1.7, 0.75],
+    wind: 1.1,
+    shots: [
+      [0, { T: [-0.1, 1.05, 0], A: 20, E: -3, w: 2.1, h: 2.3 }, { A: 12, h: 2.05 }],
+      [48, { T: [0.02, 1.75, 0], A: -28, E: -16, w: 1.5, h: 1.6 }, { T: [0.02, 1.85, 0], h: 1.5 }],
+      [76, { T: [0.12, 1.4, 0], A: 26, E: 1, w: 1.7, h: 1.6 }, { A: 18, h: 1.5 }],
+      [118, { T: [0.06, 1.16, 0], A: 4, E: -5, w: 1.7, h: 1.8, sx: 0.18, roll: -2, tall: { w: 1.45, ty: 0.02 } }, { h: 1.62, roll: -4 }],
+    ],
+    beats: [
+      [6, 'step_grass', 0.7],
+      [24, 'step_grass', 0.7],
+      [46, 'bow_draw', 1],
+      [64, 'bow', 1.1],
+      [86, 'falcon', 0.8],
+      [94, 'wings', 1],
+      [106, 'cloth', 0.6],
+      [131, 'whistle', 0.8],
+    ],
+    end: [['arrowfall', 1.2]],
+    live: fallingArrow,
+    halt: (v) => v.view.fx.puff(v.shaft.position.x, 0, 7, 0.04, 0.12),
+    keep: (v) => [v.shaft],
+    gone: (v) => (v.shaft.removeFromParent(), (v.shaft = null)),
+    look: { ink: '#0c1a30', rim: '#fff6dc', light: [-0.6, 0.7], rimW: 0.01, hemiI: 0.5, front: 2, keyI: 3.6 },
+    pal: { A: '#1295b4', A2: '#0c7d9b', B: '#0c1a30', C: '#ee7d23', P: '#fbf3df' },
+    draw: nominBack,
+    fore: nominFore,
+  },
+  tselmeg: {
+    at: 108,
+    turn: (f) => 180 - 172 * ease((f - 50) / 38),
+    foe: [-1.6, 0.9],
+    wind: 0.5,
+    shots: [
+      [0, { T: [0, 1.25, 0], A: 8, E: -5, w: 2.0, h: 2.5 }, { h: 2.2, A: 4 }],
+      [48, { T: [0, 1.8, 0], A: -8, E: -12, w: 3.0, h: 3.3, fov: 42 }, { h: 3.0, T: [0, 1.7, 0] }],
+      [92, { T: [0.02, 1.3, 0], A: 2, E: -8, w: 1.7, h: 1.9, fov: 34, sx: 0.18, roll: 2, tall: { w: 1.4 } }, { h: 1.78, roll: 3 }],
+    ],
+    dim: (f) => 0.88 * ease((f - 6) / 40),
+    beats: [
+      [16, 'jingle', 0.5],
+      [40, 'wrong', 0.9],
+      [70, 'jingle', 0.6],
+      [92, 'cloth', 0.5],
+    ],
+    end: [['onebeat', 1.25]],
+    live: shadows,
+    gone: (v) => (v.crowd?.forEach((m) => (m.removeFromParent(), m.material.map.dispose(), m.material.dispose())), (v.crowd = null)),
+    look: { ink: '#100824', rim: '#c9f1ff', light: [-0.5, 0.75], rimW: 0.01, hemiI: 0.5, front: 1.8, keyI: 3.5, key: '#e6e0ff' },
+    pal: { A: '#6335c4', A2: '#4f27a3', B: '#100824', C: '#35b8dc', P: '#f4efe4' },
+    draw: tselmegBack,
+    fore: tselmegFore,
+  },
+  salkhi: {
+    at: 138,
+    turn: 0,
+    act: (f) => (f < 60 ? ['gallop', f] : f < 90 ? ['vic', 0] : ['vic', f - 90]),
+    go: (f) =>
+      f < 60
+        ? [0.4 + 0.004 * f * f, -0.3]
+        : f < 90
+          ? [-1.6 + 1.6 * ((f - 60) / 30), 5.2 - 5.2 * ((f - 60) / 30), 2.6 * (1 - ((f - 60) / 30) ** 2)]
+          : [0, 0],
+    foe: [-1.9, -1.2],
+    wind: 1.2,
+    shots: [
+      [0, { T: [0.6, 1.05, 0], A: 0, E: -3, w: 3.4, h: 2.7 }, { T: [1.3, 1.05, 0] }],
+      [40, { T: [0.2, 1.15, 0], A: 0, E: -6, w: 2.8, h: 2.6 }, { h: 2.4 }],
+      [98, { T: [0.12, 1.6, 0], A: 8, E: -13, w: 2.3, h: 2.7, fov: 40, sx: 0.12, roll: 2, tall: { w: 1.9 } }, { h: 2.45, roll: 4 }],
+    ],
+    beats: [
+      ...[2, 10, 18, 26, 34].map((f) => [f, 'hoof', 0.9, f < 20 ? 'puff' : '']),
+      [62, 'wind', 0.9],
+      [90, 'trample', 0.9, 'dust'],
+      [112, 'cloth', 0.6],
+    ],
+    end: [
+      ['neigh', 1.2],
+      ['onebeat', 0.8],
+    ],
+    live: rider,
+    keep: (v) => (v.r.a.boy ? [v.r.a.boy.root] : []),
+    look: { ink: '#2b0f12', rim: '#fff0c2', light: [0.55, 0.75], rimW: 0.012, hemiI: 0.5, front: 1.6, keyI: 3.6 },
+    pal: { A: '#e07d22', A2: '#c4631a', B: '#2b0f12', C: '#b3261f', P: '#fcefd0' },
+    draw: salkhiBack,
+    fore: salkhiFore,
+  },
+  mangas: {
+    at: 116,
+    turn: 12,
+    foe: [-1.9, -1.3],
+    wind: 0.2,
+    shots: [
+      [0, { T: [0, 1.25, 0], A: 0, E: -4, w: 1.7, h: 1.5 }, { h: 1.35 }],
+      [
+        80,
+        { T: [0, 1.42, 0], A: 0, E: -12, w: 1.8, h: 1.7, fov: 44, sx: 0.1, tall: { w: 1.7 } },
+        { h: 1.55, T: [0, 1.38, 0], roll: 3 },
+        'in',
+      ],
+    ],
+    dim: () => 1,
+    beats: [
+      [18, 'hide', 0.4],
+      [34, 'hey_mangas', 0.5],
+      [56, 'hey_mangas', 0.6],
+      [84, 'wrong', 0.8],
+      [98, 'roar', 0.5],
+    ],
+    end: [['jaws', 1.3]],
+    live: lids,
+    gone: (v) => v.light(1),
+    look: { ink: '#0b0608', rim: '#ff7a22', light: [0.35, 0.85], rimW: 0.008, hemiI: 0.25, front: 0.6, keyI: 3.2, line: '#0b0608' },
+    pal: { A: '#f0560f', A2: '#cf3d08', B: '#0b0608', C: '#8e1408', P: '#ffe9c9' },
+    draw: mangasBack,
+    fore: mangasFore,
+  },
+  dolgor: {
+    at: 112,
+    turn: 10,
+    foe: [-1.5, -0.9],
+    wind: 0,
+    shots: [
+      [0, { T: [0, 0.95, 0], A: 14, E: -2, w: 1.7, h: 1.9 }, { h: 1.65, A: 8 }],
+      [58, { T: [0.05, 0.95, 0], A: -14, E: 6, w: 1.0, h: 1.0 }, { h: 0.9 }],
+      [96, { T: [0, 0.98, 0], A: 4, E: -6, w: 1.3, h: 1.45, sx: 0.18, roll: -2, tall: { w: 1.1 } }, { h: 1.36, roll: -3 }],
+    ],
+    dim: (f) => 0.6 * ease((f - 30) / 60),
+    beats: [
+      [16, 'cloth', 0.4],
+      [62, 'pour', 0.9],
+    ],
+    end: [['lastdrop', 1.3]],
+    look: { ink: '#241210', rim: '#fff2d8', light: [-0.6, 0.6], rimW: 0.01, hemiI: 0.5, front: 1.8, keyI: 3.4 },
+    pal: { A: '#d9c49a', A2: '#c5ab7b', B: '#241210', C: '#9c2a20', P: '#fbf3e2' },
+    draw: dolgorBack,
+    fore: dolgorFore,
+  },
+  suren: {
+    clip: 'win',
+    at: 32,
+    turn: 0,
+    foe: [-2, -1.6],
+    end: [['plant', 1.1]],
+    look: { ink: '#14161b', rim: '#ffffff', light: [-0.7, 0.6], rimW: 0.01, hemiI: 0.45, front: 1.8, keyI: 3.6 },
+    pal: { A: '#8e99a3', A2: '#7a858f', B: '#14161b', C: '#a11f26', P: '#f6f1e6' },
+    draw: surenBack,
   },
 };
 const BASE = {
@@ -67,10 +261,10 @@ function halves(k, a, b, top = 0.5, low = 0.3) {
   poly(x, a, [0, 0], [W, 0], [W, H], [0, H]);
   if (tall)
     k.cut = [
-      [0, H * 0.7],
-      [W, H * 0.56],
-      [W, H],
-      [0, H],
+      [0, H * 0.72],
+      [W, H * 0.61],
+      [W, H * 1.02],
+      [0, H * 1.02],
     ];
   else
     k.cut = [
@@ -79,10 +273,17 @@ function halves(k, a, b, top = 0.5, low = 0.3) {
       [W * low, H],
       [0, H],
     ];
-  poly(x, b, ...k.cut);
+  poly(tall ? k.f : x, b, ...k.cut); // on a tall screen the ink lies over the legs and carries the words
+}
+/** a stroke of the brush along the diagonal, w hundredths wide */
+function edge(k, col, w, dry = 0.7, off = 0) {
+  const [[ax, ay], [bx, by]] = k.tall ? k.cut : k.cut.slice(1),
+    o = k.tall ? [0, off * k.u] : [off * k.u, 0],
+    p = (t) => [ax + (bx - ax) * t + o[0], ay + (by - ay) * t + o[1]];
+  brush(k.tall ? k.f : k.x, [p(-0.1), p(0.5), p(1.1)], w * k.u, col, k.r, dry);
 }
 const inCut = (k, fn, out) => {
-  const x = k.x;
+  const x = k.tall && !out ? k.f : k.x;
   x.save();
   x.beginPath();
   if (out) x.rect(0, 0, k.W, k.H);
@@ -95,7 +296,7 @@ const inCut = (k, fn, out) => {
 /** the name: huge, slanted, behind the figure; printed twice, a little out of place, as on cheap paper */
 function title(k, o = {}) {
   const { W, H, tall, pal, r } = k,
-    N = tall ? { x: 0.04, y: 0.265, w: 0.92, h: 0.2, ...o.tall } : { x: 0.045, y: 0.63, w: 0.86, h: 0.5, ...o.wide },
+    N = tall ? { x: 0.04, y: 0.265, w: 0.92, h: 0.2, ...o.tall } : { x: 0.045, y: 0.61, w: 0.86, h: 0.47, ...o.wide },
     c = document.createElement('canvas'),
     x = c.getContext('2d');
   c.width = W;
@@ -120,9 +321,23 @@ function title(k, o = {}) {
     x.globalAlpha = 0.5 + r() * 0.5;
     x.fillRect(a, y, (0.04 + r() ** 2 * 0.3) * q.w, Math.max(1, q.size * 0.006 * r()));
   }
-  k.x.drawImage(c, 0, 0);
-  k.box = { ...N, ...q };
+  if (!o.slice) return void k.x.drawImage(c, 0, 0);
+  // cut through along a line, and the lower half has slipped
+  for (const low of [0, 1]) {
+    const y = low ? H : 0;
+    k.x.save();
+    k.x.beginPath();
+    k.x.moveTo(0, o.slice(0));
+    k.x.lineTo(W, o.slice(1));
+    k.x.lineTo(W, y);
+    k.x.lineTo(0, y);
+    k.x.clip();
+    k.x.drawImage(c, low * k.u * 2.2, low * k.u * 1.1);
+    k.x.restore();
+  }
 }
+/** where the line of light goes: height at the part q of the width */
+const cutLine = (k, q) => k.H * (k.tall ? 0.2 : 0.425) + (q - 0.5) * k.W * lean(k);
 function* tomorBack(k) {
   const { x, W, H, u, r, pal, tall } = k;
   halves(k, pal.A, pal.B, 0.56, 0.36);
@@ -143,41 +358,18 @@ function* tomorBack(k) {
     x.save();
     x.translate(W * (tall ? 0.2 : 0.13), H * (tall ? 0.98 : 0.66));
     x.rotate(-0.13);
-    trident(x, u * (tall ? 30 : 74), '#2a1f1a');
+    trident(x, u * (tall ? 30 : 74), '#3b2a1f');
     x.restore();
   });
   yield;
-  if (tall)
-    brush(
-      x,
-      [
-        [-W * 0.1, H * 0.66],
-        [W * 1.1, H * 0.53],
-      ],
-      u * 5,
-      pal.C,
-      r,
-      0.7,
-    );
-  else
-    brush(
-      x,
-      [
-        [W * 0.6, -H * 0.06],
-        [W * 0.3, H * 1.06],
-      ],
-      u * 9,
-      pal.C,
-      r,
-      0.7,
-    );
+  edge(k, pal.C, tall ? 5 : 9);
   yield;
-  title(k);
+  title(k, { slice: (q) => cutLine(k, q) });
 }
 function tomorFore(k) {
   const { f: x, W, H, u, r, pal } = k;
   // the line of light that left with the click
-  const y = (q) => H * (k.tall ? 0.6 : 0.5) + (q - 0.5) * W * lean(k);
+  const y = (q) => cutLine(k, q);
   x.save();
   const g = x.createLinearGradient(0, 0, W, 0);
   g.addColorStop(0, '#fff0');
@@ -187,11 +379,327 @@ function tomorFore(k) {
   x.fillStyle = g;
   x.beginPath();
   x.moveTo(-1, y(0));
-  x.quadraticCurveTo(W * 0.62, y(0.62) - u * 0.42, W + 1, y(1));
-  x.quadraticCurveTo(W * 0.62, y(0.62) + u * 0.42, -1, y(0));
+  x.quadraticCurveTo(W * 0.62, y(0.62) - u * 0.55, W + 1, y(1));
+  x.quadraticCurveTo(W * 0.62, y(0.62) + u * 0.55, -1, y(0));
   x.fill();
   x.restore();
   spatter(x, W * 0.1, H * 0.95, -0.6, W * 0.3, 16, pal.C, r);
+}
+/** something placed, turned and drawn */
+const set = (x, px, py, a, fn) => {
+  x.save();
+  x.translate(px, py);
+  x.rotate(a);
+  fn(x);
+  x.restore();
+};
+const disc = (x, px, py, q, col) => {
+  x.fillStyle = col;
+  x.beginPath();
+  x.arc(px, py, q, 0, 7);
+  x.fill();
+};
+function* khuderBack(k) {
+  const { x, W, H, u, r, pal, tall } = k;
+  halves(k, pal.A, pal.B, 0.5, 0.26);
+  const cx = W * (tall ? 0.5 : 0.59),
+    cy = H * (tall ? 0.36 : 0.5);
+  inCut(k, (x) => disc(x, cx, cy, u * (tall ? 27 : 47), '#e8a13a'), true);
+  yield;
+  // Garuda: nine feathers a side
+  for (const d of [1, -1])
+    for (let i = 0; i < 9; i++) {
+      const a = -0.95 + i * 0.2,
+        l = u * (tall ? 40 : 98) * (1 - 0.055 * i),
+        p = (t, b) => [cx + d * (u * 7 + Math.cos(a + b) * l * t), cy + u * 4 + Math.sin(a + b) * l * t];
+      brush(x, [p(0.1, -0.1), p(0.5, -0.03), p(1, 0.12)], u * (tall ? 4 : 7.6), d < 0 && !tall ? '#3a1216' : pal.A2, r, 0.45);
+      if (i % 3 === 2) yield;
+    }
+  title(k);
+}
+function khuderFore(k) {
+  const { f: x, W, H, u, r, pal, tall } = k;
+  // the ground, open
+  const cx = W * (tall ? 0.5 : 0.59),
+    cy = tall ? H * 0.665 : H * 1.02;
+  for (let i = 0; i < 13; i++) {
+    const a = Math.PI + (i / 12) * Math.PI,
+      l = u * (tall ? 26 : 62) * (0.45 + r() * 0.55),
+      P = [[cx + Math.cos(a) * u * 3, cy]];
+    for (let j = 1; j < 6; j++) {
+      const g = a + (r() - 0.5) * 0.5;
+      P.push([P[j - 1][0] + (Math.cos(g) * l) / 5, P[j - 1][1] + (Math.sin(g) * l * 0.34) / 5]);
+    }
+    x.strokeStyle = tall ? pal.P : pal.B;
+    x.lineJoin = 'miter';
+    for (let j = 1; j < P.length; j++) {
+      x.lineWidth = u * 1.5 * (1 - j / 6.2);
+      x.beginPath();
+      x.moveTo(...P[j - 1]);
+      x.lineTo(...P[j]);
+      x.stroke();
+    }
+  }
+  for (let i = 0; i < 16; i++) {
+    const a = r() * 6.28,
+      q = u * (0.7 + r() ** 3 * 4.5),
+      X = r() * W,
+      Y = H * (0.3 + 0.65 * r());
+    if (Math.abs(X - cx) < u * 26 && Y < H * 0.75) continue; // not over him
+    poly(
+      x,
+      i % 3 ? pal.B : pal.A2,
+      ...[0, 1.3, 2.5, 3.9, 5.2].map((o) => [X + Math.cos(a + o) * q * (0.6 + r() * 0.6), Y + Math.sin(a + o) * q * (0.5 + r() * 0.5)]),
+    );
+  }
+  if (tall) edge(k, pal.C, 5);
+}
+function* nominBack(k) {
+  const { x, W, H, u, r, pal, tall } = k;
+  halves(k, pal.A, pal.B, 0.44, 0.44 - 0.13 * (H / W) * 4);
+  // where it fell from
+  const X = W * (tall ? 0.5 : 0.74);
+  inCut(
+    k,
+    (x) => {
+      for (let i = 0; i < 4; i++) {
+        x.strokeStyle = pal.A2;
+        x.lineWidth = u * 2.2;
+        x.beginPath();
+        x.arc(X, H * (tall ? 0.34 : 0.42), u * (12 + i * (tall ? 8 : 14)), 0, 7);
+        x.stroke();
+      }
+    },
+    true,
+  );
+  yield;
+  set(x, W * (tall ? 0.24 : 0.2), H * (tall ? 0.09 : 0.13), -0.13, (x) =>
+    cloud(x, u * (tall ? 12 : 26), u * (tall ? 1.4 : 2.6), tall ? pal.A2 : '#1a3354'),
+  );
+  set(x, W * (tall ? 0.82 : 0.12), H * (tall ? 0.46 : 0.86), -0.13, (x) =>
+    cloud(x, u * (tall ? 11 : 20), u * (tall ? 1.3 : 2.2), tall ? pal.A2 : '#1a3354'),
+  );
+  yield;
+  edge(k, pal.C, tall ? 5 : 8);
+  yield;
+  title(k);
+}
+function nominFore(k) {
+  const { f: x, W, H, u, r, pal, tall } = k,
+    X = W * (tall ? 0.86 : 0.945);
+  // the arrow, too large and too near
+  const g = x.createLinearGradient(0, 0, 0, H * 0.6);
+  g.addColorStop(0, pal.C + '00');
+  g.addColorStop(1, pal.C);
+  set(x, X, 0, 0.05, (x) => {
+    x.fillStyle = g;
+    const h = tall ? H * 0.6 : H;
+    x.fillRect(-u * 0.35, 0, u * 0.7, h);
+    for (const d of [1, -1])
+      for (let i = 0; i < 9; i++)
+        poly(
+          x,
+          i % 4 === 3 ? pal.C : pal.P,
+          [0, h * (0.1 + i * 0.024)],
+          [d * u * 3.1, h * (0.06 + i * 0.024)],
+          [d * u * 3.1, h * (0.078 + i * 0.024)],
+          [0, h * (0.12 + i * 0.024)],
+        );
+  });
+  // two feathers that hang in the air
+  for (const [a, b, t, s] of [
+    [0.56, 0.2, 0.7, 7],
+    [0.5, 0.78, -0.5, 5],
+    [0.88, 0.62, 2.2, 5],
+  ])
+    set(x, W * a, H * (tall ? b * 0.6 : b), t, (x) => {
+      x.fillStyle = pal.P;
+      x.beginPath();
+      x.moveTo(0, -u * s);
+      x.quadraticCurveTo(u * s * 0.34, -u * s * 0.2, 0, u * s * 0.8);
+      x.quadraticCurveTo(-u * s * 0.22, -u * s * 0.2, 0, -u * s);
+      x.fill();
+      x.strokeStyle = pal.B;
+      x.lineWidth = u * 0.18;
+      x.beginPath();
+      x.moveTo(0, -u * s * 0.8);
+      x.lineTo(0, u * s * 1.05);
+      x.stroke();
+    });
+}
+function* tselmegBack(k) {
+  const { x, W, H, u, r, pal, tall } = k;
+  halves(k, pal.A, pal.B, 0.46, 0.3);
+  const cx = W * (tall ? 0.5 : 0.7);
+  disc(x, cx, H * (tall ? 0.2 : 0.3), u * (tall ? 19 : 36), '#cfe9f5');
+  disc(x, cx, H * (tall ? 0.2 : 0.3), u * (tall ? 17.6 : 33.6), '#f3f0e2');
+  yield;
+  // they stand behind her and look at us
+  const L = tall
+    ? [
+        [0.13, 0.66, 0.5, 3],
+        [0.88, 0.64, 0.56, 8],
+        [0.4, 0.62, 0.4, 5],
+      ]
+    : [
+        [0.49, 1.06, 1.0, 3],
+        [0.95, 1.04, 1.06, 8],
+        [0.62, 1.0, 0.72, 5],
+        [0.83, 1.02, 0.8, 12],
+      ];
+  for (const [a, b, s, seed] of L) {
+    set(x, W * a, H * b, 0, (x) => beast(x, H * s, seed, pal.B, '#eaffff', 1));
+    yield;
+  }
+  if (!tall)
+    for (const [a, s, seed] of [
+      [0.06, 0.8, 21],
+      [0.27, 0.92, 9],
+    ])
+      set(x, W * a, H * 1.05, 0, (x) => beast(x, H * s, seed, '#1d1140', '#8fe6ff', 1));
+  yield;
+  title(k, { wide: { y: 0.63 } });
+}
+function tselmegFore(k) {
+  const { f: x, W, H, u, r, pal, tall } = k;
+  // nine strands from above
+  set(x, W * (tall ? 0.5 : 0.9), -u * 2, 0, (x) => strands(x, W * (tall ? 1.05 : 0.24), u * (tall ? 12 : 34), -0.22, pal.B, r));
+  if (tall) edge(k, pal.C, 4);
+}
+function* salkhiBack(k) {
+  const { x, W, H, u, r, pal, tall } = k;
+  halves(k, pal.A, pal.B, 0.42, 0.22);
+  const cx = W * (tall ? 0.55 : 0.66),
+    cy = H * (tall ? 0.3 : 0.36);
+  inCut(k, (x) => disc(x, cx, cy, u * (tall ? 26 : 45), '#fbdc8c'), true);
+  yield;
+  set(x, W * (tall ? 0.2 : 0.9), H * (tall ? 0.52 : 0.2), -0.13, (x) => cloud(x, u * (tall ? 12 : 17), u * (tall ? 1.4 : 2), pal.A2));
+  set(x, W * (tall ? 0.8 : 0.13), H * (tall ? 0.09 : 0.16), -0.13, (x) =>
+    cloud(x, u * (tall ? 11 : 22), u * (tall ? 1.3 : 2.4), tall ? pal.A2 : '#4a1a1c'),
+  );
+  yield;
+  // the road she has made
+  for (let i = 0; i < 7; i++) {
+    const y = H * (tall ? 0.56 : 0.86) + i * u * 2.6;
+    brush(
+      x,
+      [
+        [-W * 0.05, y + W * 0.1],
+        [W * 0.5, y + W * 0.03],
+        [W * 1.05, y - W * 0.05],
+      ],
+      u * (1.6 + r() * 2.4),
+      i % 2 ? pal.C : pal.A2,
+      r,
+      0.9,
+    );
+  }
+  yield;
+  edge(k, pal.C, tall ? 5 : 8);
+  title(k);
+}
+function salkhiFore(k) {
+  const { f: x, W, H, u, r, pal, tall } = k;
+  for (let i = 0; i < 6; i++)
+    spatter(x, W * (0.3 + 0.13 * i), H * (tall ? 0.6 : 0.97), -1.9 + i * 0.16, u * 26, 9, i % 2 ? pal.B : pal.C, r);
+}
+/** a row of teeth from an edge of the picture. d 1: they grow downward */
+function teeth(x, W, y0, h, n, d, col, r) {
+  const P = [[-W * 0.02, y0 - d * h * 3]];
+  for (let i = 0; i <= n; i++) {
+    const a = (i / n) * W,
+      b = ((i + 0.5) / n) * W,
+      m = 1 - 0.55 * Math.abs(i / n - 0.5) * 2,
+      l = h * (0.65 + 0.5 * r()) * (1.35 - m * 0.55);
+    P.push([a - (W / n) * 0.05, y0 + d * h * 0.1 * r()], [b + (r() - 0.5) * (W / n) * 0.25, y0 + d * l]);
+  }
+  P.push([W * 1.02, y0], [W * 1.02, y0 - d * h * 3]);
+  poly(x, col, ...P);
+}
+function* mangasBack(k) {
+  const { x, W, H, u, r, pal, tall } = k;
+  k.cut = [
+    [0, 0],
+    [0, 0],
+    [0, H],
+    [0, H],
+  ];
+  poly(x, pal.A, [0, 0], [W, 0], [W, H], [0, H]);
+  for (let i = 0; i < 26; i++) {
+    // the breath of it
+    const a = r() * 6.28,
+      cx = W * (tall ? 0.5 : 0.6),
+      cy = H * (tall ? 0.34 : 0.5),
+      p = (t) => [cx + Math.cos(a) * W * t, cy + Math.sin(a) * W * t];
+    brush(x, [p(0.2 + r() * 0.2), p(0.6), p(0.95)], u * (2 + r() * 6), i % 3 ? pal.A2 : pal.C, r, 0.8);
+    if (i % 6 === 5) yield;
+  }
+  teeth(x, W, H * (tall ? 0.02 : 0.05), H * (tall ? 0.1 : 0.2), tall ? 6 : 9, 1, pal.C, r);
+  yield;
+  title(k, { wide: { y: 0.66, x: 0.05, w: 0.9 }, tall: { y: 0.27 } });
+}
+function mangasFore(k) {
+  const { f: x, W, H, u, r, pal, tall } = k;
+  if (tall) {
+    teeth(x, W, H * 0.7, H * 0.09, 7, -1, pal.B, r);
+    poly(x, pal.B, [0, H * 0.69], [W, H * 0.69], [W, H * 1.02], [0, H * 1.02]);
+  } else {
+    // the lower jaw closes over the words
+    const n = 11,
+      P = [[-1, H + 1]];
+    for (let i = 0; i <= n; i++) {
+      const base = H * (0.66 + 0.24 * ease((i / n - 0.28) / 0.35));
+      P.push([(i / n) * W, base], [((i + 0.5) / n) * W, base - H * (0.07 + 0.07 * r())]);
+    }
+    P.push([W + W * 0.1, H * 0.9], [W + W * 0.1, H + 1]);
+    poly(x, pal.B, ...P);
+  }
+}
+function* dolgorBack(k) {
+  const { x, W, H, u, r, pal, tall } = k;
+  halves(k, pal.A, pal.B, 0.52, 0.34);
+  inCut(
+    k,
+    (x) => {
+      for (let i = -1; i < 3; i++)
+        set(x, W * (tall ? 0.1 : 0.3), H * (0.24 + i * (tall ? 0.2 : 0.36)), -0.13, (x) =>
+          hammer(x, 9, u * (tall ? 9 : 17), u * (tall ? 1.6 : 2.9), pal.A2),
+        );
+    },
+    true,
+  );
+  yield;
+  edge(k, pal.C, tall ? 5 : 9);
+  yield;
+  title(k);
+}
+function dolgorFore(k) {
+  const { f: x, W, H, u, r, pal, tall } = k;
+  // what runs down belongs to the dead
+  for (let i = 0; i < (tall ? 5 : 9); i++) {
+    const X = W * (tall ? 0.55 + 0.45 * r() : 0.66 + 0.33 * r()),
+      l = H * (0.05 + 0.18 * r()),
+      w = u * (0.3 + r() * 0.6);
+    x.fillStyle = pal.C;
+    x.fillRect(X - w / 2, -1, w, l);
+    x.beginPath();
+    x.ellipse(X, l, w * 0.85, w * 1.5, 0, 0, 7);
+    x.fill();
+  }
+}
+function* surenBack(k) {
+  const { x, W, H, u, r, pal, tall } = k;
+  halves(k, pal.A, pal.B, 0.55, 0.34);
+  yield;
+  // the ninth banner, all of it hair
+  for (let i = 0; i < 9; i++) {
+    const X = W * (tall ? 0.04 + i * 0.12 : 0.46 + i * 0.072),
+      p = (t) => [X + Math.sin(t * 3 + i) * u * 2 + t * t * u * 14, -u * 3 + t * H * (tall ? 0.62 : 1.02)];
+    brush(x, [0, 0.2, 0.4, 0.6, 0.8, 1].map(p), u * (tall ? 4 : 6.5), i % 3 === 1 ? pal.P : pal.A2, r, 0.8);
+    if (i % 3 === 2) yield;
+  }
+  edge(k, pal.C, tall ? 4 : 6);
+  title(k);
 }
 function* baseBack(k) {
   const { x, W, H, u, pal, tall } = k;
@@ -207,6 +715,130 @@ function* baseBack(k) {
   );
   yield;
   title(k);
+}
+
+// ---------- what happens around the move
+/** Nomin's arrow: it left at frame 64, straight up, and comes back on the accent, a hand from the head of the one who lies there */
+function fallingArrow(v, f) {
+  const { view, r } = v;
+  if (!v.shaft) {
+    const g = (v.shaft = new THREE.Group()),
+      o = view.props.arrow.clone(true);
+    toonify(o, 0.006);
+    o.rotation.x = Math.PI / 2; // the point is down
+    o.scale.setScalar(1.25);
+    g.add(o);
+    view.scene.add(g);
+  }
+  const h = r.b.pt.mouth ? r.b.at('mouth', _a) : _a.set(r.bx, 0, 0.7),
+    left = v.q.at - f;
+  v.shaft.visible = left <= 7;
+  v.shaft.position.set(h.x + 0.3, 0.56 + Math.max(0, left) * 0.75, h.z + 0.12);
+  v.shaft.rotation.z = -0.1;
+  if (f === 64) {
+    const p = r.a.at('handL', _a);
+    view.fx.add.emit({ x: p.x, y: p.y + 0.5, z: p.z, k: 1, vy: 0.55, drag: 1, s: 0.05, st: 60, life: 14, r: 1, gc: 0.93, b: 0.75, a: 1 });
+  }
+}
+/** what stands up behind Tselmeg: flat, black, taller than the gers. On the beat all the heads have turned */
+function shadows(v, f) {
+  const { view, r, q } = v;
+  if (!v.crowd) {
+    v.crowd = [
+      [-2.1, 4.1, 3],
+      [-0.75, 3.3, 5],
+      [0.95, 3.7, 12],
+      [2.4, 4.4, 8],
+    ].map(([x, h, seed], i) => {
+      const c = document.createElement('canvas'),
+        g = c.getContext('2d');
+      c.width = 512; // the two pictures of it side by side: head away, head toward us
+      c.height = 384;
+      for (const k of [0, 1]) {
+        g.setTransform(1, 0, 0, 1, 128 + k * 256, 380);
+        beast(g, 350, seed, '#05030f', '#dff8ff', k);
+      }
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.repeat.x = 0.5;
+      const m = new THREE.Mesh(
+        new THREE.PlaneGeometry(256 / 384, 1).translate(0, 0.5, 0),
+        new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, fog: false }),
+      );
+      m.position.set(r.x + x, -0.02, -1.5 + i * 0.01);
+      m.scale.setScalar(h * 1.09);
+      m.renderOrder = 6;
+      m.userData.t = 18 + i * 9;
+      view.scene.add(m);
+      return m;
+    });
+  }
+  v.crowd.forEach((m, i) => {
+    const t = ease((f - m.userData.t) / 34);
+    m.visible = t > 0;
+    m.scale.y = m.scale.x * (0.12 + 0.88 * t);
+    m.material.opacity = Math.min(1, t * 2);
+    m.material.map.offset.x = f > q.at - 14 + i * 3 ? 0.5 : 0;
+  });
+}
+/** Temüülen holds on: he leans with the back of the horse */
+function rider(v, f) {
+  const { a } = v.r,
+    b = a.boy;
+  if (!b) return;
+  const s = a.at('saddle', _a),
+    n = a.bones.neck.getWorldPosition(_b),
+    up = Math.atan2(n.y - s.y, Math.hypot(n.x - s.x, n.z - s.z)) - 0.62;
+  b.play('ride', f, 1);
+  b.place(s.x, 0, 1, s.z);
+  b.pivot.rotation.y = a.pivot.rotation.y - (f >= 60 ? 34 * RAD : 0.35);
+  b.model.rotation.x = -up * 0.8;
+  _c.set(0, 0.68, 0).applyEuler(b.model.rotation).applyAxisAngle(UP, b.pivot.rotation.y);
+  b.root.position.set(s.x - _c.x, s.y - _c.y, s.z - _c.z);
+  b.physics(0.8);
+  b.express('shout');
+  b.look.smear.value = 0;
+  b.root.visible = a.root.visible = f < 60 || f > 63;
+}
+const UP = V(0, 1, 0);
+/** the three heads of the Mangas open their eyes one after the other. They share one painted face, so the mesh is divided into three */
+function lids(v, f) {
+  const { a } = v.r,
+    shut = v.view.faces.mangas_blink,
+    wide = v.view.faces.mangas_shout;
+  v.light(0.2 + 0.8 * ease((f - 8) / 90));
+  if (!a.three) {
+    a.three = [];
+    a.model.traverse((o) => {
+      if (!o.isSkinnedMesh || o.material.name !== 'face') return;
+      const g = o.geometry,
+        J = g.attributes.skinIndex,
+        N = o.skeleton.bones.map((b) => (b.name.startsWith('dyn_hL') ? 1 : b.name.startsWith('dyn_hR') ? 2 : 0)),
+        ix = [[], [], []];
+      for (let i = 0; i < g.index.count; i += 3) {
+        const t = [0, 1, 2].map((k) => g.index.getX(i + k));
+        ix[N[J.getX(t[0])]].push(...t);
+      }
+      const n = new THREE.BufferGeometry();
+      Object.assign(n.attributes, g.attributes);
+      n.setIndex(ix.flat());
+      ix.reduce((s, q, k) => (n.addGroup(s, q.length, k), s + q.length), 0);
+      o.geometry = n;
+      const m0 = o.material;
+      a.three = o.material = [0, 1, 2].map(() => {
+        const m = m0.clone();
+        Object.assign(m, { defines: m0.defines, onBeforeCompile: m0.onBeforeCompile, customProgramCacheKey: m0.customProgramCacheKey });
+        m.userData = m0.userData;
+        return m;
+      });
+      a.rest = m0.userData.rest || m0.map;
+    });
+  }
+  [92, 40, 62].forEach((t, i) => {
+    if (!a.three[i]) return;
+    const open = f >= (v.q.at > 0 ? t : 0);
+    a.three[i].map = f > 102 ? wide || a.rest : open ? a.rest : shut || a.rest;
+  });
 }
 
 // ---------- the scabbard of Tömör: hangs on his left hip in every fight, and takes the blade back when he has won
@@ -290,12 +922,12 @@ export const CSS = `#win{cursor:pointer;overflow:hidden}
 @keyframes vpB{to{transform:scale(1.012)}}@keyframes vpF{0%{transform:scale(1.045)}1.2%{transform:scale(1.002)}100%{transform:scale(1.03)}}@keyframes vpN{0%{transform:scale(1.09)}1.2%{transform:scale(1.004)}100%{transform:scale(1.055)}}
 .vp.i1{background:var(--vp)}.vp.i1 canvas:not(:nth-child(2)),.vp.i2 canvas:not(:nth-child(2)){visibility:hidden}.vp.i1 canvas{filter:brightness(0)}
 .vp.i2{background:#0b0709}.vp.i2 canvas{filter:brightness(0) invert(1)}
-.vt{position:absolute;display:none;left:4.6vw;bottom:calc(var(--strip) + 3vh);width:min(37vw,600px);color:var(--vp);--strip:108px}.vt.on{display:block}
+.vt{position:absolute;display:none;left:4.6vw;bottom:calc(var(--low) + 3vh);width:min(38vw,680px);color:var(--vp);--low:104px;translate:0 calc(-1*var(--up,0px));transition:translate .26s cubic-bezier(.2,.9,.3,1)}.vt.on{display:block}
 .vt b{display:block;font:800 clamp(14px,2.3vh,19px)/1.2 var(--txt);letter-spacing:.02em;color:var(--va);margin-bottom:.35em}
-.vt p{margin:0;font-weight:800;font-size:clamp(17px,3.5vh,32px);line-height:1.2;text-wrap:balance}.vt small{display:block;font-size:clamp(13px,2vh,17px);font-weight:600;margin-top:.3em;opacity:.85}
+.vt p{margin:0;font-weight:800;font-size:clamp(17px,4vh,38px);line-height:1.2;text-wrap:balance}.vt small{display:block;font-size:clamp(13px,2vh,17px);font-weight:600;margin-top:.3em;opacity:.85}
 .vt .mk{display:flex;gap:8px;margin-bottom:.8em}.vt .mk:empty{display:none}.vt .mk i{font:italic 900 clamp(18px,3vh,26px)/1 var(--big);background:var(--vc);color:var(--vp);padding:.2em .55em .26em;transform:rotate(-3deg)}
-@media(max-height:520px){.vt{--strip:84px;width:36vw}}
-@media(max-aspect-ratio:1/1){.vt{--strip:236px;left:5vw;width:88vw}}`;
+@media(max-height:520px){.vt{--low:70px;width:36vw}}
+@media(max-aspect-ratio:1/1){.vt{--low:0px;left:5vw;width:88vw}.vp canvas:nth-child(3){translate:0 calc(-1*var(--up,0px));transition:translate .26s cubic-bezier(.2,.9,.3,1)}}`;
 /** the move, the freeze and the poster. o is the Outcome: it has the view, the sounds, the texts and the fight */
 export class Victory {
   constructor(o) {
@@ -365,9 +997,10 @@ export class Victory {
     const { r, q, view } = this,
       { a, b } = r,
       f = ++r.f;
-    a.play(q.clip, f, 1);
-    a.place(r.x, 0, 1, 0);
-    a.pivot.rotation.y = Math.PI / 2 - q.turn * RAD;
+    a.play(...(q.act?.(f) || [q.clip, f]), 1);
+    const [gx, gz, gy] = q.go?.(f) || [0, 0, 0];
+    a.place(r.x + gx, gy || 0, 1, gz);
+    a.pivot.rotation.y = Math.PI / 2 - (q.turn.call ? q.turn(f) : q.turn) * RAD;
     if (!f) a.resetDyn = b.resetDyn = 3;
     if (a.scab) a.scab.k = ease((f - 84) / 8);
     this.o.extras(a, q.clip, f);
@@ -392,6 +1025,7 @@ export class Victory {
     const { r, q } = this;
     if (!r) return null;
     const L = q.shots,
+      tall = asp < 1,
       f = Math.max(0, r.f);
     let i = 0;
     while (i < L.length - 1 && L[i + 1][0] <= f) i++;
@@ -399,10 +1033,9 @@ export class Victory {
       end = L[i + 1]?.[0] ?? q.at,
       t = clamp((f - f0) / (end - f0)),
       e = how === 'out' ? 1 - (1 - t) ** 3 : how === 'in' ? t * t : t,
-      O = { A: 0, E: 0, w: 1.5, h: 2, fov: 30, roll: 0, sx: 0, sy: 0, ...c0 },
-      Z = { ...O, ...c1 },
+      O = { A: 0, E: 0, w: 1.5, h: 2, fov: 30, roll: 0, sx: 0, sy: 0, ty: 0, ...c0, ...(tall ? c0.tall : null) },
+      Z = { ...O, ...c1, ...(tall ? c1.tall : null) },
       m = (k) => O[k] + (Z[k] - O[k]) * e,
-      tall = asp < 1,
       fov = m('fov'),
       tan = Math.tan((fov * RAD) / 2),
       A = m('A') * RAD,
@@ -411,7 +1044,7 @@ export class Victory {
     T.set(r.x, 0, 0);
     ['x', 'y', 'z'].forEach((k, j) => (T[k] += O.T[j] + (Z.T[j] - O.T[j]) * e));
     const sx = tall ? 0 : m('sx') * 2 * d * tan * asp,
-      sy = (tall ? (Z.ty ?? 0) : m('sy')) * 2 * d * tan;
+      sy = m(tall ? 'ty' : 'sy') * 2 * d * tan;
     T.x -= Math.cos(A) * sx;
     T.z += Math.sin(A) * sx;
     T.y -= sy;
@@ -465,6 +1098,7 @@ export class Victory {
     r.t = 0;
     r.calm = this.view.amp < 1;
     r.kind = null;
+    q.halt?.(this);
     r.a.trail.pts.length = 0;
     r.a.trail.update();
     for (const [s, v, late] of q.end) o.snd.play(s, v, 0, late || 0);
@@ -482,6 +1116,16 @@ export class Victory {
       hx = (k) => '#' + c.clone().multiplyScalar(k).getHexString();
     return this.q.pal || { A: hx(0.8), A2: hx(0.6), B: '#17110f', C: hx(0.35), P: '#fbf1da' };
   }
+  /** the light of the place, on the fighters only: the ground behind them has `dim` */
+  light(k) {
+    const st = this.view.stage;
+    st.key.intensity = st.keyI * k;
+    st.hemi.intensity = st.hemiI * k;
+  }
+  /** a few steps in which only things in the air move: they hang there when time stops */
+  still(n) {
+    while (n--) this.view.fx.update();
+  }
   *paint() {
     const { r, q, o, poster } = this,
       M = poster.measure();
@@ -492,13 +1136,13 @@ export class Victory {
       u: M.H / 100,
       r: rng(4711 + r.a.id.length * 97),
       pal: this.pal,
-      name: o.tx(o.CHARS[r.a.id].name),
+      name: o.tx(o.CHARS[r.a.id].name).toUpperCase(),
       id: r.a.id,
     };
     yield;
     yield* (q.draw || baseBack)(k);
     yield;
-    grain(k.x, k.W, k.H, 0.16);
+    grain(k.x, k.W, k.H, 0.1);
     yield;
     q.fore?.(k);
   }
@@ -538,10 +1182,17 @@ export class Victory {
     if (who !== id) s.textContent = o.tx(o.CHARS[who].name);
     else s.remove();
   }
+  /** the results are h pixels high: the words make room for them */
+  lift(h) {
+    const b = this.say.getBoundingClientRect().bottom;
+    this.o.el.style.setProperty('--up', Math.max(0, Math.round(b - (innerHeight - h - 14))) + 'px');
+  }
   stop() {
     if (!this.r) return;
+    this.o.el.style.removeProperty('--up');
     const { a } = this.r;
     if (a.scab) a.scab.k = 0;
+    this.q.gone?.(this);
     this.r = null;
     this.jobs = null;
     this.say.className = 'vt';
