@@ -349,9 +349,14 @@ export class Wear {
     if (n) this.cut();
     return n;
   }
+  /** seen once, out of sight: now they wait until they are needed */
+  cool() {
+    this.warm = 0;
+    for (const f of this.fly) if (!f.on) for (const m of f.parts) m.visible = false;
+  }
   /** once for every step of the fight */
   step(wall, floor) {
-    if (this.warm && !--this.warm) for (const f of this.fly) if (!f.on) for (const m of f.parts) m.visible = false;
+    if (this.warm && !--this.warm) this.cool();
     for (const f of this.fly) {
       if (!f.on || f.rest) continue;
       const soft = f.kind === 'cloth';

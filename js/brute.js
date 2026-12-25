@@ -47,13 +47,13 @@ vec4 mark(vec2 p,float ty,float sd,float gr){
     c=mix(c,lit,k.y*.55*(1.-bowl));al=max(al,k.y*.6);
     float cr=max(k.x,ring);c=mix(c,deep*.4+glow*smoothstep(.7,.1,r),cr);al=max(al,cr);al*=smoothstep(1.,.92,r);}
   else if(ty<2.5){float a=.5+.5*p.x,v=p.y+(mn(vec2(p.x*7.+sd,sd))-.5)*.35,w=mix(.25,.62,smoothstep(0.,.55,a))*smoothstep(1.02,.86,a)*smoothstep(-.02,.12,a);
-    float g=smoothstep(w,w*.45,abs(v)),e=smoothstep(.26,.0,abs(abs(v)-w-.06))*step(.05,w),str=.6+.5*mn(vec2(p.x*3.,p.y*17.+sd));
-    c=mix(soil,deep,g*.8*str);c=mix(c,lit,e*.8*(.6+.6*mn(p*vec2(16.,7.)+sd)));al=max(g*.9,e*.8)*smoothstep(1.,.8,abs(p.y));}
+    float g=smoothstep(w,w*.45,abs(v)),e=smoothstep(.26,.0,abs(abs(v)-w-.06))*step(.05,w),str=.62+.38*mn(vec2(p.x*3.,p.y*17.+sd));
+    float eb=e*smoothstep(.25,.7,mn(p*vec2(9.,5.)+sd));c=mix(soil*.8,deep,g*str);c=mix(c,lit,eb*.8);al=max(g*.92,eb*.7)*smoothstep(1.,.8,abs(p.y));}
   else if(ty<3.5){float w=.10*(1.-p.x*p.x)+.012,v=abs(p.y+(mn(vec2(p.x*20.,sd))-.5)*.05);float g=smoothstep(w,w*.5,v),e=smoothstep(w*5.,w,v);c=mix(lit,deep*.3,g);al=max(g,e*.55)*smoothstep(1.,.9,abs(p.x));}
   else if(ty<4.5){vec2 q=p*1.1+vec2(.1,0.);float r=length(q),u=smoothstep(.2,.1,abs(r-.62))*step(-.55,q.x)+smoothstep(.45,.1,r)*.25;float e=smoothstep(.16,.02,abs(r-.86))*.6;c=mix(lit,deep,clamp(u*1.3,0.,1.));al=max(u*.95,e*.6);}
   else if(ty<5.5){float r=length(p)+(mn(p*4.+sd)-.5)*.5;c=deep*.5+glow*.25*smoothstep(.4,.0,r);al=smoothstep(1.,.1,r)*.62;}
   else if(ty<6.5){float v=p.y*2.6+(mn(vec2(p.x*2.+sd,sd))-.5)*1.6,a=smoothstep(1.,.3,abs(p.x))*smoothstep(1.,.4,abs(p.y)),s=sin(v*4.2);c=mix(deep,lit,smoothstep(-.3,.6,s));al=a*(.16+.44*abs(s));}
-  else{float r=length(p);float rg=.5+.5*sin(r*r*26.-gr*.0+sd*0.);float ln=smoothstep(.72,.98,rg);c=mix(deep*.35,lit*.7,ln*.35*smoothstep(.1,.6,r));al=smoothstep(1.,.12,r)*(.62+.2*ln);vec4 k=rays(p,9.,3.,.03);c=mix(c,deep*.15+glow,k.x);al=max(al,k.x*.9);al*=smoothstep(1.,.8,r);}
+  else{float r=length(p);float rg=.5+.5*sin(r*r*26.-gr*.0+sd*0.);float ln=smoothstep(.72,.98,rg);c=mix(deep*.35,lit*.7,ln*.35*smoothstep(.1,.6,r));al=smoothstep(1.,.2,r)*(.86+.14*ln);vec4 k=rays(p,9.,3.,.03);c=mix(c,deep*.15+glow,k.x);al=max(al,k.x*.9);al*=smoothstep(1.,.8,r);}
   return vec4(c,al);
 }`;
 
@@ -138,7 +138,7 @@ const slabGeo = () => {
         L.push(q);
       };
     add(new THREE.CylinderGeometry(0.011, 0.011, 0.72, 5).translate(0, 0.34, 0), '#c9a26a');
-    for (const a of [0, 2.09, 4.19]) add(new THREE.PlaneGeometry(0.075, 0.17).translate(0.045, 0.6, 0).rotateY(a), '#f1e8da');
+    for (const a of [0, 2.09, 4.19]) add(new THREE.PlaneGeometry(0.04, 0.13).translate(0.028, 0.61, 0).rotateY(a), '#f1e8da');
     add(new THREE.CylinderGeometry(0.014, 0.014, 0.03, 5).translate(0, 0.49, 0), '#d8342c');
     const n = L.reduce((s, g) => s + g.attributes.position.count, 0),
       o = new THREE.BufferGeometry();
@@ -275,6 +275,7 @@ export class Brute {
   /** the ground, the air and the clothes as they were. Between rounds, fights, scenes and menus */
   clear() {
     this.reset();
+    this.view.shake = 0;
     for (const q of [this.marks, this.slabs, this.scraps, this.arrows]) q.clear();
     this.wraiths.clear();
     this.fx.clear();
@@ -834,7 +835,7 @@ export class Brute {
     a.wear?.soil(0.1 + 0.12 * k);
     f.mark = this.rug
       ? this.mark(FOLD, p.x, 0.15, 0.4, 0.3, 0, 0.9)
-      : this.mark(FURROW, p.x, 0.12, 0.3, 0.2 + 0.1 * k, dir > 0 ? 0 : Math.PI, 1);
+      : this.mark(FURROW, p.x, 0.16, 0.3, 0.32 + 0.16 * k, dir > 0 ? 0 : Math.PI, 1);
     this.say('skid', 0.5 + 0.5 * k, p.x, 0.07);
   }
   /** where the body is drawn, measured from where the fight has it */
@@ -863,6 +864,9 @@ export class Brute {
       this.rock(0.02 + 0.03 * f.k);
       if (this.rug) this.st.jolt?.(0.25 * f.k);
     }
+    if (t === 20 && !this.rug)
+      for (let i = 0; i < 2 + 3 * f.k; i++)
+        this.fx.stone(p.x + a.ox + f.dir * (0.2 + R() * 0.35), 0.05, -0.1 + R() * 0.55, f.dir * 0.008, 0.012, 0, 0.45 + R() * 0.5, true); // what it has pushed in front of itself
     if (t > 11 && t < 22 && t % 2) this.sweep(p.x + a.ox, f.dir, 1, 0.5, 0.15);
     if (t <= 20 && f.mark && f.mark.type === FURROW) {
       const x1 = p.x + a.ox + f.dir * 0.3,
@@ -1213,7 +1217,7 @@ export class Brute {
   /** the ground and the light bend toward it, a little more each time it strikes */
   sink(p, F) {
     this.sagV *= 0.965;
-    const k = 0.34 + 0.66 * Math.min(1.4, this.sagV);
+    const k = 0.62 + 0.4 * Math.min(1.4, this.sagV);
     if (!this.sag) {
       this.sag = this.mark(SAG, p.x, 0, 1, 0.7, 0, 0);
       this.sag.x = p.x;
@@ -1223,7 +1227,7 @@ export class Brute {
     q.x += (p.x - q.x) * 0.2;
     q.w = 1.15 + 0.55 * k;
     q.d = 0.72 + 0.3 * k;
-    q.a = (this.rug ? 0.45 : 0.62) * k * (1 - Math.min(0.7, p.y));
+    q.a = (this.rug ? 0.5 : 0.95) * k * (1 - Math.min(0.7, p.y));
     this.lay(q);
     this.st.pull.value.set(q.x, k * 1.3, 0);
     this.st.sag = 0.12 + 0.6 * Math.min(1, this.sagV);
@@ -1251,7 +1255,7 @@ export class Brute {
   /** a picture has been drawn */
   drawn() {
     if (this.warm > 1) this.warm = Math.max(1, this.warm > 20 ? 20 : 1);
-    for (const a of this.view.actors) if (a.wear?.warm > 1) a.wear.warm = a.wear.warm > 20 ? 20 : 1;
+    for (const a of this.view.actors) if (a.wear?.warm) a.wear.warm > 20 ? (a.wear.warm = 20) : a.wear.cool();
   }
   move(F) {
     const { marks, slabs, scraps, arrows } = this,

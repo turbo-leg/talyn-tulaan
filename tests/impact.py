@@ -1,6 +1,7 @@
 # The weight of every blow, seen: one row per fighter, for a light hit, a heavy one, a throw, the landing, the end of the track, dress coming apart, the last blow.
 #   python3 tests/impact.py [fighter,fighter|all] [stage|own] [WxH] [full|low|off]  ->  tests/out/impact_*.jpg
 #   python3 tests/impact.py clean        nothing may be left between rounds, fights, scenes and menus
+#   python3 tests/impact.py rules        the picture never changes the fight; the silence, the settings, Dolgor
 import sys
 from st3h import *
 JS='''window.IM={acc:0,
@@ -37,10 +38,10 @@ if __name__=='__main__':
     who,st,size,amp=(sys.argv[1:]+['all','own','1280x720','full'][len(sys.argv)-1:])[:4]
     os.makedirs(ROOT+'/tests/out',exist_ok=True)
     with sync_playwright() as p:
-        W,H=map(int,size.split('x')) if who!='clean' else (480,270)
+        W,H=map(int,size.split('x')) if who not in('clean','rules') else (480,270)
         b,pg=game(p,W,H); pg.on('pageerror',lambda e:errs.append(str(e))); pg.evaluate(JS); pg.add_style_tag(content='#ann,#sup,.cmb{display:none!important}')
         if amp!='full': pg.evaluate("a=>{TT.settings.prefs.shake=a;TT.view.amp={low:.4,off:0}[a];TT.view.calm=a==='off'}",amp)
-        if who=='clean': r=__import__('impact_clean').run(pg,errs); b.close(); raise SystemExit(r)
+        if who in('clean','rules'): M=__import__('impact_clean'); r=(M.run if who=='clean' else M.rules)(pg,errs); b.close(); raise SystemExit(r)
         k=480/W; sz=(480,int(H*k))
         for a in (list(FOE) if who=='all' else who.split(',')):
             s=OWN[a] if st=='own' else st; ims=row(pg,a,s,sz); G=Image.new('RGB',(sz[0]*4,sz[1]*3))
