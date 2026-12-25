@@ -36,6 +36,6 @@ The battle shouts and pain sounds are part of part 1: 50 short sound effects, 1,
 > 4. Record the rest of part 1: `node tools/voice.mjs --who <name>` for each of the nine. It makes three clips at a time (`--jobs 5` is faster if the plan allows it). If it stops, run the same command again: finished clips are kept and not paid for twice.
 > 5. Record the shouts: `node tools/sfx.mjs --only hey,ow`.
 > 6. Run the nine dry runs and `node tools/sfx.mjs --dry --only hey,ow` again. All must say 0.
-> 7. Commit only `assets/voice`, `assets/sfx`, `tools/voices.json`, `tools/recorded.json` and `tools/recorded_sfx.json`, push the branch and open a pull request. Do not merge it.
+> 7. Commit only `assets/voice` (with its `packs`, which the script makes by itself), `assets/sfx`, `tools/voices.json`, `tools/recorded.json` and `tools/recorded_sfx.json`, push the branch and open a pull request. Do not merge it.
 
 The other sound effects are a separate job (`node tools/sfx.mjs --dry` shows what is missing). Every one already has a synthesised version, so they can wait.

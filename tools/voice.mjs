@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { allLines } from '../js/story.js';
 import { isCue } from '../js/lines.js';
+import { write as pack } from './packs.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)),
   root = path.join(here, '..'),
   out = path.join(root, 'assets', 'voice'),
@@ -47,6 +48,7 @@ if (arg('prune')) {
   fs.writeFileSync(manFile, JSON.stringify(man, null, 1));
   fs.writeFileSync(hashFile, JSON.stringify(done, null, 1));
   console.log(`${gone.length} old recordings removed, ${Object.keys(man).length} kept`);
+  pack();
   process.exit();
 }
 const chars = jobs.reduce((n, j) => n + j[j.lang].length, 0);
@@ -160,6 +162,7 @@ const queue = [...jobs],
     while (queue.length && !failed) await record(queue.shift()).catch((e) => (failed ??= e));
   };
 await Promise.all(Array.from({ length: Math.min(8, Math.max(1, +arg('jobs') || 3)) }, worker));
+pack();
 if (failed) {
   console.error(`Stopped after ${n} of ${jobs.length}: ${failed.message}\nRun the same command again to go on.`);
   process.exit(1);
