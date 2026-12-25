@@ -23,7 +23,7 @@ function skill(lv) {
   };
 }
 /** Dolgor: slower to begin anything than others at the same level, quicker to see a habit and to answer it */
-const KNOWS = (k) => ({ idle: k.idle * 1.6 + 10, learn: k.learn * 1.3, combo: k.combo * 0.9, punish: Math.min(0.9, k.punish * 1.15) });
+const KNOWS = (k) => ({ idle: k.idle * 1.6 + 11, learn: k.learn * 1.3, combo: k.combo * 0.9, punish: Math.min(0.9, k.punish * 1.15) });
 // Characters. want: the gap they like to keep; the rest are weights.
 const STYLE = {
   khuder: { want: 0.5, press: 1.5, zone: 0.5, jump: 0.7, hold: 2.4, back: 0.3, dash: 1.1 },
@@ -82,7 +82,7 @@ function kitOf(p) {
           adv: { tselmegs2: 9, mangass2: 2.2 }[p.id + k] || adv || 0, // how far it carries
           speed: { tselmegs2: 9, mangass2: 0.5 }[p.id + k] || m.adv?.[2] || 0,
           shot,
-          ghost: p.id + k === 'tselmegs2', // nothing touches her at the start of it
+          ghost: p.id + k === 'tselmegs2', // nothing touches her at the start of it, and she ends up behind you
           drop: p.id + k === 'nomins3', // it comes down from above, where the other one stood
           near: m.box?.[0] || 0, // a long weapon misses whoever stands inside it
           hold: !!m.grab || k === 'throw',
@@ -324,7 +324,7 @@ export class AI {
     if (this.q.length) {
       const s = this.q[0],
         { n, dir = 0, if: test, ...b } = s;
-      if (test && p.free && !test(gap)) {
+      if (test && (p.free || p.state === 'dash') && !test(gap)) {
         // walk until the condition holds, then carry on
         if (--s.n <= 0) this.q.length = 0;
         return X(dir);
@@ -406,7 +406,7 @@ export class AI {
       if (seen && m.shot && o.f < m.s + 1) return { t: 'shot', key: this.key, m, k: o.move, eta: 99 };
     }
     for (const q of F.proj) {
-      if (q.o !== o || q.dead) continue;
+      if (q.o !== o || q.dead || q.gap > 99) continue; // the falcon, once it has struck, only flies on
       if (q.kind === 'mark') {
         if (Math.abs(q.x - p.x) < 0.75) return { t: 'shot', key: 'q' + q.id, eta: 6, drop: 1 };
         continue;
@@ -459,7 +459,7 @@ export class AI {
         if ((p.id === 'nomin' || p.id === 'tomor') && gap < 1) return go('s2');
       }
       // open hands, if there is time to open them and the blow is one that hands can take
-      if (this.kit.s1.catch && !d.m.low && !d.m.hold) {
+      if (this.kit.s1.catch && !d.m.low && !d.m.hold && !d.m.ghost) {
         const left = d.m.s - o.f;
         if (left > 4 && left < 21 && this.once('hands', d.key, K.punish * (0.35 + 0.8 * often))) {
           this.q.length = 0;
@@ -525,7 +525,7 @@ export class AI {
         this.plan({ n: 10, dir: 1 }, { n: 8, dir: 1, if: (g) => g < this.kit.lk.far }, { n: 2, ...BTN.lk });
         return X(1, { dash: 1 });
       }
-      if (time > 1) return X(0);
+      if (time > 1) return X(-1); // not let go and pulled back again: that would be a dash away from her
       if (p.st >= 2 && gap < 2.8 && this.once('under', d.key, K.wind * K.trick)) return { wi: 1 };
     }
     // knows it by heart: jump in as it leaves the hand
@@ -572,7 +572,7 @@ export class AI {
       t =
         (early
           ? before + (m.drop ? 16 : 0)
-          : Math.min(left, 99) + (m && this.share(o.move) > 0.4 ? m.s * (m.shot ? 0.9 : m.ghost ? 0.4 : 0.15 + 0.85 * K.trick) : 0)) -
+          : Math.min(left, 99) + (m && this.share(o.move) > 0.4 ? m.s * (m.shot ? 0.9 : m.ghost ? 0.15 : 0.15 + 0.85 * K.trick) : 0)) -
         K.slop;
     if (t < 4) return null;
     let best = null,
