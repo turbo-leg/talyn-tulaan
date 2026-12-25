@@ -35,6 +35,16 @@ export const NORMALS = {
   jk: { dmg: 68, box: [-0.1, 1.05, 0.1, 1.35], hs: 24, bs: 16, kb: 0.06, stop: 9, hit: 'H', over: 1, heavy: 1 },
 };
 
+/** where a path in data.js (CINE, hold) is at frame f: how far in front, how high */
+const along = (L, f) => {
+  let i = 0;
+  while (i < L.length - 2 && L[i + 1][0] <= f) i++;
+  const a = L[i],
+    b = L[i + 1],
+    t = Math.max(0, Math.min(1, (f - a[0]) / (b[0] - a[0]))),
+    e = b[3] === 'l' ? t : b[3] === 'i' ? t * t : t * t * (3 - 2 * t);
+  return [a[1] + (b[1] - a[1]) * e, a[2] + (b[2] - a[2]) * e];
+};
 /** a fighter's stance at one moment */
 const look = (p) => ({ state: p.state, move: p.move, f: p.f, air: p.air, free: p.free });
 
@@ -833,6 +843,7 @@ export class Fight {
   }
   land(c) {
     const { p, o, m } = c;
+    if (!c.hold && this.waiting(o, c)) return this.seize(o, p, o.mv(o.move).hold, 1, 'catch');
     if (!c.hold) {
       p.hitDone = c.win;
       return this.hit(p, o, m, c.x, c.y, c.dir, false, c);
@@ -840,6 +851,7 @@ export class Fight {
     // two plain throws within a moment of each other cancel out
     if (!m.grab && this.escapes(o, ESCAPE.before)) return this.tech(p, o);
     p.hitDone = 1;
+    if (!m.grab && p.c.moves.throw?.hold) return this.seize(p, o, p.c.moves.throw.hold);
     p.set('grab', m.grab ? 'grab' : 'throwHit');
     p.gm = m.grab ? m : { dmg: 130 };
     p.move = null;
@@ -851,6 +863,83 @@ export class Fight {
     o.face = -p.face;
     this.ev('grab', { x: o.x, y: 1.2, p, o, big: !!m.grab });
     if (Math.abs(p.x + p.face * 0.75) > this.wall) p.x = (this.wall - 0.75) * Math.sign(p.x);
+  }
+  // ---- holds with a path of their own (`hold` in data.js): somebody is caught, carried and put down, once or twice
+  /** o stands with open hands, and the blow c is one that hands can take: not a low one, not fire, not something thrown from afar */
+  waiting(o, c) {
+    const m = o.state === 'attack' && o.mv(o.move),
+      fd = m && o.fd[o.move];
+    return (
+      !!m?.catch && o.f >= fd.s && o.f < fd.s + fd.a && !c.m.low && !/^(fire|spirit)$/.test(c.m.fx || '') && (c.p.x - o.x) * o.face > 0
+    );
+  }
+  seize(p, o, H, mul = 1, how) {
+    const last = { move: o.move, clip: o.clip, f: o.f };
+    if (this.first) {
+      this.first = false;
+      this.firstBy = p;
+      this.ev('first', { p });
+    }
+    p.hitDone = 1;
+    p.set('grab', H.clip);
+    p.gm = H;
+    p.gk = mul;
+    p.move = null;
+    p.kv = p.vx = p.vy = p.lunge = 0;
+    p.cf = p.face; // which way he faced: the path is told from there
+    p.cx = Math.max(-this.wall + (H.back || 0), Math.min(this.wall - (H.back || 0), p.x));
+    p.cd = Math.abs(o.x - p.x);
+    p.ch = o.y;
+    o.move = null;
+    o.kv = o.vx = o.vy = o.lunge = 0;
+    o.vis = 1;
+    o.set('thrown', H.vic.clips[0][1] || last.clip);
+    if (!H.vic.clips[0][1]) o.f = last.f;
+    o.face = -p.face;
+    o.cc = 0;
+    p.stop = o.stop = H.stop || 0;
+    this.ev('grab', { x: o.x, y: 1.2, p, o, big: how === 'catch' || H.big, how, limb: last.move });
+  }
+  carry(p, o) {
+    const H = p.gm,
+      f = p.f,
+      V = H.vic;
+    p.x += (p.cx - p.x) * 0.2;
+    if (p.clip === 'throwHit' && f <= ESCAPE.after && this.escapes(o, f - 1)) return this.tech(p, o);
+    if (H.turn?.includes(f)) p.face = -p.face;
+    const last = V.path.at(-1)[0];
+    if (f <= last) {
+      const L = V.path[0][1] === null ? [[0, p.cd, p.ch], ...V.path.slice(1)] : V.path,
+        [x, y] = along(L, f);
+      o.x = Math.max(-this.wall, Math.min(this.wall, p.x + p.cf * x));
+      o.y = y;
+      while (o.cc < V.clips.length - 1 && V.clips[o.cc + 1][0] <= f) {
+        o.cc++;
+        o.clip = V.clips[o.cc][1];
+        o.f = V.clips[o.cc][2] || 0;
+        if (V.clips[o.cc][5]) o.face = -o.face;
+      }
+      const k = V.clips[o.cc];
+      o.f = Math.min(o.f + (k[3] ?? 1), k[4] ?? 38);
+      const hit = V.dmg.find((d) => d[0] === f);
+      if (hit) {
+        const d = Math.max(1, Math.round(hit[1] * p.gk * (p.dmgMul ?? 1))),
+          end = f === last;
+        o.hp = Math.max(end && !this.opt.training ? 0 : 1, o.hp - d);
+        p.comboDmg += d;
+        if (p.combo) p.combo++;
+        this.ev('slam', { x: o.x, y: 0.1, dmg: d, big: H.big && end, p, o, half: !end });
+        p.stop = o.stop = end ? 9 : 5;
+        if (end) {
+          o.y = 0;
+          this.gain(p, 12);
+          this.strand(p, 1, o);
+          o.set('ground');
+          o.face = V.flip ? p.cf : -p.cf;
+          if (o.hp <= 0) this.ko(o);
+        }
+      }
+    } else if (f >= p.fd[p.clip].n) p.set('idle');
   }
   /** a fresh press of Throw, or of light punch and light kick together, no more than n frames ago. Holding does not count. */
   escapes(p, n) {
@@ -981,6 +1070,7 @@ export class Fight {
       if (o.juggle > 11) o.inv = 60;
       return;
     }
+    if (m.hold && !projectile && this.phase === 'fight') return this.seize(p, o, m.hold, sc, 'hook'); // it has the leg, and now all of him
     o.set('hit', o.iy < 0 && o.clip.match(/crouch|C$/) ? 'hitC' : m.hit === 'L' ? 'hitL' : 'hitH');
     if (RANK[A.move] === 1) p.lights++;
     // long combos hold for less and less time, and a string of light blows soon stops holding at all
@@ -990,6 +1080,7 @@ export class Fight {
   }
   // scripted throws: carry the victim along a path in the thrower's space
   grab(p, o) {
+    if (p.gm.vic) return this.carry(p, o);
     if (p.clip !== 'grab' && p.f <= ESCAPE.after && this.escapes(o, p.f - 1)) return this.tech(p, o);
     const big = p.clip === 'grab',
       path = big
@@ -1062,22 +1153,13 @@ export class Fight {
     this.ev('cine', { p, o });
   }
   cine(p, o) {
-    const C = CINE[p.id],
-      at = (L, f) => {
-        let i = 0;
-        while (i < L.length - 2 && L[i + 1][0] <= f) i++;
-        const a = L[i],
-          b = L[i + 1],
-          t = Math.max(0, Math.min(1, (f - a[0]) / (b[0] - a[0]))),
-          e = b[3] === 'l' ? t : b[3] === 'i' ? t * t : t * t * (3 - 2 * t);
-        return [a[1] + (b[1] - a[1]) * e, a[2] + (b[2] - a[2]) * e];
-      };
-    const [mx, my] = at(C.me, p.f),
+    const C = CINE[p.id];
+    const [mx, my] = along(C.me, p.f),
       last = C.vic.at(-1)[0];
     p.x = p.cx + p.face * mx;
     p.y = my;
     if (p.f <= last) {
-      const [vx, vy] = at(C.vic, p.f);
+      const [vx, vy] = along(C.vic, p.f);
       o.x = Math.max(-this.wall, Math.min(this.wall, p.cx + p.face * vx));
       o.y = vy;
       while (o.cc < C.clips.length - 1 && C.clips[o.cc + 1][0] <= p.f) {

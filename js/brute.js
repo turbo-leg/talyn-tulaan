@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { PAL } from './stage.js';
 import { AT, RAGS, Wear, prepare } from './wear.js';
 import { Wraiths } from './wraith.js';
+import { quiet, settles } from './erkhem.js';
 const R = Math.random,
   clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)),
   out = (t) => 1 - (1 - clamp(t)) ** 3,
@@ -534,7 +535,7 @@ export class Brute {
   }
   /** nothing moves now, not even the grass */
   get still() {
-    return this.hold > 0 || (this.frozen && this.fin?.id === 'tomor');
+    return this.hold > 0 || (this.frozen && /^(tomor|erkhem)$/.test(this.fin?.id));
   }
 
   // ---------- events of the fight
@@ -1075,6 +1076,9 @@ export class Brute {
       case 'salkhi':
         this.say('trample', 1.1, o.x);
         break;
+      case 'erkhem':
+        quiet(this, f);
+        break;
       case 'mangas':
         this.sagV = 1.6;
         this.say('sag', 1, p.x);
@@ -1143,6 +1147,9 @@ export class Brute {
         this.crater(x, 1, 6);
         this.clods(x, 14, f.d, 1.4, 0.8);
         break;
+      case 'erkhem':
+        settles(this, f);
+        break;
       case 'mangas':
         this.crater(x, 1.4, 11);
         this.drain(x, 0.3, f.p, 26);
@@ -1153,7 +1160,9 @@ export class Brute {
   }
   /** how long everything stops for this last blow, on top of the usual, in seconds */
   get stop() {
-    return this.fin ? { khuder: 0.12, nomin: 0.14, tomor: 0.34, tselmeg: 0.26, salkhi: 0.08, mangas: 0.24 }[this.fin.id] || 0 : 0;
+    return this.fin
+      ? { khuder: 0.12, nomin: 0.14, tomor: 0.34, tselmeg: 0.26, salkhi: 0.08, mangas: 0.24, erkhem: 0.3 }[this.fin.id] || 0
+      : 0;
   }
 
   // ---------- every step of the fight

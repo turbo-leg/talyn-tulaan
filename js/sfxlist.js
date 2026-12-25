@@ -18,6 +18,8 @@ export const SFX = {
   plant: [2, 1.2, F + 'The butt of a long wooden pole driven into dry ground with great force, wooden knock, deep boom, small stones.'],
   hairwind: [2, 1.4, 'Wind passing through very long horsehair for a moment, many soft whispers, then silence. Ghostly, quiet.'],
   rope: [2, 0.6, F + 'A coarse horsehair rope thrown out, a quick hiss, then the rope biting tight.'],
+  caught: [3, 0.5, F + 'A big dry palm closing hard on a forearm, one flat slap of skin and leather, then nothing.'],
+  silk: [3, 0.6, F + 'Many silk ribbons moving at once for a moment, soft quick flutter, close.'],
   step_grass: [4, 0.5, 'One single soft leather boot footstep on dry steppe grass, close and quiet.'],
   step_snow: [4, 0.5, 'One single leather boot footstep crunching on frosty snow, close and quiet.'],
   step_ash: [4, 0.5, 'One single heavy footstep on loose dry gravel and ash, close and quiet.'],
@@ -103,6 +105,8 @@ export const SFX = {
   ow_dolgor: [2, 0.5, 'An old woman saying oi under her breath, more annoyed than hurt, short.'],
   hey_suren: [3, 0.5, 'A stern woman in her thirties letting out one short hard breath as she strikes, low, controlled, no shout.'],
   ow_suren: [2, 0.5, 'A stern woman in her thirties grunting once in pain through closed teeth, short.'],
+  hey_erkhem: [3, 0.5, 'A dry-voiced champion wrestler in his late thirties breathing out hard as he throws, low, short, almost a word.'],
+  ow_erkhem: [2, 0.5, 'A tough wrestler in his late thirties grunting once in pain, low, annoyed, short.'],
   khuus: [1, 0.9, 'An old Mongolian woman softly humming one long low calming note to a camel, breathy, kind.'],
   // places, looped
   amb_naadam: [1, 14, 'Summer festival on the Mongolian steppe, distant crowd murmur, light wind, far horses. Seamless ambience.', 1],

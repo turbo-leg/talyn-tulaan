@@ -3,7 +3,7 @@ Axes for targets: F forward (toward the opponent), S character's left, U up. Han
 feet in leg lengths from the ground under the hips. Angles are (yaw toward camera, lean forward, roll) in degrees.
 Every clip runs at 60 fps, so clip frames ARE the game's frame data (exported to assets/frames.json)."""
 import bpy, math, json, os, sys, numpy as np
-import outcome, dolgor, suren
+import outcome, dolgor, suren, erkhem
 R_=np.radians
 def Rz(a): c,s=math.cos(R_(a)),math.sin(R_(a)); return np.array([[c,-s,0],[s,c,0],[0,0,1.]])
 def Rx(a): c,s=math.cos(R_(a)),math.sin(R_(a)); return np.array([[1.,0,0],[0,c,-s],[0,s,c]])
@@ -50,11 +50,11 @@ def solve_track(base,keys,n,extra=None):
 # then each settles past its mark and back. The hit frames themselves are left exactly as posed, so fight timing and reach do not change.
 POLE=dict(pg=(.70,.62,.035),pa=(.62,.50,5.))       # a long pole trails a little too, but not while its end stands on the ground
 SPRING=dict(c=(.62,.62,13),n=(.50,.52,15),lh=(.66,.55,.11),rh=(.66,.55,.11),wR=(.60,.50,.28),wL=(.60,.50,.20))
-RIGID={'grab','throwHit','thrown','throw','s3grab'}; SOFT_ONLY={'cine','launch','ground','getup','lose','timeup','sink'}
+RIGID={'grab','throwHit','thrown','throw','s3grab',*erkhem.RIGID}; SOFT_ONLY={'cine','launch','ground','getup','lose','timeup','sink'}
 def life(name,clip,out,fd,big=False):
     n=len(out)-1
     if clip in RIGID or n<10: return out
-    loop=clip in('idle','walkF','walkB','stance','knee') or (name in('khaan','suren') and clip in('walk','sit','stand','kneel')); amt=.55 if clip in SOFT_ONLY else 1
+    loop=clip in('idle','walkF','walkB','stance','knee') or (name in('khaan','suren','erkhem') and clip in('walk','sit','stand','kneel')); amt=.55 if clip in SOFT_ONLY else 1
     src=(out[:-1]*2+out) if loop else out; N=len(src); w=np.ones(N)
     if fd and 's' in fd:
         s0,a0=fd['s'],fd['a']; last=s0+min(a0,8)
@@ -130,7 +130,7 @@ class Rig:
 # ------------------------------------------------------------------ the move list
 def clips(name):
     if name=='khaan': import khaan; STANCE[name]=khaan.STANCE
-    if name=='suren': STANCE[name]=suren.STANCE
+    if name in('suren','erkhem'): STANCE[name]=(suren if name=='suren' else erkhem).STANCE
     st=dict(BASE); st.update(STANCE[name]); C={}; FD={}
     big=name in('khuder','mangas'); X=lambda **k:k
     def clip(n,keys,total,fd=None,extra=None,h=None): C[n]=(keys,total,extra,dict(st)); FD[n]=dict(n=total,**({'s':fd[0],'a':fd[1]} if fd else {}),**({'h':h} if h else {}))
@@ -319,6 +319,7 @@ def clips(name):
     outcome.people(name,st,lie,clip,breathe)
     if name=='dolgor': dolgor.fight(clip,st,lie)
     if name=='suren': suren.fight(clip,st,lie)
+    if name=='erkhem': erkhem.fight(clip,st,lie)
     return st,C,FD
 
 def animate(c):
@@ -330,4 +331,5 @@ def animate(c):
     FD['_pts']={k:[b]+[round(float(x),4) for x in p] for k,(b,p) in dict(handL=('hand_L',g),handR=('hand_R',gr),footR=('foot_R',np.array((-J['AN'][0],-.15,.05))),footL=('foot_L',np.array((J['AN'][0],-.15,.05))),
         blade0=('hand_R',gr+np.array((0,-.22,0))),blade1=('hand_R',gr+np.array((0,-.875,0))-up*.11),drum=('hand_L',g+AD*.11),mouth=('head',np.array((0,-.14*J['hs'],J['head']+.04))),chest=('chest',np.array((0,-.1,J['z'](.32))))).items()}
     if c.name=='suren': FD['_pts'].update(suren.points(J))
+    if c.name=='erkhem': FD['_pts'].update(erkhem.points(J))
     d[c.name]=FD; json.dump(d,open(f,'w'))

@@ -391,6 +391,7 @@ export class Sound {
         tselmeg: [262, 0.95],
         mangas: [62, 1.35],
         suren: [185, 1.08],
+        erkhem: [110, 0.98],
       }[who] || [196, 1],
       t0 = this.x.currentTime + 0.05;
     let t = t0,
