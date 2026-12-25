@@ -2,8 +2,8 @@
 Axes for targets: F forward (toward the opponent), S character's left, U up. Hands are in arm lengths from the shoulder,
 feet in leg lengths from the ground under the hips. Angles are (yaw toward camera, lean forward, roll) in degrees.
 Every clip runs at 60 fps, so clip frames ARE the game's frame data (exported to assets/frames.json)."""
-import bpy, math, json, os, numpy as np
-import outcome, dolgor
+import bpy, math, json, os, sys, numpy as np
+import outcome, dolgor, suren
 R_=np.radians
 def Rz(a): c,s=math.cos(R_(a)),math.sin(R_(a)); return np.array([[c,-s,0],[s,c,0],[0,0,1.]])
 def Rx(a): c,s=math.cos(R_(a)),math.sin(R_(a)); return np.array([[1.,0,0],[0,c,-s],[0,s,c]])
@@ -48,12 +48,13 @@ def solve_track(base,keys,n,extra=None):
 
 # ---- weight: a pass over every finished clip. The chest trails the hips, the head trails the chest, the hands and weapon trail both,
 # then each settles past its mark and back. The hit frames themselves are left exactly as posed, so fight timing and reach do not change.
+POLE=dict(pg=(.70,.62,.035),pa=(.62,.50,5.))       # a long pole trails a little too, but not while its end stands on the ground
 SPRING=dict(c=(.62,.62,13),n=(.50,.52,15),lh=(.66,.55,.11),rh=(.66,.55,.11),wR=(.60,.50,.28),wL=(.60,.50,.20))
 RIGID={'grab','throwHit','thrown','throw','s3grab'}; SOFT_ONLY={'cine','launch','ground','getup','lose','timeup','sink'}
 def life(name,clip,out,fd,big=False):
     n=len(out)-1
     if clip in RIGID or n<10: return out
-    loop=clip in('idle','walkF','walkB','stance','knee') or (name=='khaan' and clip in('walk','sit')); amt=.55 if clip in SOFT_ONLY else 1
+    loop=clip in('idle','walkF','walkB','stance','knee') or (name in('khaan','suren') and clip in('walk','sit','stand','kneel')); amt=.55 if clip in SOFT_ONLY else 1
     src=(out[:-1]*2+out) if loop else out; N=len(src); w=np.ones(N)
     if fd and 's' in fd:
         s0,a0=fd['s'],fd['a']; last=s0+min(a0,8)
@@ -63,14 +64,14 @@ def life(name,clip,out,fd,big=False):
     if fd and 'h' in fd:             # the hold is a loop: nothing may still be swinging when it starts
         for f in range(N): w[f]*=np.clip((fd['h']-f)/10,0,1)
     res=[{k:v.copy() for k,v in p.items()} for p in src]
-    for k,(om,ze,lim) in SPRING.items():
+    for k,(om,ze,lim) in {**SPRING,**(POLE if 'pg' in src[0] else {})}.items():
         if big: om*=.82; lim*=1.1
         x=np.array([p[k] for p in src],float); y=x[0].copy(); v=np.zeros_like(y); o=np.zeros_like(x)
         for f in range(N):
             for _ in range(2): v+=((x[f]-y)*om*om-2*ze*om*v)*.5; y=y+v*.5
             o[f]=y
         d=o-x; L=np.linalg.norm(d,axis=1)[:,None]; d*=lim*np.tanh(L/lim)/np.maximum(L,1e-9)
-        for f in range(N): res[f][k]=x[f]+d[f]*w[f]*amt
+        for f in range(N): res[f][k]=x[f]+d[f]*w[f]*amt*(1-float(src[f]['pw']) if k in POLE else 1)
     if fd and 's' in fd and clip not in('s1','sup') :     # the blow lands: a short shiver through the chest and head, never the striking hand
         s0=fd['s']; A=(4.2 if big or clip in('hp','hk','chk','chp') or clip[0]=='s' else 2.0)
         for f in range(s0,min(N,s0+14)):
@@ -123,11 +124,13 @@ class Rig:
                 if b in last and q.dot(last[b])<0: q.negate()
                 last[b]=q.copy(); pb.rotation_mode='QUATERNION'; pb.rotation_quaternion=q; pb.keyframe_insert('rotation_quaternion',frame=f,group=b)
                 if b=='hips': pb.location=(s.RB['hips'].T@(hp-s.rest['hips'][0])).tolist(); pb.keyframe_insert('location',frame=f,group=b)
+            if 'pole' in D: s.key(f)
         act.frame_range  # evaluated range == clip length
 
 # ------------------------------------------------------------------ the move list
 def clips(name):
     if name=='khaan': import khaan; STANCE[name]=khaan.STANCE
+    if name=='suren': STANCE[name]=suren.STANCE
     st=dict(BASE); st.update(STANCE[name]); C={}; FD={}
     big=name in('khuder','mangas'); X=lambda **k:k
     def clip(n,keys,total,fd=None,extra=None,h=None): C[n]=(keys,total,extra,dict(st)); FD[n]=dict(n=total,**({'s':fd[0],'a':fd[1]} if fd else {}),**({'h':h} if h else {}))
@@ -315,14 +318,16 @@ def clips(name):
         clip('cine',[(0,gr,'l'),(18,hd,'s'),(48,{**hd,'c':(46,-6,0),'n':(16,-20,0)},'s'),(60,{**hd,'c':(40,14,0),'n':(14,6,0),'hp':(.04,0,-.12)},'s'),(118,{**hd,'c':(38,18,0),'n':(14,10,0),'hp':(.05,0,-.14)},'l'),(130,{**hd,'c':(60,-4,0),'rh':(.1,-.6,.7),'n':(0,-10,0)},'s'),(138,X(hp=(.14,0,-.2),h=(-10,16,0),c=(-46,34,0),n=(0,8,0),rh=(.8,.3,-.35),lh=(-.2,.7,.1),lf=(.54,.14,0)),'x'),(156,X(hp=(.14,0,-.2),h=(-10,16,0),c=(-46,34,0),n=(0,8,0),rh=(.8,.3,-.35),lh=(-.2,.7,.1),lf=(.54,.14,0)),'l'),(188,{},'s')],188)
     outcome.people(name,st,lie,clip,breathe)
     if name=='dolgor': dolgor.fight(clip,st,lie)
+    if name=='suren': suren.fight(clip,st,lie)
     return st,C,FD
 
 def animate(c):
-    r=Rig(c); st,C,FD=clips(c.name)
+    r=(suren.make_rig(sys.modules[__name__]) if c.name=='suren' else Rig)(c); st,C,FD=clips(c.name)
     for n,(keys,total,extra,base) in C.items(): r.bake(n,life(c.name,n,solve_track(base,keys,total,extra),FD[n],c.name in('khuder','mangas')),2 if FD[n].get('s') is None else 1)
     c.rig.animation_data.action=bpy.data.actions['idle']; bpy.context.scene.frame_end=160
     f=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','assets','frames.json'); d=json.load(open(f)) if os.path.exists(f) else {}
     J=c.J; AD=(J['E']-J['S'])/np.linalg.norm(J['E']-J['S']); g=J['W']+AD*.07; mR=np.array((-1,1,1.)); up=-AD*mR; gr=g*mR
     FD['_pts']={k:[b]+[round(float(x),4) for x in p] for k,(b,p) in dict(handL=('hand_L',g),handR=('hand_R',gr),footR=('foot_R',np.array((-J['AN'][0],-.15,.05))),footL=('foot_L',np.array((J['AN'][0],-.15,.05))),
         blade0=('hand_R',gr+np.array((0,-.22,0))),blade1=('hand_R',gr+np.array((0,-.875,0))-up*.11),drum=('hand_L',g+AD*.11),mouth=('head',np.array((0,-.14*J['hs'],J['head']+.04))),chest=('chest',np.array((0,-.1,J['z'](.32))))).items()}
+    if c.name=='suren': FD['_pts'].update(suren.points(J))
     d[c.name]=FD; json.dump(d,open(f,'w'))

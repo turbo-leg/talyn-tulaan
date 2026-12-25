@@ -14,7 +14,7 @@ for (const f of fs.readdirSync(root + '/glb_raw')) {
   for (const a of d.getRoot().listAnimations())
     for (const c of a.listChannels()) {
       const n = c.getTargetNode()?.getName() || '';
-      if (n.startsWith('dyn_') || c.getTargetPath() === 'scale' || (c.getTargetPath() === 'translation' && n !== 'hips')) c.dispose();
+      if (n.startsWith('dyn_') || c.getTargetPath() === 'scale' || (c.getTargetPath() === 'translation' && n !== 'hips' && n !== 'pole')) c.dispose();
     }
   // the shading masks baked by shade.py ride along in the occlusion slot (red = occlusion, green = ink lines, blue = edges)
   const mask = `${root}/tex/${f.replace('.glb', '_mask.png')}`;
