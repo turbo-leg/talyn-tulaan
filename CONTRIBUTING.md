@@ -20,10 +20,14 @@ Plain ES modules, no build step. three.js 0.187 comes from an importmap in `inde
 - `tests/impact.py`: the weight of the blows. A contact sheet per fighter, or `clean` (nothing left behind) and `rules` (the picture never changes the fight).
 - `tests/victory.py`: the end of a match. `posters <en|mn> <WxH>`, `move <id>`, `press` (nothing is skipped by a held button, nothing is left behind) and `calm`.
 - `tests/places.py`: one night of the story is one place at one hour. Numbers for every chapter, `heroes` for every hero, or `sheet` for pictures.
+- `tests/arena.py`: the choice of an arena and the VS moment. Alone it presses everything there is; `pics <en|mn> <WxH>`, `hours`, `vs` and `cost` for pictures and numbers.
 - `window.TT` exposes the game's internals for tests.
 
 ## Places and hours
 `js/places.js` holds the times of day of each place (`TIMES`) and `where(G)`, which answers "which place, which hour" for scenes, openings, fights and the lines after them. A chapter in `SAGA` has `stage` and `time`. A cut in the place of its chapter gets that light by itself: write only what is different in `look` (`speed`, `reach`, `off`), never a whole sky. For a memory in the same place, give the cut its own `time`. The wind is dead in the whole story (`air: 0`) except in the ger of the last night and in the last pictures; a memory with wind says `air: 1` in its `look`.
+
+## Arenas
+`ARENAS` in `js/places.js` lists the places one can choose, with their hours in the order of the day; `HOURS` and `PLAIN` name the hours, `ARENA_TEXT` in `js/data.js` has the big name (a `|` where it may break) and the one line, and `KIT` says what a place has only as an arena: the river of the Orkhon, the ice of Khuvsgul (`js/water.js`), the nine poles of the Altai. The story never gets these. A new arena also needs an entry in `INK` (its flat colours), `FLY` (the flight of the camera), `CALL` (its sound), `PICTURE` (its tile) and `ORNAMENT` in `js/arena.js`. A new fighter gets a pose for the VS in `POSE` in `js/clash.js`; without one they stand in `idle`.
 
 ## Models
 `blender/build.py <name>` (Python with `bpy`) builds a `.blend` and `glb_raw/<name>.glb`; `node blender/pack.mjs <root> <name>` packs it into `assets/<name>.json`, which is what the game loads. Animations are written as key poses in `blender/moves.py` and `blender/horse.py`. `assets/frames.json` holds clip lengths.
@@ -35,3 +39,6 @@ The winner of a match makes one move, and on its accent the picture freezes into
 3. If you like, a painter for the back (`draw`, a generator: `yield` between the slow parts) and one for the front (`fore`), made from the brushes and ornaments in `js/poster.js`.
 
 Without an entry the fighter still gets a poster in their own colour; without the clip it stops on `win`. Look at it with `tests/victory.py move <id>`, and at 1280x720, 844x390 and 390x844 in both languages.
+
+## A new fighter on the choosing screen
+`js/select.js` draws the whole screen itself (`view.own`). A new fighter needs an entry in `POSE` (how they arrive, their move when they are taken, sounds, how hard they are to play, the small picture), a painter in `ORN` (two layers of ornament behind them) and a sign in `SIGN` (their seal). The colours come from `pal` and `look` in `js/victory.js`. Where everything stands is in the table `SLOT`. Check with `tests/select.py`: `press`, `fit`, `look <WxH> <en|mn> [ids]`, `film <id> <id>`, `calm`.

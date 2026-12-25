@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { toonify, toonUniforms } from './toon.js';
 import { GER, room } from './ger.js';
 import { TIMES } from './places.js';
+import { water } from './water.js';
 const C = (h) => new THREE.Color(h),
   rnd = (s) => {
     let x = s;
@@ -133,11 +134,13 @@ export class Stage {
     scene.add(this.key, this.key.target, this.hemi, this.flash, this.hearth);
   }
   /** go to a place, at one of its times (js/places.js; none is the light it always has).
-   *  air: is there any wind; absent: what is not there today; poles: the nine of them stand at the back */
-  set(id, time = '', { air = 1, absent = null, poles = 0 } = {}) {
+   *  air: is there any wind; absent: what is not there today; poles: the nine of them stand at the back;
+   *  water: the 'river' or the 'ice' of an arena (js/water.js) */
+  set(id, time = '', { air = 1, absent = null, poles = 0, water: wet = null } = {}) {
     const there = this.id === id,
       T = TIMES[id]?.[time];
-    if (there && this.hour === time && this.air === air && this.absent === absent && !this.nine === !poles) return;
+    if (there && this.hour === time && this.air === air && this.absent === absent && !this.nine === !poles && (this.wet || null) === wet)
+      return;
     this.ease(null);
     this.hour = time;
     this.air = air;
@@ -147,7 +150,8 @@ export class Stage {
     if (!there) this.build(id);
     if (this.u.mt.length && (!there || this.hills !== hills)) this.paint(hills ? this.P : PAL[id]);
     this.hills = hills;
-    if (poles || this.nine) this.stand(poles);
+    if (!poles !== !this.nine) this.stand(poles);
+    if ((this.wet || null) !== wet) water(this, wet);
     this.calm = air;
     this.look(null);
     this.dress(null);
@@ -158,13 +162,14 @@ export class Stage {
   }
   build(id) {
     this.id = id;
-    this.nine = null;
+    this.nine = this.wet = this.pond = null;
     this.onSet?.(id);
     const P = PAL[id],
       s = this.scene;
     if (this.g) {
       s.remove(this.g);
       this.g.traverse((o) => {
+        if (o.isInstancedMesh) o.dispose(); // the crowd has a list of places of its own
         if (o.userData.own) {
           o.geometry?.dispose(); // the material stays, so its compiled shader does too: a cut between places must not stutter
         }
@@ -410,6 +415,7 @@ export class Stage {
       c(u.gs.b.value, A.grass[1], B.grass[1]);
       c(u.gs.f.value, A.fog[0], B.fog[0]);
       u.gsM.visible = !!A.tufts;
+      this.pond?.(c, A, B);
       // seeds do not fly without wind; snow falls straight down and sparks still rise
       const w = n(+A.wx, +B.wx) * (P.weather === 'seed' ? this.breath.value : 1);
       u.wx.visible = w > 0.02;
