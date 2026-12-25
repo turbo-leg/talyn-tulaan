@@ -244,7 +244,7 @@ const into = (d0, d1, m = 1, k0 = 'z') => {
   };
 };
 /** the saddle on his shoulder */
-const pack = (s, k) => s.give(k, 'chest', saddle(s, 0, 0, 0, 0, 0.95), [-0.3, 0.22, -0.02], [0, 0, 0.45]);
+const pack = (s, k) => s.give(k, 'chest', saddle(s, 0, 0, 0, 0, 0.92), [-0.26, 0.2, 0], [0, PI / 2, 0]);
 /** wood for a small fire */
 const logs = (s, x, z) => {
   for (let i = 0; i < 5; i++) {
@@ -968,9 +968,24 @@ export function zairanScenes({ who, STANDS, AWAY, R, L, NIGHT, DAWN, box, FACE }
 // ================================================================= how he meets each of them, and what they say
 /** Written with him on the right and the other one on the left (against the Mangas he is on the left); flip() turns it round.
  *  The light goes out of the day a little, the grass stands still, and in every one of these it is not he who moves */
-export function zairanMeets({ AWAY, R, L, FACE, HEAD, door, held, DIM }) {
+export function zairanMeets({ AWAY, R, L, HEAD, door, held, DIM }) {
   const Z = { id: 'zairan', talks: false },
-    at = (x, o) => ({ set: x.stage, hide: ['falcon', 'fans', 'pony'], look: DIM, ...o }),
+    /** by day a lid of cloud lies over the place; by night there is only a little less light. The key comes low from the front:
+     *  nobody would see anything under that fringe otherwise */
+    NIGHTFALL = { ...DIM, key: ['#b9a8d4', 1.25], off: [-2.2, 3.4, 7] },
+    LID = {
+      ...NIGHTFALL,
+      sky: ['#39434f', '#6d7780', '#a9a596'],
+      sun: [-0.45, 0.42, '#a9a596', 0.001],
+      cloud: ['#4c555f', 0.95],
+      key: ['#cfc4c0', 1.5],
+      hemi: ['#7f8692', '#33303c', 1.05],
+      fog: ['#9b988e', 14, 80],
+      mt: '#97999c',
+      wx: 0,
+    },
+    lit = (x) => (/naadam|orkhon|altai/.test(x.stage) ? LID : NIGHTFALL),
+    at = (x, o) => ({ set: x.stage, hide: ['falcon', 'fans', 'pony'], look: lit(x), ...o }),
     still = (s) => {
       s.stage.speed = 0.06;
       s.wind = 0;
@@ -981,10 +996,10 @@ export function zairanMeets({ AWAY, R, L, FACE, HEAD, door, held, DIM }) {
       at(x, {
         cast: { z: { ...Z, x: 0, z: 0, yaw: -0.4, do: 'stand', tt: 30, rate: 0.35, gaze: [-1.7, 1.62, 1.9], talks: true, ...o } },
         build: still,
-        cam: cam([-0.45, 0.95, 2.5], [-0.38, 0.98, 2.15], [0, 1.42, 0], 34, [0, 1.48, 0], 0.5),
+        cam: cam([-0.48, 0.95, 2.8], [-0.4, 0.98, 2.45], [0, 1.5, 0], 34, [0, 1.5, 0], 0.5),
         ...more,
       }),
-    face = (id, x, way, o = {}) => ({ ...held(id, x, way, { a: { talks: true, mood: null, ...o } }), look: DIM });
+    face = (id, x, way, o = {}) => ({ ...held(id, x, way, { a: { talks: true, mood: null, ...o } }), look: lit(x) });
   return {
     // There was somebody standing behind Khüder. Zairan bowed to him first.
     'khuder-zairan': {
@@ -1020,7 +1035,7 @@ export function zairanMeets({ AWAY, R, L, FACE, HEAD, door, held, DIM }) {
             ...low(x, { yaw: -0.3, gaze: [-0.9, 1.75, 3], talks: false }),
             at: 0.36,
             on: [[0.3, (s) => (s.gaze('z', null), s.over('z', bow), s.sfx('strips', 0.6))]],
-            cam: cam([-0.5, 0.55, 3.1], [-0.45, 0.57, 2.9], [0, 1.15, 0], 36, [0, 1.25, 0], 0.7),
+            cam: cam([-0.5, 0.55, 3.5], [-0.45, 0.57, 3.3], [0, 1.27, 0], 36, [0, 1.27, 0], 0.7),
           },
           { ...K(1), at: 0.74 },
         ]);
@@ -1034,7 +1049,7 @@ export function zairanMeets({ AWAY, R, L, FACE, HEAD, door, held, DIM }) {
               z: { ...Z, x: 0.8, z: 0.85, yaw: AWAY + 0.75, do: 'stand', tt: 30, rate: 0.3, gaze: [-1.9, 1.75, -1.6] },
             },
             build: still,
-            cam: cam([0.9, 1.0, 4.2], [0.72, 1.02, 3.8], [-0.15, 1.3, 0], 34, [-0.3, 1.45, -0.2], 0.75),
+            cam: cam([0.9, 1.0, 4.5], [0.72, 1.02, 4.1], [-0.15, 1.38, 0], 34, [-0.3, 1.45, -0.2], 0.75),
           }),
           { ...low(x, { yaw: -0.25, gaze: [-1.0, 1.95, 1.4], talks: false }), at: 0.62 },
         ]),
@@ -1112,7 +1127,7 @@ export function zairanMeets({ AWAY, R, L, FACE, HEAD, door, held, DIM }) {
               s.nock = nock(s, 'o');
               s.hole = DARK.hole(s.g);
               s.hole.visible = true;
-              s.hole.position.set(-0.62 * m, 1.52, -0.55);
+              s.hole.position.set(-0.74 * m, 1.8, -0.55);
               s.hole.rotation.y = 0.5 * m;
               s.r = s.prop('arrow', 0, 0, 1);
               s.sfx('hollow', 0.8);
@@ -1126,16 +1141,16 @@ export function zairanMeets({ AWAY, R, L, FACE, HEAD, door, held, DIM }) {
               u.t.value = s.life;
               s.hole.scale.setScalar(1.05);
               // its head, and then a hand's breadth of the shaft. It stops there
-              const a = _p.set(-0.62 * m, 1.52, -0.55),
+              const a = _p.set(-0.74 * m, 1.8, -0.55),
                 b = _h
-                  .set(-0.05 * m, 1.52, -0.02)
+                  .set(-0.02 * m, 1.6, -0.02)
                   .sub(a)
                   .normalize();
               s.r.quaternion.setFromUnitVectors(_t.set(0, 0, 1), b);
               s.r.position.copy(a).addScaledVector(b, -0.42 + 0.44 * span(s.u, 0.34, 0.6));
               s.r.visible = s.u > 0.34;
             },
-            cam: cam([0.35, 1.35, 2.7], [0.28, 1.4, 2.35], [-0.16, 1.5, 0], 32, [-0.16, 1.5, -0.1], 0.62),
+            cam: cam([0.35, 1.35, 2.7], [0.28, 1.4, 2.35], [-0.2, 1.6, 0], 34, [-0.2, 1.58, -0.1], 0.66),
           }),
         ]),
     },
@@ -1149,7 +1164,7 @@ export function zairanMeets({ AWAY, R, L, FACE, HEAD, door, held, DIM }) {
               z: { ...Z, x: 0.55, z: -2.2, yaw: -0.35, do: 'stand', tt: 30, rate: 0.3, gaze: 'o' },
             },
             build: still,
-            cam: cam([0.3, 0.6, 5.0], [0.22, 0.62, 4.6], [0, 1.12, -0.5], 34, [0.1, 1.2, -0.8], 1.15),
+            cam: cam([0.3, 0.6, 5.7], [0.22, 0.62, 5.3], [0, 1.25, -0.5], 34, [0.1, 1.2, -0.8], 1.15),
           }),
           at(x, {
             at: 0.56,
@@ -1212,7 +1227,7 @@ export function zairanMeets({ AWAY, R, L, FACE, HEAD, door, held, DIM }) {
               z: { ...Z, x: 0.85, z: 0.85, yaw: AWAY + 0.75, do: 'stand', tt: 30, rate: 0.3 },
             },
             build: still,
-            cam: cam([0.85, 1.0, 4.1], [0.65, 1.02, 3.6], [-0.1, 1.28, 0], 34, [-0.25, 1.4, -0.2], 0.75),
+            cam: cam([0.85, 1.0, 4.4], [0.65, 1.02, 3.9], [-0.1, 1.38, 0], 34, [-0.25, 1.4, -0.2], 0.75),
           }),
         ]),
       // Nobody is standing at it any more. Come in and see.
@@ -1243,7 +1258,7 @@ export function zairanMeets({ AWAY, R, L, FACE, HEAD, door, held, DIM }) {
             at: 0.54,
             cast: { z: { ...Z, x: 0, z: -1.2, yaw: -0.2, do: 'stand', tt: 30, rate: 0.2, gaze: [-0.6, 1.6, 4] } },
             build: (s) => (still(s), s.sfx('hush', 0.7), ask(s, { shade: { to: -0.35 * m, n: 1, arms: 0.8, a: 1, k: 1.7, wide: 1.15 } })),
-            cam: cam([-0.3, 1.25, 4.6], [-0.26, 1.2, 4.2], [-0.1, 0.95, -0.6], 34, [-0.1, 1.05, -0.8], 0.85),
+            cam: cam([-0.3, 1.25, 4.6], [-0.26, 1.2, 4.4], [-0.1, 0.68, -0.6], 34, [-0.1, 1.05, -0.8], 0.85),
           }),
         ]),
       // Do not look at him, Salkhi! Just run!
@@ -1356,9 +1371,19 @@ export function zairanMeets({ AWAY, R, L, FACE, HEAD, door, held, DIM }) {
               u.w.value = 0.35;
               u.t.value = s.life;
               if (rnd() < 0.3)
-                s.smoke((rnd() - 0.5) * 1.2, 0.05, 0.15, { k: 4, r: 0.05, g: 0.02, b: 0.04, a: 0.5, vy: 0.01, s: 0.12, life: 60 });
+                s.smoke((rnd() - 0.5) * 1.2, 0.05, 0.15, {
+                  k: 4,
+                  r: 0.05,
+                  g: 0.02,
+                  b: 0.04,
+                  a: 0.3,
+                  vy: 0.008,
+                  s: 0.07,
+                  gs: 0.002,
+                  life: 50,
+                });
             },
-            cam: cam([0.15, 2.6, 4.9], [0.1, 3.0, 4.3], [0, 0.7, 0], 38, [0, 0.75, 0], 1.65, { far: 9 }),
+            cam: cam([0.15, 2.6, 5.6], [0.1, 2.9, 5.1], [0, 0.85, 0], 38, [0, 0.75, 0], 1.65, { far: 9 }),
           }),
         ]),
     },
@@ -1374,7 +1399,18 @@ export function zairanMeets({ AWAY, R, L, FACE, HEAD, door, held, DIM }) {
               for (const h of ['handL', 'handR']) {
                 const p = s.a.o.at(h, _p);
                 if (rnd() < 0.4)
-                  s.smoke(p.x, p.y, p.z + 0.05, { k: 4, r: 0.05, g: 0.03, b: 0.06, a: 0.5, vx: -0.006 * m, vy: 0.008, s: 0.07, life: 50 });
+                  s.smoke(p.x, p.y, p.z + 0.05, {
+                    k: 4,
+                    r: 0.05,
+                    g: 0.03,
+                    b: 0.06,
+                    a: 0.4,
+                    vx: -0.002 * m,
+                    vy: -0.006,
+                    s: 0.035,
+                    gs: 0.0012,
+                    life: 40,
+                  });
               }
             },
             cam: cam([0.6, 0.75, 3.1], [0.5, 0.78, 2.8], [0.02, 1.3, 0], 36, [0.02, 1.36, 0], 0.72),
@@ -1423,14 +1459,14 @@ export function zairanMeets({ AWAY, R, L, FACE, HEAD, door, held, DIM }) {
               still(s);
               s.arm = DARK.arm(s.g);
               s.arm.visible = true;
-              s.arm.position.set(-0.42 * m, 1.62, -0.42);
-              s.arm.scale.set(1.35, 1.42, 1);
+              s.arm.position.set(-0.4 * m, 0.98, 0.34);
+              s.arm.scale.set(0.85, 0.87, 1);
               s.sfx('hollow', 0.8);
             },
             run(s) {
               const u = s.arm.material.uniforms;
               u.t.value = s.life;
-              u.g.value = 0.25 + 0.62 * span(s.u, 0, 0.45);
+              u.g.value = 0.2 + 0.62 * span(s.u, 0, 0.45);
               u.f.value = 0.75 * span(s.u, 0.5, 0.72);
               u.lit.value = 0.5 + 0.5 * span(s.u, 0.5, 0.6);
             },
@@ -1446,7 +1482,7 @@ export function zairanMeets({ AWAY, R, L, FACE, HEAD, door, held, DIM }) {
           at(x, {
             hide: ['falcon', 'fans', 'pony', 'tug_black'],
             cast: {
-              o: { ...M, x: 0.35, z: -1.9, yaw: -0.2, do: 'idle', rate: 0.6, size: 1.2 },
+              o: { ...M, x: 0.35, z: -1.9, yaw: -0.2, do: 'idle', rate: 0.6, size: 1.6 },
               z: { ...Z, x: -0.75, z: 1.35, yaw: AWAY - 0.4, do: 'stand', tt: 30, rate: 0.2, gaze: 'o' },
             },
             build: (s) => (still(s), pack(s, 'z'), s.sfx('wrong', 0.6)),
