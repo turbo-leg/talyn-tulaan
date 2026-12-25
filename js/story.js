@@ -313,7 +313,10 @@ MIRROR.erkhem = ['You wait. I wait. One of us will not get up.', 'Чи хүлэ�
 /** Zairan, who taught Tselmeg and never closed his own door, against everybody. draft: all of it (see DRAFT below) */
 Object.assign(PAIRS, {
   'khuder-zairan': {
-    d: ['There was somebody standing behind Khüder. Zairan bowed to him first.', 'Хүдэрийн ард нэг хүн зогсож байв. Зайран эхлээд түүнтэй мэндэлсэн.'], // draft
+    d: [
+      'There was somebody standing behind Khüder. Zairan bowed to him first.',
+      'Хүдэрийн ард нэг хүн зогсож байв. Зайран эхлээд түүнтэй мэндэлсэн.',
+    ], // draft
     khuder: ['Look at me, old man. Not past me.', 'Над руу хар, өвгөөн. Цаашаа биш.'], // draft
     zairan: ['He says that you were gentle. He says that it did not help.', 'Чамайг зөөлөн тавьсан гэж байна. Нэмэр болоогүй гэж байна.'], // draft
   },
@@ -338,7 +341,10 @@ Object.assign(PAIRS, {
     zairan: ['She can see it. So will you, when you are tired enough.', 'Гүү чинь харж байна. Ядрахаараа чи ч бас харна.'], // draft
   },
   'suren-zairan': {
-    d: ['Her family had kept a thing in the ground. He had given it a house.', 'Сүрэнгийн удам нэг юмыг газарт хорьсон. Зайран түүнд гэр өгчээ.'], // draft
+    d: [
+      'Her family had kept a thing in the ground. He had given it a house.',
+      'Сүрэнгийн удам нэг юмыг газарт хорьсон. Зайран түүнд гэр өгчээ.',
+    ], // draft
     suren: ['What is standing in you goes back into the ground.', 'Чиний дотор зогсож байгаа юмыг би газарт буцаана.'], // draft
     zairan: ['Then dig, keeper. It goes down a long way.', 'Тэгвэл ух, сахигч аа. Гүн шүү.'], // draft
   },

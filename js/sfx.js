@@ -610,7 +610,8 @@ export const SYNTH = {
     grit(S, t + 0.05, 9, 0.5, 0.2 * v, o);
   },
   strips(S, t, v, o) {
-    for (let i = 0; i < 5; i++) S.noise(t + i * 0.034 * rnd(0.7, 1.3), 0.11, rnd(900, 1700), rnd(500, 900), 1.5, 0.22 * v * rnd(0.5, 1), 'bandpass', o);
+    for (let i = 0; i < 5; i++)
+      S.noise(t + i * 0.034 * rnd(0.7, 1.3), 0.11, rnd(900, 1700), rnd(500, 900), 1.5, 0.22 * v * rnd(0.5, 1), 'bandpass', o);
   },
   hey_zairan(S, t, v, o) {
     // no voice in it: a breath that was not his to let go

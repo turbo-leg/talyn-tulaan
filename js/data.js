@@ -1123,10 +1123,10 @@ export const CHARS = {
     style: ['Shaman of the black side', 'Хар зүгийн бөө'],
     color: '#7a2434',
     stage: 'khuvsgul',
-    hp: 1000,
+    hp: 1140,
     w: 0.26,
     h: 1.84,
-    walk: 0.027,
+    walk: 0.029,
     jump: 0.046,
     dash: 0.086,
     stats: [4, 4, 1],
@@ -1142,17 +1142,17 @@ export const CHARS = {
       'Зайран шөнөөр тал руу мордов. Өглөө нь малчид асар том юмны мөр олжээ. Хүний мөр байсангүй.',
     ], // draft
     fd: {
-      lp: [6, 3, 18],
-      clp: [6, 3, 18],
-      lk: [7, 3, 21],
-      clk: [7, 3, 20],
-      hp: [11, 4, 33],
-      hk: [13, 5, 37],
-      chp: [9, 5, 38],
-      chk: [11, 5, 38],
-      s1: [15, 1, 40],
-      s2: [33, 5, 58],
-      s3: [13, 5, 42],
+      lp: [5, 3, 17],
+      clp: [5, 3, 17],
+      lk: [6, 3, 20],
+      clk: [6, 3, 19],
+      hp: [10, 4, 31],
+      hk: [12, 5, 35],
+      chp: [8, 5, 36],
+      chk: [10, 5, 36],
+      s1: [14, 1, 31],
+      s2: [31, 5, 53],
+      s3: [12, 5, 39],
       sup1: [13, 8, 48],
       sup3: [11, 5, 44],
       jp: [7, 9, 30],
@@ -1160,10 +1160,16 @@ export const CHARS = {
     }, // startup, active, total frames
     // `drain` takes khiimori, but never a third of the bar that is already full; `leave` is how many strands a cut must leave behind
     moves: {
-      lp: { dmg: 30, box: [0.1, 1.12, 0.9, 1.55] },
-      clp: { dmg: 28, box: [0.1, 1.12, 0.6, 1.2] },
-      lk: { dmg: 36, box: [0.1, 1.08, 0.3, 1.0] },
-      hp: { d: ['The hoof, from above, and a little of your khiimori', 'Туурайгаар дээрээс нь, хийморийг чинь ч шимнэ'], dmg: 72, box: [0.15, 1.42, 0.7, 1.75], drain: 10, fx: 'void' },
+      lp: { dmg: 32, hs: 20, box: [0.1, 1.18, 0.9, 1.55] },
+      clp: { dmg: 30, hs: 19, box: [0.1, 1.18, 0.6, 1.2] },
+      lk: { dmg: 38, box: [0.1, 1.14, 0.3, 1.0] },
+      hp: {
+        d: ['The hoof, from above, and a little of your khiimori', 'Туурайгаар дээрээс нь, хийморийг чинь ч шимнэ'],
+        dmg: 72,
+        box: [0.15, 1.42, 0.7, 1.75],
+        drain: 10,
+        fx: 'void',
+      },
       hk: { dmg: 78, box: [0.1, 1.36, 0.6, 1.5] },
       chp: { dmg: 66, box: [0, 1.0, 0.5, 2.45] },
       chk: { dmg: 62, box: [0.1, 1.3, 0, 0.5] },
@@ -1196,7 +1202,7 @@ export const CHARS = {
           'Нэг цохиход зогсож байсан газар чинь цоорно. Удалгүй хариу ирнэ. Түрүүлж Зайраныг цохивол арилна. Нэг хялгас таслана.',
         ],
         tick: (f, p, o, F) => {
-          if (f !== 15) return;
+          if (f !== 14) return;
           F.ev('hollow', { x: p.x + p.face * 0.5, y: 1.2, p });
           F.shoot(p, 'hole', {
             solo: 's1',
@@ -1204,11 +1210,11 @@ export const CHARS = {
             y: 0.75,
             w: 0.4,
             h: 0.75,
-            from: 40,
-            to: 46,
+            from: 34,
+            to: 40,
             fuse: 1,
-            life: 48,
-            m: { dmg: 78, launch: [0.012, 0.105], bs: 16, stop: 11, big: 1, cut: 1, leave: 2, fx: 'void' },
+            life: 42,
+            m: { dmg: 88, launch: [0.012, 0.105], bs: 16, stop: 11, big: 1, cut: 1, leave: 2, fx: 'void' },
             think: (q) => {
               if (/^(hit|launch|ground|thrown)$/.test(q.o.state)) q.dead = true;
             },
@@ -1258,8 +1264,8 @@ export const CHARS = {
         box: [0.2, 1.5, 0.5, 1.7],
         adv: [9, 13, 0.05],
         launch: [0.06, 0.08],
-        bs: 15,
-        kb: 0.1,
+        bs: 17,
+        kb: 0.12,
         stop: 13,
         heavy: 1,
         big: 1,
@@ -1273,7 +1279,10 @@ export const CHARS = {
       },
       sup1: {
         name: ['Nobody Hears It', 'Хэн ч сонсохгүй'],
-        d: ['A bare hand on the drum. Everything round him is pushed away.', 'Хоосон алгаараа хэнгэргээ цохино. Эргэн тойрны бүхэн түлхэгдэнэ.'],
+        d: [
+          'A bare hand on the drum. Everything round him is pushed away.',
+          'Хоосон алгаараа хэнгэргээ цохино. Эргэн тойрны бүхэн түлхэгдэнэ.',
+        ],
         dmg: 172,
         box: [-1.3, 1.8, 0, 2.3],
         launch: [0.09, 0.09],

@@ -21,8 +21,8 @@ float cap(vec2 p,vec2 a,vec2 b,float r0,float r1){vec2 q=p-a,d=b-a;float t=clamp
   END = '\n#include <colorspace_fragment>\n}';
 /** inside the drum: nearly nothing, now and then something that goes past, and sometimes it has noticed you */
 const INSIDE = `varying vec2 u;uniform float t,eye,stir;uniform vec2 look;${NOISE}
-void main(){float r=length(u);if(r>1.)discard;vec2 p=u*1.3;float s=n1(p*2.2+vec2(t*.21,-t*.13))*n1(p*4.1-vec2(t*.17,t*.1));vec3 c=vec3(.10,.012,.018)*smoothstep(.16,.52,s)*(.5+stir*1.8);
-float g=fract(t*.045),x=mix(-1.7,1.7,g);float back=smoothstep(.34,.1,abs(length((u-vec2(x,.10*sin(t)))*vec2(1.,1.9))-.45));c+=vec3(.16,.03,.03)*back*stir;
+void main(){float r=length(u);if(r>1.)discard;vec2 p=u*1.3;float s=n1(p*2.2+vec2(t*.21,-t*.13))*n1(p*4.1-vec2(t*.17,t*.1));vec3 c=vec3(.020,.0022,.0032)*smoothstep(.18,.55,s)*(.5+stir*1.6);
+float g=fract(t*.045),x=mix(-1.7,1.7,g);float back=smoothstep(.34,.1,abs(length((u-vec2(x,.10*sin(t)))*vec2(1.,1.9))-.45));c+=vec3(.045,.007,.007)*back*stir;
 if(eye>.001){float w=.80,y=u.y*1.05,l=w*w-u.x*u.x;float lid=max(0.,l)*.72*eye;float in_=smoothstep(.0,.03,lid-abs(y+.05*u.x));vec2 q=vec2(u.x,y)-look*vec2(.26,.12);float d=length(q);
 float fib=n1(vec2(atan(q.y,q.x)*7.,d*5.));vec3 iris=mix(vec3(1.,.30,.05),vec3(1.,.66,.16),smoothstep(.12,.36,d+fib*.10))*(.62+.55*fib);iris*=smoothstep(.42,.36,d);vec3 ball=mix(vec3(.23,.045,.035),vec3(.10,.01,.015),smoothstep(.3,.8,d));
 vec3 e=mix(ball,iris,smoothstep(.43,.40,d));float pu=smoothstep(.055,.03,abs(q.x)+.16*abs(q.y)*abs(q.y)*3.);e*=1.-pu*smoothstep(.40,.30,abs(q.y));e+=vec3(1.,.85,.7)*smoothstep(.055,.03,length(q-vec2(-.13,.15)));
@@ -54,7 +54,14 @@ const mesh = (scene, w, h, frag, uni, order) => {
   const u = Object.fromEntries(Object.entries(uni).map(([k, v]) => [k, { value: v }])),
     m = new THREE.Mesh(
       new THREE.PlaneGeometry(w, h),
-      new THREE.ShaderMaterial({ uniforms: u, vertexShader: UVV, fragmentShader: frag, transparent: true, depthWrite: false, side: THREE.DoubleSide }),
+      new THREE.ShaderMaterial({
+        uniforms: u,
+        vertexShader: UVV,
+        fragmentShader: frag,
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      }),
     );
   m.frustumCulled = false;
   m.renderOrder = order;
@@ -74,7 +81,7 @@ export class Hollow {
     this.f = 0;
     this.eye = this.stir = this.dim = this.three = this.stand = this.flat = 0;
     const s = this.view.scene;
-    this.in = mesh(s, 0.36, 0.36, INSIDE, { t: 0, eye: 0, stir: 0.4, look: new THREE.Vector2() }, 0);
+    this.in = mesh(s, 0.4, 0.4, INSIDE, { t: 0, eye: 0, stir: 0.4, look: new THREE.Vector2() }, 0);
     this.in.material.transparent = false;
     this.in.material.depthWrite = true;
     this.holes = Array.from({ length: N }, (_, i) => {
@@ -84,7 +91,7 @@ export class Hollow {
       return { g, arm, on: 0, t: 0, q: null };
     });
     this.big = mesh(s, 1.9, 3.4, ARM, { t: 0, g: 0, f: 0, sd: 0.6, a: 1, lit: 0 }, 8);
-    this.low = mesh(s, 3.4, 5.4, SHADOW, { t: 0, n: 0, a: 0, arms: 0, up: 0 }, 2); // on the ground
+    this.low = mesh(s, 5.2, 3.3, SHADOW, { t: 0, n: 0, a: 0, arms: 0, up: 0 }, 2); // on the ground
     this.low.rotation.x = -Math.PI / 2;
     this.high = mesh(s, 6.4, 4.9, SHADOW, { t: 0, n: 1, a: 0, arms: 1, up: 1 }, 7); // standing, in front of the light of a super
     const play = a.play.bind(a),
@@ -173,7 +180,21 @@ export class Hollow {
           d = this.a.at('drum', _b);
         for (let i = 0; i < 5 + e.n / 6; i++) {
           const n = 16 + R() * 12,
-            q = fx.add.put(1, o.x, o.y + (R() - 0.5) * 0.5, 0.3, (d.x - o.x) / n, (d.y - o.y) / n + 0.006 * (R() - 0.5), 0, 0.04, n, 0.55, 0.85, 1, 0.9);
+            q = fx.add.put(
+              1,
+              o.x,
+              o.y + (R() - 0.5) * 0.5,
+              0.3,
+              (d.x - o.x) / n,
+              (d.y - o.y) / n + 0.006 * (R() - 0.5),
+              0,
+              0.04,
+              n,
+              0.55,
+              0.85,
+              1,
+              0.9,
+            );
           q.st = 60;
           q.drag = 1;
         }
@@ -182,7 +203,8 @@ export class Hollow {
       }
       case 'unheard':
         // no sound, no flash: the air is simply not there any more
-        for (let i = 0; i < 3; i++) fx.mix.put(2, e.x, 1.1, 0.25, 0, 0, 0, 0.35 + i * 0.22, 18 + i * 3, 0.03, 0.01, 0.03, 0.85).gs = 0.075 + i * 0.012;
+        for (let i = 0; i < 3; i++)
+          fx.mix.put(2, e.x, 1.1, 0.25, 0, 0, 0, 0.35 + i * 0.22, 18 + i * 3, 0.03, 0.01, 0.03, 0.85).gs = 0.075 + i * 0.012;
         fx.add.put(2, e.x, 1.1, 0.3, 0, 0, 0, 0.3, 18, 0.95, 0.2, 0.14, 0.7).gs = 0.1;
         this.smoke(e.x, 0.1, 22, 0.13);
         this.view.brute.gust(e.x, 1.7);
@@ -211,7 +233,21 @@ export class Hollow {
     const M = this.view.fx.mix;
     for (let i = 0; i < n; i++) {
       const s = i % 2 ? 1 : -1,
-        q = M.put(4, x + s * R() * 0.25, y + R() * 0.12, -0.35 + R() * 0.8, s * (0.2 + R()) * v, 0.004 + R() * 0.014, 0, 0.1 + R() * 0.16, 26 + R() * 22, 0.045, 0.025, 0.045, 0.72);
+        q = M.put(
+          4,
+          x + s * R() * 0.25,
+          y + R() * 0.12,
+          -0.35 + R() * 0.8,
+          s * (0.2 + R()) * v,
+          0.004 + R() * 0.014,
+          0,
+          0.1 + R() * 0.16,
+          26 + R() * 22,
+          0.045,
+          0.025,
+          0.045,
+          0.72,
+        );
       q.gs = 0.005;
       q.drag = 0.93;
       q.rot = R() * 6;
@@ -238,7 +274,14 @@ export class Hollow {
     if (!/^(hole|gate|hand)$/.test(q.kind)) return false;
     if (!this.mine(q.o)) return false;
     const h = this.holes.find((k) => !k.on) || this.holes[0];
-    Object.assign(h, { on: 1, t: 0, q, x: q.x, size: q.kind === 'hand' ? (q.n === 5 ? 2.3 : 1.7) : q.kind === 'gate' ? 1.7 : 1.75, big: q.kind === 'hand' && q.n === 5 });
+    Object.assign(h, {
+      on: 1,
+      t: 0,
+      q,
+      x: q.x,
+      size: q.kind === 'hand' ? (q.n === 5 ? 2.3 : 1.7) : q.kind === 'gate' ? 1.7 : 1.75,
+      big: q.kind === 'hand' && q.n === 5,
+    });
     return true;
   }
 
@@ -262,7 +305,17 @@ export class Hollow {
     I.position.copy(C).addScaledVector(Nn, -0.006);
     I.scale.setScalar(a.size || 1);
     const want =
-      c === 'vic' ? (f < OPENS ? 0 : 1) : c === 'cine' ? hill(f, 40, 44, 66, 72) : c === 'win2' ? hill(f, 38, 42, 70, 76) : c === 's3' ? hill(f, 10, 13, 20, 26) * 0.8 : 0;
+      c === 'vic'
+        ? f < OPENS
+          ? 0
+          : 1
+        : c === 'cine'
+          ? hill(f, 40, 44, 66, 72)
+          : c === 'win2'
+            ? hill(f, 38, 42, 70, 76)
+            : c === 's3'
+              ? hill(f, 10, 13, 20, 26) * 0.8
+              : 0;
     this.eye += (want - this.eye) * (c === 'vic' ? 0.42 : 0.3);
     this.stir += ((this.eye > 0.1 ? 1.4 : 0.55) - this.stir) * 0.05;
     const u = I.u;
@@ -307,7 +360,21 @@ export class Hollow {
       G.w.value = q.kind === 'gate' ? 0.5 + 0.5 * w : w;
       const M = this.view.fx;
       if (h.on === 1 && h.t % 3 === 0 && t < due)
-        M.mix.put(4, h.x + (R() - 0.5) * h.size * 0.5, 0.05, 0.15 + R() * 0.2, 0, 0.012 + 0.03 * w + R() * 0.01, 0, 0.07 + R() * 0.06, 20 + 16 * w, 0.05, 0.02, 0.04, 0.6).gs = 0.002;
+        M.mix.put(
+          4,
+          h.x + (R() - 0.5) * h.size * 0.5,
+          0.05,
+          0.15 + R() * 0.2,
+          0,
+          0.012 + 0.03 * w + R() * 0.01,
+          0,
+          0.07 + R() * 0.06,
+          20 + 16 * w,
+          0.05,
+          0.02,
+          0.04,
+          0.6,
+        ).gs = 0.002;
       // the last moments before it answers: a line of light goes up out of the hole. This is the time to block
       if (h.on === 1 && q.kind !== 'gate' && w > 0 && t < due && h.t % 2 === 0) {
         const s = M.add.put(1, h.x + (R() - 0.5) * h.size * 0.55, 0.05, 0.3, 0, 0.05 + R() * 0.06, 0, 0.035, 16, 1, 0.34, 0.16, 0.9);
@@ -354,27 +421,23 @@ export class Hollow {
       a.model.traverse((o) => o.isMesh && !o.userData.ink && (o.castShadow = !this.own)); // the shadow of the man would only be in the way
     }
     if (L.visible) {
-      L.position.set(x + 0.15, 0.018, z - 2.72);
+      // it lies beside him, on the side away from the other one, where it can be seen
+      const d = vic ? 1 : -a.face,
+        q = 0.9;
+      L.rotation.z = -d * q;
+      L.position.set(x + d * Math.sin(q) * 1.6, 0.018, z - Math.cos(q) * 1.6);
       L.u.t.value = this.t;
       L.u.n.value = this.three;
       L.u.arms.value = this.three * (sup ? 1 : 0.55 + 0.25 * Math.sin(this.t * 0.8));
       L.u.a.value = 0.74 * this.flat * (1 - 0.6 * Math.min(1, a.root.position.y));
     }
     // and behind him, as tall as a hill, while it uses him
-    const k = !p
-      ? 0
-      : c === 'cine'
-        ? hill(f, 72, 100, 160, 186)
-        : p.move === 'sup'
-          ? hill(f, 4, 22, 74, 96)
-          : p.move === 'sup3'
-            ? 0
-            : 0;
+    const k = !p ? 0 : c === 'cine' ? hill(f, 72, 100, 160, 186) : p.move === 'sup' ? hill(f, 4, 22, 74, 96) : p.move === 'sup3' ? 0 : 0;
     const H = this.high;
     H.visible = k > 0.01;
     if (H.visible) {
-      const s = 0.72 + 0.28 * k;
-      H.position.set(x - a.face * 0.35, 2.3 * s, -1.28);
+      const s = (c === 'cine' ? 0.9 : 0.6) * (0.7 + 0.3 * k);
+      H.position.set(x - a.face * 0.3, 2.3 * s, -1.28);
       H.scale.set(s, s, 1);
       H.u.t.value = this.t;
       H.u.a.value = k * 0.93;
@@ -409,7 +472,10 @@ export class Hollow {
     // stepping into the drum: he folds up into it
     if (p.move === 's2' && p.stop <= 0) {
       const s = p.f < 13 ? 1 - span(p.f, 9, 13) * 0.85 : p.f > 25 ? span(p.f, 25, 31) : 1;
-      if (s < 1) a.root.scale.y *= Math.max(0.12, s);
+      if (s < 1) {
+        a.root.scale.y *= Math.max(0.12, s);
+        this.in.visible = false;
+      }
       if (p.f > 24 && p.f < 32) this.smoke(p.x, 0.1, 3, 0.05);
     }
   }

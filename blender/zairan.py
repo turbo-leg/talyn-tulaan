@@ -6,10 +6,10 @@ js/zairan.js puts into the hole what is in the hole, and his shadow on the groun
 import bpy, math, os, numpy as np
 from chars import *
 import shade
-KINDS=dict(cord='rope',cap='cloth',crow='hair',iron='metal',bell='metal',plate='metal',grey='hair',veil='cloth',mantle='hair',belt='leather',blade='horn',drum='hide',lap='skirt',t0='cloth',t1='cloth',t2='cloth',tw='rope')
+KINDS=dict(cord='rope',cap='cloth',crow='cloth',iron='metal',bell='metal',plate='metal',grey='hair',veil='cloth',mantle='cloth',belt='leather',blade='horn',drum='hide',lap='skirt',t0='cloth',t1='cloth',t2='cloth',tw='rope')
 DR=.226                                  # how big the drum is
 def drum_at(J): return J['W']+AD*(.058*.95+.088)     # the middle of it, in the pose he is modelled in
-TORN=[.080+.022*math.sin(t*3+1)+.012*math.sin(t*7+.4)+(.016 if i%5==2 else 0) for i,t in enumerate(np.linspace(0,2*math.pi,41)[:-1])]
+TORN=[.103+.024*math.sin(t*3+1)+.013*math.sin(t*7+.4)+(.016 if i%5==2 else 0) for i,t in enumerate(np.linspace(0,2*math.pi,41)[:-1])]
 
 def boxes(L):
     """many small plates in one mesh: [(centre, normal, up, half width, half height, half thickness)]"""
@@ -29,7 +29,7 @@ AWAY=3.
 def zairan():
     shade.KIND.update(KINDS); shade.ZONE.update(lap='skirt')
     c=Char('zairan'); skeleton(c,leg=1.05,sw=.180,hip=.092,arm=1.12,torso=1.04,head=.94); J=c.J; z=J['z']; M=.80; h=J['head']; k=J['hs']; rng=np.random.default_rng(11)
-    skin='#9a7257'; ln='#57392a'; bk,ink,red,ash='#1d181f','#120e14','#6e1a24','#8d8880'
+    skin='#9a7257'; ln='#57392a'; bk,ink,red,ash='#2c242e','#17121a','#7d1c28','#9a948a'
     # ---- the lower half of a face. The rest nobody has seen for a long time
     f=Face('zairan_face',skin); f.B(0,.106,.080,.030,'#3a2520',.75); f.B(0,.020,.050,.034,'#6f6860',.40); f.B(0,.052,.030,.010,'#6f6860',.35)
     f.eyes('#5a5148',h=.0050,lash=8,tilt=-.001,w=.0190,lid='#3c2822'); f.brows('#57504a',9,.001,.1262,.0); f.nose_mouth('#74493c',w=.0190,shade='#5f3d2c')
@@ -38,7 +38,7 @@ def zairan():
         f.L([(g*.026,.028),(g*.029,.012)],4,ln,.55); f.L([(g*.012,.0455),(g*.013,.0515)],3,ln,.4)
     for y,w in((.012,.013),(.004,.017)): f.L([(-w,y),(0,y-.002),(w,y)],3,ln,.35)
     add_head(c,f.save(),jaw=.90,nose=1.10,brow=1.05)
-    for n,col,g in(('skin',skin,0),('grey','#8f8b86',0),('cord','#17131a',0),('cap',bk,0),('crow','#1b1c26',0),('mantle','#23222c',0),('veil','#0a080c',0),('iron','#5a5d66',.7),('plate','#6d7079',.75),('bell','#4c4a4c',.7),('belt','#33211c',0),('blade','#c9bb9b',0),('t0','#1f1a21',0),('t1',red,0),('t2','#5d5751',0),('tw','#3a2a2c',0)): c.mat(n,hexc(col),gloss=g)
+    for n,col,g in(('skin',skin,0),('grey','#8f8b86',0),('cord','#17131a',0),('cap',bk,0),('crow','#20222f',0),('mantle','#292a38',0),('veil','#0a080c',0),('iron','#5a5d66',.7),('plate','#6d7079',.75),('bell','#4c4a4c',.7),('belt','#33211c',0),('blade','#c9bb9b',0),('t0','#2b242d',0),('t1',red,0),('t2','#5d5751',0),('tw','#3a2a2c',0)): c.mat(n,hexc(col),gloss=g)
     # thin grey hair to the shoulders, and a few hairs of a beard
     hairline(c,J,.008,front=.17,back=-.05,side=.12,mat='grey')
     for s,n in((1,'l'),(-1,'r')):
@@ -52,9 +52,9 @@ def zairan():
     me=c.parts[-1].data; bm=bmesh.new(); bm.from_mesh(me); bmesh.ops.delete(bm,geom=[v for v in bm.verts if v.co.y>.034],context='VERTS'); bm.to_mesh(me); bm.free()
     N=27
     for i in range(N):
-        a=(i/(N-1)-.5)*math.radians(188); u=abs(i/(N-1)-.5)*2; low=.050+.012*math.sin(i*2.1)-.010*(i%3==0)-(.045*max(0,u-.62)/.38); P=[q_(a,.0065,.176),q_(a,.0100,.130),q_(a,.0085,.092),q_(a,.0070,low)]
+        a=(i/(N-1)-.5)*math.radians(188); u=abs(i/(N-1)-.5)*2; low=.064+.009*math.sin(i*2.1)-.007*(i%3==0)-(.045*max(0,u-.62)/.38); P=[q_(a,.0065,.176),q_(a,.0100,.130),q_(a,.0085,.092),q_(a,.0070,low)]
         c.part('cd',tube(curve(P,8),.0063,6),'cord',['head'],ao=False)
-        if i%4==1: c.part('bd',loft([(np.array(P[3])+A(0,0,.004),.0075,.0075),(np.array(P[3])-A(0,0,.012),.0085,.0085)],8,lip=.002),'iron',['head'],ao=False)
+        if i%4==1: c.part('bd',loft([(np.array(P[3])+A(0,0,.007),.0075,.0075),(np.array(P[3])-A(0,0,.006),.0085,.0085)],8,lip=.002),'iron',['head'],ao=False)
     for s,n in((1,'l'),(-1,'r')):        # four long ones on each side, with iron at the end
         for i,a in enumerate((78,92,106,120)):
             a=math.radians(a)*s; p0=np.array(q_(a,.012,.170)); P=[p0,p0+A(s*.008,-.002,-.13),p0+A(s*.016,-.006,-.27-.03*(i%2))]; b=dyn(c,f'fr{n}{i}','head',P); c.part('cl',tube(curve(P,7),.0056,6),'cord',b,p=4); c.part('bl',bell(P[2]+A(0,0,.004),(0,0,-1),.030,.0105),'bell',[b[-1]])
@@ -73,10 +73,10 @@ def zairan():
     # ---- the robe
     T=s_torso(J,M); D=T.grow(.017); D.add(cap((0,.024,z(.34)),(0,.020,z(.50)),.118,.085),.05); D.keep(plane((0,0,1),z(.545)),.004); D.keep(plane((0,0,-1),-z(.05)),.004)
     p=Paint('zairan_robe',2048,1024,bk); y0,y1=z(-.05),z(.56); v=lambda t:(z(t)-y0)/(y1-y0)
-    for _ in range(500): x,y=rng.random(2); p.line([(x,y),(x+.006*(rng.random()-.5),y+.06*rng.random())],2,('#28212b','#141016')[_%2],.6)
+    for _ in range(500): x,y=rng.random(2); p.line([(x,y),(x+.006*(rng.random()-.5),y+.06*rng.random())],2,('#382f3a','#1e1820')[_%2],.6)
     for i,t in enumerate((.15,.205,.26,.315,.37)):      # ribs, sewn on in cord: the robe is a body too
         for s in(1,-1):
-            for u0 in(.5,0,1): w=.150-.012*i; p.line(p.smooth([(u0+s*.018,v(t+.004)),(u0+s*w*.55,v(t+.020)),(u0+s*w,v(t-.016))]),17,'#4d1820'); p.line(p.smooth([(u0+s*.018,v(t+.004)),(u0+s*w*.55,v(t+.020)),(u0+s*w,v(t-.016))]),7,ash,.85)
+            for u0 in(.5,0,1): w=.150-.012*i; p.line(p.smooth([(u0+s*.018,v(t+.004)),(u0+s*w*.55,v(t+.020)),(u0+s*w,v(t-.016))]),17,'#64192a'); p.line(p.smooth([(u0+s*.018,v(t+.004)),(u0+s*w*.55,v(t+.020)),(u0+s*w,v(t-.016))]),7,ash,.85)
     for u0 in(.5,0,1): p.line([(u0,v(.09)),(u0,v(.42))],30,red); p.line([(u0,v(.09)),(u0,v(.42))],5,ash,.8)
     p.rect(0,v(.47),1,.2,red); p.rect(0,v(.465),1,.010,ash)
     c.mat('robe',tex=p.save()); c.part('robe',sculpt(D,(-.30,-.22,z(-.02)),(.30,.22,z(.57)),.0075),'robe',['hips','spine','chest','shoulder_L','shoulder_R'],uv=uv_cyl((0,0,y0),(0,0,y1)),tris=5200,smooth=1)
@@ -88,7 +88,7 @@ def zairan():
             if row==0 and dy<-.80: continue                     # open over the breastbone, so that the iron can be seen
             o=np.array((dx*(J['sw']+.050)*r0,.012+dy*.115*r0,z(.72))); q0=np.array(drape(G,[o],out=(0,0,1),t=.006,n=90)[0],float); q0[2]=max(q0[2],z(.33)); out=np.array((dx*.62,dy*.42,-.86+.10*row))
             feather(q0+A(0,0,.004),out,(L+.022*math.sin(i*2.3)),(-dy,dx,.15*dx),w,'mantle',['chest','shoulder_L','shoulder_R'],bend=(dx*.022,dy*.012,-.030),n=7)
-    c.part('collar',loft([((0,.014,z(.505)),.094,.090),((0,.016,z(.545)),.076,.078),((0,.018,z(.585)),.074,.078)],28),'t1',['chest','neck'])
+    c.part('collar',loft([((0,.014,z(.500)),.094,.090),((0,.018,z(.532)),.074,.076),((0,.022,z(.556)),.069,.073)],28),'t1',['chest','neck'])
     # iron plates: on the chest, on the back, along the belt. Each is as long as a finger
     pl=[]
     def nrm_(F_,P): e=.004; g=np.array([float(F_(np.array([P+d],np.float32))[0]-F_(np.array([P-d],np.float32))[0]) for d in np.eye(3)*e]); return g/(np.linalg.norm(g)+1e-9)
@@ -96,8 +96,8 @@ def zairan():
         for x in xs: P=np.array(drape(D,[(x,sy*.5,z(tz))],out=(0,sy,0),t=.007,n=80)[0],float); nn=nrm_(D,P); pl.append((P-A(0,0,.012),nn+A(0,0,-.12),(0,0,1),.0150,.0290,.0026))
     c.part('plate',boxes(pl),'plate',['hips','spine','chest'],flat=True)
     a,e,w=J['S'],J['E'],J['W']; s_=Paint('zairan_sleeve',1024,1024,bk)
-    for _ in range(260): x,y=rng.random(2); s_.line([(x,y),(x+.01*(rng.random()-.5),y+.07*rng.random())],2,('#2a232d','#141016')[_%2],.6)
-    s_.rect(0,.70,1,.30,'#4a141c'); s_.rect(0,.69,1,.012,ash); s_.rect(0,.955,1,.045,ink)
+    for _ in range(260): x,y=rng.random(2); s_.line([(x,y),(x+.01*(rng.random()-.5),y+.07*rng.random())],2,('#392f3b','#1e1820')[_%2],.6)
+    s_.rect(0,.70,1,.30,'#64192a'); s_.rect(0,.69,1,.012,ash); s_.rect(0,.955,1,.045,ink)
     for i in range(12): s_.line([(i/12+.02,.74),(i/12+.042,.88),(i/12+.064,.74)],8,ash,.8)
     c.mat('sleeve',tex=s_.save()); pair(c,'sleeve',loft([(a-AD*.03,.052,.058),(a+AD*.05,.060,.064),(a*.5+e*.5,.052,.055),(e,.054,.058),(e*.55+w*.45,.076,.094),(e*.16+w*.84,.096,.128)],30,closed=(True,False),wave=lambda t,v_:.05*v_*math.sin(t*7+1)),'sleeve',['shoulder_L','upperarm_L','forearm_L'])
     pair(c,'arm',sculpt(s_arm(J,M*.76),(.08,-.1,w[2]-.06),(w[0]+.09,.1,a[2]+.1),.0070),'skin',['upperarm_L','forearm_L'],tris=1000,smooth=1,cav=True)
@@ -110,9 +110,9 @@ def zairan():
             else: c.part('st',ribbon(curve(P,6),lambda t:.024-.007*t,.0045,side=(.7,0,-.7*s)),('t0','t1','t2')[(i+(s<0))%3],b,p=4)
     # ---- below the belt: cloth to the shin, and over it everything that hangs
     p=Paint('zairan_skirt',2048,1024,bk)
-    for _ in range(700): x,y=rng.random(2); p.line([(x,y),(x+.004*(rng.random()-.5),y+.09*rng.random())],2,('#2a232d','#141016')[_%2],.6)
-    for i in range(8): p.poly([(i/8+.045,0),(i/8+.080,0),(i/8+.066,.80)],'#3d1219')
-    p.rect(0,.86,1,.14,'#4a141c'); p.rect(0,.85,1,.010,ash); [p.line([(i/36,.88),(i/36+.014,.97),(i/36+.028,.88)],6,ash,.75) for i in range(36)]
+    for _ in range(700): x,y=rng.random(2); p.line([(x,y),(x+.004*(rng.random()-.5),y+.09*rng.random())],2,('#392f3b','#1e1820')[_%2],.6)
+    for i in range(8): p.poly([(i/8+.045,0),(i/8+.080,0),(i/8+.066,.80)],'#5a1722')
+    p.rect(0,.86,1,.14,'#64192a'); p.rect(0,.85,1,.010,ash); [p.line([(i/36,.88),(i/36+.014,.97),(i/36+.028,.88)],6,ash,.75) for i in range(36)]
     c.mat('skirt',tex=p.save()); wv=lambda t,v_:v_*(.055*math.sin(t*9)+.03*math.sin(t*4+1)); R_=[(.09,.122,.108),(-.02,.158,.140),(-.2,.204,.186),(-.42,.240,.228),(-.74,.284,.276)]
     c.part('skirt',loft([((0,.006,z(q)),x,y) for q,x,y in R_],72,wave=wv),'skirt',[],weights=skirtw(J,z(.02),z(-.30),.95,.72))
     c.mat('lining',hexc('#130f14'),outline=0); c.part('lining',loft([((0,.006,z(-.732)),.276,.268),((0,.006,z(-.725)),.17,.165),((0,.006,z(-.72)),.05,.05)],40,closed=(False,True),lip=0),'lining',[],weights=skirtw(J,z(.02),z(-.30),.95,.72),ao=False)
@@ -163,13 +163,13 @@ def zairan():
     Lp=S().add(e_((0,.010,gz+.14),(.150,.140,.185))).add(e_((0,-.19,gz+.045),(.27,.22,.075)),.07); Lp.mir(lambda s:kp((s*.085,-.02,gz+.140),(s*.300,-.355,gz+.105),.078,.068),.05).mir(lambda s:kp((s*.29,-.37,gz+.090),(s*.05,-.445,gz+.062),.064,.060),.05); Lp.add(e_((0,-.175,gz+.004),(.42,.375,.028)),.055)
     for i in range(22): t=i/22*2*math.pi; r_=1+.07*math.sin(t*5+1)+.04*math.sin(t*9); Lp.add(e_((math.sin(t)*.405*r_,-.175-math.cos(t)*.355*r_,gz+.004),(.066,.066,.012+.010*(i%2))),.03)
     Lp.keep(plane((0,0,-1),-gz),.003); x0,x1,y0_,y1_=-.56,.56,-.70+q,.42+q; U_=lambda x,y:((x-x0)/(x1-x0),(y+q-y0_)/(y1_-y0_)); p=Paint('zairan_lap',1024,1024,bk); rg=lambda k_,n_=140:[U_(math.sin(t)*.475*k_*(1+.07*math.sin(t*5+1)),-.175-math.cos(t)*.425*k_*(1+.07*math.sin(t*5+1))) for t in np.linspace(0,2*math.pi,n_)]
-    for _ in range(500): x,y=rng.random(2); p.line([(x,y),(x+.02*(rng.random()-.5),y+.05*rng.random())],2,('#2a232d','#141016')[_%2],.6)
-    p.line(rg(.93),58,'#4a141c'); p.line(rg(.865),7,ash)
+    for _ in range(500): x,y=rng.random(2); p.line([(x,y),(x+.02*(rng.random()-.5),y+.05*rng.random())],2,('#392f3b','#1e1820')[_%2],.6)
+    p.line(rg(.93),58,'#64192a'); p.line(rg(.865),7,ash)
     for i in range(44): t=i/44*2*math.pi; f_=lambda k_,dt:(lambda T_:U_(math.sin(T_)*.475*k_*(1+.07*math.sin(T_*5+1)),-.175-math.cos(T_)*.425*k_*(1+.07*math.sin(T_*5+1))))(t+dt); p.line([f_(.895,0),f_(.965,.045),f_(.895,.09)],5,ash,.75)
     one=lambda co:{'hips':np.ones(len(co))}
     c.mat('lap',tex=p.save()); c.part('lap',sculpt(Lp,(-.58,-.70+q,gz-.02),(.58,.42+q,gz+.36),.0080),'lap',[],weights=one,uv=lambda V,N_:(np.stack([(V[:,0]-x0)/(x1-x0),(V[:,1]-y0_)/(y1_-y0_)],1),False),tris=4000,smooth=1)
-    for n_,cc in(('lap0','#1f1a21'),('lap1',red),('lap2','#5d5751')): c.mat(n_,hexc(cc))
-    c.mat('lapbell',hexc('#4c4a4c'),gloss=.7)
+    for n_,cc in(('lap0','#2d262f'),('lap1','#7f1d29'),('lap2','#5b5550')): c.mat(n_,hexc(cc))
+    c.mat('lapbell',hexc('#4e4b4d'),gloss=.7)
     for i in range(16):
         t=(i+.5)/16*2*math.pi+.1*math.sin(i*3.); d_=np.array((math.sin(t),-math.cos(t),0)); n_=np.array((math.cos(t),math.sin(t),0)); o_=np.array((math.sin(t)*.38,-.175-math.cos(t)*.33+q,gz+.030)); L_=.17+.05*math.sin(i*2.3); P=[o_,o_+d_*L_*.45+n_*.016*math.sin(i)-A(0,0,.010),o_+d_*L_+n_*.05*math.sin(i*1.7)-A(0,0,.022)]
         c.part('ls',ribbon(curve(P,7),.034 if i%4 else .012,.006,side=tuple(n_)),f'lap{i%3}',[],weights=one)
@@ -245,32 +245,33 @@ def fight(clip,st,lie):
     gr=X(hp=(.10,0,-.07),h=(8,6,0),c=(4,16,0),n=(2,12,0),lh=(.36,.30,-.30),rh=(.92,-.02,.10),re=(-.2,-.9,-.3),wR=(.0,-.5,.85),lf=(.42,.05,0)); clip('throw',[(0,{},'l'),(5,gr,'x'),(8,gr,'l'),(26,{},'s')],26,(5,3))
     hld=X(hp=(.02,0,-.05),h=(20,2,0),c=(20,8,0),n=(4,-2,8),lh=(.50,.06,-.02),rh=(.80,-.06,.34),re=(-.2,-.9,-.3),wR=(-.2,-.4,.9),lf=(.30,.05,0)); clip('throwHit',[(0,gr,'l'),(10,{**gr,'rh':(.78,-.02,.12),'hp':(.05,0,-.06)},'s'),(26,hld,'s'),(30,{**hld,'n':(4,6,-10)},'l'),(35,X(hp=(.08,0,-.12),h=(10,10,0),c=(0,26,0),n=(2,20,0),lh=(.56,-.04,-.04),rh=(.60,.18,-.02),re=(-.1,-1,.2),wR=(.45,.85,-.05),lf=(.40,.05,0)),'x'),(42,X(hp=(.08,0,-.12),h=(10,10,0),c=(0,26,0),n=(2,20,0),lh=(.56,-.04,-.04),rh=(.60,.18,-.02),re=(-.1,-1,.2),wR=(.45,.85,-.05),lf=(.40,.05,0)),'l'),(56,{},'s')],56)
     # -- sup1: a bare palm on the drum. Nobody hears anything
-    pl=X(hp=(0,0,.03),h=(50,-8,0),c=(56,-20,0),n=(20,-26,8),lh=(.34,.70,.30),le=(-.3,.6,-.6),rh=(.10,-.86,.26),re=(-.3,-.6,-.6),wR=(-.1,-.7,.6),lf=(.18,.07,0),rf=(-.20,-.08,.03),rfr=(50,24)); clip('sup1',[(0,{},'l'),(7,X(hp=(.0,0,-.24),h=(36,14,0),c=(30,46,0),n=(6,44,0),lh=(.44,-.10,-.14),rh=(.48,.14,-.10),re=(-.1,-1,.1),wR=(.3,.8,.4)),'s'),(10,X(hp=(.0,0,-.26),h=(36,16,0),c=(30,50,0),n=(6,50,0),lh=(.44,-.06,-.18),rh=(.46,.18,-.14),re=(-.1,-1,.1),wR=(.3,.8,.4)),'l'),(13,pl,'x'),(27,pl,'l'),(48,{},'s')],48,(13,8))
+    pl=X(hp=(0,0,.03),h=(62,-6,0),c=(70,-16,0),n=(56,-20,10),lh=(.88,-.08,.30),le=(-.1,.3,-1),wL=(0,-.2,1),wLk=.6,rh=(-.90,-.12,.26),re=(.1,.2,-1),wR=(-.6,-.3,.7),lf=(.20,0,0),rf=(-.20,0,.02),lfr=(48,0),rfr=(90,14)); clip('sup1',[(0,{},'l'),(7,X(hp=(.0,0,-.24),h=(36,14,0),c=(30,46,0),n=(6,44,0),lh=(.44,-.10,-.14),rh=(.48,.14,-.10),re=(-.1,-1,.1),wR=(.3,.8,.4)),'s'),(10,X(hp=(.0,0,-.26),h=(36,16,0),c=(30,50,0),n=(6,50,0),lh=(.44,-.06,-.18),rh=(.46,.18,-.14),re=(-.1,-1,.1),wR=(.3,.8,.4)),'l'),(13,pl,'x'),(27,pl,'l'),(48,{},'s')],48,(13,8))
     # -- the thing has him. The strings are at the wrists, and somebody who has never had two arms is pulling them
     def broken(f,p,a,b):
-        q=S_(f,a,a+6)*(1-S_(f,b,b+8)); j=lambda s,T=9:math.sin(math.floor(f/T)*s*2.1)*(1-math.exp(-(f%T)/1.6)); p['n'][2]+=q*(34+12*j(1.)); p['n'][1]+=q*(8+9*j(1.7)); p['c'][2]+=q*7*j(2.3); p['lh'][2]+=q*.10*j(1.3); p['rh'][2]+=q*.10*j(2.9); p['h'][2]-=q*4*j(1.9)
-    hang=X(hp=(0,0,.02),h=(46,0,0),c=(50,16,0),n=(10,28,0),lh=(.42,.50,.52),le=(-.2,.8,.7),rh=(.20,-.66,.50),re=(-.3,-.8,.7),wR=(.2,-.2,-.95),lf=(.08,.05,.03),rf=(-.10,-.06,.02),lfr=(18,42),rfr=(48,46))
+        q=S_(f,a,a+6)*(1-S_(f,b,b+8)); j=lambda s,T=9:math.sin(math.floor(f/T)*s*2.1)*(1-math.exp(-(f%T)/1.6)); p['n'][2]+=q*(34+12*j(1.)); p['n'][1]+=q*(5+7*j(1.7)); p['c'][2]+=q*7*j(2.3); p['lh'][2]+=q*.10*j(1.3); p['rh'][2]+=q*.10*j(2.9); p['h'][2]-=q*4*j(1.9)
+    # from the front he is a coat on two strings: elbows up, hands hanging, toes hardly on the ground
+    hang=X(hp=(0,0,.03),h=(66,0,0),c=(70,10,0),n=(62,10,0),lh=(.74,-.12,.10),le=(-.1,.2,1),wL=(.3,.2,1),wLk=.5,rh=(-.72,-.14,.02),re=(.1,.2,1),wR=(-.15,-.1,-1),lf=(.10,0,.03),rf=(-.10,0,.02),lfr=(58,40),rfr=(100,44))
     clip('sup',[(0,{},'l'),(8,X(hp=(-.02,0,-.12),c=(46,38,0),n=(6,48,0),lh=(.48,.0,-.44),rh=(.10,-.24,-.80)),'s'),(18,hang,'b'),(76,hang,'l'),(82,X(hp=(-.04,0,-.40),h=(44,14,0),c=(48,54,0),n=(8,56,0),lh=(.44,.06,-.62),rh=(.24,-.30,-.74),lf=(.32,.10,0),rf=(-.30,-.10,.04),rfr=(54,30)),'i'),(94,X(hp=(-.04,0,-.38),h=(44,14,0),c=(48,50,0),n=(8,50,0),lh=(.44,.06,-.62),rh=(.24,-.30,-.74),lf=(.32,.10,0),rf=(-.30,-.10,.04),rfr=(54,30)),'l'),(110,{},'s')],110,(34,44),extra=lambda f,p:broken(f,p,16,74))
     # -- sup3: he shows them the hole
     sh=X(hp=(.10,0,-.08),h=(28,6,0),c=(34,16,0),n=(4,4,0),lh=(1.0,-.08,.12),le=(-.2,1,-.3),rh=(.10,-.36,-.64),lf=(.44,.05,0)); clip('sup3',[(0,{},'l'),(7,X(hp=(-.05,0,-.09),c=(60,18,0),lh=(.30,-.16,.0)),'s'),(11,sh,'x'),(17,sh,'l'),(44,{},'s')],44,(11,5))
     FC=X(lf=(.16,0,0),rf=(-.16,0,0),lfr=(58,0),rfr=(100,0)); see=X(hp=(-.02,0,-.02),h=(56,0,0),c=(62,8,0),n=(58,12,-6),lh=(.20,-.56,.02),le=(1,.3,-.5),wL=(0,0,1),wLk=1,rh=(-.10,-.24,-.84),re=(-.8,.2,-.2),wR=(.3,-.3,-.9),**FC)
-    lifted=X(hp=(0,0,.05),h=(44,-4,0),c=(48,-18,0),n=(20,-30,16),lh=(.30,.66,.60),le=(-.2,.8,.5),rh=(.24,-.78,.56),re=(-.2,-.8,.5),wR=(.2,-.3,-.9),lf=(.08,.05,.03),rf=(-.10,-.06,.02),lfr=(18,44),rfr=(48,48)); press=X(hp=(.02,0,-.44),h=(40,16,0),c=(40,60,0),n=(6,40,0),lh=(.52,.26,-.66),le=(-.2,1,.2),rh=(.56,-.28,-.70),re=(-.2,-1,.2),wR=(.6,0,-.8),lf=(.36,.12,0),rf=(-.34,-.12,.05),rfr=(54,34))
+    lifted=X(hp=(0,0,.06),h=(64,-4,0),c=(68,-14,0),n=(56,-22,14),lh=(.80,-.10,.34),le=(-.1,.2,1),wL=(.2,.1,1),wLk=.5,rh=(-.80,-.12,.28),re=(.1,.2,1),wR=(-.15,-.1,-1),lf=(.10,0,.03),rf=(-.10,0,.02),lfr=(58,40),rfr=(100,44)); press=X(hp=(.02,0,-.44),h=(40,16,0),c=(40,60,0),n=(6,40,0),lh=(.52,.26,-.66),le=(-.2,1,.2),rh=(.56,-.28,-.70),re=(-.2,-1,.2),wR=(.6,0,-.8),lf=(.36,.12,0),rf=(-.34,-.12,.05),rfr=(54,34))
     def slow(f,p): broken(f,p,74,150); q=S_(f,84,140)*(1-S_(f,152,158)); p['hp'][2]+=.03*q+.006*q*math.sin(f*.9)
     clip('cine',[(0,sh,'l'),(14,{**sh,'hp':(.08,0,-.07)},'s'),(34,see,'s'),(62,{**see,'n':(60,6,10)},'l'),(76,X(hp=(-.02,0,-.10),h=(48,6,0),c=(50,44,0),n=(30,52,0),lh=(.40,.10,-.62),rh=(.10,-.24,-.84)),'s'),(92,lifted,'b'),(150,{**lifted,'hp':(0,0,.09)},'l'),(160,press,'i'),(184,press,'l'),(216,{},'s')],216,extra=slow)
     people(clip,lie,breathe)
 def people(clip,lie,breathe):
     """standing, talking, sitting, winning and losing"""
     U0=lie['hp'][2]
-    ST=X(hp=(-.01,0,-.012),h=(0,2,0),c=(0,11,0),n=(-15,12,0),lh=(.36,-.08,-.52),le=(-.35,1,-.3),wL=(0,0,1),wLk=.8,rh=(.16,-.10,-.86),re=(-.6,-.8,0),wR=(.35,.1,-.93),wRk=1,lf=(.04,.040,0),rf=(-.03,-.045,0),lfr=(-14,0),rfr=(16,0)); s_=lambda **k:{**ST,**k}
+    ST=X(hp=(-.01,0,-.012),h=(0,2,0),c=(0,11,0),n=(-15,7,0),lh=(.36,-.08,-.52),le=(-.35,1,-.3),wL=(0,0,1),wLk=.8,rh=(.14,-.13,-.88),re=(-1,-.35,-.1),wR=(.35,.1,-.93),wRk=1,lf=(.04,.040,0),rf=(-.03,-.045,0),lfr=(-14,0),rfr=(16,0)); s_=lambda **k:{**ST,**k}
     def still(f,p): breathe(f,p,160,.8); a=f/240*2*math.pi; p['hp'][1]+=.010*math.sin(a); p['c'][2]-=.9*math.sin(a); q=S_(f,120,125)*(1-S_(f,150,196)); p['n'][2]+=15*q
     clip('stand',[(0,ST,'l'),(240,ST,'l')],240,extra=still)
     # he speaks as one speaks to a child who has woken up at night: hardly any hands
-    g1=s_(rh=(.42,-.10,-.50),re=(-.4,-1,-.2),wR=(.60,.2,-.75),c=(-3,14,0),n=(-13,16,4)); g2=s_(rh=(.36,-.24,-.60),re=(-.4,-1,-.2),wR=(.45,-.1,-.88),c=(2,10,0),n=(-16,8,-7)); g3=s_(lh=(.44,-.02,-.44),c=(-2,13,0),n=(-14,18,9))
+    g1=s_(rh=(.42,-.10,-.50),re=(-.4,-1,-.2),wR=(.60,.2,-.75),c=(-3,13,0),n=(-13,10,4)); g2=s_(rh=(.36,-.24,-.60),re=(-.4,-1,-.2),wR=(.45,-.1,-.88),c=(2,10,0),n=(-16,4,-7)); g3=s_(lh=(.44,-.02,-.44),c=(-2,13,0),n=(-14,11,9))
     clip('talk',[(0,ST,'l'),(36,g1,'s'),(70,g1,'l'),(104,g2,'s'),(140,g2,'l'),(172,g3,'s'),(206,g3,'l'),(240,ST,'s')],240,extra=lambda f,p:(breathe(f,p,160,.8),p['n'].__setitem__(1,p['n'][1]+1.5*math.sin(f*2*math.pi/60)*S_(f,0,20)*(1-S_(f,215,240)))))
     # cross-legged. The drum stands on his knee and looks at us
-    U=-.898; SI=X(hp=(-.05,0,U),h=(0,-2,0),c=(0,17,0),n=(-15,12,0),lh=(.62,.10,-.44),le=(-.4,1,-.2),wL=(0,0,1),wLk=1,rh=(.56,-.20,-.66),re=(-.4,-1,-.1),wR=(.80,.50,-.12),wRk=1,lf=(.33,-.23,.0),rf=(.49,.09,.0),lfr=(80,-20),rfr=(-80,-20),lk=(.1,1.6,.05),rk=(.1,-1.6,.05)); i_=lambda **k:{**SI,**k}
+    U=-.898; SI=X(hp=(-.05,0,U),h=(0,-2,0),c=(0,15,0),n=(-15,7,0),lh=(.62,.10,-.44),le=(-.4,1,-.2),wL=(0,0,1),wLk=1,rh=(.56,-.20,-.66),re=(-.4,-1,-.1),wR=(.80,.50,-.12),wRk=1,lf=(.33,-.23,.0),rf=(.49,.09,.0),lfr=(80,-20),rfr=(-80,-20),lk=(.1,1.6,.05),rk=(.1,-1.6,.05)); i_=lambda **k:{**SI,**k}
     clip('sit',[(0,SI,'l'),(160,SI,'l')],160,extra=lambda f,p:(breathe(f,p,160,.9),p['n'].__setitem__(2,p['n'][2]+13*S_(f,70,75)*(1-S_(f,100,140)))))
-    a1=i_(rh=(.66,-.16,-.34),re=(-.3,-1,-.3),wR=(.70,.3,.35),c=(-2,20,0),n=(-13,16,5)); a2=i_(rh=(.60,-.26,-.44),re=(-.3,-1,-.3),wR=(.80,.0,.0),c=(2,15,0),n=(-16,8,-7))
+    a1=i_(rh=(.66,-.16,-.34),re=(-.3,-1,-.3),wR=(.70,.3,.35),c=(-2,17,0),n=(-13,10,5)); a2=i_(rh=(.60,-.26,-.44),re=(-.3,-1,-.3),wR=(.80,.0,.0),c=(2,14,0),n=(-16,4,-7))
     clip('sit_talk',[(0,SI,'l'),(40,a1,'s'),(80,a1,'l'),(116,a2,'s'),(156,a2,'l'),(200,SI,'s')],200,extra=lambda f,p:(breathe(f,p,100,.8),p['n'].__setitem__(1,p['n'][1]+1.4*math.sin(f*2*math.pi/50)*S_(f,0,20)*(1-S_(f,175,200)))))
     KN=X(hp=(.02,0,-.50),h=(0,4,0),c=(0,22,0),n=(-15,20,0),lf=(.40,.11,0),lfr=(-8,0),rf=(-.42,-.04,.06),rfr=(6,64),rk=(0,-.2,0),lh=(.46,.08,-.40),le=(-.2,1,-.2),wL=(0,0,1),wLk=1,rh=(.16,-.24,-.82),re=(-.4,-1,-.1),wR=(.5,0,-.85),wRk=1)
     clip('kneel',[(0,KN,'l'),(160,KN,'l')],160,extra=lambda f,p:breathe(f,p,160,.8))
@@ -307,6 +308,6 @@ def people(clip,lie,breathe):
     perf('lose',[(0,lie,'l'),(14,{**lie,'c':(24,-80,0),'n':(44,-50,8),'lh':(.0,.6,-.05),'rh':(-.25,-.7,-.16)},'s'),(32,X(hp=(-.04,0,U0+.015),h=(38,-34,0),c=(50,-6,4),n=(24,20,0),rh=(-.46,-.46,-.62),re=(-.6,-.6,.5),wR=(-.6,-.3,-.5),lh=(.36,.18,-.34),lf=(.60,.12,0),lfr=(4,-4),rf=(.56,-.18,.0),rfr=(40,-4)),'s'),(50,kn(hp=(.05,0,-.63),c=(58,40,0),n=(18,40,0),rh=(.14,-.40,-.80),rf=(-.04,-.20,.07),rfr=(40,46)),'s'),(68,kn(),'s'),(92,hug,'s'),(116,hug,'l'),(136,{**hug,'n':(34,34,12),'c':(54,28,0)},'s')],146)
     # vic, the pose that the picture stops on (js/victory.js): he turns to us and lifts the torn drum before his face, so that we look through the hole. THE ACCENT IS FRAME 112: an eye opens in it
     dw=X(hp=(-.01,0,-.03),h=(44,3,0),c=(46,24,0),n=(6,34,0),lh=(.42,.04,-.50),rh=(.16,-.20,-.80),lf=(.20,.05,0),rf=(-.22,-.06,0)); tr=f_(lh=(.22,-.44,-.30),wL=(0,0,1),wLk=1,n=(66,20,0),c=(70,14,0))
-    face=f_(lh=(-.24,-.80,.24),le=(1,-.1,-.5),wL=(0,0,1),wLk=1,n=(68,8,0),c=(70,6,0),rh=(-.30,-.10,-.86),hp=(0,0,-.01))
+    face=f_(lh=(-.17,-.82,.15),le=(1,-.1,-.5),wL=(0,0,1),wLk=1,n=(68,8,0),c=(70,6,0),rh=(-.30,-.10,-.86),hp=(0,0,-.01))
     jolt=lambda f,p:p['n'].__setitem__(2,p['n'][2]+10*S_(f,111,114)*(1-S_(f,130,150)))
-    clip('vic',[(0,{},'l'),(16,dw,'s'),(34,{**dw,'n':(6,38,6)},'l'),(62,tr,'s'),(92,face,'s'),(109,{**face,'lh':(-.24,-.82,.23)},'l'),(112,{**face,'lh':(-.24,-.88,.25),'hp':(0,0,.0),'c':(70,2,0)},'x'),(150,{**face,'lh':(-.24,-.89,.25),'c':(70,2,0)},'l')],150,extra=jolt)
+    clip('vic',[(0,{},'l'),(16,dw,'s'),(34,{**dw,'n':(6,38,6)},'l'),(62,tr,'s'),(92,face,'s'),(109,{**face,'lh':(-.17,-.84,.14)},'l'),(112,{**face,'lh':(-.17,-.89,.16),'hp':(0,0,.0),'c':(70,2,0)},'x'),(150,{**face,'lh':(-.17,-.90,.16),'c':(70,2,0)},'l')],150,extra=jolt)

@@ -361,11 +361,66 @@ const SHOUT = {
     ],
   },
 };
-const HEAD = { khuder: 1.6, nomin: 1.55, tomor: 1.62, tselmeg: 1.55, salkhi: 1.75, mangas: 1.95, dolgor: 1.28, suren: 1.68, erkhem: 1.7, zairan: 1.66 }, // where the face is when they stand
-  WIDE = { khuder: 2.05, nomin: 1.7, tomor: 1.9, tselmeg: 1.7, salkhi: 2.5, mangas: 2.4, dolgor: 1.7, suren: 1.75, erkhem: 1.95, zairan: 1.75 }, // room their performance needs
-  TALL = { khuder: 2.15, nomin: 2.15, tomor: 2.35, tselmeg: 2.3, salkhi: 2.5, mangas: 2.75, dolgor: 1.75, suren: 2.45, erkhem: 2.25, zairan: 2.35 },
-  HALF = { khuder: 0.55, nomin: 0.5, tomor: 0.5, tselmeg: 0.5, salkhi: 0.95, mangas: 0.75, dolgor: 0.45, suren: 0.55, erkhem: 0.55, zairan: 0.5 },
-  DOWN = { khuder: 1.5, nomin: 1.12, tomor: 1.45, tselmeg: 1.05, salkhi: 1.6, mangas: 1.2, dolgor: 0.85, suren: 1.08, erkhem: 1.12, zairan: 1.1 }, // where the face is when they have lost
+const HEAD = {
+    khuder: 1.6,
+    nomin: 1.55,
+    tomor: 1.62,
+    tselmeg: 1.55,
+    salkhi: 1.75,
+    mangas: 1.95,
+    dolgor: 1.28,
+    suren: 1.68,
+    erkhem: 1.7,
+    zairan: 1.66,
+  }, // where the face is when they stand
+  WIDE = {
+    khuder: 2.05,
+    nomin: 1.7,
+    tomor: 1.9,
+    tselmeg: 1.7,
+    salkhi: 2.5,
+    mangas: 2.4,
+    dolgor: 1.7,
+    suren: 1.75,
+    erkhem: 1.95,
+    zairan: 1.75,
+  }, // room their performance needs
+  TALL = {
+    khuder: 2.15,
+    nomin: 2.15,
+    tomor: 2.35,
+    tselmeg: 2.3,
+    salkhi: 2.5,
+    mangas: 2.75,
+    dolgor: 1.75,
+    suren: 2.45,
+    erkhem: 2.25,
+    zairan: 2.35,
+  },
+  HALF = {
+    khuder: 0.55,
+    nomin: 0.5,
+    tomor: 0.5,
+    tselmeg: 0.5,
+    salkhi: 0.95,
+    mangas: 0.75,
+    dolgor: 0.45,
+    suren: 0.55,
+    erkhem: 0.55,
+    zairan: 0.5,
+  },
+  DOWN = {
+    khuder: 1.5,
+    nomin: 1.12,
+    tomor: 1.45,
+    tselmeg: 1.05,
+    salkhi: 1.6,
+    mangas: 1.2,
+    dolgor: 0.85,
+    suren: 1.08,
+    erkhem: 1.12,
+    zairan: 1.1,
+  }, // where the face is when they have lost
   WALKS = { khuder: 0.93, salkhi: -0.1 }; // how far the losing clip carries them forward
 /** the last blow, seen the way each of them fights: height of the camera, how close, how far to the side, how tilted, how dark, rays of light */
 const LAST = {
