@@ -6,7 +6,7 @@ import { Input, promptLabel, keyLabel, padLabel, touchLabel, device } from './in
 import * as settings from './settings.js';
 import { Sound } from './audio.js';
 import { CHARS, ORDER, STAGES, PROLOGUE, T } from './data.js';
-import { duel, NIGHTS, voice, fill } from './story.js';
+import { duel, NIGHTS, TALE_AFTER, voice, fill } from './story.js';
 import { SAGA, TURN, FINAL, FINAL_RULE, ENDS, BOONS, SHADE, LAST_WORD } from './saga.js';
 import { ROUTES } from './data.js';
 import { Outcome } from './outcome.js';
@@ -669,6 +669,7 @@ function storyWon() {
   const shots = [tell(G.Cz[0], G.Cz[1], 1), ...(C.k || []).map((q, i) => tell(`saga_${S.ch + 1}_k${i}`, q, i))],
     next = () => {
       S.ch++;
+      reached(S.ch);
       save.set(S);
       chapter();
     };
@@ -733,6 +734,7 @@ function finale() {
     k = S.flags.end,
     id = S.me;
   snd.music('title');
+  reached(10);
   save.set(null);
   play(
     [
@@ -744,14 +746,22 @@ function finale() {
     () => title(),
   );
 }
+/** how many nights of the story this player has ever finished; 10 once an ending has been seen */
+const reached = (n = 0) => {
+  const was = Math.max(+store.get('reached', 0) || 0, save.get()?.ch || 0),
+    now = Math.max(was, n);
+  store.set('reached', now);
+  return now;
+};
 function tales() {
+  const far = reached();
   snd.music('title');
   sheet(
     () =>
-      `<h2 class="big">${t('tales')}</h2>${snd.hasVoice ? '' : `<p>${t('novoice')}</p>`}<div class="nights">${NIGHTS.map((n, i) => `<button data-n="${i}">${i + 1}. ${tx(n.t)}</button>`).join('')}</div>`,
+      `<h2 class="big">${t('tales')}</h2>${snd.hasVoice ? '' : `<p>${t('novoice')}</p>`}<div class="nights">${NIGHTS.map((n, i) => (far >= TALE_AFTER[i] ? `<button data-n="${i}">${i + 1}. ${tx(n.t)}</button>` : `<button disabled style="opacity:.55">${i + 1}. ${t('sealed')}</button>`)).join('')}</div>`,
     [['back', null]],
     () =>
-      $$('.nights button').forEach(
+      $$('.nights button[data-n]').forEach(
         (b) =>
           (b.onclick = () => {
             closeSheet();
