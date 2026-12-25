@@ -1,5 +1,5 @@
 # Contact sheets of scenes, one row for each spoken line: python3 cine_look.py <out> <fighter> <en|mn> <960x540> <samples per cut> <line id> ...
-# CALM=1 asks for reduced motion, WRAP=6 breaks long rows. <pair>_d shows how the two of them arrive before a fight, <pair>_<name> what they say there. An id may end in @opponent@stage. Everything runs through the real play() and tickCut(), so the subtitles and the framing are what a player sees.
+# CALM=1 asks for reduced motion, WRAP=6 breaks long rows. <pair>_d shows how the two of them arrive before a fight; what they say there is in talks.py. An id may end in @opponent@stage. Everything runs through the real play() and tickCut(), so the subtitles and the framing are what a player sees.
 from g1 import *
 from PIL import Image, ImageDraw; import io
 name,me,lang,size,per=sys.argv[1:6]; ids=sys.argv[6:]; w,h=map(int,size.split('x')); per=int(per); tw=min(w,480)

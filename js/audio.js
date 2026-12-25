@@ -1,5 +1,7 @@
 // The mixer: effects (sfx.js, or recordings in assets/sfx), voices, places, and a gallop-rhythm score with horse-head fiddle and throat-singing drone.
 import { SYNTH, GAIN, MIX, place } from './sfx.js';
+import { cue } from './cues.js';
+import { isCue } from './lines.js';
 const N = {
   A2: 110,
   C3: 130.8,
@@ -379,6 +381,16 @@ export class Sound {
         .catch(() => {
           h.len = read;
         });
+      return h;
+    }
+    if (isCue(text)) {
+      // not a sentence but a noise: it is made on the spot, and lasts as long as it lasts
+      const t0 = this.x.currentTime + 0.05,
+        d = cue(this, id, t0, this.bus.voice, h.src);
+      h.len = Math.max(d + 0.55, 1.8);
+      h.end = t0 + d;
+      h.whole = 1;
+      duck(d);
       return h;
     }
     const P = {

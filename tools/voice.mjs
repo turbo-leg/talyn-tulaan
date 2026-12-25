@@ -4,6 +4,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { allLines } from '../js/story.js';
+import { isCue } from '../js/lines.js';
 const here = path.dirname(fileURLToPath(import.meta.url)),
   root = path.join(here, '..'),
   out = path.join(root, 'assets', 'voice'),
@@ -19,7 +20,8 @@ const API = process.env.ELEVENLABS_BASE || 'https://api.elevenlabs.io',
   langs = arg('lang') ? [arg('lang')] : ['en', 'mn'],
   only = arg('who');
 const cast = JSON.parse(fs.readFileSync(castFile)),
-  lines = allLines().filter((l) => !only || l.who === only),
+  spoken = allLines().filter((l) => !isCue(l.en)), // the Mangas has no words: js/cues.js makes its sounds
+  lines = spoken.filter((l) => !only || l.who === only),
   saveCast = () => fs.writeFileSync(castFile, JSON.stringify(cast, null, 2) + '\n');
 const manFile = path.join(out, 'manifest.json'),
   man = fs.existsSync(manFile) ? JSON.parse(fs.readFileSync(manFile)) : {},
@@ -35,7 +37,7 @@ for (const lang of langs)
 // --prune: throw away recordings whose words have changed since, so that nobody hears one sentence and reads another
 if (arg('prune')) {
   const old = jobs.filter((j) => man[j.key]),
-    known = new Set(allLines().flatMap((l) => ['en/' + l.id, 'mn/' + l.id])),
+    known = new Set(spoken.flatMap((l) => ['en/' + l.id, 'mn/' + l.id])),
     gone = [...old.map((j) => j.key), ...Object.keys(man).filter((k) => !known.has(k))];
   for (const k of gone) {
     fs.rmSync(path.join(out, man[k]), { force: true });
@@ -74,7 +76,11 @@ async function call(url, body, tries = 5) {
 }
 const make = async (who, id) => {
   const r = await (
-    await call('/v1/text-to-voice', { voice_name: `Talyn Tulaan ${who}`, voice_description: cast[who].description, generated_voice_id: id })
+    await call('/v1/text-to-voice', {
+      voice_name: `Talyn Tulaan ${who}`,
+      voice_description: `${cast[who].description} ${cast[who].delivery || ''}`.trim(),
+      generated_voice_id: id,
+    })
   ).json();
   cast[who].voice_id = r.voice_id;
   saveCast();
@@ -84,7 +90,7 @@ if (arg('cast')) {
   fs.mkdirSync(path.join(here, 'samples'), { recursive: true });
   for (const who in cast) {
     if (cast[who].voice_id || (only && only !== who)) continue;
-    const own = allLines().filter((l) => l.who === who),
+    const own = spoken.filter((l) => l.who === who),
       take = (k, n) => {
         let t = '';
         for (const l of own) {
@@ -97,7 +103,13 @@ if (arg('cast')) {
         .map((k) => take(k, langs.length > 1 ? 70 : 110))
         .join(' ')
         .slice(0, 1000);
-    const r = await (await call('/v1/text-to-voice/design', { model_id: DESIGN, voice_description: cast[who].description, text })).json();
+    const r = await (
+      await call('/v1/text-to-voice/design', {
+        model_id: DESIGN,
+        voice_description: `${cast[who].description} ${cast[who].delivery || ''}`.trim(),
+        text,
+      })
+    ).json();
     cast[who].samples = r.previews.map((p) => p.generated_voice_id);
     r.previews.forEach((p, i) =>
       fs.writeFileSync(path.join(here, 'samples', `${who}_${i + 1}.mp3`), Buffer.from(p.audio_base_64, 'base64')),

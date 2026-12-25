@@ -3,6 +3,7 @@
 // To give a fighter their own: a clip `vic` in blender/vic.py and one entry in VIC. Without an entry they get BASE and the clip `win`.
 import * as THREE from 'three';
 import { toonify } from './toon.js';
+import { isCue, shown } from './lines.js';
 import { Poster, rng, brush, spatter, hammer, horns, cloud, trident, strands, beast, grain, poly, fit, word } from './poster.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   RAD = Math.PI / 180,
@@ -1139,7 +1140,7 @@ export const CSS = `#win{cursor:pointer;overflow:hidden}
 .vt{position:absolute;display:none;left:4.6vw;bottom:calc(var(--low) + 3vh);width:min(38vw,680px);color:var(--vp);--low:104px;translate:0 calc(-1*var(--up,0px));transition:translate .26s cubic-bezier(.2,.9,.3,1)}.vt.on{display:block}
 .vt div{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-bottom:.35em}.vt b{font:800 clamp(14px,2.3vh,19px)/1.2 var(--txt);letter-spacing:.02em;color:var(--va)}
 .vt p{margin:0;font-weight:800;font-size:clamp(17px,4vh,38px);line-height:1.2;text-wrap:balance}.vt p.short{font-size:clamp(20px,5.2vh,50px);line-height:1.08}.vt small{display:block;font-size:clamp(13px,2vh,17px);font-weight:600;margin-top:.3em;opacity:.85}
-.vt i{font:italic 900 clamp(16px,3.2vh,28px)/1 var(--big);background:var(--vc);color:var(--vp);padding:.16em .5em .22em;transform:rotate(-3deg)}
+.vt p.cue{font-style:italic;font-weight:600}.vt i{font:italic 900 clamp(16px,3.2vh,28px)/1 var(--big);background:var(--vc);color:var(--vp);padding:.16em .5em .22em;transform:rotate(-3deg)}
 @media(max-height:520px){.vt{--low:70px;width:36vw}}
 @media(max-aspect-ratio:1/1){.vt{--low:0px;left:5vw;width:88vw}.vt.read{opacity:0;transition:opacity .2s}}`;
 /** the move, the freeze and the poster. o is the Outcome: it has the view, the sounds, the texts and the fight */
@@ -1333,6 +1334,7 @@ export class Victory {
   freeze() {
     const { r, q, o } = this;
     r.still = true;
+    document.querySelector('#lastL')?.classList.remove('on'); // the loser's last line (js/main.js) belongs to the move, not to the poster
     r.t = 0;
     r.calm = this.view.amp < 1;
     r.kind = null;
@@ -1428,8 +1430,8 @@ export class Victory {
       b = m.firstChild;
     for (const q of mk) b.before(Object.assign(document.createElement('i'), { textContent: q }));
     b.textContent = o.tx(C.title);
-    t.textContent = o.tx(C.win);
-    t.className = t.textContent.length < 44 ? 'short' : '';
+    t.textContent = shown(o.tx(C.win));
+    t.className = (t.textContent.length < 44 ? 'short' : '') + (isCue(C.win[0]) ? ' cue' : '');
     if (who !== id) s.textContent = o.tx(o.CHARS[who].name);
     else s.remove();
   }

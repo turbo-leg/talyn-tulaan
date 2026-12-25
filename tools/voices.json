@@ -5,42 +5,47 @@
   },
   "khuder": {
     "voice_id": "F3o7ct6cjBuKXbJCeiiG",
-    "description": "A very large, gentle Mongolian wrestler in his thirties. Deep, slow, soft-spoken bass voice with long pauses. Kind and a little sad, never aggressive. Studio quality."
+    "description": "A very large, gentle Mongolian wrestler in his thirties. Deep, slow, soft-spoken bass voice with long pauses. Kind and a little sad, never aggressive. Studio quality.",
+    "delivery": "Offer a hand even when you’re teasing someone. At the mention of your brother, stop smiling."
   },
   "nomin": {
     "voice_id": "4q6mdW6okyyAohF7rl5e",
-    "description": "A young Mongolian woman archer, twenty-four. Clear, cool, precise and low-key, with dry wit. Speaks quickly and quietly, wasting nothing. Studio quality."
+    "description": "A young Mongolian woman archer, twenty-four. Clear, cool, precise and low-key, with dry wit. Speaks quickly and quietly, wasting nothing. Studio quality.",
+    "delivery": "Take a good look at the target before answering. Let the other person catch up with the joke."
   },
   "tomor": {
     "voice_id": "GZcwUoWh4LTdq53MtUBt",
-    "description": "A Mongolian guardsman in his forties who has not slept for months. Hoarse, flat, formal baritone, like someone giving a military report, exhausted but steady. Studio quality."
+    "description": "A Mongolian guardsman in his forties who has not slept for months. Hoarse, flat, formal baritone, like someone giving a military report, exhausted but steady. Studio quality.",
+    "delivery": "Give an order once. When someone brings up the night watch, hold eye contact."
   },
   "tselmeg": {
     "voice_id": "2CIcxG9uRDRpcidkAPgA",
-    "description": "A Mongolian shaman woman, twenty-six. Light, musical, amused and slightly otherworldly, as if she hears something you cannot. Calm and intimate. Studio quality."
-  },
-  "mangas": {
-    "voice_id": "ROAljyhR8VQN3g8JjkfB",
-    "description": "A colossal ancient mythical giant from Mongolian folklore. Extremely deep, slow, cavernous, gravelly bass voice with heavy weary breaths between words, hiding a trace of a tired, polite young man underneath. Studio quality."
+    "description": "A Mongolian shaman woman, twenty-six. Light, musical, amused and slightly otherworldly, as if she hears something you cannot. Calm and intimate. Studio quality.",
+    "delivery": "Speak gently, at ordinary volume. Listen for a reply nobody else can hear."
   },
   "khaan": {
     "voice_id": "",
-    "description": "The spirit of an old Mongolian ruler, seventy years old. Deep, quiet, weathered voice, very calm and unhurried, plain noble dignity, warm but never soft, with long pauses. He never raises his voice. Close to the microphone. Studio quality."
+    "description": "The spirit of an old Mongolian ruler, seventy years old. Deep, quiet, weathered voice, very calm and unhurried, plain noble dignity, warm but never soft, with long pauses. He never raises his voice. Close to the microphone. Studio quality.",
+    "delivery": "Speak to the person in front of you. The memory of Бэгтэр is the one place you have to search for words."
   },
   "boy": {
     "voice_id": "",
-    "description": "A cheerful, breathless nine-year-old Mongolian boy, a race jockey, talking fast, always a little out of breath and proud of his horse. Bright, natural, funny. Studio quality."
+    "description": "A cheerful, breathless nine-year-old Mongolian boy, a race jockey, talking fast, always a little out of breath and proud of his horse. Bright, natural, funny. Studio quality.",
+    "delivery": "You’re nine, you say та to adults, and you’re certain Салхи can beat every one of them."
   },
   "suren": {
     "voice_id": "",
-    "description": "A Mongolian woman of thirty-five who has worked outdoors all her life. Low, level, dry alto voice, exact and controlled, grief held far back, cold when she is angry, never loud. Short sentences, no ornament. Studio quality."
+    "description": "A Mongolian woman of thirty-five who has worked outdoors all her life. Low, level, dry alto voice, exact and controlled, grief held far back, cold when she is angry, never loud. Short sentences, no ornament. Studio quality.",
+    "delivery": "Correct the smallest breach of etiquette immediately. Keep your voice level even when you’re furious."
   },
   "erkhem": {
     "voice_id": "",
-    "description": "A Mongolian man of thirty-eight, a champion wrestler. Dark, dry baritone with grit in it, loud without shouting, used to being heard across a field. Proud, blunt, a little mocking, never clowning. Short sentences with a full stop after each one. Studio quality."
+    "description": "A Mongolian man of thirty-eight, a champion wrestler. Dark, dry baritone with grit in it, loud without shouting, used to being heard across a field. Proud, blunt, a little mocking, never clowning. Short sentences with a full stop after each one. Studio quality.",
+    "delivery": "Meet a threat with a grin. With Номин, the first word catches in your throat."
   },
   "zairan": {
     "voice_id": "",
-    "description": "A Mongolian man of about sixty, once a teacher. Soft, low, unhurried voice with a little breath in it, close to the microphone, courteous, almost kind. No growl, no whisper, no menace put on: he sounds as if he were calming a child, and there is nobody behind the kindness. Long even pauses. Studio quality."
+    "description": "A Mongolian man of about sixty, once a teacher. Soft, low, unhurried voice with a little breath in it, close to the microphone, courteous, almost kind. No growl, no whisper, no menace put on: he sounds as if he were calming a child, and there is nobody behind the kindness. Long even pauses. Studio quality.",
+    "delivery": "Answer as a patient teacher. Give your listener a moment to notice what has changed."
   }
 }

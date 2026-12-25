@@ -23,6 +23,8 @@ Open http://localhost:8000 (needs internet for three.js and the fonts).
 | `js/data.js` | Health, damage, reach, special moves, story text in both languages |
 | `js/saga.js` | Story mode: the nine nights, their rules, choices, gifts and endings |
 | `js/story.js` | Cutscene dialogue and the grandmother's tales, in both languages |
+| `js/lines.js` | What two fighters say to each other before the bell. A text in [brackets] is a sound of the Mangas, made by `js/cues.js` |
+| `js/replies.js` | Pictures for single lines of that talk |
 | `js/suren.js` | Süren’s rope, the ground that answers her, the pole in cutscenes |
 | `js/erkhem.js` | Erkhem’s hands, which hold whoever he throws; his silk, and the quiet after his last blow |
 | `js/zairan.js` | What is inside Zairan’s drum, the holes he opens in the ground, and his shadow |

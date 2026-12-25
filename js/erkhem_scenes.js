@@ -611,58 +611,6 @@ export function erkhemMeets({ people, AWAY, R, L, HEAD, ENTER, held, thing, DIM 
             cam: cam([-0.25, 1.35, 1.75], [-0.2, 1.36, 1.55], [0.15, 1.42, -0.3], 38, [0.15, 1.45, -0.2], 0.55),
           }),
         ]),
-      // One more step, and this goes through your hand.
-      nomin: (x, m) =>
-        flip(m, [
-          at(x, {
-            cast: { o: { id: 'nomin', x: 0, z: 0, yaw: 0.9, do: 's1', tt: 14, rate: 0.0001, gaze: [2.6, 1.4, 2.6], talks: true } },
-            build: (s) => ((s.stage.speed = 0.15), (s.nock = nock(s, 'o'))),
-            run: (s) => s.nock(),
-            cam: cam([0.9, 1.3, 2.3], [0.8, 1.34, 1.95], [0.12, 1.46, 0.05], 32, 'o', 0.45),
-          }),
-        ]),
-      // Shoot. Then your bow is empty, and you are mine.
-      erkhem: (x, m) =>
-        flip(m, [
-          at(x, {
-            cast: {
-              e: {
-                ...E,
-                x: 1.1,
-                z: -1.7,
-                yaw: -0.5,
-                do: 'walk',
-                gaze: [-1.6, 1.5, 1.8],
-                talks: true,
-                path: {
-                  p: [
-                    [1.0, -1.8],
-                    [0.3, -0.4],
-                  ],
-                  u: [0, 0.5],
-                },
-              },
-            },
-            run(s) {
-              const f = Math.floor(s.a.e.gone / 0.53);
-              if (f !== s.f && s.u < 0.5) s.sfx('step_grass', 0.7);
-              s.f = f;
-            },
-            // the step she warned him about
-            on: [[0.52, (s) => (s.act('e', 'stand'), s.over('e', open))]],
-            cam: cam(
-              [-0.75, 0.7, 2.6],
-              [-0.6, 0.85, 2.3],
-              [
-                [0.6, 1.3, -1],
-                [0.2, 1.4, -0.4],
-              ],
-              36,
-              'e',
-              0.62,
-            ),
-          }),
-        ]),
     },
     // Behind every sword there is a hand. That is all he looks at.
     'tomor-erkhem': {
@@ -741,26 +689,6 @@ export function erkhemMeets({ people, AWAY, R, L, HEAD, ENTER, held, thing, DIM 
             cam: cam([-0.35, 0.62, 3.5], [-0.3, 0.65, 3.2], [0.05, 0.78, 0], 36, [0.05, 0.85, -0.2], 1.0),
           }),
         ]),
-      // Four of them are standing behind me.
-      tselmeg: (x, m) =>
-        flip(m, [
-          at(x, {
-            look: DIM,
-            cast: { o: { id: 'tselmeg', x: 0, z: 0.2, yaw: 0.4, do: 'stand', gaze: [1.8, 1.55, 2], talks: true } },
-            build(s) {
-              s.stage.speed = 0.15;
-              s.w = [
-                [-1.15, -0.9, 0.35],
-                [1.1, -1.0, 0.1],
-                [-2.1, -1.7, 0.4],
-                [1.95, -1.9, 0],
-              ].map(([a, b, r]) => thing(s, a, b, 1.35, r));
-              s.sfx('wrong', 0.7);
-            },
-            run: (s) => s.w.forEach((g, i) => g.look(Math.abs(s.u - 0.55 - i * 0.05) < 0.02 ? 0 : 1)),
-            cam: cam([0.45, 0.75, 3.7], [0.38, 0.78, 3.3], [0, 1.25, 0], 36, [0, 1.35, 0], 0.95),
-          }),
-        ]),
       // Then five of you will lie here.
       erkhem: (x, m) =>
         flip(m, [
@@ -825,16 +753,6 @@ export function erkhemMeets({ people, AWAY, R, L, HEAD, ENTER, held, thing, DIM 
               });
             },
             cam: cam([0.75, 0.75, 3.7], [0.6, 0.8, 3.4], [-0.7, 1.6, 0], 36, [-0.75, 1.75, 0], 0.95, { hand: 1 }),
-          }),
-        ]),
-      // She only has to put one foot wrong.
-      erkhem: (x, m) =>
-        flip(m, [
-          at(x, {
-            cast: { e: { ...E, x: 0, z: 0, yaw: -0.4, do: 'kneel', gaze: [-1.6, 0.05, 1.8], talks: true } },
-            build: (s) => ((s.stage.speed = 0.15), (s.a.e.bl = 1e4)),
-            on: [[0.62, (s) => s.gaze('e', [-1.8, 1.7, 2.2])]],
-            cam: cam([-0.5, 0.5, 2.6], [-0.42, 0.52, 2.2], [0, 1.0, 0], 34, 'e', 0.55),
           }),
         ]),
     },
