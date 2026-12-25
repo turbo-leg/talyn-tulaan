@@ -415,7 +415,7 @@ const barefoot = (s, k = 'g') => {
     m.add(t);
     return m;
   };
-  for (const f of ['footL', 'footR']) s.give(k, f, foot(), [0, 0.0, -0.02]);
+  for (const f of ['footL', 'footR']) s.give(k, f, foot(), [0, -0.055, -0.02]);
 };
 /** both hands bring a bowl to the mouth */
 const drink = () => ({
@@ -587,9 +587,22 @@ const SCENES = {
         ground: ['#8aa4ae', '#76909a', '#94a9b2'],
         tufts: 0,
       },
-      cast: { h: { ...STANDS, as: 'shade', x: -0.55, z: 1.35, yaw: R + 0.25, do: 'stand', over: 'shears', size: 1.15 } },
+      cast: {
+        // no head-cloth and no measure of how tall: nothing in the shadow says whose it is
+        h: {
+          ...STANDS,
+          without: /^(bone|tea|scarf|gold)$/,
+          as: 'shade',
+          x: -0.55,
+          z: 1.35,
+          yaw: R + 0.25,
+          do: 'stand',
+          over: 'shears',
+          size: 1.32,
+        },
+      },
       build(s) {
-        // only a shadow on the ground, small, with something in its hands
+        // only a shadow on the ground, with something in its hands
         s.wind = 0;
         s.stage.speed = 0.03;
         s.tug(0.55, 0.35, { ry: 0.4 });
@@ -1608,8 +1621,8 @@ const SCENES = {
             [1.5, 0.95, 4.6],
           ],
           t: [
-            [0.2, 1.9, -0.4],
-            [0.1, 1.25, 0],
+            [0.2, 1.75, -0.4],
+            [0.1, 0.82, 0],
           ],
           fov: 36,
           fit: [0.1, 1.2, 0],
@@ -1629,7 +1642,7 @@ const SCENES = {
         cam: {
           // his open hand, and above it the hair that hangs dead
           p: (u, o) => o.set(1.0 - 0.2 * u, 0.75, 2.3 - 0.35 * u),
-          t: (u, o, s) => (s.a.k.at('handR', o), o.set(o.x - 0.12, o.y + 0.08 + 0.12 * u, o.z)),
+          t: (u, o, s) => (s.a.k.at('handR', o), o.set(o.x - 0.12, o.y + 0.02 + 0.06 * u, o.z)),
           fov: [30, 27],
           fit: [0.35, 1.25, 0.3],
           w: 0.45,
@@ -1641,16 +1654,17 @@ const SCENES = {
         hide: ['tug_white', 'pony'],
         look: { ...FLAT, speed: 0.02 },
         cast: {
-          d: { ...STANDS, x: -0.35, z: 1.5, yaw: 0.75, do: 'stand', gaze: [1.6, 0.9, -2], talks: false },
+          d: { ...STANDS, x: -0.35, z: 1.5, yaw: 0.75, do: 'stand', gaze: [-3.2, 1.35, 3.6], talks: false },
           k: { ...man, x: 1.25, z: -2.2, yaw: AWAY - 0.25 },
         },
         build(s) {
           s.wind = 0;
           NINE(s, 1.25, -3.1, 1.35);
         },
-        on: [[0.34, (s) => s.gaze('d', [-3.5, 1.0, 4.2])]],
+        // somebody asks; she looks where they point
+        on: [[0.3, (s) => s.gaze('d', [1.6, 0.9, -2])]],
         run(s) {
-          if (s.u > 0.3) s.yaw('d', -0.35, 0.03);
+          if (s.u > 0.55) s.yaw('d', 0.1, 0.03);
         },
         cam: {
           p: [
@@ -1669,7 +1683,9 @@ const SCENES = {
       {
         at: 0.8,
         keep: 1,
+        // she says it to our face, and then looks at something else
         start: (s) => s.gaze('d', 'cam'),
+        on: [[0.5, (s) => s.gaze('d', [-3.5, 0.7, 3.4])]],
         cam: {
           p: [
             [-0.35, 1.36, 3.25],
@@ -1677,7 +1693,7 @@ const SCENES = {
           ],
           t: [-0.33, 1.3, 1.5],
           ease: 'lin',
-          fov: 28,
+          fov: 32,
           fit: 'd',
           w: 0.32,
         },
@@ -2189,7 +2205,7 @@ const SCENES = {
     },
   ],
   // Good. Now ask the grandmother who carried the lamp that night. (He is only an old man in the last light.)
-  saga_3_k0: () => {
+  saga_3_k0: (x) => {
     const dusk = {
       ...SUNSET,
       sky: ['#15163c', '#7a3550', '#e08a4a'],
@@ -2231,53 +2247,35 @@ const SCENES = {
         },
       },
       {
-        // somebody small, a flame behind a hand, a hill with nine banners
-        at: 0.52,
-        set: 'khuvsgul',
-        hide: 'all',
-        look: { ...NIGHT, aurora: 0, sky: ['#060a1c', '#12224c', '#3a5f92'], tufts: 0, key: ['#9db6ff', 0.8] },
+        // the one he is talking to: a white hair in one hand, and no idea what the right question is
+        at: 0.5,
+        set: 'naadam',
+        hide: ['tug_white', 'fans', 'pony', 'ger'],
+        look: { ...dusk, key: ['#ffa468', 1.25] },
         cast: {
-          d: {
-            ...STANDS,
-            as: 'dark',
-            dark: '#070b1a',
-            x: -1.4,
-            z: 0.2,
-            yaw: 1.4,
-            do: 'walk',
-            over: 'behold',
-            path: {
-              p: [
-                [-1.35, 0.35],
-                [0.35, 0.05],
-              ],
-            },
-          },
+          k: { ...KHAAN, talks: false, x: -0.72 * x.k, z: 1.15, yaw: AWAY - 0.5, do: 'sit', tt: 60 },
+          me: who(x, { x: 0.42, z: -0.5, yaw: -0.3, do: 'stand', gaze: [0.3, 0.9, 0.6] }),
         },
         build(s) {
           s.wind = 0;
-          NINE(s, 1.6, -3.4, 1.25, { dim: 0.55 });
-          s.give('d', 'handR', MAKE.glow('#ffb24a', 0.5, 0.95), [0.04, 0.08, 0.05]);
-          s.give('d', 'handR', MAKE.glow('#fff0c0', 0.13, 1), [0.04, 0.08, 0.05]);
-          s.sfx('step_grass', 0.3);
+          s.tug(-1.7, -2.2, { ry: 0.4 });
+          s.tug(1.75 * x.k, -2.0, { ry: 1.7 });
+          if (x.me !== 'salkhi') flow(s, 1, (i, v) => s.a.me.at('handR', v), { len: 0.42, wide: 0.0055 });
         },
-        run(s) {
-          const h = s.held[0][2];
-          h.scale.setScalar(0.46 + 0.05 * Math.sin(s.t * 17) * Math.sin(s.t * 5.3));
-        },
+        on: [[0.4, (s) => s.gaze('me', 'k')]],
         cam: {
           p: [
-            [-0.1, 0.75, 4.2],
-            [0.35, 0.8, 3.7],
+            [-1.05, 1.3, 3.2 * x.k],
+            [-0.85, 1.35, 2.75 * x.k],
           ],
           t: [
-            [-0.2, 1.35, 0],
-            [0.35, 1.35, 0],
+            [0.1, x.y - 0.5, 0],
+            [0.16, x.y - 0.38, 0],
           ],
           ease: 'lin',
           fov: 34,
-          fit: [0, 1.3, 0],
-          w: 0.8,
+          fit: [0.16, x.y - 0.4, 0],
+          w: 0.72 * x.k,
         },
       },
     ];
@@ -2709,23 +2707,25 @@ const SCENES = {
       },
     ];
   },
-  // I had the shears in my hand, he said. I could not look at the fire when I heard that. I had made his tea that night.
+  // I had the shears in my hand, he said, and I do not remember it. A tea bowl was standing in the snow beside the path. (Nobody says why.)
   saga_5_1: (x) => [
     {
       set: 'altai',
       hide: ['ger', 'tug_black'],
       look: { mt: '#dfeaf2', tufts: 0 },
       cast: {
-        t: { id: 'tomor', x: 0.8, z: 0, yaw: L + 0.45, do: 'stand', gaze: 'me', without: /^blade$/ },
+        t: { id: 'tomor', x: 0.8, z: 0, yaw: L + 0.45, do: 'stand', gaze: [0.4, 1.3, 1.2], without: /^blade$/ },
         me: who(x, { x: -0.85 * x.k, z: 0.25, yaw: R - 0.35, do: 'stand', gaze: 't' }),
       },
       build(s) {
         s.wind = 0;
         s.tug(1.9, -1.6);
         s.tug(-2.0, -2.2);
-        s.over('t', 'behold');
+        s.over('t', 'behold', 1, 1);
+        s.sh = s.give('t', 'handR', MAKE.shears(), [0, 0.13, 0.05], [0.1, 0.5, 0.2]);
+        s.sh.scale.setScalar(1.45);
       },
-      on: [[0.4, (s) => s.gaze('t', [0.5, 1.1, 0.5])]],
+      on: [[0.45, (s) => s.gaze('t', 'me')]],
       cam: {
         p: [
           [-1.9, 1.75, 2.4 * x.k],
@@ -2741,70 +2741,101 @@ const SCENES = {
       },
     },
     {
+      // it stands beside the path, not in it: a whole year of steps went round it
       at: 0.4,
-      set: 'home',
-      look: DARK_GER,
-      cast: { d: { ...SIT, do: 'idle', gaze: [0.1, 0.4, -0.1] } },
-      on: [[0.3, (s) => s.gaze('d', [-3, 0.8, 1.2])]],
+      set: 'altai',
+      hide: 'all',
+      look: { mt: '#dfeaf2', key: ['#eef2f8', 2.0], tufts: 0, reach: 6 },
+      cast: { t: { id: 'tomor', do: 'walk' } },
+      build(s) {
+        s.wind = 0;
+        for (let i = 0; i < 9; i++) s.tug(Math.sin((i / 9) * 6.283) * 1.3, Math.cos((i / 9) * 6.283) * 1.3 - 0.6, { ry: i });
+        ring(s, 0, -0.6, 2.5, 0.62);
+        s.add(MAKE.flat(0.26, '#eef4f8'), 2.5, 0.018, 1.45);
+        s.make('bowl', 2.5, 0.02, 1.45, 0, 1.8, 0);
+      },
+      run(s) {
+        const t = s.a.t,
+          a = -0.7 + 1.35 * s.u,
+          o = [t.px, t.pz];
+        t.px = Math.sin(a) * 2.5;
+        t.pz = Math.cos(a) * 2.5 - 0.6;
+        if (s.t > 0) t.gone += Math.hypot(t.px - o[0], t.pz - o[1]);
+        t.yaw = a + R;
+        t.turn = R - t.yaw;
+        const f = Math.floor(t.gone / 0.75);
+        if (f !== s.f) s.sfx('step_snow', 0.7);
+        s.f = f;
+      },
       cam: {
         p: [
-          [0.45, 0.95, 1.0],
-          [0.2, 1.02, 0.8],
+          [2.7, 2.5, 6.0],
+          [2.75, 1.5, 4.9],
         ],
         t: [
-          [-0.8, 0.98, -0.58],
-          [-0.86, 1.02, -0.58],
+          [0.3, 0.6, 0.6],
+          [1.5, 0.35, 0.9],
         ],
-        fov: 32,
-        hand: 0.25,
-        fit: 'd',
-        w: 0.36,
+        fov: 38,
+        fit: [1.7, 0.5, 1.3],
+        w: 1.25,
       },
     },
     {
-      at: 0.7,
+      // snow on the rim, and nothing in it but ice
+      at: 0.72,
       set: 'altai',
       hide: 'all',
-      look: { ...NIGHT, aurora: 0, ground: ['#7f95ab', '#6c839c', '#8398ab'], tufts: 0 },
+      look: { mt: '#dfeaf2', key: ['#eef2f8', 2.0], tufts: 0, reach: 6 },
       cast: {
-        t: { id: 'tomor', x: -0.35, z: -0.75, yaw: 0.5, do: 'sit', mood: 'blink', over: 'down' },
-        d: {
-          ...STANDS,
-          x: 1.7,
-          z: -1.5,
-          yaw: 2.5,
+        t: {
+          id: 'tomor',
           do: 'walk',
+          x: -1.8,
+          z: -0.75,
           path: {
             p: [
-              [1.35, -1.3],
-              [2.4, -3.0],
+              [-1.7, -0.75],
+              [1.5, -0.75],
             ],
           },
         },
       },
       build(s) {
         s.wind = 0;
-        s.tug(-0.75, -1.25);
-        s.tug(1.0, -2.6);
-        s.tug(-2.4, -2.4);
-        s.make('bowl', 0.5, 0.0, 0.3, 0, 1.4);
-        s.lamp(0.6, 0.5, 0.7, 1.1, '#ffb066');
+        s.tug(-1.4, -2.6);
+        s.tug(1.3, -2.9);
+        s.add(MAKE.flat(30, '#6d879e', 0.9), 0, 0.014, -0.75).scale.set(1, 1, 0.012);
+        s.make('bowl', 0.12, 0.015, 0.3, 0, 1.5, 0);
+        s.add(MAKE.flat(0.125, '#dfeaf2'), 0.12, 0.112, 0.3);
+        const rim = s.add(
+          new Mesh(new TorusGeometry(0.143, 0.013, 6, 26).rotateX(R), new MeshLambertMaterial({ color: '#f4f8fb' })),
+          0.12,
+          0.142,
+          0.3,
+        );
+        rim.scale.y = 0.7;
+        s.add(mound('#eef4f8', 0.36, 0.05, 0.24), 0.12, 0, 0.27);
+        s.sfx('step_snow', 0.5);
       },
       run(s) {
-        if (rnd() < 0.3 * (1 - s.u * 0.7)) s.smoke(0.5, 0.16, 0.3, { s: 0.04, gs: 0.002, a: 0.24, life: 60, vy: 0.006 });
+        const f = Math.floor(s.a.t.gone / 0.75);
+        if (f !== s.f) s.sfx('step_snow', 0.6);
+        s.f = f;
       },
       cam: {
         p: [
-          [1.0, 0.5, 2.7],
-          [0.9, 0.55, 2.5],
+          [0.35, 0.42, 2.0],
+          [0.25, 0.36, 1.6],
         ],
         t: [
-          [0.35, 0.36, -0.2],
-          [0.4, 0.48, -0.4],
+          [0.08, 0.2, 0],
+          [0.1, 0.17, 0],
         ],
-        fov: 40,
-        fit: [0.2, 0.5, -0.1],
-        w: 0.8,
+        ease: 'lin',
+        fov: 32,
+        fit: [0.12, 0.2, 0.2],
+        w: 0.36,
       },
     },
   ],
@@ -3204,8 +3235,8 @@ const SCENES = {
           [-0.25, 1.6, 1.9],
         ],
         t: [
-          [0.15, 1.4, 0],
-          [0.06, 1.62, 0],
+          [0.15, 1.3, 0],
+          [0.06, 1.5, 0],
         ],
         ease: 'io',
         fov: [34, 28],
@@ -3214,7 +3245,7 @@ const SCENES = {
       },
     },
     {
-      // the spring of 1206
+      // the year 1206
       at: 0.3,
       set: 'orkhon',
       hide: ['tug_white', 'falcon', 'pony'],
@@ -3298,8 +3329,8 @@ const SCENES = {
           [-0.15, 2.05, 1.7],
         ],
         t: [
-          [0.12, 2.5, 0],
-          [0.14, 2.42, 0.1],
+          [0.16, 2.28, 0],
+          [0.2, 2.18, 0.1],
         ],
         ease: 'io',
         fov: 34,
@@ -3323,7 +3354,7 @@ const SCENES = {
           [0.12, 1.66, 1.5],
           [0.1, 1.68, 1.35],
         ],
-        t: [0.03, 1.66, 0],
+        t: [0.03, 1.55, 0],
         ease: 'lin',
         fov: 24,
         fit: 'k',
@@ -3331,7 +3362,7 @@ const SCENES = {
       },
     },
   ],
-  // You will have guessed who he is. Everybody does. He is on the money.
+  // You will have guessed who he is. Everybody does. He never learned to sit like an ordinary man.
   saga_6_k1: () => [
     {
       set: 'khuvsgul',
@@ -3339,40 +3370,56 @@ const SCENES = {
       look: { ...NIGHT, aurora: 0.3, key: ['#c4d6ff', 2.3], off: [3, 4.2, 5], tufts: 0, ground: ['#5c7f92', '#46697e', '#6d8c9a'] },
       cast: {
         d: { ...STANDS, x: -0.45, z: 1.3, yaw: 0.35, do: 'stand', gaze: 'cam', talks: true },
-        k: { ...KHAAN, talks: false, x: 0.95, z: -1.9, yaw: 0.75, do: 'idle', gaze: [3, 4.5, 1] },
+        k: { ...KHAAN, talks: false, x: 1.0, z: -2.0, yaw: -0.05, do: 'sit' },
       },
       build(s) {
         s.wind = 0;
-        s.tug(1.45, -2.4, { ry: 0.4 });
-        s.tug(-1.2, -3.6);
-        s.tug(4.1, -3.8);
-        // a plain slip of paper: it is enough that she looks from it to him
-        s.p = s.give('d', 'handR', box(0.17, 0.088, 0.004, '#cfb98a'), [0.02, 0.1, 0.05], [-0.15, 0.5, 0.08]);
-        s.p.visible = false;
+        NINE(s, 1.0, -3.0, 1.5);
       },
-      on: [
-        [0.42, (s) => (s.over('d', 'behold'), (s.p.visible = true), s.sfx('ui_move', 0.3))],
-        [0.55, (s) => s.gaze('d', [-0.25, 1.3, 1.9])],
-        [0.7, (s) => s.gaze('d', 'k')],
-        [0.88, (s) => s.gaze('d', 'cam')],
-      ],
+      on: [[0.6, (s) => s.gaze('d', 'k')]],
       cam: {
         p: [
-          [0.12, 1.35, 3.9],
-          [0.12, 1.38, 3.45],
+          [0.2, 1.3, 4.1],
+          [0.24, 1.3, 3.7],
         ],
         t: [
-          [0.1, 1.22, 0],
-          [0.12, 1.24, 0],
+          [0.18, 1.02, 0],
+          [0.2, 1.04, 0],
         ],
-        ease: 'io',
         fov: 34,
-        fit: [0.02, 1.28, 0.9],
+        fit: [0.0, 1.2, 0.9],
         w: 0.68,
       },
     },
+    {
+      // the ground under him might as well be a throne
+      at: 0.5,
+      set: 'khuvsgul',
+      hide: 'all',
+      look: { ...NIGHT, aurora: 0.5, key: ['#c4d6ff', 2.3], off: [2.4, 4.2, 5], tufts: 0, ground: ['#5c7f92', '#46697e', '#6d8c9a'] },
+      cast: { k: { ...KHAAN, talks: false, x: 0, z: 0, yaw: 0, do: 'sit', tt: 70 } },
+      build(s) {
+        s.wind = 0;
+        NINE(s, 0, -0.95, 1.25);
+      },
+      on: [[0.62, (s) => s.gaze('k', 'cam')]],
+      cam: {
+        p: [
+          [0, 0.42, 4.6],
+          [0, 0.5, 3.3],
+        ],
+        t: [
+          [0, 1.05, 0],
+          [0, 0.52, 0],
+        ],
+        ease: 'io',
+        fov: 34,
+        fit: [0, 0.72, 0],
+        w: 0.72,
+      },
+    },
   ],
-  // Somebody had lit the stove in an empty ger. I knew that ger. I did not say so.
+  // Somebody had lit the stove in an empty ger. A man’s deel still hung on the hook, sixty years out of fashion.
   saga_6b_0: (x) => [
     {
       set: 'khuvsgul',
@@ -3409,8 +3456,8 @@ const SCENES = {
           [-2.4, 1.3, 5.2],
         ],
         t: [
-          [0.4, 2.3, -4],
-          [0.6, 2.0, -4],
+          [0.4, 2.0, -4],
+          [0.6, 1.7, -4],
         ],
         fov: 40,
         fit: [0.6, 1.8, -3],
@@ -3418,27 +3465,56 @@ const SCENES = {
       },
     },
     {
-      at: 0.4,
+      at: 0.36,
       set: 'home',
       look: { ...COLD_GER, lamp: 3.4 },
       build(s) {
         s.sfx('fire', 0.12);
+        s.b = s.make('kettle', 0.0, 0.62, 0.0, 0.5, 0.9);
+      },
+      run(s) {
+        s.fire(0, 0.34, 0.12, 0.3);
+        if (rnd() < 0.4) s.smoke(0.2, 0.8, 0.05, { s: 0.04, gs: 0.003, a: 0.22, life: 60, vy: 0.008 });
       },
       cam: {
         p: [
-          [0.9, 1.5, 2.9],
-          [0.5, 1.25, 2.1],
+          [-1.5, 1.0, 2.5],
+          [-1.15, 0.95, 2.1],
         ],
         t: [
-          [-0.1, 0.8, -1],
-          [-0.15, 0.75, -1],
+          [0.25, 0.5, -0.6],
+          [0.2, 0.52, -0.5],
         ],
         fov: 38,
-        fit: [-0.1, 0.8, -0.6],
-        w: 1.2,
+        fit: [0.1, 0.55, -0.1],
+        w: 0.95,
       },
     },
-    { ...seat(2, { d: { do: 'idle', gaze: 'cam' } }), at: 0.68, look: DARK_GER, on: [[0.4, (s) => s.gaze('d', [0.4, 0.3, 0.6])]] },
+    {
+      // whoever he was, he was a big man, and he meant to come back for it
+      at: 0.6,
+      set: 'home',
+      look: { ...COLD_GER, key: ['#b0bff0', 1.0], lamp: 3.2, lampAt: [-1.0, 0.9, -0.6] },
+      build(s) {
+        s.dl = s.make('deel', -1.62, 1.78, -2.02, 0.62, 1.0);
+      },
+      run: (s) => (s.dl.rotation.z = Math.sin(s.t * 0.7) * 0.006),
+      cam: {
+        p: [
+          [-0.15, 1.35, 0.75],
+          [-0.5, 1.4, 0.05],
+        ],
+        t: [
+          [-1.52, 1.1, -2],
+          [-1.58, 1.16, -2],
+        ],
+        ease: 'lin',
+        fov: 40,
+        hand: 0.2,
+        fit: [-1.6, 1.3, -2],
+        w: 0.55,
+      },
+    },
   ],
   // A shadow was sitting by the fire with strands in its lap. It had put out two bowls. {me} was not the guest.
   saga_6b_1: (x) => [
@@ -3529,6 +3605,10 @@ const SCENES = {
         // on the floor in front of the bed, as if just drawn out
         s.f = s.prop('fiddle', 1.35, 0.95, 1.0, 0, { y: 0.06, ink: 0.006 });
         s.f.rotation.set(-R, 0, 0.9);
+        // there is not one string on it
+        s.f.traverse((m) => {
+          if (m.isMesh && m.material.name === 'white') m.parent.children.forEach((q) => q.geometry === m.geometry && (q.visible = false));
+        });
         for (let i = 0; i < 3; i++)
           s.hair(
             [
@@ -3995,7 +4075,7 @@ const SCENES = {
           d: { ...STANDS, x: 0.1, z: -0.5, yaw: 0.1, do: 'hug', gaze: 'cam' },
         },
         build(s) {
-          carry(s);
+          carry(s, -0.9);
         },
         on: [[0.6, (s) => s.gaze('d', [0.1, 0.9, 1.2])]],
         cam: {
@@ -4015,92 +4095,100 @@ const SCENES = {
       },
     ];
   },
-  // One after another they tied their hairs to {me}’s banner. That made eight. The ninth was in my sleeve.
-  saga_8_z: () => [
-    {
-      set: 'waste',
-      hide: ['tug_black', 'fires', 'bones'],
-      look: { ...DAWN, sky: ['#3a2246', '#a8483a', '#ffb45a'], mt: '#8a5a5a', ground: ['#7a3526', '#4f1f1e', '#92492f'], tufts: 0 },
-      build(s) {
-        s.wind = 0.12;
-        s.tug(-0.2, 0, { ry: 0.5 });
-        s.h = Array.from({ length: 8 }, (_, i) => {
-          const q = -0.42 + i * 0.075;
-          return s.hair(
-            [
-              [q, 2.3, 0.3],
-              [q + 0.02 * Math.sin(i), 1.95, 0.33],
-              [q + 0.03 * Math.cos(i), 1.5 + (i % 3) * 0.06, 0.32],
-            ],
-            0.0035,
-            0,
-          );
-        });
-        s.n = 0;
+  // One after another they tied their hairs to {me}’s banner. That made eight. Nobody could say where the ninth had gone.
+  saga_8_z: (x) => {
+    const three = others(x)
+      .filter((c) => c !== 'salkhi')
+      .slice(0, 3);
+    return [
+      {
+        set: 'waste',
+        hide: ['tug_black', 'fires', 'bones'],
+        look: { ...DAWN, sky: ['#3a2246', '#a8483a', '#ffb45a'], mt: '#8a5a5a', ground: ['#7a3526', '#4f1f1e', '#92492f'], tufts: 0 },
+        build(s) {
+          s.wind = 0.12;
+          s.tug(-0.2, 0, { ry: 0.5 });
+          s.h = Array.from({ length: 8 }, (_, i) => {
+            const q = -0.42 + i * 0.075;
+            return s.hair(
+              [
+                [q, 2.3, 0.3],
+                [q + 0.02 * Math.sin(i), 1.95, 0.33],
+                [q + 0.03 * Math.cos(i), 1.5 + (i % 3) * 0.06, 0.32],
+              ],
+              0.0035,
+              0,
+            );
+          });
+          s.n = 0;
+        },
+        run(s) {
+          const n = Math.min(8, Math.floor(s.u * 9));
+          s.h.forEach((m, i) => {
+            m.visible = i < n;
+            if (m.userData.halo) m.userData.halo.visible = i < n;
+          });
+          if (n > s.n) s.sfx('strand', 0.8);
+          s.n = n;
+        },
+        cam: {
+          p: [
+            [1.0, 1.6, 2.6],
+            [0.4, 1.7, 2.0],
+          ],
+          t: [
+            [-0.15, 1.78, 0.2],
+            [-0.15, 1.8, 0.2],
+          ],
+          fov: 32,
+          fit: [-0.15, 1.85, 0.3],
+          w: 0.5,
+        },
       },
-      run(s) {
-        const n = Math.min(8, Math.floor(s.u * 9));
-        s.h.forEach((m, i) => {
-          m.visible = i < n;
-          if (m.userData.halo) m.userData.halo.visible = i < n;
-        });
-        if (n > s.n) s.sfx('strand', 0.8);
-        s.n = n;
-      },
-      cam: {
-        p: [
-          [1.0, 1.6, 2.6],
-          [0.4, 1.7, 2.0],
-        ],
-        t: [
-          [-0.15, 1.78, 0.2],
-          [-0.15, 1.8, 0.2],
-        ],
-        fov: 32,
-        fit: [-0.15, 1.85, 0.3],
-        w: 0.5,
-      },
-    },
-    {
-      at: 0.62,
-      set: 'waste',
-      hide: ['tug_black', 'fires'],
-      look: { hemi: ['#e8866a', '#4a2438', 1.4] },
-      cast: { d: { ...STANDS, x: 0, z: 0, yaw: 0.3, do: 'stand', over: 'behold' } },
-      build(s) {
-        const h = s.a.d;
-        s.k = s.give(
-          'd',
-          'handR',
-          MAKE.line(
-            [
-              [0, 0.02, 0],
-              [0.03, -0.1, 0.03],
-              [0.0, -0.22, 0.05],
-            ],
-            WHITE,
-            0.003,
+      {
+        // eight. They look at each other. Behind them all somebody small looks at the ground
+        at: 0.6,
+        set: 'waste',
+        hide: ['tug_black', 'fires'],
+        look: { hemi: ['#e8866a', '#4a2438', 1.4], reach: 6 },
+        cast: {
+          ...Object.fromEntries(
+            three.map((id, i) => [
+              'f' + i,
+              {
+                id,
+                x: [-1.45, -0.35, 1.5][i],
+                z: [0.1, -0.35, 0.05][i],
+                yaw: [0.45, 0.15, -0.4][i],
+                do: 'idle',
+                tt: i * 45,
+                gaze: [0.2, 2.5, 2.2],
+              },
+            ]),
           ),
-        );
-        s.gl = s.give('d', 'handR', MAKE.glow('#dff1ff', 0.42, 0.7), [0, -0.05, 0.03]);
-        s.sfx('strand', 1);
-      },
-      run(s) {
-        s.gl.material.opacity = 0.5 + 0.25 * Math.sin(s.t * 3);
-      },
-      on: [[0.6, (s) => (s.gaze('d', [2, 1.5, 3]), s.over('d', 'behold', 0))]],
-      cam: {
-        p: [
-          [0.1, 1.35, 1.9],
-          [0.05, 1.4, 1.6],
+          d: { ...STANDS, x: 0.62, z: -1.9, yaw: -0.05, do: 'hug', gaze: [0.2, 2.2, 2.2], talks: false },
+        },
+        on: [
+          [0.42, (s) => (s.gaze('f0', 'f1'), s.gaze('f2', 'f1'))],
+          [0.55, (s) => s.gaze('f1', 'f2')],
+          [0.66, (s) => s.gaze('d', [0.6, 0.2, -0.9])],
         ],
-        t: [-0.06, 1.36, 0],
-        fov: 30,
-        fit: 'd',
-        w: 0.38,
+        cam: {
+          p: [
+            [0.15, 1.6, 4.3],
+            [0.3, 1.55, 3.5],
+          ],
+          t: [
+            [0.05, 1.25, 0],
+            [0.25, 1.28, -0.3],
+          ],
+          fov: 34,
+          fit: [0.2, 1.35, -0.2],
+          w: 1.15,
+        },
       },
-    },
-  ],
+    ];
+  },
   // Eight. I counted my people every night of my life, and I always knew who was standing at the back.
   saga_8_k0: (x) => {
     const dawn = { ...DAWN, sky: ['#3a2246', '#a8483a', '#ffb45a'], mt: '#8a5a5a', ground: ['#7a3526', '#4f1f1e', '#92492f'], tufts: 0 },
@@ -4217,7 +4305,7 @@ const SCENES = {
       },
     ];
   },
-  // ---- 9. It was sitting down when {me} found it... the way my brother used to sit, with his back to the door.
+  // ---- 9. It was sitting down when {me} found it, with its back to the way in, like somebody who has stopped expecting guests.
   saga_9_0: (x) => [
     {
       set: 'waste',
@@ -4277,143 +4365,91 @@ const SCENES = {
       },
     },
     {
-      // the same picture, thirty years earlier
-      at: 0.68,
-      set: 'home',
-      look: { ...GER, lampAt: [0, 0.6, -0.9] },
+      // from in front: it knows that somebody is there, and goes on looking at nothing
+      at: 0.7,
+      set: 'waste',
+      hide: ['tug_black', 'fires'],
+      look: { hemi: ['#e8866a', '#4a2438', 1.2], reach: 7 },
       cast: {
-        g: { id: 'dolgor', as: 'dark', dark: '#1c0f12', x: 0, z: 0.75, yaw: AWAY, do: 'slump', size: 1.12, without: /^(bone|tea)$/ },
-      },
-      build(s) {
-        s.lamp(0, 0.7, -0.5, 6);
+        m: { id: 'mangas', as: 'dark', dark: '#1a0a12', x: 0.75, z: 1.0, yaw: 0.1, do: 'slump', size: 1.35 },
+        me: who(x, { x: -0.85, z: -2.6, yaw: 0.32, do: 'stand', gaze: 'm' }),
       },
       cam: {
         p: [
-          [0, 0.95, 3.0],
-          [0, 0.95, 2.75],
+          [-0.5, 1.15, 4.6],
+          [-0.55, 1.2, 4.1],
         ],
-        t: [0, 0.8, 0],
+        t: [
+          [-0.3, 1.0, 0],
+          [-0.35, 1.02, 0],
+        ],
         ease: 'lin',
-        fov: 38,
-        fit: [0, 0.75, 0.7],
-        w: 0.8,
+        fov: 36,
+        fit: [-0.35, 1.2, -0.6],
+        w: 1.0,
       },
       out: ['#0d0710', 0.12],
     },
   ],
-  // I was the one who cut the strands. There. I wanted to string his fiddle, so that he would hear it and come home.
-  saga_9_1: () => [
-    {
-      set: 'home',
-      look: DARK_GER,
-      in: ['#0d0710', 0.2],
-      music: null,
-      cast: { d: { ...SIT, do: 'idle', gaze: [0, 0.4, -0.2] } },
-      on: [[0.3, (s) => s.gaze('d', 'cam')]],
-      cam: {
-        p: [
-          [-0.05, 1.08, 0.75],
-          [-0.2, 1.09, 0.62],
+  // It did not turn round. Put it by the door, it said, as you would say to whoever brings the milk.
+  saga_9_1: (x) => {
+    const yes = () => ({ aL: [-20, 0, 34], fL: [0, 0, 22], hL: [0, 0, 18] }); // over there, by the door
+    return [
+      {
+        set: 'waste',
+        hide: ['tug_black', 'fires'],
+        look: { hemi: ['#d0705a', '#3a1c30', 1.25], reach: 7 },
+        in: ['#0d0710', 0.2],
+        music: null,
+        cast: {
+          me: who(x, { x: 1.25 * x.k, z: 1.5, yaw: AWAY + 0.45, do: 'stand', gaze: 'm' }),
+          m: { id: 'mangas', x: -0.45, z: -1.3, yaw: AWAY - 0.12, do: 'slump', size: 1.45 },
+        },
+        on: [
+          [0.42, (s) => s.over('m', yes)],
+          [0.86, (s) => s.over('m', yes, 0)],
         ],
-        t: [-0.88, 1.07, -0.56],
-        ease: 'lin',
-        fov: 30,
-        hand: 0.2,
-        fit: 'd',
-        w: 0.3,
-      },
-    },
-    {
-      at: 0.38,
-      set: 'khuvsgul',
-      hide: 'all',
-      look: { ...NIGHT, aurora: 0, key: ['#c4d4ff', 2.4], tufts: 0, ground: ['#6f8a96', '#5c7683', '#7c94a0'] },
-      cast: { d: { ...STANDS, x: -0.5, z: 0.15, yaw: 1.2, do: 'stand', over: 'shears', gaze: [0.2, 2.2, 0] } },
-      build(s) {
-        // the shadow of the first night, and now we see who threw it
-        s.wind = 0;
-        s.stage.speed = 0.03;
-        s.tug(0.25, 0, { ry: 0.4, k: 0.86 });
-        s.tug(-2.2, -2.6);
-        s.tug(2.6, -2.8);
-        s.sh = s.give('d', 'handL', MAKE.shears(), [0.06, 0.06, 0.02], [0, 0.4, -0.9]);
-        s.h = s.hair(
-          [
-            [0.42, 1.95, 0.14],
-            [0.45, 1.6, 0.18],
-            [0.43, 1.25, 0.16],
+        cam: {
+          p: [
+            [0.5, 1.55, 4.9 * x.k],
+            [0.3, 1.5, 4.4 * x.k],
           ],
-          0.0035,
-          0.4,
-        );
+          t: [
+            [0.1, 1.05, -0.6],
+            [0.05, 1.1, -0.6],
+          ],
+          fov: 36,
+          fit: [0.1, 1.15, -0.4],
+          w: 1.35 * x.k,
+        },
       },
-      run(s) {
-        const f = span(s.u, 0.5, 0.9);
-        s.h.position.set(-0.3 * f, -0.75 * f * f, 0.1 * f);
-        s.h.userData.halo.position.set(0.45 - 0.3 * f, 1.6 - 0.75 * f * f, 0.18 + 0.1 * f);
-      },
-      on: [
-        [0.45, (s) => (s.sfx('strand', 1.1), s.sfx('sheath', 0.35))],
-        [0.6, (s) => (s.over('d', 'shears', 0), s.gaze('d', [0.1, 0.9, 0.6]))],
-      ],
-      cam: {
-        p: [
-          [-2.4, 1.7, 1.9],
-          [1.5, 1.4, 2.0],
+      {
+        // the ground beside it, where a guest would put things. Nobody has brought any milk for a long time
+        at: 0.58,
+        set: 'waste',
+        hide: ['tug_black', 'fires'],
+        look: { hemi: ['#d0705a', '#3a1c30', 1.25] },
+        cast: { me: who(x, { x: 0, z: 0, yaw: 0.35, do: 'stand', gaze: [0.9, 0.9, 2.6] }) },
+        on: [
+          [0.45, (s) => s.gaze('me', [-0.7, 0.1, 1.4])],
+          [0.78, (s) => s.gaze('me', [0.9, 0.9, 2.6])],
         ],
-        t: [
-          [-0.3, 1.45, 0],
-          [-0.25, 1.45, 0],
-        ],
-        ease: 'io',
-        fov: 34,
-        fit: 'd',
-        w: 0.6,
+        build: (s) => s.sfx('wind', 0.25),
+        cam: {
+          p: [
+            [0.5, x.y, 2.5 * x.k],
+            [0.4, x.y, 2.1 * x.k],
+          ],
+          t: [0, x.y - 0.12, 0],
+          ease: 'lin',
+          fov: 30,
+          hand: 0.2,
+          fit: 'me',
+          w: 0.42 * x.k,
+        },
       },
-    },
-    {
-      at: 0.68,
-      set: 'home',
-      look: DARK_GER,
-      cast: { d: { ...SIT, do: 'idle', without: /^(bone|tea)$/, gaze: [-0.45, 0.6, 0.2] } },
-      build(s) {
-        s.f = s.prop('fiddle', -0.42, 0.12, 0.92, 0.5, { y: 0.14 });
-        s.f.rotation.set(-0.35, 0.5, 0.12);
-        s.st = [0, 1].map((i) =>
-          s.hair(
-            [
-              [-0.42 + i * 0.03, 0.24, 0.17],
-              [-0.43 + i * 0.03, 0.6, 0.04],
-              [-0.47 + i * 0.03, 1.0, -0.12],
-            ],
-            0.0028,
-            i ? 0 : 0.3,
-          ),
-        );
-      },
-      run(s) {
-        s.st.forEach((m, i) => m.userData.draw(span(s.u, 0.05 + i * 0.22, 0.35 + i * 0.22)));
-      },
-      on: [
-        [0.3, (s) => s.sfx('strand', 1)],
-        [0.55, (s) => s.sfx('strand', 1.2)],
-        [0.62, (s) => s.gaze('d', [0.8, 1.2, 3])],
-      ],
-      cam: {
-        p: [
-          [0.95, 0.75, 1.5],
-          [0.7, 0.85, 1.25],
-        ],
-        t: [
-          [-0.55, 0.78, -0.2],
-          [-0.62, 0.86, -0.3],
-        ],
-        fov: 32,
-        fit: [-0.65, 0.85, -0.2],
-        w: 0.5,
-      },
-    },
-  ],
+    ];
+  },
   // It went down. Two of the heads shut their eyes. The third one opened his, and they were my brother’s.
   saga_9_z: () => [
     {
@@ -4465,8 +4501,8 @@ const SCENES = {
     {
       at: 0.27,
       set: 'waste',
-      hide: ['tug_black', 'fires'],
-      look: { hemi: ['#b0584a', '#2a1020', 1.1], key: ['#ffb890', 1.7] },
+      hide: ['tug_black', 'fires', 'bones'],
+      look: { hemi: ['#b0584a', '#2a1020', 1.1], key: ['#ffb890', 1.7], tufts: 0 },
       cast: { m: { id: 'mangas', x: 0, z: 0, yaw: -0.15, do: 'slump' } },
       music: null,
       build: (s) => (s.slow = 0.5),
@@ -4665,8 +4701,182 @@ const SCENES = {
       },
     },
   ],
+  // I cut them. All nine. The last one has been in my sleeve since the first night. I only wanted to string his fiddle,
+  // so that he would hear it and come home. (Until now nothing in the pictures has said so.)
+  saga_9_k2: (x) => {
+    const red = { hemi: ['#c06a5a', '#2c1428', 1.25] },
+      sleeve = () => ({ aR: [-58, 0, 30], fR: [0, 74, 0], hR: [0, 0, 0], nk: [12, 0, 0], hd: [6, 0, 0], sp: [3, 0, 0] });
+    return [
+      {
+        set: 'waste',
+        hide: ['tug_black', 'fires'],
+        look: red,
+        music: null,
+        cast: { d: { ...STANDS, x: 0, z: 0, yaw: -0.2, do: 'stand', gaze: [-0.3, 0.7, 1.4], talks: true } },
+        on: [[0.35, (s) => s.gaze('d', 'cam')]],
+        cam: {
+          p: [
+            [-0.2, 1.38, 1.75],
+            [-0.18, 1.39, 1.62],
+          ],
+          t: [0, 1.31, 0],
+          ease: 'lin',
+          fov: 28,
+          fit: 'd',
+          w: 0.32,
+        },
+      },
+      {
+        at: 0.14,
+        set: 'khuvsgul',
+        hide: 'all',
+        look: { ...NIGHT, aurora: 0, key: ['#c4d4ff', 2.4], tufts: 0, ground: ['#6f8a96', '#5c7683', '#7c94a0'] },
+        cast: { d: { ...STANDS, x: -0.5, z: 0.15, yaw: 1.2, do: 'stand', over: 'shears', gaze: [0.2, 2.2, 0] } },
+        build(s) {
+          // the shadow of the first night, and now we see who threw it
+          s.wind = 0;
+          s.stage.speed = 0.03;
+          s.tug(0.25, 0, { ry: 0.4, k: 0.86 });
+          s.tug(-2.2, -2.6);
+          s.tug(2.6, -2.8);
+          s.sh = s.give('d', 'handL', MAKE.shears(), [0.06, 0.06, 0.02], [0, 0.4, -0.9]);
+          s.h = s.hair(
+            [
+              [0.42, 1.95, 0.14],
+              [0.45, 1.6, 0.18],
+              [0.43, 1.25, 0.16],
+            ],
+            0.0035,
+            0.16,
+          );
+        },
+        run(s) {
+          const f = span(s.u, 0.5, 0.9);
+          s.h.position.set(-0.3 * f, -0.75 * f * f, 0.1 * f);
+          s.h.userData.halo.position.set(0.45 - 0.3 * f, 1.6 - 0.75 * f * f, 0.18 + 0.1 * f);
+        },
+        on: [
+          [0.45, (s) => (s.sfx('strand', 1.1), s.sfx('sheath', 0.35))],
+          [0.6, (s) => (s.over('d', 'shears', 0), s.gaze('d', [0.1, 0.9, 0.6]))],
+        ],
+        cam: {
+          p: [
+            [-2.4, 1.7, 1.9],
+            [1.5, 1.4, 2.0],
+          ],
+          t: [
+            [-0.3, 1.45, 0],
+            [-0.25, 1.45, 0],
+          ],
+          ease: 'io',
+          fov: 34,
+          fit: 'd',
+          w: 0.6,
+        },
+      },
+      {
+        // out of her sleeve, a long thin thing that has been there all the time
+        at: 0.36,
+        set: 'waste',
+        hide: ['tug_black', 'fires'],
+        look: red,
+        cast: {
+          d: { ...STANDS, x: 0, z: 0, yaw: 0.25, do: 'stand', gaze: [0, 0.95, 0.5], talks: true },
+          me: who(x, { x: -1.75 * x.k, z: -2.6, yaw: 0.5, do: 'stand', gaze: 'd' }),
+        },
+        build(s) {
+          s.p = new Vector3();
+          s.q = new Vector3();
+          // the left hand has hold of the end of it, and goes up and away
+          s.pull = () => {
+            const k = span(s.u, 0.12, 0.7);
+            return { aL: [-48 - 22 * k, 0, -34 + 40 * k], fL: [0, -100 + 34 * k, 0], hL: [0, 0, 0] };
+          };
+          s.over('d', sleeve, 1, 1);
+          s.over('d', s.pull, 1, 1);
+          s.h = flow(s, 1, (i, v) => s.a.d.at('handL', v), { len: 0.1, w: 1, wide: 0.006 });
+          s.gl = s.give('d', 'handL', MAKE.glow('#dff1ff', 0.4, 0), [0, 0, 0.04]);
+        },
+        run(s) {
+          s.a.d.at('handL', s.p);
+          s.a.d.at('handR', s.q);
+          s.q.y -= 0.015;
+          s.q.sub(s.p);
+          const L = s.q.length(),
+            out = span(s.u, 0.72, 0.84);
+          s.q.divideScalar(L || 1);
+          // tight between the two hands, then free, and hanging as it hung on the pole
+          s.h.dir = [s.q.x, s.q.y, s.q.z];
+          s.h.len = L + (0.5 - L) * out;
+          s.h.w = 1 - 0.97 * out;
+          s.gl.material.opacity = 0.5 * span(s.u, 0.1, 0.4);
+        },
+        on: [
+          [0.1, (s) => s.sfx('strand', 0.8)],
+          [0.74, (s) => (s.sfx('strand', 1.1), s.gaze('d', [0.4, 1.3, 0.8]))],
+        ],
+        cam: {
+          p: [
+            [0.45, 1.3, 2.2],
+            [0.35, 1.3, 1.95],
+          ],
+          t: [
+            [0.06, 1.2, 0],
+            [0.08, 1.24, 0],
+          ],
+          ease: 'lin',
+          fov: 32,
+          hand: 0.2,
+          fit: [0.06, 1.16, 0.1],
+          w: 0.46,
+        },
+      },
+      {
+        at: 0.64,
+        set: 'home',
+        look: DARK_GER,
+        cast: { d: { ...SIT, do: 'idle', without: /^(bone|tea)$/, gaze: [-0.45, 0.6, 0.2] } },
+        build(s) {
+          s.f = s.prop('fiddle', -0.34, 0.12, 0.92, 0.5, { y: 0.14 });
+          s.f.rotation.set(-0.35, 0.5, 0.12);
+          s.st = [0, 1].map((i) =>
+            s.hair(
+              [
+                [-0.34 + i * 0.03, 0.24, 0.17],
+                [-0.35 + i * 0.03, 0.6, 0.04],
+                [-0.39 + i * 0.03, 1.0, -0.12],
+              ],
+              0.0028,
+              i ? 0 : 0.3,
+            ),
+          );
+        },
+        run(s) {
+          s.st.forEach((m, i) => m.userData.draw(span(s.u, 0.05 + i * 0.22, 0.35 + i * 0.22)));
+        },
+        on: [
+          [0.3, (s) => s.sfx('strand', 1)],
+          [0.55, (s) => s.sfx('strand', 1.2)],
+          [0.62, (s) => s.gaze('d', [0.8, 1.2, 3])],
+        ],
+        cam: {
+          p: [
+            [0.95, 0.75, 1.5],
+            [0.7, 0.85, 1.25],
+          ],
+          t: [
+            [-0.55, 0.78, -0.2],
+            [-0.62, 0.86, -0.3],
+          ],
+          fov: 32,
+          fit: [-0.65, 0.85, -0.2],
+          w: 0.5,
+        },
+      },
+    ];
+  },
   // No. I am sorry, {me}. Give me back what I tied on you.
-  saga_9_k2: (x) => [
+  saga_9_k3: (x) => [
     {
       set: 'waste',
       hide: ['tug_black', 'fires'],
@@ -5078,13 +5288,19 @@ const SCENES = {
       build(s) {
         s.b = s.make('bowl', 0, 0.303, 0.95, 0, 1.12, 0);
         s.add(box(1.6, 0.045, 0.9, '#c4551f'), 0, 0.28, 0.95);
-        s.n = 0;
+        // the sound of it: rings that go out over the red table, as over water
+        s.w = [0, 1, 2, 3].map(() => {
+          const m = s.add(MAKE.flat(1, '#ffe2b8', 0.4, 0.93), 0, 0.306, 0.95);
+          m.material.depthWrite = false;
+          return m;
+        });
       },
       run(s) {
-        if (s.t > s.n) {
-          s.n += 0.34;
-          s.ring(0, 0.4, 0.96, { s: 0.09, gs: 0.011, life: 30, a: 0.5, r: 0.9, gc: 0.85, b: 0.7 });
-        }
+        s.w.forEach((m, i) => {
+          const k = (s.t * 0.42 + i / 4) % 1;
+          m.scale.set(0.06 + 0.5 * k, 1, 0.06 + 0.5 * k);
+          m.material.opacity = 0.55 * (1 - k) ** 1.5;
+        });
       },
       cam: {
         p: [
@@ -5122,14 +5338,14 @@ const SCENES = {
     return [
       {
         set: 'home',
-        look: { ...HOME_NIGHT, key: ['#a8c0ff', 0.9] },
-        cast: { k: { ...KHAAN, x: 0.1, z: 0.9, yaw: -0.25, do: 'idle', gaze: [-0.7, 0.8, 1.2] } },
+        look: { ...HOME_NIGHT, key: ['#c4d2ff', 1.9], off: [-1.2, 2.2, 4] },
+        cast: { k: { ...KHAAN, x: 0.1, z: 0.9, yaw: -0.25, do: 'idle', gaze: [-0.75, 1.35, 3.0] } },
         cam: {
           p: [
             [-0.35, 1.6, 2.95],
             [-0.28, 1.62, 2.7],
           ],
-          t: [0.06, 1.6, 0.9],
+          t: [0.06, 1.5, 0.9],
           ease: 'lin',
           fov: 30,
           fit: 'k',
@@ -5313,8 +5529,8 @@ const SCENES = {
           [0.4, 1.2, 2.5],
         ],
         t: [
-          [-0.22, 1.2, 0.8],
-          [-0.2, 1.33, 0.8],
+          [-0.22, 1.28, 0.8],
+          [-0.2, 1.36, 0.8],
         ],
         ease: 'io',
         fov: 32,
@@ -5429,8 +5645,8 @@ const SCENES = {
       music: 'title',
       build(s) {
         s.wind = 0.55;
-        s.add(mound('#8a9a48', 2.5, 0.95, 1.5), -1.7, -0.05, -1.3);
-        s.tug(-1.7, -1.5, { ry: 0.4 }).position.y = 0.75;
+        s.add(mound('#98a350', 3.1, 0.66, 1.5), -1.7, -0.05, -1.3);
+        s.tug(-1.7, -1.5, { ry: 0.4 }).position.y = 0.5;
         s.make('boots', -0.25, 0.03, 0.4, 0.6, 0.95);
         s.sfx('wind', 0.4);
       },
@@ -5447,8 +5663,8 @@ const SCENES = {
           [1.5, 0.95, 4.7],
         ],
         t: [
-          [-0.55, 1.0, -0.4],
-          [-0.65, 1.15, -0.4],
+          [-0.35, 0.72, -0.4],
+          [-0.45, 0.8, -0.4],
         ],
         fov: 36,
         fit: [-0.5, 1.0, -0.2],
@@ -5481,12 +5697,12 @@ const SCENES = {
       on: [[0.45, (s) => s.gaze('d', 'cam')]],
       cam: {
         p: [
-          [0.15, 0.95, 2.7],
-          [-0.1, 0.92, 2.5],
+          [0.15, 1.05, 3.0],
+          [-0.05, 1.02, 2.8],
         ],
         t: [
-          [0.0, 0.68, 0.7],
-          [-0.12, 0.7, 0.7],
+          [0.08, 0.84, 0.7],
+          [0.05, 0.86, 0.7],
         ],
         fov: 42,
         fit: [0.0, 0.7, 0.85],
@@ -5728,8 +5944,8 @@ const SCENES = {
             [1.0, 1.25, 4.1],
           ],
           t: [
-            [0, 0.95, 0],
-            [0, 0.95, -0.4],
+            [0, 0.78, 0],
+            [0, 0.76, -0.4],
           ],
           ease: 'lin',
           fov: 34,
@@ -5796,8 +6012,8 @@ const SCENES = {
           [0.25, 1.22, 2.35],
         ],
         t: [
-          [-0.18, 1.08, 0.6],
-          [-0.2, 1.12, 0.6],
+          [-0.18, 1.2, 0.6],
+          [-0.2, 1.24, 0.6],
         ],
         fov: 34,
         fit: [-0.22, 1.12, 0.7],
@@ -5819,8 +6035,8 @@ const SCENES = {
           [0.22, 1.32, -0.35],
         ],
         t: [
-          [0.02, 1.05, 2.8],
-          [-0.02, 1.02, 2.8],
+          [0.06, 1.18, 2.8],
+          [0.04, 1.18, 2.8],
         ],
         ease: 'lin',
         fov: 38,
@@ -5840,7 +6056,7 @@ const SCENES = {
           [0.35, 1.3, 2.4],
           [0.28, 1.31, 2.2],
         ],
-        t: [0.02, 1.27, 0.9],
+        t: [0.02, 1.37, 0.9],
         ease: 'lin',
         fov: 26,
         fit: 'd',
@@ -5864,17 +6080,11 @@ const SCENES = {
         },
         cam: {
           // from his feet to his face
-          p: [
-            [-0.42, 0.35, 0.15],
-            [-0.36, 1.2, 0.2],
-          ],
-          t: [
-            [0.0, 0.16, 2.3],
-            [0.02, 1.32, 2.35],
-          ],
-          ease: 'push',
-          fov: [34, 34],
-          fit: (s) => [0, 0.2 + 1.1 * ease.push(s.u), 2.35],
+          p: (k, o) => o.set(-0.4, 0.35 + 1.1 * span(k, 0.2, 0.66), 0.18),
+          t: (k, o) => o.set(0.02, 0.16 + 1.38 * span(k, 0.2, 0.66), 2.33),
+          ease: 'lin',
+          fov: 34,
+          fit: (s) => [0, 0.2 + 1.35 * span(s.u, 0.2, 0.66), 2.35],
           w: 0.5,
         },
       },
@@ -5904,15 +6114,15 @@ const SCENES = {
         },
         cam: {
           p: [
-            [-0.15, 0.7, 2.75],
-            [-0.05, 0.55, 2.45],
+            [-0.1, 0.95, 2.72],
+            [0.0, 0.85, 2.62],
           ],
           t: [
-            [0.02, 0.6, 0.9],
-            [0.05, 0.46, 0.95],
+            [0.0, 0.72, 0.9],
+            [0.02, 0.62, 0.95],
           ],
           ease: 'io',
-          fov: 36,
+          fov: 48,
           fit: [0.02, 0.62, 0.95],
           w: 0.72,
         },
@@ -6015,6 +6225,98 @@ const SCENES = {
       },
     ];
   },
+  /** an old woman brought him tea: the fifth tale, which opens only when the story has been told to the end */
+  tea: () => [
+    {
+      at: 0.7,
+      set: 'altai',
+      hide: 'all',
+      look: { ...NIGHT, aurora: 0, ground: ['#7f95ab', '#6c839c', '#8398ab'], tufts: 0 },
+      cast: {
+        t: { id: 'tomor', x: -0.35, z: -0.75, yaw: 0.5, do: 'sit', mood: 'blink', over: 'down' },
+        d: {
+          ...STANDS,
+          x: 1.7,
+          z: -1.5,
+          yaw: 2.5,
+          do: 'walk',
+          path: {
+            p: [
+              [1.35, -1.3],
+              [2.4, -3.0],
+            ],
+          },
+        },
+      },
+      build(s) {
+        s.wind = 0;
+        s.tug(-0.75, -1.25);
+        s.tug(1.0, -2.6);
+        s.tug(-2.4, -2.4);
+        s.make('bowl', 0.5, 0.0, 0.3, 0, 1.4);
+        s.lamp(0.6, 0.5, 0.7, 1.1, '#ffb066');
+      },
+      run(s) {
+        if (rnd() < 0.3 * (1 - s.u * 0.7)) s.smoke(0.5, 0.16, 0.3, { s: 0.04, gs: 0.002, a: 0.24, life: 60, vy: 0.006 });
+      },
+      cam: {
+        p: [
+          [1.0, 0.5, 2.7],
+          [0.9, 0.55, 2.5],
+        ],
+        t: [
+          [0.35, 0.36, -0.2],
+          [0.4, 0.48, -0.4],
+        ],
+        fov: 40,
+        fit: [0.2, 0.5, -0.1],
+        w: 0.8,
+      },
+    },
+  ],
+  /** the red waste, with nobody in it but whoever is walking there: it breathes in, and you take two steps */
+  red: (x) => [
+    {
+      set: 'waste',
+      hide: ['tug_black'],
+      look: { reach: 7 },
+      cast: {
+        me: who(x, {
+          as: 'dark',
+          x: 0.4,
+          z: 1.2,
+          yaw: AWAY,
+          do: 'walk',
+          path: {
+            p: [
+              [0.5, 1.6],
+              [0.1, -1.2],
+            ],
+          },
+        }),
+      },
+      build: (s) => s.sfx('wind', 0.5),
+      run(s) {
+        // in, and out
+        s.stage.key.intensity = 1.6 + 0.5 * Math.sin(s.u * 12.6);
+        if (Math.cos(s.u * 12.6) < 0 && rnd() < 0.5)
+          s.smoke(-3 + rnd() * 6, 0.05, -4 + rnd() * 4, { r: 0.75, g: 0.32, b: 0.24, a: 0.3, s: 0.25, gs: 0.006, life: 70 });
+      },
+      cam: {
+        p: [
+          [-1.2, 0.6, 6.4],
+          [-0.8, 0.85, 5.4],
+        ],
+        t: [
+          [0.2, 1.3, -3],
+          [0.1, 1.3, -3],
+        ],
+        fov: 36,
+        fit: [0.2, 1.2, -1],
+        w: 1.4,
+      },
+    },
+  ],
   /** I gave him his boots: only the older tales still tell it out here in the red waste */
   boots: () => [
     {
@@ -6834,15 +7136,15 @@ const TALE = {
   night_3_1: ['story_khuder', 0],
   night_4_0: ['saga_4_1', 2],
   night_4_1: ['story_nomin', 1],
-  night_5_0: ['saga_5_1', 2],
+  night_5_0: ['tea', 0],
   night_5_1: ['story_tomor', 2],
   night_6_0: ['story_tselmeg', 0],
   night_6_1: ['saga_6_0', 1],
   night_7_0: ['prologue_2', 0],
   night_7_1: ['prologue_2', 2],
-  night_8_0: ['saga_9_0', 0],
+  night_8_0: ['red', 0],
   night_8_1: ['saga_8_1', 0],
-  night_9_0: ['saga_9_1', 2],
+  night_9_0: ['saga_9_k2', 3],
   night_9_1: ['boots', 0],
 };
 const tale = (id, x) => {
@@ -7093,6 +7395,76 @@ const ENTER = {
     },
   }),
 };
+/** Khüder and the Mangas: he walks up to it with open hands, as one walks up to an ox; and only then sees how many heads it has */
+const palms = () => ({ aL: [-40, 0, -14], fL: [0, -34, 0], hL: [0, 0, 40], aR: [-40, 0, 14], fR: [0, 34, 0], hR: [0, 0, -40] });
+const ox = (x, d, quiet) => {
+  const m = { id: 'mangas', tint: x.tint };
+  return [
+    {
+      at: quiet ? 0 : 0.2,
+      set: x.stage,
+      look: x.stage === 'waste' ? { ...DUST, fog: ['#c98a5a', 4, 20] } : undefined,
+      hide: ['falcon'],
+      cast: {
+        a: {
+          id: 'khuder',
+          x: -2.4 * d,
+          z: 0.35,
+          yaw: R * d,
+          do: 'walk',
+          over: palms,
+          gaze: [2.2 * d, 1.5, -0.9],
+          path: {
+            p: [
+              [-2.5 * d, 0.5],
+              [-0.35 * d, 0.1],
+            ],
+            u: [0, 0.86],
+            ease: ease.out,
+          },
+        },
+        m: { ...m, x: 1.85 * d, z: -1.5, yaw: -0.95 * d, do: 'idle', size: 1.25 },
+      },
+      run(s) {
+        const f = Math.floor(s.a.a.gone / 0.75);
+        if (f !== s.f && s.u < 0.86) s.sfx('step_grass', 0.6);
+        s.f = f;
+      },
+      on: [[0.86, (s) => (s.act('a', 'stand'), s.over('a', palms))]],
+      cam: {
+        p: [
+          [-0.7 * d, 1.35, 4.9],
+          [-0.2 * d, 1.45, 4.3],
+        ],
+        t: [
+          [-0.5 * d, 1.3, 0],
+          [0.45 * d, 1.32, -0.4],
+        ],
+        fov: 36,
+        hand: 0.3,
+        fit: [0.3 * d, 1.45, -0.4],
+        w: 1.35,
+      },
+    },
+    {
+      // the one in the middle, and then, at the edges of the picture, the other two
+      at: quiet ? 0.58 : 0.66,
+      set: x.stage,
+      look: x.stage === 'waste' ? { ...DUST, fog: ['#c98a5a', 4, 20] } : undefined,
+      hide: ['falcon', 'tug_black'],
+      cast: { m: { ...m, x: 0, z: 0, yaw: 0.05, do: 'idle' } },
+      build: (s) => s.sfx('wind', 0.4),
+      cam: {
+        p: (u, o, s) => (s.headOf('m', 0, o), o.set(o.x * 0.5 + 0.05, 1.5, o.z + 1.15 + 1.4 * u)),
+        t: (u, o, s) => (s.headOf('m', 0, o), o.set(o.x * 0.5, o.y - 0.1 - 0.12 * u, o.z)),
+        ease: 'push',
+        fov: [25, 33],
+        hand: 0.5,
+        w: 0.5,
+      },
+    },
+  ];
+};
 /** the ground, seen for the first time */
 const WIDE = {
   naadam: {
@@ -7193,6 +7565,8 @@ export function staged(x, quiet) {
     ? []
     : [{ set: x.stage, in: ['#0d0710', 0.3], hide: ['falcon'], cam: { ...WIDE[x.stage], fov: 38, ease: 'out', fit: null } }];
   if (same) arrive.push({ ...ENTER[x.me](x, A, 1), at: quiet ? 0 : 0.24 }, { ...twin, at: quiet ? 0.5 : 0.6 });
+  else if ((x.me === 'khuder' && x.op === 'mangas') || (x.me === 'mangas' && x.op === 'khuder'))
+    arrive.push(...ox(x, x.me === 'khuder' ? 1 : -1, quiet));
   else arrive.push({ ...ENTER[x.op](x, B, -1), at: quiet ? 0 : 0.22 }, { ...ENTER[x.me](x, A, 1), at: quiet ? 0.52 : 0.62 });
   let n = 0;
   /** first over the shoulder of the one who listens, then low and close, from the other side */

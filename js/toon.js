@@ -106,7 +106,7 @@ export function toonMaterial(src, local, smear) {
         if (aura > 0.) {
           float e = 1. - saturate(dot(mix(G, N, .3), V));
           float l = dot(outgoingLight, vec3(.3, .5, .2));
-          outgoingLight = mix(outgoingLight, l * vec3(.84, .96, 1.14) + vec3(.02, .035, .06), aura * .55) + vec3(.36, .58, .92) * (smoothstep(.5, 1., e) * .42 + smoothstep(.72, .84, e) * .30) * aura;
+          outgoingLight = mix(outgoingLight, l * vec3(.84, .96, 1.14) + vec3(.02, .035, .06), aura * .42) + vec3(.36, .58, .92) * (smoothstep(.5, 1., e) * .42 + smoothstep(.72, .84, e) * .30) * aura;
         }
         outgoingLight = mix(outgoingLight, flashColor * (.55 + fr), flash);
         if (spirit > 0.) { outgoingLight = mix(outgoingLight, flashColor * (.25 + 1.5 * fr * fr), spirit); diffuseColor.a *= mix(1., .25 + .75 * fr, spirit); }
