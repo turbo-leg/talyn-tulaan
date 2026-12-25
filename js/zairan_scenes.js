@@ -341,22 +341,10 @@ export function zairanScenes({ who, AWAY, R, L, NIGHT, DAWN }) {
     /** with nothing in her hands: see bare() */
     TB = { ...T, bare: 1 },
     BARE = ['tug_black', 'fires', 'bones'],
-    /** the sun stands on the edge of the waste, behind everybody */
-    EDGE = {
-      sky: ['#12060e', '#5c1518', '#e8662c'],
-      sun: [0.0, 0.1, '#ffd08a', 0.13],
-      cloud: ['#2a0e14', 0.55],
-      key: ['#ff9a5a', 2.6],
-      hemi: ['#a84a48', '#2a1222', 1.15],
-      off: [-1.0, 3.6, -7],
-      reach: 8,
-      wx: 0.5,
-      speed: 0.08,
-      tufts: 0,
-    },
-    /** the same hour, with the light on their faces */
-    FACED = { ...EDGE, off: [-3.4, 3.2, 5.5], key: ['#ffb07a', 2.2], hemi: ['#b85a50', '#2e1426', 1.2] },
-    WASTE = (look = EDGE, more = {}) => ({ set: 'waste', hide: BARE, look, ...more }),
+    /** against the sun, which stands on the edge of the waste behind everybody; the fight has the light on their faces */
+    EDGE = { off: [-1.0, 3.6, -7], reach: 8, speed: 0.08 },
+    FACED = { reach: 8, speed: 0.08 },
+    WASTE = (look = EDGE, more = {}) => ({ set: 'waste', time: 'dusk', air: 0, hide: BARE, look, ...more }),
     /** nobody blinks, nothing blows */
     still = (s) => {
       s.wind = 0;
@@ -965,23 +953,25 @@ export function zairanScenes({ who, AWAY, R, L, NIGHT, DAWN }) {
 // ================================================================= how he meets each of them, and what they say
 /** Written with him on the right and the other one on the left (against the Mangas he is on the left); flip() turns it round.
  *  The light goes out of the day a little, the grass stands still, and in every one of these it is not he who moves */
-export function zairanMeets({ AWAY, R, L, HEAD, door, held, DIM }) {
+/** by day a lid of cloud lies over the place; by night there is only a little less light. The key comes low from the front:
+ *  nobody would see anything under that fringe otherwise */
+const NIGHTFALL = { key: ['#b9a8d4', 1.25], hemi: ['#6f6488', '#241c38', 0.95], off: [-2.2, 3.4, 7] },
+  LID = {
+    ...NIGHTFALL,
+    sky: ['#39434f', '#6d7780', '#a9a596'],
+    sun: [-0.45, 0.42, '#a9a596', 0.001],
+    cloud: ['#4c555f', 0.95],
+    key: ['#cfc4c0', 1.5],
+    hemi: ['#7f8692', '#33303c', 1.05],
+    fog: ['#9b988e', 14, 80],
+    mt: '#97999c',
+    wx: 0,
+  };
+export const veiled = (x) => (/naadam|orkhon|altai/.test(x.stage) && !/night/.test(x.time || '') ? LID : NIGHTFALL);
+export function zairanMeets({ AWAY, R, L, HEAD, door, held }) {
   const Z = { id: 'zairan', talks: false },
-    /** by day a lid of cloud lies over the place; by night there is only a little less light. The key comes low from the front:
-     *  nobody would see anything under that fringe otherwise */
-    NIGHTFALL = { ...DIM, key: ['#b9a8d4', 1.25], off: [-2.2, 3.4, 7] },
-    LID = {
-      ...NIGHTFALL,
-      sky: ['#39434f', '#6d7780', '#a9a596'],
-      sun: [-0.45, 0.42, '#a9a596', 0.001],
-      cloud: ['#4c555f', 0.95],
-      key: ['#cfc4c0', 1.5],
-      hemi: ['#7f8692', '#33303c', 1.05],
-      fog: ['#9b988e', 14, 80],
-      mt: '#97999c',
-      wx: 0,
-    },
-    lit = (x) => (/naadam|orkhon|altai/.test(x.stage) ? LID : NIGHTFALL),
+    /** in a story the sky belongs to the night that is being told: only the lamp on his face is ours */
+    lit = (x) => (x.story ? { off: [-2.2, 3.4, 7] } : veiled(x)),
     at = (x, o) => ({ set: x.stage, hide: ['falcon', 'fans', 'pony'], look: lit(x), ...o }),
     still = (s) => {
       s.stage.speed = 0.06;
