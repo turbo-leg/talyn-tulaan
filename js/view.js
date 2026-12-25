@@ -11,6 +11,8 @@ import { Stage } from './stage.js';
 import { FX, Trail } from './fx.js';
 import { extras } from './outcome.js';
 import { Granny } from './dolgor.js';
+import { Brute } from './brute.js';
+import { Wear } from './wear.js';
 import { CHARS, ORDER, CINE } from './data.js';
 const V = () => new THREE.Vector3(),
   Q = () => new THREE.Quaternion(),
@@ -146,6 +148,7 @@ export class Actor {
     });
   }
   dispose() {
+    this.wear?.dispose();
     this.boy?.dispose();
     this.root.removeFromParent();
     this.trail.m.removeFromParent();
@@ -380,6 +383,7 @@ export class View {
     this.quality = this.low ? 1 : 2;
     this.slow = [];
     this.calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+    this.amp = this.calm ? 0 : 1; // how much of the shake and the flashes the player wants (js/settings.js)
     this.dim = new THREE.Mesh(
       new THREE.PlaneGeometry(60, 40),
       new THREE.MeshBasicMaterial({ color: '#0a0716', transparent: true, opacity: 0, depthWrite: false, fog: false }),
@@ -449,6 +453,7 @@ export class View {
     for (const o of [...this.assets.props.scene.children]) this.props[o.name] = o;
     this.stage = new Stage(this.scene, this.props, this.low);
     this.fx = new FX(this.scene, this.low);
+    this.brute = new Brute(this);
     onProgress(1);
   }
   size() {
@@ -478,6 +483,7 @@ export class View {
   setActors(list) {
     this.actors.forEach((a) => a.dispose());
     this.actors = list.map((q) => q && new Actor(this, q.id, q.tint)).filter(Boolean);
+    for (const a of this.actors) if (a.c.hp && !a.c.stand) a.wear = new Wear(a); // what a fight does to their clothes
     this.fan?.dispose();
     this.fan = null;
     const gran = this.actors.findIndex((a) => a.c.stand); // js/dolgor.js dresses her for a fight
@@ -559,6 +565,7 @@ export class View {
     }
   }
   clearProj() {
+    this.brute?.clear();
     (this.guests || []).forEach((w) => w.g.removeFromParent());
     this.guests = [];
     this.falconPass?.g.removeFromParent();
@@ -621,18 +628,8 @@ export class View {
       st = this.stage;
     for (const e of F.events) {
       this.kit?.event(e);
+      this.brute.event(e, F);
       switch (e.type) {
-        case 'hit':
-          fx.hit(e.x, e.y, e.dir, e.fx, e.heavy, e.big);
-          this.shake = Math.max(this.shake, e.big ? 0.12 : e.heavy ? 0.06 : 0.02);
-          {
-            const a = this.actors[e.o.idx];
-            a.flash = e.heavy ? 5 : 3;
-            a.sq = e.big ? 0.1 : e.heavy ? 0.07 : 0.03;
-            a.look.flashColor.value.set(e.fx === 'fire' ? '#ffb066' : e.fx === 'spirit' ? '#9fe6ff' : '#fff6e0');
-          }
-          if (e.heavy) st.cheer = Math.min(2, st.cheer + 0.5);
-          break;
         case 'block':
           fx.block(e.x, e.y, e.dir);
           break;
@@ -648,7 +645,7 @@ export class View {
           break;
         case 'slam':
           fx.quake(e.x, e.big);
-          fx.hit(e.x, 0.35, 1, 'spark', 1, e.big);
+          if (e.p?.id !== 'tomor' && e.o?.hp > 0) fx.hit(e.x, 0.3, 1, 'dust', 1, 0);
           this.shake = e.big ? 0.22 : 0.12;
           st.cheer = 1.5;
           break;
@@ -821,10 +818,13 @@ export class View {
           break;
         case 'gone': {
           const o = this.pv.get(e.q.id);
+          if (e.q.kind === 'wolf') {
+            const w = this.brute.wraiths.of(e.q);
+            if (w) this.brute.wraiths.linger(w);
+          }
           if (o) {
             o.removeFromParent();
             this.pv.delete(e.q.id);
-            if (e.q.kind === 'wolf') for (let i = 0; i < 10; i++) fx.aura(e.q.x, 0.1, [0.5, 0.85, 1]);
             if (e.q.kind === 'meteor') {
               fx.quake(e.q.x, 0);
               fx.fire(e.q.x, 0.3, 14, 0.6);
@@ -847,6 +847,11 @@ export class View {
       st.flash.position.set(q.x, 2.2, 1.2);
       st.flash.intensity = q.big ? 13 : 18;
       this.shake = Math.max(this.shake, 0.1);
+      return;
+    }
+    if (q.kind === 'wolf') {
+      const a = this.actors[q.o.idx];
+      this.brute.wraiths.add({ q, x: q.x, vx: q.vx, z: 0, y: q.y - 0.55, from: (q.id % 2 ? -1 : 1) * 1.5, home: () => a.root.position.x });
       return;
     }
     const g = new THREE.Group(),
@@ -873,10 +878,7 @@ export class View {
       return o;
     };
     if (q.kind === 'arrow') k = add('arrow', q.gold ? 1.15 : 1);
-    else if (q.kind === 'wolf') {
-      k = add('wolf', 0.95, 1, '#8fdcff');
-      k.position.y = -0.5;
-    } else if (q.kind === 'rider') {
+    else if (q.kind === 'rider') {
       k = add('horse', 1, 1, '#ffd98a');
       k.position.y = -0.95;
     } else if (q.kind === 'falcon') {
@@ -903,6 +905,7 @@ export class View {
   sync(F) {
     this.F = F;
     this.kit?.step(F);
+    this.brute.step(F);
     for (const p of F.p) {
       const a = this.actors[p.idx],
         bl =
@@ -919,13 +922,19 @@ export class View {
                     : 7;
       if (/^(salkhi|dolgor)$/.test(p.id) && F.phase === 'intro' && F.round === 1 && F.pt < a.fd.intro.n) a.play('intro', F.pt, 6);
       else a.play(this.pose ? this.pose(p) : p.clip, p.f, bl);
-      const j = p.stop > 0 && (p.state === 'hit' || p.state === 'launch' || p.state === 'guard') ? (p.stop % 2 ? 0.028 : -0.028) : 0;
-      a.place(p.x + j, p.y, p.face, 0);
+      this.brute.body(a, p); // bounce and skid
+      const sh = p.state === 'guard' ? 0.016 : a.shiver || 0,
+        j =
+          p.stop > 0 && !/^(idle|walk|cine|grab)/.test(p.state) && (p.state !== 'attack' || p.c.armour)
+            ? sh * Math.min(1, p.stop / 9 + 0.25) * (p.stop % 2 ? 1 : -1) * (this.amp || 0.4)
+            : 0;
+      if (p.stop <= 0) a.shiver = 0;
+      a.place(p.x + j + a.ox, p.y + a.oy, p.face, 0);
       a.root.visible = p.vis > 0;
       extras(a, a.name, p.f);
       a.physics(this.stage.id === 'altai' ? -0.8 : 0.5);
       a.flash = Math.max(0, (a.flash || 0) - 1);
-      a.look.flash.value = a.flash > 0 ? Math.min(0.3, a.flash * 0.07) : 0;
+      a.look.flash.value = a.flash > 0 ? Math.min(0.22, a.flash * 0.06) : a.hard || 0;
       {
         const f0 = p.move && p.fd[p.move],
           on = f0?.s !== undefined && p.f >= f0.s - 4 && p.f <= f0.s + f0.a + 2,
@@ -963,8 +972,10 @@ export class View {
         blade = p.id === 'tomor' && /^(hp|chp|jp|s1|s2|s3|sup1|sup3)$/.test(p.move || ''),
         m = p.move && p.mv(p.move),
         strong = m && (m.heavy || blade);
-      if (live && blade) a.trail.push(a.at('blade0', _v1), a.at('blade1', _v2));
-      else if (p.id === 'dolgor') {
+      if (live && blade) {
+        a.trail.push(a.at('blade0', _v1), a.at('blade1', _v2));
+        if (!/^s/.test(p.move)) while (a.trail.pts.length > 5) a.trail.fade(); // his plain cuts leave next to nothing in the air
+      } else if (p.id === 'dolgor') {
         // the strands draw their own lines
         if (live && /^(hk|chp)$/.test(p.move)) {
           a.at('tip', _v2);
@@ -1014,6 +1025,10 @@ export class View {
     for (const p of F.p) if (p.state === 'cine' && p.stop <= 0 && F.phase !== 'end') this.cineFX(p, F.other(p));
     this.runGuests();
     for (const q of F.proj) {
+      if (q.kind === 'wolf') {
+        this.wolfLight(q);
+        continue;
+      }
       const g = this.pv.get(q.id);
       if (!g) {
         if (q.kind === 'quake') {
@@ -1041,24 +1056,6 @@ export class View {
           b: q.gold ? 0.3 : 1,
           a: 0.8,
         });
-      }
-      if (q.kind === 'wolf') {
-        g.position.y = q.y + Math.abs(Math.sin(t * 0.32)) * 0.13;
-        g.rotation.z = Math.sin(t * 0.32) * 0.12 * d;
-        if (t % 2)
-          this.fx.add.emit({
-            x: q.x - d * 0.6,
-            y: q.y + Math.random() * 0.4 - 0.2,
-            z: 0,
-            s: 0.22,
-            gs: -0.008,
-            vx: -d * 0.01,
-            life: 20,
-            r: 0.35,
-            gc: 0.75,
-            b: 1,
-            a: 0.45,
-          });
       }
       if (q.kind === 'herd') {
         g.position.y = q.y + Math.abs(Math.sin((t + q.id * 3) * 0.3)) * 0.13;
@@ -1113,6 +1110,17 @@ export class View {
     if (this.stage.fires?.length && F.t % 2 === 0) this.burnFires();
     this.fx.update();
   }
+  /** where the wolf is, for whoever has to block it: eyes and a cold light on the line from the first step, before the body is all there */
+  wolfLight(q) {
+    const d = Math.sign(q.vx) || 1,
+      A = this.fx.add;
+    if (q.t % 2) A.put(0, q.x - d * 0.35, q.y + Math.random() * 0.4 - 0.2, 0, -d * 0.01, 0, 0, 0.2, 18, 0.35, 0.75, 1, 0.45).gs = -0.008;
+    if (q.t % 3 === 0) A.put(0, q.x + d * 0.3, 0.12, 0.25, q.vx * 0.7, 0, 0, 0.34, 9, 0.3, 0.6, 1, 0.3);
+    if (q.t < 9) {
+      A.put(0, q.x + d * 0.42, q.y + 0.24, 0.3, q.vx, 0, 0, 0.1, 3, 0.8, 0.95, 1, 1);
+      A.put(5, q.x + d * 0.42, q.y + 0.24, 0.3, q.vx, 0, 0, 0.26, 3, 0.5, 0.8, 1, 0.5);
+    }
+  }
   /** Training: green is where you can be hit, red is where you hit */
   boxes(F, on) {
     if (!this.bx) {
@@ -1156,6 +1164,7 @@ export class View {
     });
   }
   guest(name, x, z, vx, n, color) {
+    if (name === 'wolf') return this.summon(x, z, vx, n);
     const g = new THREE.Group(),
       o = this.props[name].clone(true),
       m = toonify(o, 0.006);
@@ -1173,7 +1182,13 @@ export class View {
     this.scene.add(g);
     this.guests.push({ g, vx, n, t: 0 });
   }
+  /** one of hers that is only there to be seen. Every other one has its head where it is not going */
+  summon(x, z, vx, n, back) {
+    const a = this.actors.find((q) => q.id === 'tselmeg');
+    this.brute.wraiths.add({ x, z, vx, life: n, face: back ? -Math.sign(vx) : 0, from: 0, home: () => (a ? a.root.position.x : x - vx) });
+  }
   runGuests() {
+    this.brute.wraiths.step();
     this.guests = (this.guests || []).filter((w) => {
       w.t++;
       w.g.position.x += w.vx;
@@ -1274,8 +1289,12 @@ export class View {
         ])
           fx.add.emit({ x: h.x, y: h.y, z: 0.3, k: 2, s, gs: g, life: 20, r: 0.5, gc: 0.85, b: 1 });
       }
-      if (f === 58 || f === 72 || f === 86 || f === 98)
-        this.guest('wolf', p.cx - d * 4.2, [-0.7, 0.35, -0.3, 0.6][[58, 72, 86, 98].indexOf(f)], d * 0.16, 56, '#8fdcff');
+      if (f === 58 || f === 72 || f === 86 || f === 98) {
+        // four were called. They come from both sides, and one of them runs backwards
+        const i = [58, 72, 86, 98].indexOf(f),
+          s = i % 2 ? -1 : 1;
+        this.summon(i % 2 ? o.x + d * 3.6 : p.cx - d * 4.2, [-0.7, 0.35, -0.3, -0.9][i], d * s * 0.16, 56, i === 2);
+      }
       if (f > 70 && f < 130) fx.aura(o.x, o.y + 0.2, [0.45, 0.8, 1]);
     }
     if (p.id === 'salkhi') {
@@ -1500,11 +1519,14 @@ export class View {
       this.camT.set(0, 1.1, 0);
     }
     this.shake *= Math.pow(0.86, dt * 60);
-    const s = this.calm ? 0 : this.shake;
+    const s = this.shake * this.amp;
     this.cam.position.copy(this.camP);
     this.cam.position.x += (Math.random() - 0.5) * s;
     this.cam.position.y += (Math.random() - 0.5) * s;
+    const mine = this.mode === 'fight' && this.brute;
+    if (mine) mine.lens(this.cam, this.camT, dt);
     this.cam.lookAt(this.camT.x, this.camT.y, this.camT.z);
+    if (mine?.roll) this.cam.rotateZ(mine.roll);
     if (aim?.roll) this.cam.rotateZ(aim.roll);
     if (lens?.roll) this.cam.rotateZ(lens.roll);
     this.setLens(lens?.fov || 30, lens?.lift || 0);
@@ -1562,10 +1584,12 @@ export class View {
     this.fx.update();
   }
   render(dt) {
-    this.camera(dt);
-    this.stage.update(dt, this.camT.x);
+    const still = this.brute?.still; // a clean cut: for a moment not even the grass moves
+    if (!still || this.brute.frozen) this.camera(dt);
+    this.stage.update(still ? 0 : dt, this.camT.x);
     if (this.quality === 2 && this.comp) this.comp.render(dt);
     else this.r.render(this.scene, this.cam);
+    this.brute?.drawn();
     // drop quality if the machine cannot keep up
     if (!this.locked && dt < 0.2) {
       this.slow.push(dt);

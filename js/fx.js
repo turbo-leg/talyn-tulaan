@@ -13,6 +13,31 @@ else{a=pow(max(0.,1.-r),2.)*1.4+max(0.,(1.-abs(u.y)*26.))*(1.-abs(u.x));}
 gl_FragColor=vec4(c,a*q.a);
 #include <colorspace_fragment>
 }`;
+const REST = {
+    x: 0,
+    y: 0,
+    z: 0,
+    vx: 0,
+    vy: 0,
+    vz: 0,
+    g: 0,
+    drag: 1,
+    life: 20,
+    r: 1,
+    gc: 1,
+    b: 1,
+    a: 1,
+    s: 0.1,
+    gs: 0,
+    rot: 0,
+    vr: 0,
+    k: 0,
+    st: 8,
+    floor: 0,
+  },
+  KEYS = Object.keys(REST),
+  VALS = Object.values(REST),
+  NONE = {};
 class Pool {
   constructor(scene, n, add) {
     this.n = n;
@@ -45,35 +70,33 @@ class Pool {
     m.renderOrder = add ? 12 : 10;
     scene.add(m);
   }
+  /** o: what differs from REST. Nothing is allocated here: the pool is reused */
   emit(o) {
     const q = this.L[(this.i = (this.i + 1) % this.n)];
-    Object.assign(
-      q,
-      {
-        x: 0,
-        y: 0,
-        z: 0,
-        vx: 0,
-        vy: 0,
-        vz: 0,
-        g: 0,
-        drag: 1,
-        life: 20,
-        r: 1,
-        gc: 1,
-        b: 1,
-        a: 1,
-        s: 0.1,
-        gs: 0,
-        rot: 0,
-        vr: 0,
-        k: 0,
-        st: 8,
-        floor: 0,
-      },
-      o,
-    );
+    for (let i = 0; i < KEYS.length; i++) {
+      const v = o[KEYS[i]];
+      q[KEYS[i]] = v === undefined ? VALS[i] : v;
+    }
     q.max = q.life;
+    return q;
+  }
+  /** the same without an object to describe it; set the rest on what comes back */
+  put(k, x, y, z, vx, vy, vz, s, life, r, gc, b, a) {
+    const q = this.emit(NONE);
+    q.k = k;
+    q.x = x;
+    q.y = y;
+    q.z = z;
+    q.vx = vx;
+    q.vy = vy;
+    q.vz = vz;
+    q.s = s;
+    q.life = q.max = life;
+    q.r = r;
+    q.gc = gc;
+    q.b = b;
+    q.a = a;
+    return q;
   }
   update() {
     let n = 0;
@@ -179,7 +202,9 @@ export class Trail {
 }
 const _t = [0, 0, 0, 0, 0, 0];
 class Bolt {
-  constructor(scene) {
+  /** dark: not light but the hole it leaves */
+  constructor(scene, dark) {
+    this.dark = dark;
     const N = (this.N = 18),
       g = (this.g = new THREE.BufferGeometry());
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 6), 3));
@@ -196,11 +221,12 @@ class Bolt {
         side: THREE.DoubleSide,
         transparent: true,
         depthWrite: false,
-        blending: THREE.AdditiveBlending,
+        blending: dark ? THREE.NormalBlending : THREE.AdditiveBlending,
         uniforms: this.u,
         vertexShader: 'attribute float e;varying float v;void main(){v=e;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-        fragmentShader:
-          'varying float v;uniform float a;void main(){float r=abs(v);gl_FragColor=vec4(mix(vec3(.45,.75,1.),vec3(1.),smoothstep(.45,.1,r)),(smoothstep(.45,.1,r)+pow(1.-r,2.)*.55)*a);\n#include <colorspace_fragment>\n}',
+        fragmentShader: dark
+          ? 'varying float v;uniform float a;void main(){float r=abs(v);gl_FragColor=vec4(mix(vec3(.01,.01,.04),vec3(.12,.2,.42),smoothstep(.35,.9,r)),smoothstep(1.,.35,r)*a*.85);\n#include <colorspace_fragment>\n}'
+          : 'varying float v;uniform float a;void main(){float r=abs(v);gl_FragColor=vec4(mix(vec3(.45,.75,1.),vec3(1.),smoothstep(.45,.1,r)),(smoothstep(.45,.1,r)+pow(1.-r,2.)*.55)*a);\n#include <colorspace_fragment>\n}',
       }),
     );
     this.m.frustumCulled = false;
@@ -209,19 +235,20 @@ class Bolt {
     scene.add(this.m);
     this.life = 0;
   }
-  fire(x, w, life = 14) {
+  fire(x, w, life = 14, lean = x) {
     this.x = x;
+    this.lean = lean;
     this.w = w;
     this.life = this.max = life;
     this.jag();
   }
   jag() {
     const p = this.g.attributes.position;
-    let x = this.x + (Math.random() - 0.5) * 2.4;
+    const x = this.dark ? this.x + Math.max(-2.6, Math.min(2.6, (this.lean - this.x) * 1.3)) : this.x + (Math.random() - 0.5) * 2.4;
     for (let i = 0; i < this.N; i++) {
       const t = i / (this.N - 1),
         y = 8.5 * (1 - t);
-      const cx = x + (this.x - x) * t + (Math.random() - 0.5) * 0.5 * (1 - t * 0.8),
+      const cx = x + (this.x - x) * t + (Math.random() - 0.5) * (this.dark ? 0.42 : 0.5 * (1 - t * 0.8)),
         w = this.w * (0.6 + Math.random() * 0.5);
       p.setXYZ(i * 2, cx - w, y, 0.06);
       p.setXYZ(i * 2 + 1, cx + w, y + 0.1, 0.06);
@@ -232,11 +259,12 @@ class Bolt {
     this.m.visible = this.life > 0;
     if (this.life > 0) {
       this.life--;
-      if (this.life % 3 === 0 && this.life > 4) this.jag();
+      if (this.life % (this.dark ? 11 : 3) === 0 && this.life > 4) this.jag();
       this.u.a.value = Math.min(1, (this.life / this.max) * 1.8);
     }
   }
 }
+const SPARK = { g: 0.0035, drag: 0.93, st: 26, floor: 1 };
 const RGB = {
   spark: [1, 0.82, 0.42],
   block: [0.55, 0.8, 1],
@@ -254,23 +282,60 @@ export class FX {
     this.add = new Pool(scene, low ? 420 : 900, true);
     this.mix = new Pool(scene, 260, false);
     this.bolts = Array.from({ length: 6 }, () => new Bolt(scene));
+    this.scar = new Bolt(scene, true);
     this.dust = [0.8, 0.68, 0.48];
-    this.rocks = [];
-    const g = new THREE.DodecahedronGeometry(0.1, 0),
-      m = new THREE.MeshLambertMaterial({ color: '#8a7460', flatShading: true });
-    this.rockM = m;
-    for (let i = 0; i < 26; i++) {
-      const r = new THREE.Mesh(g, m);
-      r.visible = false;
-      scene.add(r);
-      this.rocks.push({ m: r, life: 0 });
-    }
+    this.bare = false; // a floor without stones
+    this.earth = null; // what the ground is made of here, while a fight goes on (js/brute.js); otherwise the usual dust
+    // stones and clods: one mesh for all of them, so they cost one draw call
+    const n = (this.rockN = low ? 44 : 84);
+    this.rockM = new THREE.MeshLambertMaterial({ color: ROCK, flatShading: true });
+    this.rock = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.1, 0), this.rockM, n);
+    this.rock.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.rock.frustumCulled = false;
+    this.rock.count = 0;
+    scene.add(this.rock);
+    this.rocks = Array.from({ length: n }, () => ({ life: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 1, a: 0, b: 0, rest: 0 }));
+    this.rockI = 0;
+  }
+  /** throws one stone. stay: it lies where it falls until the round is over */
+  stone(x, y, z, vx, vy, vz, s, stay) {
+    const q = this.rocks[(this.rockI = (this.rockI + 1) % this.rockN)];
+    q.x = x;
+    q.y = y;
+    q.z = z;
+    q.vx = vx;
+    q.vy = vy;
+    q.vz = vz;
+    q.s = s;
+    q.a = Math.random() * 6;
+    q.b = Math.random() * 6;
+    q.life = stay ? 1e9 : 60;
+    q.rest = 0;
+  }
+  /** everything in the air and on the ground disappears */
+  clear() {
+    for (const q of this.rocks) q.life = 0;
+    this.scar.life = 0;
+    this.scar.m.visible = false;
+    this.rockD = 1;
+    this.bare = false;
+    this.earth = null;
+    this.rockM.color.set(ROCK);
   }
   hit(x, y, dir, kind, heavy, big) {
     const [r, gc, b] = RGB[kind] || RGB.spark,
       z = 0.35,
       R = Math.random,
-      n = big ? 26 : heavy ? 18 : 10;
+      n = big ? 26 : heavy ? 18 : 8;
+    if (kind === 'line') {
+      // a guardsman's cut: one line, and a few sparks along it
+      const q = this.add.put(1, x, y, z, dir * 0.03, -0.012, 0, big ? 0.075 : 0.05, big ? 13 : 9, 0.86, 0.94, 1, 1);
+      q.st = big ? 640 : 420;
+      q.drag = 0.96;
+      for (let i = heavy ? 5 : 2; i--;)
+        Object.assign(this.add.put(1, x, y, z, dir * (0.09 + R() * 0.12), 0.01 + R() * 0.05, 0, 0.035, 16, 1, 0.94, 0.8, 1), SPARK);
+      return;
+    }
     this.mix.emit({
       x,
       y,
@@ -285,7 +350,7 @@ export class FX {
       a: 0.72,
       rot: R() * 6,
     });
-    this.add.emit({ x, y, z, k: 5, s: big ? 0.95 : heavy ? 0.68 : 0.46, life: 5, r, gc, b, rot: (R() - 0.5) * 0.8, a: 0.24 });
+    this.add.emit({ x, y, z, k: 5, s: big ? 0.85 : heavy ? 0.68 : 0.42, life: 5, r, gc, b, rot: (R() - 0.5) * 0.8, a: big ? 0.13 : 0.2 });
     if (heavy) this.add.emit({ x, y, z, k: 2, s: 0.2, gs: big ? 0.075 : 0.055, life: 12, r, gc, b, a: 0.55 });
     for (let i = 0; i < n; i++) {
       const a = (R() - 0.5) * 2.5 + (dir > 0 ? 0 : Math.PI),
@@ -338,7 +403,7 @@ export class FX {
     }
   }
   puff(x, y, n = 6, v = 0.03, s = 0.16) {
-    const [r, gc, b] = this.dust;
+    const [r, gc, b] = this.earth || this.dust;
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI,
         l = 0.9 + Math.random() * 0.2;
@@ -365,19 +430,16 @@ export class FX {
   quake(x, big) {
     this.puff(x, 0, big ? 26 : 12, big ? 0.1 : 0.06, big ? 0.3 : 0.2);
     this.add.emit({ x, y: 0.1, z: 0.1, k: 2, s: 0.25, gs: big ? 0.09 : 0.06, life: 15, r: 1, gc: 0.8, b: 0.45, a: 0.4 });
-    let n = big ? 14 : 6;
-    for (const r of this.rocks) {
-      if (r.life > 0) continue;
-      if (n-- <= 0) break;
-      r.life = 60;
-      r.x = x + (Math.random() - 0.5) * (big ? 1.6 : 0.7);
-      r.y = 0.05;
-      r.z = (Math.random() - 0.4) * 0.8;
-      r.vx = (Math.random() - 0.5) * 0.07;
-      r.vy = 0.06 + Math.random() * 0.08;
-      r.vz = (Math.random() - 0.3) * 0.03;
-      r.m.scale.setScalar(0.4 + Math.random() * 1.1);
-    }
+    for (let n = this.bare ? 0 : big ? 14 : 6; n--;)
+      this.stone(
+        x + (Math.random() - 0.5) * (big ? 1.6 : 0.7),
+        0.05,
+        (Math.random() - 0.4) * 0.8,
+        (Math.random() - 0.5) * 0.07,
+        0.06 + Math.random() * 0.08,
+        (Math.random() - 0.3) * 0.03,
+        0.4 + Math.random() * 1.1,
+      );
   }
   fire(x, y, n = 3, sp = 0.2, vx = 0) {
     for (let i = 0; i < n; i++) {
@@ -475,24 +537,57 @@ export class FX {
     this.add.update();
     this.mix.update();
     this.bolts.forEach((b) => b.update());
-    for (const r of this.rocks) {
-      if (r.life > 0) {
-        r.life--;
-        r.vy -= 0.005;
-        r.x += r.vx;
-        r.y += r.vy;
-        r.z += r.vz;
-        if (r.y < 0.04) {
-          r.y = 0.04;
-          r.vy *= -0.3;
-          r.vx *= 0.6;
-        }
-        r.m.position.set(r.x, r.y, r.z);
-        r.m.rotation.x += r.vy * 3;
-        r.m.rotation.z += r.vx * 4;
+    this.scar.update();
+    this.stones();
+  }
+  stones() {
+    let n = 0,
+      moved = this.rockD;
+    this.rockD = 0;
+    for (const q of this.rocks) {
+      if (q.life <= 0) continue;
+      q.life--;
+      if (q.life < 12) {
+        q.s *= 0.85;
+        moved = 1;
       }
-      r.m.visible = r.life > 0;
-      if (r.life < 12) r.m.scale.multiplyScalar(0.85);
+      if (q.life === 0) this.rockD = 1;
+      if (!q.rest) {
+        moved = 1;
+        q.vy -= 0.005;
+        q.x += q.vx;
+        q.y += q.vy;
+        q.z += q.vz;
+        q.a += q.vy * 3;
+        q.b += q.vx * 4;
+        const low = 0.045 * q.s;
+        if (q.y < low) {
+          q.y = low;
+          q.vy *= -0.3;
+          q.vx *= 0.6;
+          q.vz *= 0.6;
+          if (Math.abs(q.vy) < 0.006 && Math.abs(q.vx) < 0.004) q.rest = 1;
+        }
+      }
+      n++;
     }
+    this.rock.visible = n > 0 || this.warm;
+    if (this.warm) this.rock.count = Math.max(1, n); // drawn once before it is needed (js/brute.js)
+    if (!moved) return;
+    let i = 0;
+    for (const q of this.rocks) {
+      if (q.life <= 0) continue;
+      _e.set(q.a, 0, q.b);
+      _m.compose(_p.set(q.x, q.y, q.z), _q.setFromEuler(_e), _s.setScalar(q.s));
+      this.rock.setMatrixAt(i++, _m);
+    }
+    this.rock.count = n;
+    this.rock.instanceMatrix.needsUpdate = true;
   }
 }
+const ROCK = '#8a7460',
+  _m = new THREE.Matrix4(),
+  _p = new THREE.Vector3(),
+  _s = new THREE.Vector3(),
+  _q = new THREE.Quaternion(),
+  _e = new THREE.Euler();
