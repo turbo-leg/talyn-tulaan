@@ -1,0 +1,145 @@
+// Khüder's combos, from easy to hard inside each group. The fields are explained in js/combos.js; tools/combos.mjs plays and finds them.
+export default [
+  {
+    g: 'first',
+    n: ['Through the door', 'Хаалгаар орох'],
+    s: 'lp hp s2',
+    tip: ['Learn this one first. Quick, and it works from anywhere.', 'Үүнээс эхэл. Хурдан, хаанаас ч болно.'],
+  },
+  {
+    g: 'first',
+    n: ['Three heavies', 'Гурван хүнд'],
+    s: 'hp hk s2',
+    tip: ['After you have blocked something slow.', 'Удаан цохилтыг хаасны дараа.'],
+  },
+  {
+    g: 'first',
+    n: ['Dust in the eyes', 'Нүд рүү шороо'],
+    s: '2lk 2lp hp hk s1',
+    tip: ['Starts low: it opens up whoever blocks standing.', 'Доогуур эхэлдэг тул зогсоогоороо хаасан хүний хаалтыг нээнэ.'],
+  },
+  {
+    g: 'first',
+    n: ['The whole fist', 'Бүтэн нударга'],
+    s: 'lp lp lk hp hk s2',
+    tip: ['Two jabs give you time to see whether you hit.', 'Хоёр хөнгөн цохилт нь оносон эсэхээ харах хугацаа өгнө.'],
+  },
+  {
+    g: 'air',
+    n: ['Snatch', 'Шүүрэлт'],
+    s: '2hp jump ap ag',
+    tip: ['The uppercut also stops somebody who jumps at you.', 'Доороос дээш цохилт нь үсэрч дайрсныг ч зогсооно.'],
+  },
+  {
+    g: 'air',
+    n: ['Up on the shoulder', 'Мөрөн дээр'],
+    s: 'lp lk hp 2hp jump ap ap ag',
+    tip: [
+      'Your everyday combo. It ends with them on the ground and you beside them.',
+      'Өдөр тутмын холбоо. Өрсөлдөгч газарт, чи дэргэд нь үлдэнэ.',
+    ],
+  },
+  {
+    g: 'air',
+    n: ['Down from the sky', 'Тэнгэрээс буух'],
+    s: 'jump ak lk hp hk s2',
+    tip: ['Kick late, just before you land. It has to be blocked standing.', 'Буухын яг өмнө өшиглө. Зөвхөн зогсоогоороо хаана.'],
+  },
+  {
+    g: 'super',
+    n: ['Ram, then lion', 'Хуц, дараа нь арслан'],
+    s: 'hp hk s2 sup1',
+    tip: ['One bar of khiimori turns three heavies into real damage.', 'Нэг хэсэг хийморь гурван хүнд цохилтыг жинхэнэ аюултай болгоно.'],
+  },
+  {
+    g: 'super',
+    n: ['From the grass', 'Өвсөн дундаас'],
+    s: '2hk sup1',
+    tip: ['A sweep that they did not expect, and the palm behind it.', 'Санаандгүй шүүрэлтийн араас алга.'],
+  },
+  {
+    g: 'wind',
+    n: ['Ride the wind', 'Салхи унах'],
+    s: 'lk hp hk wind lp hp 2hp jump ap ap ag',
+    tip: ['One strand carries you into a second combo.', 'Нэг хялгасаар хоёр дахь холбоо руу орно.'],
+  },
+  {
+    g: 'wind',
+    n: ['Twice the ram', 'Хоёр хуц'],
+    s: 'hp hk s2 wind hp hk sup1',
+    tip: ['Short, simple, and it takes about half of their health.', 'Богино, энгийн атлаа амийн тал шахмыг авна.'],
+  },
+  {
+    g: 'wind',
+    n: ['Mother sees everything', 'Ээж бүгдийг харна'],
+    s: 'hp hk s2 wind hp hk s2 sup3',
+    tip: ['Three full bars. For the end of a round.', 'Гурван дүүрэн хэсэг. Үе дуусгахад.'],
+  },
+  {
+    g: 'wind',
+    n: ['Two gusts', 'Хоёр салхи'],
+    s: 'lk hp hk wind lp hp hk wind lk hp 2hp jump ap ap ag',
+    tip: ['Three strands. The longest road he has.', 'Гурван хялгас. Түүний хамгийн урт зам.'],
+  },
+  {
+    g: 'corner',
+    n: ['Nowhere to go', 'Зугтах газаргүй'],
+    s: 'hp hk 2hp jump ap ap ag',
+    at: 'corner',
+    tip: ['Two heavies before the lift: the wall keeps them close.', 'Хөөргөхөөс өмнө хоёр хүнд цохилт: хана холдуулахгүй.'],
+  },
+  {
+    g: 'corner',
+    n: ['Back against the wall', 'Хана налуулж'],
+    s: 'hp hk s2 wind hp 2hp hp sup1',
+    at: 'corner',
+    tip: [
+      'After the uppercut wait until you stand, then punch them out of the air.',
+      'Дээш цохилтын дараа босохоо хүлээгээд агаараас нь цохиж буулга.',
+    ],
+  },
+  {
+    g: 'counter',
+    n: ['I saw that', 'Би харсан шүү'],
+    s: 'hk lp hp hk s2',
+    read: 'counter',
+    tip: [
+      'Only after a COUNTER: the kick holds them long enough for a jab.',
+      'Зөвхөн COUNTER-ийн дараа: өшиглөлт хөнгөн цохилт амжих хугацаа өгнө.',
+    ],
+  },
+  {
+    g: 'counter',
+    n: ['You should have waited', 'Хүлээх байсан юм'],
+    s: 'hk lp lk hp hk 2hp jump ap ap ag',
+    read: 'counter',
+    tip: ['The same door, and all the way up.', 'Мөн л тэр хаалгаар, дээш дуустал.'],
+  },
+  {
+    g: 'punish',
+    n: ['On your knees', 'Өвдөг сөхөр'],
+    s: 'hk hp hk s2',
+    read: 'punish',
+    tip: [
+      'A heavy PUNISH brings them to their knees. Take your time, then start again.',
+      'Хүнд PUNISH өвдөг сөхрүүлнэ. Яаралгүй, дахин эхэл.',
+    ],
+  },
+  {
+    g: 'punish',
+    n: ['Get up. No, higher', 'Бос. Үгүй, бүр дээш'],
+    s: 'hk hp hk 2hp jump ap ap ag',
+    read: 'punish',
+    tip: ['No khiimori, no strands, and still almost half of their health.', 'Хийморь ч, хялгас ч хэрэггүй. Тэгсэн ч амийн тал шахам.'],
+  },
+  {
+    g: 'punish',
+    n: ['The price of a mistake', 'Алдааны үнэ'],
+    s: 'hk hp hk s2 wind hp hk sup1',
+    read: 'punish',
+    tip: [
+      'The most he can take for one mistake with one strand and one bar.',
+      'Нэг алдаанд нэг хялгас, нэг хэсэг хийморьтой авч чадах хамгийн их нь.',
+    ],
+  },
+];

@@ -26,19 +26,28 @@ if __name__=='__main__':
         pb=lambda n:(pg.evaluate("n=>{PAD0.buttons[n].pressed=true}",n),pg.wait_for_timeout(400),pg.evaluate("n=>{PAD0.buttons[n].pressed=false}",n),pg.wait_for_timeout(400))
         pb(2); check('a gamepad gets gamepad buttons',pg.evaluate("[...document.querySelectorAll('#coach .chip .cap')].map(b=>b.textContent).join(' ')")=='X Y A B',pg.evaluate("[...document.querySelectorAll('#coach .chip .cap')].map(b=>b.textContent).join(' ')"))
         snap(pg,'out/pad.jpg'); pb(8); check('and View skips',head()=='3/14',head()); pg.evaluate("TT.G.auto=1;navigator.getGamepads=()=>[]"); pg.keyboard.press('x'); pg.evaluate("TT.title()")
-        # -- every trial of every fighter through the keyboard; then the demonstration of one
-        for c in ('khuder','nomin','tomor','tselmeg','salkhi','erkhem','zairan','mangas'):
-            pg.evaluate("c=>{B.startTrial(c,0)}",c); n=0; last=None
-            for t in range(6000):
-                s=pg.evaluate('''()=>{const F=TT.F;if(document.querySelector('#over').classList.contains('on'))return{end:1};const n=document.querySelector('#coach .n').textContent;
-                  const tr=window.TR;const T=B.current();if(T.track!==tr){window.TR=T.track;window.HA=new K.Hands(F,T.steps,2)}return{n,i:HA.next(T.track.i)}}''')
-                if s.get('end'): break
+        # -- combos through the keyboard: three in a row make one's own; then the demonstration, the other side, and slow
+        pg.evaluate("localStorage.removeItem('tt.combos')"); nof=pg.evaluate("async()=>{window.CO=(await import('/js/combos.js'));return Object.fromEntries(Object.entries(CO.COMBOS).map(([k,l])=>[k,l.length]))}")
+        def once(): # one clean combo with real keys, and back to the marks
+            got=None
+            for t in range(1400):
+                s=pg.evaluate("""()=>{const D=B.current(),T=D.track;if(T!==window.TR){window.TR=T;window.HA=new K.Hands(TT.F,D.steps,2)}return{i:HA.next(T.i),done:T.done,drop:T.drop}}""")
+                if s['done'] or s['drop']: got=s; break
                 hand.want(s['i']); pg.evaluate('TT.tick()')
-            hand.want({}); done=pg.evaluate("c=>JSON.parse(localStorage['tt.trials'])[c].length",c)
-            check(f'{c}: all trials marked',done==6 and bool(s.get('end')),done); pg.evaluate("document.querySelector('#over').classList.remove('on')")
-        pg.evaluate("localStorage.removeItem('tt.trials');B.startTrial('tomor',5)"); pg.evaluate('for(let i=0;i<20;i++)TT.tick()'); pg.keyboard.press('1')
-        r=pg.evaluate("()=>{let m=0;for(let i=0;i<900;i++){TT.tick();m=Math.max(m,B.current().track.i);if(m&&!B.current().hands)break}return[m,localStorage['tt.trials']||'']}")
-        check('the 1 key shows the whole combo, and it is not marked as done',r[0]==12 and not r[1],r)
+            hand.want({}); pg.evaluate("()=>{const T=B.current().track;for(let i=0;i<200&&B.current().track===T;i++)TT.tick()}"); return bool(got and got['done'])
+        for c in ('khuder','nomin','tomor','tselmeg','salkhi','suren','erkhem','zairan','mangas'):
+            todo=range(nof[c]) if c=='khuder' else (0,nof[c]-1); miss=[]
+            for i in todo:
+                pg.evaluate("([c,i])=>B.startTrial(c,i)",[c,i])
+                if not once(): miss.append(i+1)
+            check(f'{c}: combos by hand',not miss,miss)
+        pg.evaluate("B.startTrial('khuder',0)"); r=[once() for _ in range(3)]; check('three in a row: mastered',all(r) and pg.evaluate("Object.values(JSON.parse(localStorage['tt.combos']).khuder)[0]")==3)
+        k('4'); check('the 4 key: from the other side',pg.evaluate('TT.F.p[0].x>TT.F.p[1].x') and once()); k('4'); k('5'); check('the 5 key: slow',pg.evaluate("TT.G.coach.rate()")==.5); k('5'); k('2'); check('the 2 key: the next one',head()=='2/%d'%nof['khuder'],head()); k('3'); check('the 3 key: the one before',head()=='1/%d'%nof['khuder'],head())
+        pg.evaluate("localStorage.removeItem('tt.combos');B.startTrial('khuder',5)"); pg.evaluate('for(let i=0;i<20;i++)TT.tick()'); k('1')
+        r=pg.evaluate("()=>{let m=0;for(let i=0;i<900;i++){TT.tick();m=Math.max(m,B.current().track.i);if(m&&!B.current().hands)break}return[m,localStorage['tt.combos']||'']}")
+        check('the 1 key shows the whole combo, and it does not count',r[0]==8 and not r[1],r)
+        k('Escape'); pg.click('#sheet [data-k=list]'); check('the list: every combo with its damage',pg.evaluate("document.querySelectorAll('#sheet .cbL button').length")==nof['khuder'] and pg.evaluate("[...document.querySelectorAll('#sheet .cbL .d')].every(e=>parseInt(e.textContent)>100)")); pg.click('#sheet [data-f=salkhi]'); check('and of the others',pg.evaluate("document.querySelectorAll('#sheet .cbL button').length")==nof['salkhi']); pg.click('#sheet [data-n="1"]'); check('one press begins it',head()=='2/%d'%nof['salkhi'] and pg.evaluate('TT.F.p[0].id')=='salkhi',head())
+        k('Escape'); pg.click('#sheet [data-k=train]'); check('from there to free practice with the same two',pg.evaluate("TT.G.mode==='train'&&!!TT.room.now()&&TT.F.p[0].id==='salkhi'"))
         # -- tips: at most one in a round, each once, quiet after six fights
         pg.evaluate("TT.title();localStorage.removeItem('tt.fights');localStorage.removeItem('tt.tipseen')")
         shown=[]

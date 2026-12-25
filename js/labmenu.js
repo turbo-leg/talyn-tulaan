@@ -20,6 +20,8 @@ const W = {
   view: ['Screen', 'Дэлгэц'],
   // start
   what: ['What do you want to practise?', 'Юу давтах вэ?'],
+  combos: ['Learn combos', 'Холбоо цохилт сурах'],
+  combosT: ['Step by step, from easy to hard, with a teacher', 'Алхам алхмаар, амархнаас хэцүү рүү, зааж өгнө'],
   free: ['Free practice', 'Чөлөөт бэлтгэл'],
   freeT: ['Everything back to the beginning', 'Бүх тохиргоог анхных нь болгоно'],
   corner: ['Corner combos', 'Булангийн холбоо цохилт'],
@@ -495,7 +497,7 @@ export function menu({ box, done }) {
           .map((k) => `<button data-f="spot:${k}" aria-pressed="${lab.set.spot === k}">${spotPic(k)}${w('spot.' + k)}</button>`)
           .join(
             '',
-          )}</div>${row(w('dist'), seg('dist', ['near', 'normal', 'far']))}${row(w('read'), seg('read'))}<h3>${w('what')}</h3><div class="labC">${Object.keys(
+          )}</div>${row(w('dist'), seg('dist', ['near', 'normal', 'far']))}${row(w('read'), seg('read'))}<h3>${w('what')}</h3><div class="labC"><button data-f="out:trials"><b>${w('combos')}</b>${w('combosT')}</button>${Object.keys(
           PRESET,
         )
           .map(

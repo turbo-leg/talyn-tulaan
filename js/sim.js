@@ -513,7 +513,9 @@ export class Fight {
     if (p.inv > 0) p.inv--;
     if (p.kv) {
       const nx = p.x + p.kv;
-      if (Math.abs(nx) > this.wall && o.state === 'attack' && !o.air && p.state !== 'guard') o.kv -= p.kv * 0.7;
+      // nowhere to be pushed to: whoever struck slides back instead, by most of the same distance
+      if (Math.abs(nx) > this.wall && o.state === 'attack' && !o.air && p.state !== 'guard')
+        o.x -= (nx - Math.sign(nx) * Math.max(this.wall, Math.abs(p.x))) * 0.7;
       p.x = nx;
       p.kv *= 0.86;
       if (Math.abs(p.kv) < 0.002) p.kv = 0;
@@ -717,7 +719,7 @@ export class Fight {
     this.fly(p, o);
     if (p.state === 'jump' && p.stop <= 0) this.airChain(p, o);
     if (p.state === 'jump' && !p.airAct && p.y > 0.25 && this.phase === 'fight') {
-      if (this.snatch(p)) return;
+      if (this.snatch(p, o)) return;
       const k = this.has(p, 'hk') || this.has(p, 'lk'),
         h = this.has(p, 'hp') || this.has(p, 'lp');
       if (k || h) {
@@ -734,13 +736,18 @@ export class Fight {
     }
   }
   /** a hold in the air, for whoever has one (`ag` in data.js). It ends whatever was going on up there */
-  snatch(p) {
+  snatch(p, o) {
     if (!p.c.moves.ag || !(this.has(p, 'th') || (this.has(p, 'lp', 3) && this.has(p, 'lk', 3)))) return false;
     this.use(p, ...BTN);
     p.airAct = 1;
     p.airN = 9;
     p.move = p.clip = 'ag';
     p.f = p.hitDone = p.contact = 0;
+    if (o.state === 'launch' && p.combo) {
+      // in the middle of a combo he goes after them, as he does with a punch
+      p.vy = Math.max(p.vy, Math.min(0.07, Math.max(0.045, o.vy + (o.y - p.y) / 12)));
+      p.vx = Math.max(-0.1, Math.min(0.1, (o.x - p.x - p.face * 0.5) / 9));
+    }
     this.ev('swing', { p, m: 'ag', heavy: 1 });
     return true;
   }
@@ -748,7 +755,7 @@ export class Fight {
   airChain(p, o) {
     if (!p.airAct || !p.contact || p.f - p.contact > 15) return;
     if (this.wantWind(p) && this.pay(p, o)) return;
-    if (p.move === 'jp' && this.snatch(p)) return;
+    if (p.move === 'jp' && this.snatch(p, o)) return;
     const k = this.has(p, 'hk') || this.has(p, 'lk'),
       h = this.has(p, 'hp') || this.has(p, 'lp');
     if (!(k || h) || p.airN >= 4 || p.move === 'jk') return;
