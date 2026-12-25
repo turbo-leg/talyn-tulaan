@@ -11,62 +11,62 @@ export const YOU = 'tomor',
 export const LINES = [
   [
     'Sit down. No, stand up. Nobody fights sitting down. Show me that you can walk.',
-    'Суу. Үгүй ээ, бос. Сууж байгаад тулалддаг хүн гэж байхгүй. Алхаж чаддагаа үзүүл.',
+    'Суу. Үгүй ээ, бос. Суугаагаараа тулалддаг хүн хаа байх вэ. Алхаж чаддагаа үзүүл дээ.',
   ],
   [
     'Two hands, two feet. Two blows are quick and two are heavy. This is not mathematics. Hit her.',
-    'Хоёр гар, хоёр хөл. Хоёр нь хурдан, хоёр нь хүнд. Энэ чинь тооны хичээл биш. Цохь.',
+    'Гар хоёр, хөл хоёр. Хоёр нь түргэн, хоёр нь хүнд. Зурхай бодож байгаа биш дээ, цохь.',
   ],
   [
     'When a blow comes, lean away. If it comes for your ankles, get down too. Ankles are expensive.',
-    'Цохилт ирвэл цааш нал. Шагай руу чинь ирвэл бас суу. Шагай гэдэг чинь үнэтэй эд.',
+    'Цохилт ирвэл цааш нал. Шагай руу чинь ирвэл бас суу. Шагай гэдэг үнэтэй эд шүү дээ.',
   ],
   [
     'Some people hide behind their arms all day. Pick them up, and put them somewhere else.',
-    'Зарим хүн өдөржин гарынхаа ард нуугддаг. Өргөж аваад өөр газар тавьчих.',
+    'Гарынхаа цаана өдөржин нуугддаг хүн байдаг. Сугадаж аваад өөр газар тавьчих.',
   ],
   [
     'One button, and three ways to show off. My soup has only one way, and people still talk about it.',
-    'Нэг товч, гурван гайхуулал. Миний шөл ганцхан янзтай. Тэгсэн ч хүмүүс ярьсаар л байдаг.',
+    'Ганц товч, гайхуулах гурван мэх. Миний шөл нэг л янзтай, тэгсэн ч хот айлаараа ярьсаар байдаг.',
   ],
   [
     'The small blow opens the door. The big one walks in. The last one moves the furniture.',
-    'Жижиг цохилт хаалга онгойлгоно. Том нь орж ирнэ. Сүүлчийнх нь авдрыг зөөнө.',
+    'Бага цохилт үүд нээнэ. Их цохилт орж ирнэ. Сүүлчийнх нь авдар савыг нь нүүлгэнэ.',
   ],
   [
     'Now send her up, and go up after her. It is rude to leave a guest waiting in the air.',
-    'Одоо түүнийг дээш гарга, тэгээд араас нь оч. Зочныг агаарт хүлээлгэх нь эвгүй.',
+    'Одоо түүнийг дээш хөөргөөд, араас нь гар. Зочин хүнийг агаарт хүлээлгэвэл ёс алдана.',
   ],
   [
     'Khiimori is the wind horse in your chest. Feed it with good blows, and then let it run.',
-    'Хийморь бол цээжин дэх чинь салхин морь. Сайн цохилтоор хооллоод, дараа нь давхиулаарай.',
+    'Хийморь гэдэг цээжинд чинь байдаг салхин морь. Сайн цохилтоор тэжээгээд, дараа нь жолоог нь сул тавь.',
   ],
   [
     'Nine white hairs on your banner, and each is a small wind. Spend one, and ride it back into her.',
-    'Тугт чинь есөн цагаан хялгас бий, тус бүр нь жаахан салхи. Нэгийг нь зарцуулаад буцаад давхи.',
+    'Тугт чинь есөн цагаан хялгас бий, хялгас бүхэн бяцхан салхи. Нэгийг нь тавиад, салхиа унаж буцаад дайр.',
   ],
   [
     'She will not stop knocking? Two hairs, and the wind shuts the door for you.',
-    'Тогшоод болохгүй байна уу? Хоёр хялгас зарцуул. Салхи хаалгыг чинь хаагаад өгнө.',
+    'Тогшоод салахгүй байна уу? Хоёр хялгас тавь. Салхи үүдийг чинь хаагаад өгнө.',
   ],
   [
     'An arrow is only somebody in a hurry. Two hairs, and you walk straight through the hurry.',
-    'Сум гэдэг чинь яарсан юм л даа. Хоёр хялгас зарцуулаад тэр яарлыг нь нэвтлээд гар.',
+    'Сум гэдэг яарсан амьтан л даа. Хоёр хялгас тавиад, яарлынх нь голоор алхаад гар.',
   ],
   [
     'Put her on the grass, and take a hair from her banner. It is not stealing. It is Naadam.',
-    'Түүнийг зүлгэн дээр тавиад тугнаас нь хялгас ав. Хулгай биш ээ, наадам юм.',
+    'Түүнийг ногоон зүлгэн дээр тавиад, тугнаас нь нэг хялгас ав. Хулгай биш ээ, наадам.',
   ],
   [
     'Now she will hit back. I asked her to be nice to you. She said that she would think about it.',
-    'Одоо тэр хариу цохино. Зөөлөн байгаарай гэж гуйсан. Бодож үзье гэсэн.',
+    'Одоо тэр хариу цохино. Зөөлөн хандаарай гэж захисан. Бодож үзье гэнэ ээ.',
   ],
-  ['You won. I saw it, and I shall tell everyone who taught you.', 'Чи яллаа. Би харсан. Хэн зааж өгснийг нь бүгдэд хэлнэ ээ.'],
+  ['You won. I saw it, and I shall tell everyone who taught you.', 'Чи яллаа. Би харсан. Хэн заасныг нь хот айлаараа нэг ярина даа.'],
   [
     'You lost, and you got up again. That is the hard part. The rest is practice and tea.',
-    'Чи ялагдсан ч буцаад боссон. Хэцүү нь тэр юм. Үлдсэн нь бэлтгэл, бас цай.',
+    'Чи ялагдсан ч босоод ирлээ. Хэцүү нь тэр байдаг юм. Үлдсэн нь давтлага, цай хоёр.',
   ],
-  ['Slowly. The tea is still hot, and nobody is leaving.', 'Аажуухан. Цай халуун хэвээр, хэн ч явахгүй байна.'],
+  ['Slowly. The tea is still hot, and nobody is leaving.', 'Аажуухан. Цай халуун хэвээр, мордох гэж яарсан хүн алга.'],
 ];
 
 // ---------- small scripts for the opponent
