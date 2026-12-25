@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { toonify, toonUniforms } from './toon.js';
 import { GER, room } from './ger.js';
+import { TIMES } from './places.js';
 const C = (h) => new THREE.Color(h),
   rnd = (s) => {
     let x = s;
@@ -107,6 +108,7 @@ export class Stage {
     this.time = { value: 0 };
     this.wave = { value: new THREE.Vector4() }; // a ring of pressed-down grass: x, z, radius, strength (js/brute.js)
     this.pull = { value: new THREE.Vector3() }; // grass that leans toward somebody: x, strength
+    this.breath = { value: 1 }; // the wind in the grass: 0 is the story, until its last picture
     this.sag = 0; // how much of the light somebody is swallowing
     this.g = null;
     this.cheer = 0;
@@ -130,11 +132,32 @@ export class Stage {
     this.hearth.position.set(0.1, 0.5, 1.1);
     scene.add(this.key, this.key.target, this.hemi, this.flash, this.hearth);
   }
-  set(id) {
-    if (this.id === id) return;
+  /** go to a place, at one of its times (js/places.js; none is the light it always has).
+   *  air: is there any wind; absent: what is not there today; poles: the nine of them stand at the back */
+  set(id, time = '', { air = 1, absent = null, poles = 0 } = {}) {
+    const there = this.id === id,
+      T = TIMES[id]?.[time];
+    if (there && this.hour === time && this.air === air && this.absent === absent && !this.nine === !poles) return;
+    this.ease(null);
+    this.hour = time;
+    this.air = air;
+    this.absent = absent;
+    this.P = T ? { ...PAL[id], ...T } : PAL[id];
+    if (!there) this.build(id);
+    if (poles || this.nine) this.stand(poles);
+    this.calm = air;
+    this.look(null);
+    this.dress(null);
+  }
+  /** where a fight is: the small ger is only for sitting in */
+  at({ stage, time, ...o }) {
+    this.set(stage === 'home' ? 'ger' : stage, time, o);
+  }
+  build(id) {
     this.id = id;
+    this.nine = null;
     this.onSet?.(id);
-    const P = (this.P = PAL[id]),
+    const P = PAL[id],
       s = this.scene;
     if (this.g) {
       s.remove(this.g);
@@ -153,8 +176,7 @@ export class Stage {
     this.live = null;
     this.jolt = null;
     if (P.room) {
-      room(this);
-      return this.look(null);
+      return room(this);
     }
     if (P.home) {
       this.fans = [];
@@ -174,7 +196,6 @@ export class Stage {
       g.traverse((o) => {
         if (o.isMesh) o.receiveShadow = false;
       });
-      this.look(null);
       return;
     }
     // sky dome
@@ -325,6 +346,7 @@ export class Stage {
           side: THREE.DoubleSide,
           uniforms: {
             t: this.time,
+            br: this.breath,
             wv: this.wave,
             pl: this.pull,
             a: { value: C(P.grass[0]) },
@@ -332,7 +354,7 @@ export class Stage {
             f: { value: C(P.fog[0]) },
           },
           vertexShader:
-            'attribute float hh;attribute vec4 ip;uniform float t;uniform vec4 wv;uniform vec3 pl;varying float v,z,r;void main(){v=hh;r=ip.w;vec3 p=position;p.y*=ip.z;p.xz*=1.+ip.z*2.;float w=sin(t*1.9+ip.x*.55+ip.y*.4)+.45*sin(t*4.3+ip.x*1.7);p.x+=hh*w*.045+hh*.03;if(wv.w>.01){vec2 d=ip.xy-wv.xy;float l=length(d)+.01,k=wv.w*exp(-pow((l-wv.z)*1.7,2.));p.xz+=d/l*k*hh*.22;p.y*=1.-min(.75,k*.6);}if(pl.y>.01){vec2 d=ip.xy-vec2(pl.x,0.);float l=length(d)+.01;p.xz-=d/l*hh*pl.y*.14*exp(-l*l*.16);}p.x+=ip.x;p.z+=ip.y;vec4 m=viewMatrix*vec4(p,1.);z=-m.z;gl_Position=projectionMatrix*m;}',
+            'attribute float hh;attribute vec4 ip;uniform float t,br;uniform vec4 wv;uniform vec3 pl;varying float v,z,r;void main(){v=hh;r=ip.w;vec3 p=position;p.y*=ip.z;p.xz*=1.+ip.z*2.;float w=sin(t*1.9+ip.x*.55+ip.y*.4)+.45*sin(t*4.3+ip.x*1.7);p.x+=hh*w*.045*br+hh*.03;if(wv.w>.01){vec2 d=ip.xy-wv.xy;float l=length(d)+.01,k=wv.w*exp(-pow((l-wv.z)*1.7,2.));p.xz+=d/l*k*hh*.22;p.y*=1.-min(.75,k*.6);}if(pl.y>.01){vec2 d=ip.xy-vec2(pl.x,0.);float l=length(d)+.01;p.xz-=d/l*hh*pl.y*.14*exp(-l*l*.16);}p.x+=ip.x;p.z+=ip.y;vec4 m=viewMatrix*vec4(p,1.);z=-m.z;gl_Position=projectionMatrix*m;}',
           fragmentShader: `varying float v,z,r;uniform vec3 a,b,f;void main(){vec3 c=mix(a,b,v*.85+r*.15);c=mix(c,f,smoothstep(16.,70.,z)*.8);gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>
       }`,
@@ -344,13 +366,16 @@ export class Stage {
     this.u.gsM = gs;
     this.decor(P, R);
     this.weather(P, R);
-    this.look(null);
   }
-  /** the light of the place. A cutscene can lay changes over it (same fields as PAL, and off, mt, wx, speed, lamp, reach, walls),
+  /** let the light of an opening go back to that of the place, over some seconds; ease(null) stops it where it belongs */
+  ease(look, sec = 5) {
+    this.easing = look ? { look, sec, k: 0 } : null;
+  }
+  /** the light of the place at this hour. A cutscene can lay changes over it (same fields as PAL, and off, mt, wx, speed, air, lamp, reach, walls),
    *  or stand k of the way between two sets of changes; look(null) is the place as it always is */
   look(o, o2, k = 0) {
-    const P = PAL[this.id],
-      base = { off: this.keyOff.toArray(), mt: '#fff', wx: 1, speed: 1, lamp: P.home ? 3 : 0, reach: 5, walls: 0, tufts: 1 },
+    const P = this.P,
+      base = { off: this.keyOff.toArray(), mt: '#fff', wx: 1, speed: 1, air: this.air, lamp: P.home ? 3 : 0, reach: 5, walls: 0, tufts: 1 },
       A = { ...base, ...P, ...o },
       B = o2 ? { ...base, ...P, ...o2 } : A,
       n = (a, b) => a + (b - a) * k,
@@ -371,6 +396,10 @@ export class Stage {
     this.off = A.off.map((x, i) => n(x, B.off[i]));
     this.aim = A.aim || null;
     this.speed = n(A.speed, B.speed);
+    this.breath.value = n(A.air, B.air);
+    // the rim light comes over the shoulder that the sun is behind
+    if (!P.home && !P.room) toonUniforms.rimDir.value.set(Math.max(-0.5, Math.min(0.5, n(A.sun[0], B.sun[0]) * 4)), 0.55, -0.65).normalize();
+    else toonUniforms.rimDir.value.set(-0.5, 0.55, -0.65).normalize();
     this.lampI = n(A.lamp, B.lamp);
     this.hearth.position.set(...(A.lampAt || [0.1, 0.5, 1.1]));
     this.hearth.color.set(A.lampC || '#ff8a3a');
@@ -395,8 +424,11 @@ export class Stage {
       c(u.gs.b.value, A.grass[1], B.grass[1]);
       c(u.gs.f.value, A.fog[0], B.fog[0]);
       u.gsM.visible = !!A.tufts;
-      u.wx.visible = !!A.wx;
-      u.wx.material.uniforms.k.value = u.wx.userData.k * (A.wx === 1 ? 1 : A.wx);
+      // seeds do not fly without wind; snow falls straight down and sparks still rise
+      const w = n(+A.wx, +B.wx) * (P.weather === 'seed' ? this.breath.value : 1);
+      u.wx.visible = w > 0.02;
+      u.wx.material.uniforms.k.value = u.wx.userData.k * w;
+      u.wx.material.uniforms.b.value = this.breath.value;
     }
     if (P.home)
       this.g.traverse((m) => {
@@ -406,16 +438,17 @@ export class Stage {
   }
   /** leave things out of the picture: 'all', or the names of props ('fans' is the crowd) */
   dress(hide) {
-    const no = (n) => hide === 'all' || !!hide?.includes(n);
+    const no = (n) => hide === 'all' || !!hide?.includes(n) || !!this.absent?.includes(n);
     for (const o of this.g?.children || []) if (o.userData.prop) o.visible = !no(o.userData.name);
     this.fans?.forEach((m) => (m.visible = !no('fans')));
     if (this.falcon) this.falcon.visible = !no('falcon');
-    this.cold = !!hide && (hide === 'all' || hide.includes('fires'));
+    this.cold = no('fires');
   }
   /** clear the left side for the title lettering */
   hero(on) {
+    if (!on) return this.dress(null);
     this.g.children.forEach((o) => {
-      if (o.userData.prop && o.position.x < -1.5) o.visible = !on;
+      if (o.userData.prop && o.position.x < -1.5) o.visible = false;
     });
   }
   put(name, x, z, s = 1, ry = 0, ink = 0.012) {
@@ -431,6 +464,18 @@ export class Stage {
     o.userData.name = name;
     this.g.add(o);
     return o;
+  }
+  /** the nine poles of the hill in the Altai, in a half circle behind the fight */
+  stand(on) {
+    this.nine?.forEach((o) => o.removeFromParent());
+    this.nine = null;
+    if (!on || !this.u.gr) return;
+    this.nine = Array.from({ length: 9 }, (_, i) => {
+      const a = ((i - 4) / 4) * 1.35,
+        o = this.put('tug_white', Math.sin(a) * 4.6, -3.6 - Math.cos(a) * 2.4, 1, i * 0.7);
+      o.userData.name = 'poles';
+      return o;
+    });
   }
   decor(P, R) {
     this.fans = [];
@@ -546,10 +591,11 @@ export class Stage {
           t: this.time,
           c: { value: C(col) },
           v: { value: new THREE.Vector2(...v) },
+          b: { value: 1 },
           k: { value: kind === 'snow' ? 34 : kind === 'ember' ? 26 : 22 },
         },
         vertexShader:
-          'attribute float s;uniform float t,k;uniform vec2 v;varying float a;void main(){vec3 p=position;float q=t*(.6+s*.8);p.x=mod(p.x+v.x*q+sin(t*1.3+s*40.)*.3+10.,20.)-10.;p.y=mod(p.y+v.y*q+cos(t+s*30.)*.12,7.);vec4 m=modelViewMatrix*vec4(p,1.);gl_PointSize=k*(.4+s)/max(-m.z,1.)*3.;a=(.45+.55*sin(t*3.*(.4+s)+s*60.))*smoothstep(.0,.6,p.y);gl_Position=projectionMatrix*m;}',
+          'attribute float s;uniform float t,k,b;uniform vec2 v;varying float a;void main(){vec3 p=position;float q=t*(.6+s*.8);p.x=mod(p.x+v.x*q*b+sin(t*1.3+s*40.)*.3+10.,20.)-10.;p.y=mod(p.y+v.y*q+cos(t+s*30.)*.12,7.);vec4 m=modelViewMatrix*vec4(p,1.);gl_PointSize=k*(.4+s)/max(-m.z,1.)*3.;a=(.45+.55*sin(t*3.*(.4+s)+s*60.))*smoothstep(.0,.6,p.y);gl_Position=projectionMatrix*m;}',
         fragmentShader:
           'uniform vec3 c;varying float a;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(c,smoothstep(.5,.15,d)*a);\n#include <colorspace_fragment>\n}',
       }),
@@ -561,6 +607,12 @@ export class Stage {
     this.g.add(m);
   }
   update(dt, camX) {
+    const e = this.easing;
+    if (e && dt) {
+      e.k = Math.min(1, e.k + dt / e.sec);
+      this.look(e.look, {}, e.k * e.k * (3 - 2 * e.k));
+      if (e.k === 1) this.ease(null);
+    }
     const t = (this.time.value += dt * this.speed),
       [ax, ay, az] = this.aim || [camX * 0.6, 0.8, 0];
     this.key.position.set(ax + this.off[0], (this.aim ? ay : 0) + this.off[1], az + this.off[2]);

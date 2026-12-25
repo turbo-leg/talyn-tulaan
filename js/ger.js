@@ -269,7 +269,7 @@ export function room(S) {
   S.sway = [];
   S.fires = [];
   S.falcon = null;
-  S.gust = 1; // how hard it blows in here: 0 is the moment she lets go
+  S.gust = S.air ? 1 : 0; // how hard it blows in here: 0 is the moment she lets go
   /** the wall as a screen for the shadow play */
   S.bright = (k) => {
     wall.material.color.setScalar(0.5 + 0.5 * k);
@@ -310,6 +310,7 @@ export function room(S) {
     lamp.rotation.z += knock * 0.5 * Math.sin(t * 13);
     lamp.rotation.x = 0.1 * Math.cos(t * 1.9) * w;
     fire.material.opacity = 0.62 + knock * 0.5 + 0.16 * Math.sin(t * 11) + 0.1 * Math.sin(t * 27);
+    dust.visible = w > 0.02;
     for (const m of lines) m.material.uniforms.k.value += (0.55 * w - m.material.uniforms.k.value) * Math.min(1, dt * 3);
     silk.uniforms.a.value += (0.42 * w + 0.03 - silk.uniforms.a.value) * Math.min(1, dt * 3);
     felt.uniforms.a.value = silk.uniforms.a.value * 0.7;

@@ -1,10 +1,12 @@
 // Story mode: nine nights. Text is [English, Mongolian]. {me} is the player's fighter, {op} the opponent.
+// stage, time: where and at what hour the whole night plays (js/places.js); absent: what is not there; poles: the nine of them are.
 // foe: who you meet (the game swaps in someone else if that is you). o: rules for the fight, read by sim.js.
 export const SAGA = [
   {
     t: ['The Naadam with no prize', 'Бай шагналгүй наадам'],
     foe: 'khuder',
     stage: 'naadam',
+    time: 'morning',
     o: { need: 2 },
     a: [
       [
@@ -71,6 +73,7 @@ export const SAGA = [
     t: ['The horse that would not stop', 'Зогсдоггүй морь'],
     foe: 'salkhi',
     stage: 'orkhon',
+    time: 'overcast',
     o: { need: 1, time: 40, foeSt: 9 },
     rule: ['One round. She begins with all nine strands.', 'Нэг даваа. Тэр есөн хялгас бүгдтэй нь эхэлнэ.'],
     a: [
@@ -111,6 +114,8 @@ export const SAGA = [
     t: ['A shadow with no owner', 'Эзэнгүй сүүдэр'],
     foe: 'mangas',
     stage: 'naadam',
+    time: 'sunset',
+    absent: ['fans', 'pony'],
     quiet: 1,
     o: { need: 2, foeHp: 0.55, foeDmg: 0.9, foeSt: 3 },
     rule: ['The Mangas has sent its shadow. It is weaker than the real one.', 'Мангас сүүдрээ илгээжээ. Жинхэнээсээ сул дорой.'],
@@ -144,6 +149,8 @@ export const SAGA = [
     t: ['Eleven paces', 'Арван нэгэн алхам'],
     foe: 'nomin',
     stage: 'orkhon',
+    time: 'night',
+    absent: ['ger', 'pony', 'tug_white', 'falcon'],
     o: { need: 2, noWind: 1 },
     rule: ['The wind is dead tonight. Nobody has any strands.', 'Энэ шөнө салхи огт алга. Хэнд ч хялгас байхгүй.'],
     a: [
@@ -165,6 +172,9 @@ export const SAGA = [
     t: ['The guard who does not sleep', 'Нойргүй манаач'],
     foe: 'tomor',
     stage: 'altai',
+    time: 'morning',
+    absent: ['ger', 'tug_black'],
+    poles: 1,
     o: { need: 2, foeHp: 0.8, foeDmg: 1.25 },
     rule: ['He is worn out: less health, but every blow lands harder.', 'Тэр туйлдсан: амь багатай ч цохилт бүр нь илүү хүнд.'],
     a: [
@@ -196,6 +206,8 @@ export const SAGA = [
     t: ['Two roads', 'Хоёр зам'],
     foe: 'tselmeg',
     stage: 'khuvsgul',
+    time: 'ice',
+    absent: ['tug_white'],
     o: { need: 2 },
     fork: {
       key: 'road',
@@ -248,6 +260,8 @@ export const SAGA = [
     ],
     alt: {
       foe: 'mangas',
+      stage: 'home',
+      time: 'cold',
       quiet: 1,
       o: { need: 1, foeHp: 0.6, foeSt: 9 },
       rule: [
@@ -274,6 +288,8 @@ export const SAGA = [
     t: ['The one who walks behind', 'Ардаас алхагч'],
     foe: 'self',
     stage: 'khuvsgul',
+    time: 'late',
+    absent: ['tug_white', 'fires'],
     o: { need: 1, survive: 1, time: 45, foeDmg: 1.1 },
     rule: ['Stay standing until the clock runs out, or win outright.', 'Цаг дуустал тогтож үлд, эсвэл шууд ял.'],
     a: [
@@ -294,7 +310,8 @@ export const SAGA = [
   {
     t: ['Everyone you knocked down', 'Чиний унагасан бүхэн'],
     foe: 'gauntlet',
-    stage: 'naadam',
+    stage: 'waste',
+    absent: ['tug_black', 'fires'],
     o: { need: 1 },
     rule: ['Two opponents, one round each. Your wounds stay with you.', 'Хоёр өрсөлдөгч, тус бүр нэг даваа. Авсан шарх чинь үлдэнэ.'],
     a: [
@@ -349,6 +366,8 @@ export const SAGA = [
     t: ['A saddle for it', 'Түүнд тохох эмээл'],
     foe: 'zairan',
     stage: 'waste',
+    time: 'dusk',
+    absent: ['tug_black', 'fires', 'bones'],
     quiet: 1,
     o: { need: 1, foeSt: 6 },
     rule: ['He does not want to kill it, and he does not want to sing to it.', 'Тэр алахыг ч, дуулж унтуулахыг ч хүсэхгүй.'],
@@ -422,6 +441,8 @@ export const SAGA = [
     t: ['The ninth night', 'Ес дэх шөнө'],
     foe: 'mangas',
     stage: 'waste',
+    time: 'night',
+    absent: ['tug_black'],
     o: { need: 2, foeHp: 0.95, foeSt: 6 },
     rule: ['All of it, at last, and awake.', 'Эцэст нь бүхлээрээ, сэрүүн.'],
     a: [
@@ -470,6 +491,8 @@ export const SAGA = [
     t: ['The ninth pole', 'Ес дэх иш'],
     foe: 'suren',
     stage: 'waste',
+    time: 'night',
+    absent: ['tug_black', 'fires'],
     quiet: 1,
     o: { need: 1, foeHp: 1, foeSt: 6 },
     rule: [
@@ -541,6 +564,8 @@ export const SAGA = [
     t: ['Tea for two', 'Хоёр аяга цай'],
     foe: 'dolgor',
     stage: 'home',
+    time: 'dark',
+    air: 1, // the wind is inside
     quiet: 1,
     last: 1,
     o: { need: 1, foeHp: 0.85, foeSt: 9 },

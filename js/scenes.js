@@ -17,9 +17,10 @@ import {
 } from 'three';
 import { CHARS } from './data.js';
 import { LIES, MAKE, ease, span } from './cine.js';
+import { DAWN, NIGHT, SUNSET, lit, ofLine } from './places.js';
 import { surenScenes, surenMeets, ninthNight, flip } from './suren_scenes.js';
 import { erkhemScenes, erkhemMeets } from './erkhem_scenes.js';
-import { zairanScenes, zairanMeets } from './zairan_scenes.js';
+import { zairanScenes, zairanMeets, veiled } from './zairan_scenes.js';
 const R = Math.PI / 2, // facing the right of the picture, the left, the camera, away from it
   L = -R,
   CAM = 0,
@@ -54,20 +55,7 @@ const GER = { key: ['#ffcf9a', 0.75], hemi: ['#b98474', '#2c1c38', 0.8], lamp: 4
     off: [-0.6, 0.35, 7],
     hemi: ['#5d3c5e', '#150c1e', 0.55],
   };
-const NIGHT = {
-    sky: ['#070b20', '#101d44', '#27466f'],
-    sun: [0.42, 0.52, '#dfeaff', 0.028],
-    stars: 1,
-    cloud: ['#22345c', 0.35],
-    key: ['#9db6ff', 1.7],
-    hemi: ['#4b63a8', '#1a1838', 1.25],
-    fog: ['#1c3358', 12, 70],
-    ground: ['#2b4a4a', '#213a3e', '#3f4a58'],
-    grass: ['#16302f', '#3f7568'],
-    mt: '#4a5f94',
-    rim: '#9fc4ff',
-  },
-  UNDER = {
+const UNDER = {
     sky: ['#050308', '#0a0508', '#160809'],
     sun: [0, -1, '#2a0c08', 0.01],
     cloud: ['#0a0508', 0],
@@ -80,34 +68,6 @@ const NIGHT = {
     rim: '#ff7a3a',
     wx: 0.6,
     tufts: 0,
-  },
-  SUNSET = {
-    sky: ['#2c2a5e', '#c65a48', '#ffb45a'],
-    sun: [-0.62, 0.075, '#ffe3a0', 0.06],
-    cloud: ['#ff8f62', 0.6],
-    key: ['#ffb26a', 3.1],
-    hemi: ['#a87a9a', '#4a3a62', 1.15],
-    fog: ['#d98a5c', 20, 95],
-    ground: ['#8a8a42', '#6d7236', '#bd8a55'],
-    grass: ['#5a5a28', '#d3a951'],
-    mt: '#c98f86',
-    rim: '#ffb060',
-    off: [-7.5, 3, 0.9],
-    reach: 9,
-  },
-  DAWN = {
-    sky: ['#40598f', '#d99a8c', '#ffe0a8'],
-    sun: [0.1, 0.05, '#fff1c4', 0.05],
-    cloud: ['#ffc9a8', 0.6],
-    key: ['#ffd9a8', 2.3],
-    hemi: ['#d0b4c4', '#5a5478', 1.4],
-    fog: ['#e8b896', 16, 90],
-    ground: ['#6f7d56', '#5b6a4a', '#8f8468'],
-    grass: ['#4c6040', '#c3b878'],
-    mt: '#f0c0b0',
-    rim: '#ffd49a',
-    stars: 0,
-    aurora: 0,
   },
   FLAT = {
     // a day without weather
@@ -7356,7 +7316,7 @@ const tale = (id, x) => {
     n = x.n || 0;
   return [
     { ...seat(n), in: ['#0d0710', 0.2] },
-    { ...SCENES[from](x)[i], at: 0.32, in: null, out: null, music: undefined },
+    { ...lit(SCENES[from](x), ofLine(from))[i], at: 0.32, in: null, out: null, music: undefined },
     { ...seat(n + 1, { d: { do: n % 2 ? 'sip' : 'talk' } }), at: 0.74 },
   ];
 };
@@ -7364,7 +7324,8 @@ const ID = (id) => id.replace(/--.*/, '');
 export function scene(id, x) {
   x = { ...x, y: FACE[x.me] || 1.6, k: x.me === 'salkhi' ? 1.35 : x.me === 'mangas' ? 1.2 : 1, oy: FACE[x.op] || 1.6 };
   id = ID(id);
-  return SCENES[id] ? SCENES[id](x) : TALE[id] ? tale(id, x) : [seat(x.n || 0)];
+  const w = ofLine(id) || (/^home_/.test(id) ? x : null); // the night that this line belongs to
+  return lit(SCENES[id] ? SCENES[id](x) : TALE[id] ? tale(id, x) : [seat(x.n || 0)], w && { ...w, poles: 0 });
 }
 
 // ================================================================= before a fight: how each of them arrives
@@ -7377,6 +7338,13 @@ const land = (s, k, f, from, q) => {
   f.flap = 1 - e * 0.98;
   f.fold = e;
   s.a[k].look2 = [h.x + (1 - e) * 2 * from, h.y + 0.2 + (1 - e), h.z + 0.1];
+};
+/** the dust that the Mangas brings with it, no lighter than the hour is */
+const dust = (x, [near, far] = [2.5, 13]) => {
+  const dark = /night|late|ice|cold/.test(x.time || '') || x.stage === 'khuvsgul';
+  if (x.stage !== 'waste') return ((c) => ({ fog: [c, near, far], mt: c, cloud: [c, 0] }))(dark ? '#3a3444' : '#8a6a5a');
+  if (!dark) return { ...DUST, fog: [DUST.fog[0], near, far] };
+  return { ...DUST, fog: ['#6b3024', near, far], mt: '#7a3a2c', sky: ['#2a0e12', '#5a2620', '#8a4028'], cloud: ['#6b3024', 0], sun: [-0.2, 0.32, '#e8764a', 0.05] };
 };
 // d is the way they face: 1 to the right, -1 to the left
 const ENTER = {
@@ -7636,7 +7604,7 @@ const ENTER = {
   }),
   mangas: (x, a, d) => ({
     set: x.stage,
-    look: x.stage === 'waste' ? { ...DUST } : { fog: ['#8a6a5a', 2.5, 13], mt: '#8a6a5a', cloud: ['#8a6a5a', 0] },
+    look: dust(x),
     cast: {
       a: {
         ...a,
@@ -7700,7 +7668,7 @@ const ox = (x, d, quiet) => {
     {
       at: quiet ? 0 : 0.2,
       set: x.stage,
-      look: x.stage === 'waste' ? { ...DUST, fog: ['#c98a5a', 4, 20] } : undefined,
+      look: x.stage === 'waste' ? dust(x, [4, 20]) : undefined,
       hide: ['falcon'],
       cast: {
         a: {
@@ -7747,7 +7715,7 @@ const ox = (x, d, quiet) => {
       // the one in the middle, and then, at the edges of the picture, the other two
       at: quiet ? 0.58 : 0.66,
       set: x.stage,
-      look: x.stage === 'waste' ? { ...DUST, fog: ['#c98a5a', 4, 20] } : undefined,
+      look: x.stage === 'waste' ? dust(x, [4, 20]) : undefined,
       hide: ['falcon', 'tug_black'],
       cast: { m: { ...m, x: 0, z: 0, yaw: 0.05, do: 'idle' } },
       build: (s) => s.sfx('wind', 0.4),
@@ -7858,7 +7826,7 @@ Object.assign(MEETS, {
       const him = (behind) => ({
         set: x.stage,
         hide: ['falcon', 'fans'],
-        look: { key: [behind ? '#8fa2d8' : '#fff1d4', behind ? 1.1 : 2.2] },
+        look: behind ? { key: ['#8fa2d8', 1.1] } : undefined,
         cast: {
           o: { id: 'khuder', x: 0, z: 0, yaw: 0.35, do: 'stand', gaze: [2, 1.5, 2.2], talks: false },
           ...(behind
@@ -8085,6 +8053,46 @@ MEETS.mirror.line = {
     },
   ],
 };
+/** the empty ger of the smoke road: something that was sitting by the stove gets up, and the door has already shut behind you */
+const guestless = (x, A, B) => [
+  {
+    set: x.stage,
+    cast: { b: { ...B, x: 0.75, z: -1.1, yaw: 0.35, do: 'slump', gaze: null, talks: false } },
+    build: (s) => s.sfx('fire', 0.2),
+    on: [[0.5, (s) => (s.act('b', 'idle'), s.gaze('b', 'cam'), s.sfx('wrong', 0.6))]],
+    cam: {
+      p: [
+        [-1.5, 0.8, 3.0],
+        [-0.8, 1.1, 2.8],
+      ],
+      t: [
+        [0.6, 0.9, -1.2],
+        [0.7, 1.35, -1.1],
+      ],
+      fov: 36,
+      hand: 0.4,
+      fit: [0.75, 1.3, -1.0],
+      w: 0.95,
+    },
+  },
+  {
+    at: 0.55,
+    set: x.stage,
+    cast: { a: { ...A, x: -0.6, z: 0.4, yaw: 0.75, do: A.id === 'salkhi' ? 'idle' : 'stand', gaze: [2.4, 1.6, -0.4], talks: false } },
+    build: (s) => s.sfx('cloth', 0.6),
+    cam: {
+      p: [
+        [0.9 * x.k, 1.0, 3.6 * x.k],
+        [0.5 * x.k, 1.25, 2.9 * x.k],
+      ],
+      t: [-0.5, 1.35, 0.3],
+      fov: 34,
+      hand: 0.3,
+      fit: 'a',
+      w: 0.75 * x.k,
+    },
+  },
+];
 /** the ground, seen for the first time */
 const WIDE = {
   naadam: {
@@ -8139,6 +8147,7 @@ const WIDE = {
   },
 };
 export function staged(x, quiet) {
+  if (x.stage === 'home') x = { ...x, stage: 'ger' }; // where they will fight, not where she tells it
   x = { ...x, k: x.me === 'salkhi' ? 1.35 : 1, ok: x.op === 'salkhi' ? 1.35 : 1 };
   const A = { id: x.me },
     B = { id: x.op, tint: x.tint },
@@ -8191,6 +8200,7 @@ export function staged(x, quiet) {
   if (same) arrive.push({ ...ENTER[x.me](x, A, 1), at: quiet ? 0 : 0.24 }, { ...twin, at: quiet ? 0.5 : 0.6 });
   else if ((x.me === 'khuder' && x.op === 'mangas') || (x.me === 'mangas' && x.op === 'khuder'))
     arrive.push(...ox(x, x.me === 'khuder' ? 1 : -1, quiet));
+  else if (x.stage === 'ger') arrive.push(...guestless(x, A, B));
   else if (x.fallen) arrive.push(...ninthNight(x, KIT));
   else if (!same && meet?.d && !quiet) arrive.push(...meet.d(x, side0).map((c) => ({ ...c, at: 0.17 + 0.83 * (c.at || 0) })));
   else arrive.push({ ...ENTER[x.op](x, B, -1), at: quiet ? 0 : 0.22 }, { ...ENTER[x.me](x, A, 1), at: quiet ? 0.52 : 0.62 });
@@ -8279,5 +8289,8 @@ export function staged(x, quiet) {
       },
     },
   ];
-  return { arrive, speak, face };
+  // Zairan darkens the place he comes to. That is the light in which the fight begins; it goes back by itself (Stage.ease)
+  const veil = !x.story && /zairan/.test(x.me + x.op) ? veiled(x) : null;
+  if (veil) face[0].look = veil;
+  return { arrive: lit(arrive, x), speak: (side) => lit(speak(side), x), face: lit(face, x), veil };
 }

@@ -4,6 +4,7 @@
 //
 //   { at: 0.4,                         fraction of the line at which we cut to this picture
 //     set: 'orkhon', look: {...},      place, and changes to its light, sky, fog and wind (undone by the next cut)
+//     time: 'night',                   the hour (js/places.js). Leave it out where the chapter plays: it is the hour of the chapter
 //     cast: { me: { id, x, z, yaw, do } },   yaw 0 looks at the camera, positive turns to the right of the picture
 //     build(s) {}, run(s) {},          props once, then every frame; s.u is 0 to 1 over this cut, s.t is seconds
 //     on: [[0.5, (s) => ...]],         beats
@@ -723,7 +724,7 @@ export class Cine {
       this.strike();
       const s = (this.s = { a: {}, g: new THREE.Group(), view: v, stage: st, fx: v.fx, held: [], tick: [], cine: this, calm: v.calm });
       Object.assign(s, HELP);
-      if (c.set) st.set(c.set);
+      if (c.set) st.set(c.set, c.time, c); // time, air, absent: put there by lit() in js/places.js
       st.look(c.look);
       st.dress(c.hide);
       for (const q of v.fx.add.L) q.life = 0;
@@ -908,7 +909,7 @@ export class Cine {
     s.U = U;
     s.u = Math.max(s.u, clamp((U - s.from) / Math.max(0.001, s.to - s.from)));
     this.view.rate = s.slow ?? 1;
-    this.view.breeze = s.wind === undefined ? 0.9 : s.wind * 1.8;
+    this.view.breeze = s.wind === undefined ? 0.9 * this.view.stage.breath.value : s.wind * 1.8;
     for (const a of this.view.actors) {
       if (!a.path) continue;
       const w = a.path,
@@ -1043,7 +1044,7 @@ export class Cine {
       if (a.boy) a.boy.root.visible = false;
     }
     this.view.rate = 1;
-    this.view.breeze = 0.9;
+    this.view.breeze = undefined;
     this.view.fx.dust = [0.8, 0.68, 0.48];
     this.s = null;
   }

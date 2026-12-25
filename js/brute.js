@@ -2,7 +2,6 @@
 // apart, and a last blow of each fighter's own. js/sim.js decides what happens; nothing in here ever changes a fight.
 // Everything is made once and used again: a fixed number of marks, slabs, stones, scraps and arrows, one draw call for each kind.
 import * as THREE from 'three';
-import { PAL } from './stage.js';
 import { AT, RAGS, Wear, prepare } from './wear.js';
 import { Wraiths } from './wraith.js';
 import { quiet, settles } from './erkhem.js';
@@ -309,10 +308,11 @@ export class Brute {
   }
   /** what this place is made of, in the colours of the place */
   ground() {
-    const id = this.st.id;
-    if (this.place === id) return;
-    this.place = id;
-    const P = PAL[id] || {},
+    const id = this.st.id,
+      P = this.st.P || {};
+    if (this.place === P) return;
+    this.place = P;
+    const
       kind = (this.kind = GROUND[id] || 'earth'),
       u = this.u,
       G = P.ground || ['#a0522d', '#5a2c1c', '#8a4a2c'];

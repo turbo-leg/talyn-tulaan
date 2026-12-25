@@ -14,6 +14,7 @@ import { Teller } from './dolgor.js';
 import { GER_WALL } from './ger.js';
 import { Cine } from './cine.js';
 import { scene, staged } from './scenes.js';
+import { where, CHOICES, HOURS } from './places.js';
 import { init, poll, inputLog, trainBar, place, keyName } from './coach.js';
 import { openLearn, isNew, met, tipsStart, tipsAfter, tipsOn, setTips } from './tutorial.js';
 import { trialList, habit } from './trials.js';
@@ -257,7 +258,7 @@ function setPick(id) {
   snd.play('ui_move');
   if (G.turn === 0) view.stage.set(CHARS[id].stage);
   selActors();
-  if (G.turn === 0) G.stage = CHARS[id].stage;
+  if (G.turn === 0) [G.stage, G.time] = [CHARS[id].stage];
   drawSelect();
 }
 function drawSelect() {
@@ -276,7 +277,7 @@ function drawSelect() {
     b.classList.toggle('p2', two && b.dataset.id === G.p[1]);
   });
   const o = [`<button class="btn" data-a="back">${t('back')}</button>`];
-  if (two) o.push(`<button class="btn" data-a="stage">${t('stage')}: <b>${tx(STAGES[G.stage].name)}</b></button>`);
+  if (two) o.push(`<button class="btn" data-a="stage">${t('stage')}: <b>${placeName()}</b></button>`);
   if (G.mode !== 'two' && G.mode !== 'train')
     o.push(`<button class="btn" data-a="level">${t('level')}: <b>${t(['easy', 'normal', 'hard'][G.level])}</b></button>`);
   if (G.mode === 'two') o.push(`<button class="btn" data-a="keys">${t('keysB')}: <b>${settings.layoutTitle('two', L)}</b></button>`);
@@ -294,9 +295,9 @@ function drawSelect() {
           } else title();
         }
         if (a === 'stage') {
-          const k = Object.keys(STAGES);
-          G.stage = k[(k.indexOf(G.stage) + 1) % k.length];
-          view.stage.set(G.stage);
+          const i = CHOICES.findIndex(([p, h]) => p === G.stage && (h || '') === (G.time || ''));
+          [G.stage, G.time] = CHOICES[(i + 1) % CHOICES.length];
+          view.stage.at(where(G));
           snd.play('ui_move');
           drawSelect();
         }
@@ -434,7 +435,8 @@ const cast = () => ({
   me: G.p[0],
   op: G.p[1],
   tint: G.p[0] === G.p[1] ? '#9fb0ff' : shade(),
-  stage: G.stage,
+  ...where(G),
+  story: G.mode === 'story',
   met: G.S?.met || [],
   boy: G.S?.flags?.boy === 'yes',
   fallen: fallen(),
@@ -443,6 +445,12 @@ const cast = () => ({
 const fallen = () => G.mode === 'story' && /^9[st]$/.test(G.C?.id);
 /** a shadow of the Mangas is dark, the real one is not */
 const shade = () => (G.mode === 'story' && G.C?.quiet && G.p[1] === 'mangas' ? '#3a2f5c' : null);
+/** the name of the place, and the hour if the player has chosen another one */
+const placeName = () => {
+  const w = where(G);
+  if (w.stage === 'home') return tx(['An empty ger', 'Эзгүй гэр']);
+  return tx(STAGES[w.stage].name) + (w.time && G.mode !== 'story' ? `, ${tx(HOURS[w.time])}` : '');
+};
 /** where they meet, how each of them arrives, what they say, and the picture that the fight begins with */
 function opening(done, extra = []) {
   const [me, op] = G.p,
@@ -450,7 +458,7 @@ function opening(done, extra = []) {
     S = G.mode === 'story' && G.S,
     quiet = S && (G.C.quiet || S.met.includes(op)) && !G.C.o.survive;
   snd.music(G.p.includes('mangas') ? 'boss' : 'title');
-  const place = { title: tx(STAGES[G.stage].name) },
+  const place = { title: placeName() },
     by = staged(cast(), quiet);
   play(
     [
@@ -462,6 +470,7 @@ function opening(done, extra = []) {
     (whole) => {
       done();
       if (whole) view.matched = 1;
+      if (by.veil && G.screen === 'hud') view.stage.ease(by.veil);
     },
   );
 }
@@ -490,7 +499,7 @@ function bout() {
     return opening(fight);
   }
   const op = (G.p[1] = G.path[G.step]);
-  G.stage = CHARS[op].stage;
+  [G.stage, G.time] = [CHARS[op].stage]; // on the legend road everybody waits at home, at their own hour
   const boss = op === 'mangas' ? [told('story_mangas', CHARS.mangas.story, 0)] : [];
   opening(fight, boss);
 }
@@ -655,7 +664,8 @@ function rules() {
     freeWind: has('silk'),
     half: f.half,
     foeMeter: f.foeMeter,
-    ...(C.last ? { kneel: G.half ? 170 : 60, wall: GER_WALL, ...(G.half ? { gifts: 1, intro: 200 } : { intro: 125 }) } : {}),
+    ...(C.stage === 'home' ? { wall: GER_WALL } : {}),
+    ...(C.last ? { kneel: G.half ? 170 : 60, ...(G.half ? { gifts: 1, intro: 200 } : { intro: 125 }) } : {}),
   };
 }
 /** what happens when a story fight is over */
@@ -801,7 +811,7 @@ function night(i) {
 // ---------- the fight
 function fight() {
   snd.hush();
-  view.stage.set(G.stage === 'home' ? 'ger' : G.stage); // the small ger is for sitting in
+  view.stage.at(where(G));
   view.stage.hero(false);
   view.setActors([{ id: G.p[0] }, { id: G.p[1], tint: G.p[0] === G.p[1] ? '#9fb0ff' : shade() }]);
   F = new Fight(G.p[0], G.p[1], view.frames, {

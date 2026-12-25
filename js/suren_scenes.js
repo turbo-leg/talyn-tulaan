@@ -1539,7 +1539,7 @@ export function surenMeets({ STANDS, AWAY, R, L, NIGHT, FACE, HEAD, flow, knock,
             // the ninth banner as it was, and somebody who once ran past it
             set: x.stage,
             hide: 'all',
-            look: { ...NIGHT, aurora: 0, tufts: 0.4 },
+            look: { ...NIGHT, aurora: 0, tufts: 0.4, air: 1 },
             build(s) {
               s.wind = 0.9;
               s.tug(0.55, 0, { ry: 0.4 });
