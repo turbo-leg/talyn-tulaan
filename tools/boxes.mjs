@@ -208,6 +208,7 @@ const join = (...b) => {
   worst = (A, B) => Math.max(...A.map((a, i) => Math.max(...a.map((v, j) => Math.abs(v - B[i][j])))));
 
 const INSET = 0.03; // what can be hit lies this far inside the drawn body
+const FEET = 0.25; // off the ground nothing below this counts, or every low kick would trip whoever lands
 const TOE = 0.05; // the tip of a boot is not worth a blow
 const DUCK = 0.15; // whoever crouches also ducks the head: the clip bends the knees more than the neck
 const REACH = [0.06, 0.04, 0.04], // a blow is this much larger than the limb: forward, up and down
@@ -300,7 +301,7 @@ export async function measure(id) {
     crouch = body(P('crouch', 30), id),
     hitC = crouch.map((b) => [...b]),
     // off the ground: from the leap to the landing, with the feet drawn up a little so that nobody is tripped in the air
-    jump = body(P('jump', 16), id).map((b) => [b[0], b[1], Math.max(b[2], 0.2), b[3]]),
+    jump = body(P('jump', 16), id).map((b) => [b[0], b[1], Math.max(b[2], FEET), b[3]]),
     launch = body(P('launch', 16), id).map((b) => grow(b, id === 'salkhi' ? 0.14 : 0.08)), // somebody in the air is a generous target
     out = { stand, crouch, hitC, jump, launch };
   if (id !== 'salkhi') for (const i of [2, 3]) crouch[0][i] -= DUCK;
@@ -331,13 +332,19 @@ export async function measure(id) {
         wide = m.sup && !m.multi ? SUPER : mv[0] === 'j' ? AIR : REACH;
       for (let f = s; f < s + a; f++) {
         // where it is now, and half a frame ago; an uppercut comes up from below, through whoever stands there
-        const put = (q) => [q[0], q[1] + (who[0][0] === 'p' ? TIP : wide[0] + (LONGER[id] || 0)), q[2] - wide[2], q[3] + wide[1]],
+        const put = (q, _, all) => [
+            q[0],
+            // only the point of a pole is shortened, or there would be holes in it
+            q[1] + (who[0][0] !== 'p' ? wide[0] + (LONGER[id] || 0) : all.every((o) => o[1] <= q[1]) ? TIP : 0),
+            q[2] - wide[2],
+            q[3] + wide[1],
+          ],
           at = (t) => who.flatMap((w) => limb(P(mv, t), w, id)[0]);
         // an uppercut comes up from below, through whoever stands there: its first key is the whole way of the hand
-        if (f === s && RISES(id, mv)) first = [f, ...(id === 'salkhi' ? [0, 1, 2] : [0, 1, 2, 3]).flatMap((k) => at(f - k)).map(put)];
+        if (f === s && RISES(id, mv)) first = [f, ...(id === 'salkhi' ? [0, 1, 2] : [0, 1, 2, 3]).flatMap((k) => at(f - k).map(put))];
         else {
           const was = at(f === s ? f : f - 0.5); // half a frame ago, so that nothing quick jumps over anybody
-          list.push([f, at(f).map((q, i) => put(join(q, was[i])))]);
+          list.push([f, at(f).map((q, i) => join(q, was[i])).map(put)]);
         }
       }
       M.hit = [...(first ? [first] : []), ...keys(list, m.multi ? 0.6 : 0.15, first ? 3 : 4, 'all')].map(([f, ...b]) => [f, ...tidy(b.map(cm))]);
@@ -347,7 +354,7 @@ export async function measure(id) {
       full = [];
     for (let f = 1; f < n; f++) {
       const b = body(P(mv, f), id, f >= s - 2 && f < s + a + 8 && id !== 'salkhi' ? legs : []);
-      full.push([f, b]);
+      full.push([f, mv[0] === 'j' ? b.map((q) => [q[0], q[1], Math.min(Math.max(q[2], FEET), q[3] - 0.05), q[3]]) : b]);
     }
     M.body = sections(full, id, mv, s, a);
     if (who.length && id !== 'salkhi') {
@@ -356,7 +363,8 @@ export async function measure(id) {
         // an uppercut goes through what it meets: its arm can be hit once it has struck
         if (mv === 'chp' && f < s + a) continue;
         const b = who.flatMap((w) => limb(P(mv, f), w, id)[1]);
-        list.push([f, b.map((q) => grow(q, -INSET - 0.01))]);
+        // whoever comes from above keeps the foot and the fist: a jump must stay worth something
+        list.push([f, b.map((q) => grow([q[0], mv[0] === 'j' ? q[0] + (q[1] - q[0]) * 0.7 : q[1], mv[0] === 'j' ? Math.min(Math.max(q[2], FEET), q[3] - 0.1) : q[2], q[3]], -INSET - 0.01))]);
       }
       M.limb = [...keys(list, 0.2, a > 6 ? 7 : 4).map(([f, ...b]) => [f, ...b.map(cm)]), [list.at(-1)[0] + 1]];
     }
