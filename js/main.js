@@ -772,7 +772,7 @@ function tales() {
   snd.music('title');
   sheet(
     () =>
-      `<h2 class="big">${t('tales')}</h2>${snd.hasVoice ? '' : `<p>${t('novoice')}</p>`}<div class="nights">${NIGHTS.map((n, i) => (far >= TALE_AFTER[i] ? `<button data-n="${i}">${i + 1}. ${tx(n.t)}</button>` : `<button disabled style="opacity:.55">${i + 1}. ${t('sealed')}</button>`)).join('')}</div>`,
+      `<h2 class="big">${t('tales')}</h2>${snd.vm?.[(L ? 'mn' : 'en') + '/night_1_0'] ? '' : `<p>${t('novoice')}</p>`}<div class="nights">${NIGHTS.map((n, i) => (far >= TALE_AFTER[i] ? `<button data-n="${i}">${i + 1}. ${tx(n.t)}</button>` : `<button disabled style="opacity:.55">${i + 1}. ${t('sealed')}</button>`)).join('')}</div>`,
     [['back', null]],
     () =>
       $$('.nights button[data-n]').forEach(

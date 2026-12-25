@@ -302,10 +302,24 @@ export class Sound {
   async voices() {
     this.vm = {};
     try {
-      const r = await fetch('assets/voice/manifest.json');
-      if (r.ok) this.vm = await r.json();
+      const r = await fetch('assets/voice/packs.json');
+      if (r.ok) ({ packs: this.packs, clips: this.vm } = await r.json());
     } catch {}
-    this.hasVoice = Object.keys(this.vm).length > 0;
+  }
+  /** a pack holds many clips, one after another (tools/packs.mjs). The last ten are kept */
+  pack(n) {
+    this.pk ??= new Map();
+    const p =
+      this.pk.get(n) ||
+      fetch('assets/voice/packs/' + this.packs[n]).then((r) => {
+        if (!r.ok) throw new Error('voice pack ' + r.status);
+        return r.arrayBuffer();
+      });
+    this.pk.delete(n);
+    this.pk.set(n, p);
+    p.catch(() => this.pk.delete(n));
+    if (this.pk.size > 10) this.pk.delete(this.pk.keys().next().value);
+    return p;
   }
   /** have these lines ready, so that nobody waits for a voice. ids in the order in which they will be heard */
   soon(ids, lang) {
@@ -324,8 +338,8 @@ export class Sound {
     return p;
   }
   async fetchClip(key) {
-    const r = await fetch('assets/voice/' + this.vm[key]);
-    const b = await this.x.decodeAudioData(await r.arrayBuffer()),
+    const [no, from, len] = this.vm[key],
+      b = await this.x.decodeAudioData((await this.pack(no)).slice(from, from + len)),
       d = b.getChannelData(0);
     let e = 0,
       n = 0;
