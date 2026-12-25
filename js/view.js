@@ -136,16 +136,25 @@ export class Actor {
     this.spd = 0.2;
     this.resetDyn = 4;
     this.face = 1;
+    if (id === 'suren') this.seated(false);
     if (id === 'suren') this.kit = new Keeper(this); // her rope, her pole, and what the ground does
   }
-  /** the cloth of a long deel cannot be bent from standing to sitting: he has a second lap, and shows one or the other */
+  /** the cloth of a long deel cannot be bent from standing to sitting: he has a second lap, and shows one or the other.
+   *  Süren has two: on is 'kneel' for a single knee on the ground, anything else that is true for crossed legs */
   seated(on, no) {
     if (this.lap === on && !no) return;
     this.lap = on;
+    const hide = !on
+      ? /^lap/
+      : this.id === 'khaan'
+        ? /^(skirt|lining|wisp|boot|sole|trouser)$/
+        : on === 'kneel'
+          ? /^(skirt|panel|trouser|lapS)$/
+          : /^(skirt|panel|trouser|boot|sole|lapK)$/;
     this.model.traverse((o) => {
       if (!o.isMesh || o.userData.ink) return;
       const n = o.material.name,
-        v = !(on ? /^(skirt|lining|wisp|boot|sole|trouser)$/ : /^lap/).test(n) && !no?.test(n);
+        v = !hide.test(n) && !no?.test(n);
       o.visible = v;
       const ink = o.parent.children.find((k) => k.userData.ink && k.geometry === o.geometry);
       if (ink) ink.visible = v;

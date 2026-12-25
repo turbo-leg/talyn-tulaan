@@ -9,7 +9,7 @@ from chars import *
 import shade
 from khaan import wide
 shade.KIND.update(iron='metal',wood='wood',twist='rope',felt='fur',band='cloth',belt='leather',trim='cloth',vest='cloth',panel='cloth')
-shade.ZONE.update(panel='skirt')
+shade.KIND.update(lapS='cloth',lapK='cloth'); shade.ZONE.update(panel='skirt',lapS='skirt',lapK='skirt')
 LEN,REST=2.2,.75                       # length of the pole; where the right hand sits on it in the rest pose
 GK=.98                                 # size of her fist
 def grip0(J,sg=1): return (J['W']+AD*.058*GK)*np.array((sg,1,1.))
@@ -95,11 +95,58 @@ def suren():
     p=Paint('suren_boot',1024,1024,'#4e3020'); p.rect(0,.90,1,.1,wh); p.rect(0,.885,1,.015,'#241510'); p.rect(0,0,1,.16,'#341f16')
     for i in range(46): x,y=rng.random(2); p.line([(x,y*.85),(x+.02*rng.random(),y*.85+.03*rng.random())],3,'#6b452f' if i%2 else '#392217',.6)
     boots(c,p.save(),top=.43,k=1.0,m=1.02)
+    laps(c,weave,deel,dk,vest,wh)
     pole(c)
     import bmesh       # close the seams of the lofts, or the outline shows a line down the back
     for ob in c.parts:
         if ob.name.split('.')[0] in('skirt','sash','collar','band'): bm=bmesh.new(); bm.from_mesh(ob.data); bmesh.ops.remove_doubles(bm,verts=bm.verts[:],dist=2e-5); bm.to_mesh(ob.data); bm.free()
     return c
+
+AWAY=3.   # metres: where the two laps are made, one behind the other
+def laps(c,weave,deel,dk,vest,wh):
+    """A long skirt cannot be bent from standing to sitting. She has two more: one spread over crossed knees, one for a single knee on the ground.
+    The game shows one of the three (js/view.js, seated). Both are made AWAY from the body, so that they do not darken it; clean() brings them back.
+    The numbers are where her knees and the ground are in the clips `sit` and `kneel`, seen from her hips."""
+    on=lambda co:{'hips':np.ones(len(co))}
+    # -- crossed legs: ground at z=.808+.052y, knees at (.285,-.418) and (-.394,-.352)
+    q=AWAY; gr=lambda y:.812+.052*y; e=lambda x,y,z,*r:ell((x,y+q,z),r); kp=lambda a,b,ra,rb:cap((a[0],a[1]+q,a[2]),(b[0],b[1]+q,b[2]),ra,rb)
+    L=S().add(e(0,.012,.955,.150,.138,.150)).add(e(-.03,-.20,.86,.27,.23,.075),.07)
+    L.add(kp((.09,-.02,.965),(.292,-.412,.925),.082,.070),.05).add(kp((-.09,-.02,.965),(-.392,-.350,.945),.082,.072),.05)
+    L.add(kp((.285,-.42,.905),(-.05,-.50,.865),.066,.062),.05).add(kp((-.385,-.36,.920),(-.02,-.49,.870),.068,.062),.05).add(e(-.05,-.20,gr(-.2)+.004,.452,.405,.028),.05)
+    wav=lambda t:1+.040*math.sin(t*5+1.9)+.022*math.sin(t*9)
+    for i in range(26): t=i/26*2*math.pi; x,y=-.05+math.sin(t)*.432*wav(t),-.20-math.cos(t)*.385*wav(t); L.add(e(x,y,gr(y)+.004,.072,.072,.013+.010*(i%2)),.03)
+    L.keep(lambda p:gr(p[:,1]-q)-p[:,2],.003)
+    x0,x1,y0,y1=-.64,.54,-.74,.36; U=lambda x,y:((x-x0)/(x1-x0),(y-y0)/(y1-y0)); p=Paint('suren_lapS',1024,1024,deel); weave(p,2600,('#6f5e52','#4a3d36','#7d6b5d'))
+    ring=lambda k:[U(-.05+math.sin(t)*.50*k*wav(t),-.20-math.cos(t)*.452*k*wav(t)) for t in np.linspace(0,2*math.pi,160)]
+    p.line(ring(.985),64,wh); p.line(ring(.905),9,dk)
+    for a,b in((-.62,-.10),(.10,.62)):         # the two front panels of the felt coat, one over each thigh, folded back
+        P=[U(math.sin(t)*r*1.06-.01,-.0-math.cos(t)*r) for r,ts in((.10,np.linspace(a,b,6)*1.5),(.37,np.linspace(b,a,10)*1.9)) for t in ts]; p.poly(P,vest); p.line(P+[P[0]],15,wh)
+    def uvs(V,N):          # seen from above; what stands up from the ground keeps clear of the white edge
+        x,y=V[:,0]+.05,V[:,1]-q+.20; k=1-.26*np.clip((V[:,2]-gr(V[:,1]-q)-.028)/.03,0,1)*np.clip((np.hypot(x,y*1.1)-.2)/.15,0,1); return np.stack([(x*k-.05-x0)/(x1-x0),(y*k-.20-y0)/(y1-y0)],1),False
+    c.mat('lapS',tex=p.save()); c.part('lap',sculpt(L,(-.64,-.74+q,.70),(.54,.30+q,1.115),.0078),'lapS',[],weights=on,uv=uvs,tris=4200,smooth=1)
+    # -- one knee: ground at z=.4455-.069y, the left knee up at (.218,-.444,.988), the right one on the ground at (-.357,.024)
+    q2=2*AWAY; ss=lambda t:(lambda u:u*u*(3-2*u))(np.clip(t,0,1)); gd=lambda y:.449-.069*y
+    hem=lambda x,y:gd(y)+.215*ss((-.06-y)/.30)*ss((x+.26)/.34)+.012*np.sin(np.arctan2(x,-y)*7)      # it hangs off the raised knee and lies on the ground behind her
+    e=lambda x,y,z,*r:ell((x,y+q2,z),r); kp=lambda a,b,ra,rb:cap((a[0],a[1]+q2,a[2]),(b[0],b[1]+q2,b[2]),ra,rb)
+    K=S().add(e(0,.004,1.02,.150,.136,.115)).add(kp((.075,-.02,.975),(.216,-.425,.975),.098,.078),.05).add(kp((-.06,.0,.95),(-.325,.02,.66),.118,.095),.06).add(kp((0,.05,.93),(-.06,.25,.56),.135,.15),.06)
+    path=curve([(.262,-.400),(.215,-.478),(.13,-.44),(-.02,-.315),(-.20,-.175),(-.365,-.055),(-.425,.06),(-.36,.22),(-.20,.37),(.0,.40),(.13,.29),(.20,.10),(.262,-.14),(.285,-.32),(.262,-.400)],56)
+    top=curve([(.95,0),(.965,0),(.90,0),(.80,0),(.72,0),(.66,0),(.63,0),(.62,0),(.60,0),(.60,0),(.68,0),(.80,0),(.90,0),(.95,0),(.95,0)],56)
+    for i,(P,h_) in enumerate(zip(path[:-1],top)): x,y=float(P[0]),float(P[1]); r=.030 if i%3 else .046; K.add(kp((x*.93,y*.93,float(h_[0])),(x,y,float(hem(x,y))-.03),r*.9,r),.045)
+    K.add(kp((-.05,-.12,.86),(-.10,-.05,.60),.13,.16),.08).add(e(-.10,.14,gd(.14)+.01,.36,.32,.045),.05)
+    K.add(kp((.13,-.31,.84),(-.12,-.15,.74),.085,.10),.06).add(e(-.09,.36,gd(.36)+.09,.21,.155,.15),.06).add(kp((-.29,.08,.64),(-.21,.30,.55),.115,.12),.07).add(kp((.12,.0,.86),(.02,.22,.60),.12,.13),.06)
+    K.keep(lambda p:hem(p[:,0],p[:,1]-q2)-p[:,2],.004)
+    def uvk(V,N):
+        x,y,z_=V[:,0],V[:,1]-q2,V[:,2]; u=np.arctan2(x,-(y+.03))/(2*math.pi)+.5; h_=hem(x,y); return np.stack([u,np.clip((1.06-z_)/np.maximum(1.06-h_,.1),.002,.998)],1),1
+    p=Paint('suren_lapK',2048,512,deel); weave(p,2600,('#6f5e52','#4a3d36','#7d6b5d')); p.rect(0,.90,1,.10,wh); p.rect(0,.885,1,.015,dk)
+    for a,b in((.02,.235),(.265,.485),(.515,.735),(.765,.98)): P=[(a,0),(b,0),(b-.012,.50),(a+.012,.50)]; p.poly(P,vest); p.line([P[1],P[2],P[3],P[0]],20,wh)
+    c.mat('lapK',tex=p.save()); c.part('lap',sculpt(K,(-.54,-.60+q2,.38),(.40,.58+q2,1.11),.0082),'lapK',[],weights=on,uv=uvk,tris=5200,smooth=1)
+
+def clean(c):
+    """both laps go back to their places"""
+    me=c.body.data
+    for n,d in(('lapS',AWAY),('lapK',2*AWAY)):
+        k={i for i,m in enumerate(me.materials) if m.name.startswith(n)}
+        for v in {v for p in me.polygons if p.material_index in k for v in p.vertices}: me.vertices[v].co.y-=d
 
 def pole(c):
     """dark wood, thinner where hands have been for eight hundred years; iron at both ends; the hoop is empty"""

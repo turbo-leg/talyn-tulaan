@@ -152,6 +152,7 @@ function stride(a, arms, k = 1) {
     kR: [Math.max(0, s) * 14, 0, 0],
   };
 }
+const IDLE_HANDS = () => ({ aL: [-34, 0, -30], fL: [0, -52, 0], hL: [0, 0, 0], aR: [-34, 0, 30], fR: [0, 52, 0], hR: [0, 0, 0] });
 const PART = Object.fromEntries(Object.entries(SHORT).map(([k, n]) => [n, k]));
 const _a = Q(),
   _b = Q(),
@@ -623,6 +624,9 @@ export const MAKE = {
   },
 };
 
+/** which lap a long skirt needs for what somebody does: none, crossed legs, one knee (Actor.seated in js/view.js) */
+const LAP = (what) => (/^sit/.test(what) ? 'sit' : /^(kneel|knee)$/.test(what) ? 'kneel' : false);
+
 // ---------- the director
 const STILL = matchMedia('(prefers-reduced-motion:reduce)');
 export class Cine {
@@ -815,11 +819,13 @@ export class Cine {
     a.expr = undefined;
     a.express(null);
     a.bare = a.id === 'suren' && !!q.without?.test('blade'); // where the others leave a weapon outside, she leaves the pole
-    if (a.id === 'khaan') a.seated(/^sit/.test(q.do), q.without);
-    else
+    if (a.id === 'khaan' || a.id === 'suren') {
+      a.lap = undefined;
+      a.seated(LAP(q.do), a.bare ? new RegExp(`${q.without.source}|^(wood|iron)$`) : q.without);
+    } else
       a.model.traverse((o) => {
         if (o.isMesh && !o.userData.ink) {
-          const hid = !!q.without && (q.without.test(o.material.name) || (a.bare && /^(wood|iron)$/.test(o.material.name)));
+          const hid = !!q.without?.test(o.material.name);
           o.visible = !hid;
           const ink = o.parent.children.find((k) => k.userData.ink && k.geometry === o.geometry);
           if (ink) ink.visible = !hid;
@@ -832,8 +838,8 @@ export class Cine {
   /** start doing something: a clip of the model, or one of the poses above */
   act(a, what, now) {
     a.doing = what;
-    if (a.id === 'khaan' && !now) a.seated(/^sit/.test(what));
-    const own = (a.id === 'khaan' || (a.id === 'suren' && !a.bare)) && a.fd[what]; // these two have clips for it, the others only poses
+    if ((a.id === 'khaan' || a.id === 'suren') && !now) a.seated(LAP(what));
+    const own = (a.id === 'khaan' || (a.id === 'suren' && (!a.bare || LAP(what)))) && a.fd[what]; // these two have clips for it, the others only poses
     if (a.id === 'salkhi') what = { walk: 'walkF', kneel: 'crouch' }[what] || (POSE[what] ? 'idle' : what);
     if (POSE[what] && !own) {
       a.show = a.fd.idle ? 'idle' : 'win';
@@ -845,7 +851,7 @@ export class Cine {
       a.base = null;
       a.show = what;
       if (!now) a.tt = 0;
-      else a.poses = [];
+      else a.poses = a.bare && LAP(what) ? [[IDLE_HANDS, 1]] : []; // her clips hold a pole that is not there
     }
   }
   rig(a, dt) {
