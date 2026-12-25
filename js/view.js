@@ -11,6 +11,7 @@ import { Stage } from './stage.js';
 import { FX, Trail } from './fx.js';
 import { extras } from './outcome.js';
 import { Granny } from './dolgor.js';
+import { Keeper } from './suren.js';
 import { Brute } from './brute.js';
 import { Wear } from './wear.js';
 import { CHARS, ORDER, CINE } from './data.js';
@@ -34,6 +35,8 @@ const LOOP = {
     plead: 1,
     stance: 1,
     knee: 1,
+    stand: 1,
+    kneel: 1,
   },
   SOFT = {
     braid: [0.1, 0.1, 0.5],
@@ -133,6 +136,7 @@ export class Actor {
     this.spd = 0.2;
     this.resetDyn = 4;
     this.face = 1;
+    if (id === 'suren') this.kit = new Keeper(this); // her rope, her pole, and what the ground does
   }
   /** the cloth of a long deel cannot be bent from standing to sitting: he has a second lap, and shows one or the other */
   seated(on, no) {
@@ -150,6 +154,7 @@ export class Actor {
   dispose() {
     this.wear?.dispose();
     this.boy?.dispose();
+    this.kit?.dispose();
     this.root.removeFromParent();
     this.trail.m.removeFromParent();
     this.trail2.m.removeFromParent();
@@ -250,6 +255,7 @@ export class Actor {
     this.past.push(n);
     if (k > 0 && this.past.length >= 2) {
       T.image.data.set(this.past[0]);
+      this.kit?.stiff(T.image.data, S);
       T.needsUpdate = true;
       this.look.smear.value = k;
     } else this.look.smear.value *= 0.4;
@@ -347,6 +353,16 @@ const SHOTS = {
     [126, 4.6, 0.7, 4.2, 2.6, 1.0],
     [158, 3.6, 1.0, 4.4, 2.3, 1.1],
   ],
+  suren: [
+    [0, 1.2, 1.1, 4.6, 1.15, 1.15],
+    [16, 2.7, 0.8, 3.4, 1.0, 1.1],
+    [38, 0.6, 0.5, 3.7, 0.8, 0.75],
+    [54, 0.9, 0.9, 4.4, 0.9, 0.95],
+    [84, -0.5, 0.35, 5.0, 0.6, 1.5],
+    [117, 1.0, 0.9, 5.4, 1.1, 1.15],
+    [152, 2.4, 0.9, 5.0, 1.2, 1.0],
+    [178, 1.0, 1.25, 3.4, 0.25, 1.4],
+  ],
   // from the side, then back: the wall behind them is the picture
   dolgor: [
     [0, 0.9, 1.1, 3.4, 0.6, 1.0],
@@ -411,7 +427,7 @@ export class View {
   }
   async load(onProgress) {
     const names = [...ORDER, 'dolgor', 'boy', 'khaan', 'props'],
-      total = 34.9e6,
+      total = 39.7e6,
       got = {};
     const L = new GLTFLoader();
     this.frames = await (await fetch('assets/frames.json')).json();
@@ -628,6 +644,7 @@ export class View {
       st = this.stage;
     for (const e of F.events) {
       this.kit?.event(e);
+      for (const a of this.actors) a.kit?.event(e);
       this.brute.event(e, F);
       switch (e.type) {
         case 'block':
@@ -838,7 +855,7 @@ export class View {
     }
   }
   spawn(q) {
-    if (this.kit?.spawn(q)) return;
+    if (this.kit?.spawn(q) || this.actors.some((a) => a.kit?.spawn(q))) return;
     const fx = this.fx,
       st = this.stage;
     if (q.kind === 'bolt') {
@@ -920,7 +937,7 @@ export class View {
                   : p.state === 'grab' || p.state === 'thrown' || p.state === 'cine'
                     ? 4
                     : 7;
-      if (/^(salkhi|dolgor)$/.test(p.id) && F.phase === 'intro' && F.round === 1 && F.pt < a.fd.intro.n) a.play('intro', F.pt, 6);
+      if (/^(salkhi|dolgor|suren)$/.test(p.id) && F.phase === 'intro' && F.round === 1 && F.pt < a.fd.intro.n) a.play('intro', F.pt, 6);
       else a.play(this.pose ? this.pose(p) : p.clip, p.f, bl);
       this.brute.body(a, p); // bounce and skid
       const sh = p.state === 'guard' ? 0.016 : a.shiver || 0,
@@ -969,7 +986,9 @@ export class View {
       if (a.boy) this.rider(a, F, p);
       const fd = p.move && p.fd[p.move],
         live = fd && p.stop <= 0 && p.f >= fd.s - 3 && p.f <= fd.s + fd.a + 2,
-        blade = p.id === 'tomor' && /^(hp|chp|jp|s1|s2|s3|sup1|sup3)$/.test(p.move || ''),
+        blade =
+          (p.id === 'tomor' && /^(hp|chp|jp|s1|s2|s3|sup1|sup3)$/.test(p.move || '')) ||
+          (p.id === 'suren' && /^(hp|hk|chp|chk|jp|s2|sup3)$/.test(p.move || '')),
         m = p.move && p.mv(p.move),
         strong = m && (m.heavy || blade);
       if (live && blade) {

@@ -30,6 +30,8 @@ const STYLE = {
   tomor: { want: 1.2, press: 1, zone: 0, jump: 0.8, hold: 0.9, back: 0.8, dash: 1 },
   tselmeg: { want: 2.2, press: 0.8, zone: 2.2, jump: 0.7, hold: 0.7, back: 1.5, dash: 0.6 },
   salkhi: { want: 1.6, press: 1.2, zone: 0.7, jump: 1.3, hold: 0.6, back: 1.6, dash: 1.8 },
+  // she keeps people at the end of the pole and does not like it when they come inside
+  suren: { want: 1.9, press: 0.75, zone: 1.2, jump: 0.25, hold: 0.6, back: 1.5, dash: 0.45 },
   // she has told this story before: she waits, and she knows what comes next
   dolgor: { want: 1.5, press: 0.8, zone: 1.3, jump: 0.12, hold: 0.9, back: 0.7, dash: 0.4 },
   mangas: { want: 0.7, press: 1.5, zone: 0.3, jump: 0.6, hold: 1.4, back: 0.2, dash: 1 },
@@ -53,7 +55,7 @@ const BTN = {
 };
 const COST = { sup1: 100, sup: 200, sup3: 300 };
 // frame at which a projectile leaves the hand, where frames.json does not say
-const LEAVES = { salkhis1: 14, salkhisup: 32 };
+const LEAVES = { salkhis1: 14, salkhisup: 32, surens1: 20, surensup: 46 };
 const KITS = {};
 /** frame data of a fighter, read once: start-up, reach, danger on block */
 function kitOf(p) {
@@ -74,6 +76,7 @@ function kitOf(p) {
           adv: { tselmegs2: 9, mangass2: 2.2 }[p.id + k] || adv || 0, // how far it carries
           speed: { tselmegs2: 9, mangass2: 0.5 }[p.id + k] || m.adv?.[2] || 0,
           shot,
+          near: m.box?.[0] || 0, // a long weapon misses whoever stands inside it
           hold: !!m.grab || k === 'throw',
           low: m.low,
           over: m.over,
@@ -502,7 +505,7 @@ export class AI {
       if (c.shot || !BTN[k] || k === 'clp' || (COST[k] && (p.meter < COST[k] || k === 'sup' || !this.may(k)))) continue;
       const extra = gap - c.far,
         need = c.s + 1 + (extra > 0 ? (c.speed ? extra / c.speed : 99) : 0);
-      if (extra > c.adv - 0.1 || need > t) continue;
+      if (extra > c.adv - 0.1 || need > t || c.near > gap + 2 * o.c.w) continue;
       let v = LIGHT.test(k) ? 95 : k === 'hp' ? 190 : k === 'hk' ? 180 : k === 'chp' ? 200 : k === 'chk' ? 100 : c.dmg * 1.1;
       if (k === 'sup3') v = 330;
       else if (COST[k]) v = p.meter >= 250 ? 150 : 210;
@@ -713,9 +716,10 @@ export class AI {
         shot: S.zone * (1 - 0.6 * Math.min(1, (this.hab.jump / 5) * learn)),
         leap: p.id === 'mangas' ? 0.5 : p.id === 'salkhi' ? 0.8 : p.id === 'tselmeg' ? 0.25 : 0,
         wind: p.st >= 5 ? 0.45 * K.wind * (S.press + shots) : 0,
-        sup: p.meter >= 200 && this.may('sup') && gap < 3.4 && /^(nomin|tselmeg|tomor|salkhi|dolgor)$/.test(p.id) ? 0.25 * learn : 0,
+        sup: p.meter >= 200 && this.may('sup') && gap < 3.4 && /^(nomin|tselmeg|tomor|salkhi|dolgor|suren)$/.test(p.id) ? 0.25 * learn : 0,
         song: p.id === 'dolgor' && this.may('sup1') && p.meter >= 100 && gap < 3.6 ? 0.35 * learn : 0,
         reel: p.id === 'dolgor' && gap < 2.75 ? 0.9 : 0, // the strands bring them to her
+        reach: p.id === 'suren' && gap < 2.6 ? 1.3 : 0, // nobody else can touch anybody from here
         rest: 0.5 * S.back + (1 - learn) * 1.4,
       };
       switch (this.pick(w)) {
@@ -750,6 +754,9 @@ export class AI {
           break;
         case 'reel':
           this.plan({ n: 2, ...BTN.s2 });
+          break;
+        case 'reach':
+          this.plan({ n: 2, ...BTN[gap < 2.2 && this.r() < 0.5 ? 's3' : 's2'] });
           break;
         default:
           this.plan({ n: 16 + this.r() * 14, dir: this.r() < 0.35 * S.back ? -1 : 0 });
@@ -810,19 +817,23 @@ export class AI {
                         : this.r() < 0.5
                           ? 's2'
                           : 's1'
-                      : p.id === 'mangas'
-                        ? gap < 1.4
-                          ? 's3'
-                          : 's1'
-                        : p.id === 'tomor'
-                          ? this.r() < 0.6
-                            ? 's1'
-                            : 's3'
-                          : this.r() < 0.7
-                            ? 's1'
-                            : p.id === 'tselmeg'
-                              ? 's2'
+                      : p.id === 'suren'
+                        ? gap > 1.45
+                          ? this.pick({ s1: 1, s2: 0.9, s3: 0.9 })
+                          : 's3'
+                        : p.id === 'mangas'
+                          ? gap < 1.4
+                            ? 's3'
+                            : 's1'
+                          : p.id === 'tomor'
+                            ? this.r() < 0.6
+                              ? 's1'
                               : 's3'
+                            : this.r() < 0.7
+                              ? 's1'
+                              : p.id === 'tselmeg'
+                                ? 's2'
+                                : 's3'
             ],
           });
           break;

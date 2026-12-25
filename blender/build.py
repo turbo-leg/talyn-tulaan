@@ -3,6 +3,7 @@ import chars, shade, horse
 try: import moves
 except ImportError: moves=None
 import khaan; chars.ALL['khaan']=khaan.khaan
+import suren; chars.ALL['suren']=suren.suren
 for n in (sys.argv[1:] or [*chars.ALL,'salkhi']):
     t=time.time(); c=(chars.ALL.get(n) or horse.model)(); c.finish(); shade.shade(c)
     if n=='khaan': khaan.clean(c)

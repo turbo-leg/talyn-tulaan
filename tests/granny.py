@@ -2,7 +2,7 @@
 from st3h import *
 import sys
 OUT=ROOT+'/tests/out/'; os.makedirs(OUT,exist_ok=True)
-START='''(o)=>{const T=TT;T.G.auto=1;T.G.mode='story';T.G.p=[o.me||'khuder','dolgor'];T.G.S={me:o.me||'khuder',ch:9,got:o.got||['hair','curd','fat','bone'],met:[],flags:{end:o.end||'strike'}};T.G.C=o.C;T.G.stage='home';T.G.half=o.half||0;T.G.leg=0;T.G.carry=null;T.fight();return JSON.stringify(T.F.opt)}'''
+START='''(o)=>{const T=TT;T.G.auto=1;T.G.mode='story';T.G.p=[o.me||'khuder','dolgor'];T.G.S={me:o.me||'khuder',ch:10,got:o.got||['hair','curd','fat','bone'],met:[],flags:{end:o.end||'strike'}};T.G.C=o.C;T.G.stage='home';T.G.half=o.half||0;T.G.leg=0;T.G.carry=null;T.fight();return JSON.stringify(T.F.opt)}'''
 SET='''async()=>{const s=await import('./js/saga.js');window.CC=s.SAGA.at(-1)}'''
 def begin(pg,**o): pg.evaluate(SET); return pg.evaluate('o=>{const f='+START+';o.C=window.CC;return f(o)}',o)
 STEP='''([n,a,b])=>{const F=TT.F,V=TT.view;for(let i=0;i<n&&TT.F===F;i++){F.step([a||{},b||{}]);V.events(F,()=>{});V.sync(F);V.camera(1/60);V.stage.update(1/60,V.camT.x)}}'''

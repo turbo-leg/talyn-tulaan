@@ -44,6 +44,14 @@ export const TRIALS = {
     { n: ['Second lap', 'Хоёр дахь тойрог'], s: 'hk s2 wind lp hp 2hp ' + AIR },
     { n: ['He fell off again', 'Дахиад л унав'], s: 'lk hp hk wind hp s3 sup3' },
   ],
+  suren: [
+    { n: ['Mind the iron', 'Төмрөөс болгоомжил'], s: 'lp hp s2' },
+    { n: ['A knock on the ground', 'Газрыг тогших'], s: 'lk hp hk s1' },
+    { n: ['Up from the grass', 'Өвсөн дундаас'], s: 'lk hp 2hp ' + AIR },
+    { n: ['Come here', 'Нааш ир'], s: 'hp s3 sup1' },
+    { n: ['Ride the wind', 'Салхи унах'], s: 'lk hp hk wind lp hp 2hp ' + AIR },
+    { n: ['For the ninth', 'Ес дэхийн төлөө'], s: 'lk hp s3 wind hp hk sup3' },
+  ],
   mangas: [
     { n: ['A small bite', 'Жаахан хазах'], s: 'hp s3' },
     { n: ['Dinner is hot', 'Хоол халуун байна'], s: 'lk hp hk s1' },

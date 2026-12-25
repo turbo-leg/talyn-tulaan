@@ -533,6 +533,48 @@ export const SYNTH = {
     throat(S, t, 0.24, 230, 0.3 * v, o, [430, 820, 2300]);
     S.noise(t + 0.12, 0.14, 1100, 600, 0.8, 0.12 * v, 'bandpass', o);
   },
+  pole(S, t, v, o) {
+    // seasoned wood on a body: a knock with a short hollow note, and the weight behind it
+    click(S, t, 0.5 * v, o, 2400);
+    S.noise(t, 0.05, 1500, 420, 1.2, 0.8 * v, 'bandpass', o);
+    [1, 2.7, 5.1].forEach((m, i) =>
+      S.tone(t, 0.11 / (1 + i * 0.7), 168 * m * rnd(0.97, 1.03), 160 * m, (0.4 * v) / (1 + i * 1.4), 'triangle', o),
+    );
+    thud(S, t, 0.24, 54, 0.95 * v, o);
+  },
+  swing_pole(S, t, v, o) {
+    S.noise(t, 0.24, 190 * rnd(0.9, 1.1), 860, 2.2, 0.36 * v, 'bandpass', o);
+    S.noise(t + 0.06, 0.16, 1500, 520, 1.4, 0.09 * v, 'bandpass', o);
+  },
+  plant(S, t, v, o) {
+    // two metres of wood put down hard: the knock, the ground under it, and iron that goes on ringing a little
+    click(S, t, 0.6 * v, o, 1500);
+    [1, 2.4].forEach((m, i) => S.tone(t, 0.16, 118 * m, 108 * m, (0.5 * v) / (1 + i), 'triangle', o));
+    thud(S, t, 0.7, 30, 1.2 * v, o);
+    S.noise(t, 0.22, 380, 70, 0.6, 0.8 * v, 'bandpass', o);
+    ring(S, t + 0.01, 0.6, 910, 0.035 * v, o, [1, 1.52, 2.41]);
+    grit(S, t + 0.05, 9, 0.5, 0.2 * v, o);
+  },
+  hairwind(S, t, v, o) {
+    // wind in long hair: many thin whispers that come and go together, and then are not there
+    S.noise(t + 0.06, 0.9, 700, 2600, 1.6, 0.26 * v, 'bandpass', o);
+    for (let i = 0; i < 7; i++)
+      S.noise(t + 0.1 + i * 0.085, 0.42, rnd(2600, 3600), rnd(4200, 6200), 7, 0.16 * v * rnd(0.5, 1), 'bandpass', o);
+    S.noise(t + 0.2, 0.7, 240, 150, 0.7, 0.2 * v, 'lowpass', o);
+  },
+  rope(S, t, v, o) {
+    S.noise(t, 0.16, 900, 3400, 2.6, 0.5 * v, 'bandpass', o);
+    for (let i = 0; i < 5; i++) S.noise(t + 0.13 + i * 0.022, 0.03, rnd(700, 1200), 600, 6, 0.42 * v, 'bandpass', o); // it bites
+  },
+  hey_suren(S, t, v, o) {
+    // she lets a breath go; she does not shout
+    S.noise(t, 0.15, 1500, 900, 0.8, 0.34 * v, 'bandpass', o);
+    throat(S, t + 0.02, 0.15, 196, 0.34 * v, o, [560, 1080, 2500]);
+  },
+  ow_suren(S, t, v, o) {
+    throat(S, t, 0.2, 176, 0.32 * v, o, [420, 900, 2300]);
+    S.noise(t + 0.08, 0.16, 1000, 520, 0.8, 0.16 * v, 'bandpass', o);
+  },
   ui_move(S, t, v, o) {
     S.noise(t, 0.018, 2300, 1500, 5, 0.5 * v, 'bandpass', o);
     S.tone(t, 0.035, 720, 640, 0.1 * v, 'triangle', o);
@@ -548,6 +590,10 @@ export const GAIN = {
   swing_l: 5,
   swing_h: 5,
   swing_blade: 4.5,
+  swing_pole: 4.6,
+  hairwind: 2.6,
+  rope: 1.8,
+  plant: 0.85,
   cloth: 3.4,
   bow_draw: 9,
   falcon: 3,
@@ -591,6 +637,9 @@ export const MIX = [
   [/^(cheer|ooh)/, 0.5],
   [/^(hoof|strand)/, 0.4],
   [/^(wind|neigh)/, 0.6],
+  [/^hairwind/, 0.42],
+  [/^rope/, 0.5],
+  [/^(land|bow_draw|vanish)/, 0.45],
   [/^(land|bow_draw|vanish|skid|bounce|whistle|shelf)/, 0.45],
   [/^(wrong|pin|rip)/, 0.6],
   [/^(hey|ow)_/, 0.7],
