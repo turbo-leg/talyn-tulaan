@@ -4,7 +4,9 @@
 import * as THREE from 'three';
 import { toonUniforms } from './toon.js';
 const TAU = Math.PI * 2,
-  FONT = "'Sofia Sans Extra Condensed','Arial Narrow',sans-serif";
+  FONT = "'Talyn Big','Sofia Sans Extra Condensed','Arial Narrow',sans-serif";
+// a canvas does not wait for a font, so the two Mongolian letters are asked for early
+typeof document === 'undefined' || document.fonts?.load("italic 900 40px 'Talyn Big'", 'ӨҮөү').catch(() => {});
 /** the same scraps in the same places when the window changes its shape */
 export const rng = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 
