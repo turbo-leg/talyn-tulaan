@@ -1,6 +1,7 @@
 # One night of the story is one place at one hour. For every chapter: the last picture before the fight, the first picture of the fight,
 # the last one, and the first one after it, must agree in place, light, sky, wind (and the first two in where people stand).
 #   python3 tests/places.py                      all chapters, numbers only (rendering off)
+#   python3 tests/places.py heroes               the same with every hero, who each have other openings
 #   python3 tests/places.py sheet [WxH] [ids]    the same walk with pictures: tests/out/places_<WxH>.jpg, one row a chapter
 # ids: 1 1e 2 3 4 5 6 6b 7 8 8z 8y 9 9s 9t 10, and 1h 5h: the same night on a hero's own ground (SHADE)
 from st3h import *
@@ -37,6 +38,7 @@ JS='''window.PL={
  win(){const F=TT.F;let n=0,q=null;while(TT.F===F&&TT.G.screen==='hud'&&F.phase!=='end'&&n++<9000){if(F.phase==='fight'){F.p[0].hp=Math.max(F.p[0].hp,300);if(F.opt.survive)F.clock=Math.min(F.clock,3);else{F.p[1].hp=Math.min(F.p[1].hp,40);F.p[0].dmgMul=6;if(F.p[0].free&&F.pt%20===0&&!F.p[1].dead){F.p[0].x=F.p[1].x-1*Math.sign(F.p[1].x-F.p[0].x||1);F.start(F.p[0],'hp')}}}TT.tick();if(TT.G.screen==='hud'&&F.phase!=='end')q=this.light()}return q},
 }'''
 MET=['khuder','salkhi','nomin','tomor','tselmeg','suren','erkhem']
+HEROES=['khuder','nomin','tomor','tselmeg','salkhi','suren','erkhem','zairan']
 def diff(a,b,tol=.035):
     out=[]
     for k in a:
@@ -49,7 +51,7 @@ def diff(a,b,tol=.035):
     return out
 def walk(pg,key,look):
     """one chapter from its first line to the first line after the fight; look(name) is called where there is something to see"""
-    ch,me,flags=CH[key]; R={}; ev=pg.evaluate
+    key,_,h=key.partition('@'); ch,me,flags=CH[key]; me=h or me; R={}; ev=pg.evaluate
     ev('([a,b,c,d])=>PL.begin(a,b,c,d)',[ch,me,flags,MET[:2] if ch==1 else MET]); R['told']=ev('PL.light()'); ev('PL.to(.97)'); look('told')
     ev('PL.last()'); R['told2']=ev('PL.light()'); look('told2'); ev('PL.play()')
     if ev('!!TT.cut'):
@@ -64,11 +66,13 @@ def walk(pg,key,look):
         if i<legs-1: ev('TT.storyWon()'); ev('()=>{TT.tick();PL.draw()}'); R['leg2']=ev('PL.light()')
     ev('()=>{for(let i=0;i<40&&TT.G.screen==="win";i++){TT.out.update(1/60);PL.draw()}}'); R['victory']=ev('PL.light()'); look('victory')
     ev('async()=>{if(TT.G.screen!=="cut")TT.storyWon();while(!TT.cut||TT.cut.busy)await PL.wait()}'); R['after']=ev('PL.light()'); ev('PL.to(.3)'); look('after')
-    ev('PL.to(.97)'); R['after2']=ev('PL.light()'); look('after2'); return R
+    ev('PL.to(.97)'); R['after2']=ev('PL.light()'); look('after2'); R['me']=me; return R
 if __name__=='__main__':
     A=sys.argv[1:]; pics=A[:1]==['sheet']; A=A[1:] if pics else A; size='640x360'
     if A and 'x' in A[0]: size=A.pop(0)
-    W,H=map(int,size.split('x')); ids=A or list(CH); bad=[]; rows=[]; os.makedirs(ROOT+'/tests/out',exist_ok=True)
+    W,H=map(int,size.split('x')); ids=A or list(CH)
+    if ids==['heroes']: ids=[f'{c}@{h}' for h in HEROES for c in('1','2','3','4','5','6','6b','7','8','8z','9','9s')]
+    bad=[]; rows=[]; os.makedirs(ROOT+'/tests/out',exist_ok=True)
     with sync_playwright() as p:
         b,pg=game(p,W if pics else 320,H if pics else 180); pg.on('pageerror',lambda e:errs.append(str(e))); pg.evaluate(JS); pg.evaluate('()=>{TT.R=TT.view.render.bind(TT.view);TT.view.render=()=>{};TT.view.fade=0}')
         for key in ids:
@@ -76,11 +80,11 @@ if __name__=='__main__':
             def look(n):
                 if not pics: return
                 pg.evaluate('TT.R(1e-6)'); row.append(Image.open(io.BytesIO(pg.screenshot(type='jpeg',quality=88))).resize((W*320//max(W,H),H*320//max(W,H))) if W>H else Image.open(io.BytesIO(pg.screenshot(type='jpeg',quality=88))).resize((180,int(180*H/W))))
-            r=walk(pg,key,look); rows.append(row); print(f"{key:3} {CH[key][1]:8} told {r['told']['id']}/{r['told']['time']}  fight {r['first']['id']}/{r['first']['time']}  after {r['after']['id']}/{r['after']['time']}  wind {r['first']['wind'][0]}",flush=True)
+            r=walk(pg,key,look); rows.append(row); print(f"{key:3} {r['me']:8} told {r['told']['id']}/{r['told']['time']}  fight {r['first']['id']}/{r['first']['time']}  after {r['after']['id']}/{r['after']['time']}  wind {r['first']['wind'][0]}",flush=True)
             for a,c in(('told','before'),('before','first'),('first','mid'),('first','last'),('last','victory'),('last','after')):
                 d=diff(r[a],r[c])
                 if d:
-                    why=ALLOWED.get((key,a,c)); print('     ','allowed' if why else 'BAD',a,'->',c,d,why or '')
+                    why=ALLOWED.get((key.split('@')[0],a,c)); print('     ','allowed' if why else 'BAD',a,'->',c,d,why or '')
                     if not why: bad.append((key,a,c))
             m=max([abs(x-y) for x,y in zip(r['men0'][0],r['men1'][0])]+[abs(x-y) for q,w in zip(r['men0'][1],r['men1'][1]) for x,y in zip(q[1:],w[1:])])
             if key!='10' and (not r['matched'] or m>.06): print('      BAD people or camera jump',round(m,3),r['matched'],r['men0'],r['men1']); bad.append((key,'men'))
