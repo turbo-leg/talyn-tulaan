@@ -1455,28 +1455,32 @@ export function zairanMeets({ AWAY, R, L, HEAD, door, held, DIM }) {
         flip(m, [
           low(x, { over: gives }),
           at(x, {
+            // he has taken it. And something that stands behind him has opened its arms
             at: 0.42,
-            cast: { o: { id: 'erkhem', x: 0, z: 0, yaw: 0.35, do: 'stand', gaze: [1.6, 1.4, 2.0], mood: 'rest', talks: false } },
+            cast: {
+              o: { id: 'erkhem', x: -0.52, z: 0, yaw: R - 0.45, do: 'stand', gaze: 'z', mood: 'rest', talks: false },
+              z: { ...Z, x: 0.55, z: 0, yaw: L + 0.45, do: 'stand', tt: 30, rate: 0.2, gaze: 'o', over: gives, talks: true },
+            },
             build(s) {
               still(s);
-              s.arm = DARK.arm(s.g);
-              s.arm.visible = true;
-              s.sfx('hollow', 0.8);
+              s.over(
+                'o',
+                touch(m > 0 ? 'R' : 'L', (o) => s.a.z.at('handR', o).add(_z.set(-0.07 * m, 0.03, 0.03))),
+                1,
+                1,
+              );
+              s.sfx('caught', 0.8);
             },
-            run(s) {
-              // up out of the ground, and shut round his wrist
-              const u = s.arm.material.uniforms,
-                h = s.a.o.at(m > 0 ? 'handR' : 'handL', _p),
-                H = 2.3 * 1.3;
-              s.arm.scale.set(1.3, 1.3, 1);
-              s.arm.position.set(h.x, H / 2, h.z + 0.14);
-              u.t.value = s.life;
-              u.g.value = ((h.y - 0.2) / (0.7 * H)) * (0.15 + 0.85 * span(s.u, 0, 0.42));
-              u.f.value = 0.8 * span(s.u, 0.5, 0.66);
-              u.lit.value = 0.15 + 0.5 * span(s.u, 0.5, 0.56) * (1 - span(s.u, 0.6, 0.8));
-              if (s.u > 0.52 && !s.shut) ((s.shut = 1), s.sfx('caught', 0.8));
-            },
-            cam: cam([0.35, 0.9, 3.4], [0.3, 0.95, 3.1], [-0.08, 1.4, 0], 35, [-0.1, 1.48, 0], 0.72),
+            on: [
+              [0.3, (s) => s.sfx('hush', 0.8)],
+              [0.62, (s) => s.gaze('o', [-0.9 * m, 1.8, 0.6])],
+            ],
+            run: (s) =>
+              ask(s, {
+                shade: 0,
+                wall: { x: -1.2 * m, y: 1.95, z: -1.3, k: 0.86, n: 1, arms: span(s.u, 0.25, 0.7), a: 0.94 * span(s.u, 0.16, 0.5) },
+              }),
+            cam: cam([0.1, 0.6, 4.6], [0.0, 0.62, 4.3], [-0.1, 1.42, 0], 36, [-0.05, 1.45, 0], 1.25),
           }),
         ]),
     },

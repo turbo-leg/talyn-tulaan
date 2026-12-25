@@ -74,7 +74,6 @@ const mesh = (scene, w, h, frag, uni, order) => {
 export const DARK = {
   inside: (g) => mesh(g, 0.4, 0.4, INSIDE, { t: 0, eye: 0, stir: 0.5, look: new THREE.Vector2() }, 0),
   hole: (g) => mesh(g, 1, 1, HOLE, { t: 0, k: 0, w: 0, sd: 2.4, a: 1 }, 3),
-  arm: (g) => mesh(g, 1.5, 2.3, ARM, { t: 0, g: 0, f: 0, sd: 1.9, a: 1, lit: 0 }, 9),
 };
 const N = 7; // holes that can be open at once
 
