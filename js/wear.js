@@ -127,7 +127,7 @@ const TEAR = {
   tomor: { dark: [1, 0.44, 0.21, 0.45], under: [2, 0.84, 0.25, 0.8] },
   tselmeg: { sleeve: [1, 0.38, 0.26, 0.7], skirt: [2, 0.76, 0.34, 0.7] },
   salkhi: { pad: [1, 0.12, 0.17, 0.7] },
-  suren: { sleeve: [1, 0.4, 0.22, 0.55], skirt: [2, 0.6, 0.27, 0.6], panel: [2, 0.88, 0.2, 0.5] },
+  suren: { sleeve: [1, 0.4, 0.22, 0.55], skirt: [2, 0.6, 0.27, 0.6], panel: [2, 0.88, 0.2, 0.5], lapK: [2, 0.74, 0.27, 0.6] },
   mangas: { cloth: [2, 0.8, 0.26, 0.55] },
 };
 /** what the small scraps look like: colours of cloth, colours of plates */
