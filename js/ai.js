@@ -608,7 +608,7 @@ export class AI {
       if (c.high && /^(clp|clk|chk|crouch)$/.test(o.move || o.state)) continue; // over the head of somebody who crouches
       if (o.y > 0.25 && (c.hold || /^(clk|chk|lk)$/.test(k))) continue; // they are off the ground
       if (c.shot || !BTN[k] || k === 'clp' || (COST[k] && (p.meter < COST[k] || k === 'sup' || !this.may(k)))) continue;
-      const extra = gap + slide + 0.5 * K.aim - c.far, // a beginner is not sure that it reaches
+      const extra = gap + slide + K.aim - c.far, // a beginner is not sure that it reaches
         steps = extra > c.adv - 0.1 && this.lv > 0.45 && !COST[k] && !c.speed ? Math.ceil((extra + 0.08) / p.c.walk) : 0, // a step or two closer first
         need = c.s + 2 + (steps ? steps + 1 : extra > 0 ? (c.speed ? extra / c.speed : 99) : 0);
       if ((extra > c.adv - 0.1 && !steps) || need > t || c.near > gap) continue;
