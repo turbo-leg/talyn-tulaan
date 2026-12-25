@@ -122,8 +122,8 @@ def people(name,st,lie,clip,breathe):
     perf('timeup',[(0,{},'l'),(10,X(n=(40,-6,0),c=(st['c'][0] if 'c' in st else 46,2,0)),'s'),(30,tu,'s')],56,br=1.4,extra=lambda f,p:p['n'].__setitem__(0,p['n'][0]+12*math.sin((f-30)/26*2*math.pi)*wob(f,28,58)))
 
 # ------------------------------------------------------------------ the horse
-REST=dict(fl=(.35,.13),fr=(.35,-.13),hl=(-.49,.13),hr=(-.49,-.13))
-def tread(f,p,f0,f1,y0,y1,x0,x1,steps,order=dict(hl=0,fl=.25,hr=.5,fr=.75),lift=.13,hold=.42):
+REST=dict(fl=(.396,.13),fr=(.396,-.13),hl=(-.444,.13),hr=(-.444,-.13))
+def tread(f,p,f0,f1,y0,y1,x0,x1,steps,order=dict(hl=0,fl=.25,hr=.5,fr=.75),lift=.09,hold=.40):
     """walk and turn at once, from place x0 and yaw y0 to x1 and y1, each hoof planted on the ground between its steps"""
     if f<f0: return
     e=lambda t:(lambda u:u*u*(3-2*u))(min(1,max(0,t))); at=lambda t:(y0+(y1-y0)*e(t),x0+(x1-x0)*e(t)); t=min(1,(f-f0)/(f1-f0)); y,x=at(t); p['yaw']=np.array(float(y)); p['hp']=p['hp']+rot((x,0,0),-y)
@@ -135,37 +135,43 @@ def tread(f,p,f0,f1,y0,y1,x0,x1,steps,order=dict(hl=0,fl=.25,hr=.5,fr=.75),lift=
         elif n>=steps: w=world(k,1)
         elif u<hold: v=e(u/hold); w=world(k,plant(n-1,ph))*(1-v)+world(k,plant(n,ph))*v; z=math.sin(u/hold*math.pi)
         else: w=world(k,plant(n,ph))
-        q=rot(w,-y); p[k]=p[k]+(q[0]-REST[k][0],q[1]-REST[k][1],lift*z); p[k+'a']=p[k+'a']+30*z       # back into the frame of the turned body
-def mare(clip,cr,rear,lie,gait):
-    pi2=2*math.pi; S=lambda f,a,b:(lambda t:t*t*(3-2*t))(float(np.clip((f-a)/(b-a),0,1)))
+        q=rot(w,-y); p[k]=p[k]+(q[0]-REST[k][0],q[1]-REST[k][1],lift*z); p[k+'a']=p[k+'a']+46*z; p[k+'s']=np.array(1-z)       # back into the frame of the turned body
+def mare(clip,cr,rear,lie,trot,beat):
+    pi2=2*math.pi; S=lambda f,a,b:(lambda t:t*t*(3-2*t))(float(np.clip((f-a)/(b-a),0,1))); bump=lambda f,a,b:math.sin(math.pi*(f-a)/(b-a))**2 if a<f<b else 0.
+    up=dict(el=(6,0),er=(6,0)); flat=dict(el=(24,78),er=(24,78))
     def perf(n,keys,h,extra=None):
         def ex(f,p):
-            a=(f-h)/80*pi2; w=S(f,h-24,h); p['hp'][2]+=.010*math.sin(a)*w; p['n'][1]+=3.5*math.sin(a-.6)*w; p['c'][1]+=1.4*math.sin(a)*w; p['d'][1]+=2.5*math.sin(a-1.2)*w
+            a=(f-h)/80*pi2; w=S(f,h-24,h); p['hp'][2]+=.004*math.sin(a)*w; p['n'][1]+=2*math.sin(a-.6)*w; p['c'][1]+=.9*math.sin(a)*w; p['d'][1]+=1.8*math.sin(a-1.2)*w
+            if f>=h:       # the held pose is alive: an ear, the tail, the other ear
+                g=(f-h)%HOLD
+                for t0,e,sw,bk in((22,'el',26,40),(70,'er',32,10),(118,'er',26,44),(126,'el',20,40)): q=bump(g,t0,t0+20); p[e]=p[e]+np.array((sw*q,bk*q))
+                for t0,sw in((40,32),(58,-28),(134,24)): p['tl']=p['tl']+np.array((sw,8))*bump(g,t0,t0+24)
             if extra: extra(f,p)
         clip(n,keys+[(h+HOLD,keys[-1][1],'l')],h+HOLD,extra=ex,h=h)
     # rears, strikes at the sky, comes down and throws her mane about; then she waits, and paws the ground
-    proud=X(n=(16,-12,0),d=(6,24,0),c=(0,-3,0),yaw=30); R_=X(**{**rear,'hp':(-.12,0,-.14),'b':(0,-64,0),'n':(0,-6,0),'j':26})
+    proud=X(n=(16,-10,0),m=(4,6,0),d=(4,20,0),c=(0,-3,0),yaw=30,**up); R_=X(**{**rear,'hp':(-.12,0,-.13),'b':(0,-62,0),'n':(0,-2,0),'m':(0,4,0),'d':(0,10,0),'j':26,**up}); air=beat(26,66)
     def paw(f,p):
-        if 28<=f<=64:
-            for k,q in(('fl',0),('fr',2.4)): p[k]=p[k]+np.array((.10*math.sin(f*.42+q),0,.12*math.cos(f*.42+q)))*S(f,26,34)*(1-S(f,56,64))
-        q=S(f,76,86)*(1-S(f,108,122)); a=(f-78)/17*pi2; p['n'][1]-=16*q*math.sin(a); p['n'][2]+=14*q*math.sin(a*.5); p['d'][2]+=12*q*math.sin(a*.5-.8); p['d'][1]-=8*q*math.sin(a-.9)
+        air(f,p)
+        q=S(f,76,86)*(1-S(f,108,122)); a=(f-78)/17*pi2; p['n'][1]-=13*q*math.sin(a); p['n'][2]+=10*q*math.sin(a*.5); p['m'][1]-=6*q*math.sin(a-.4); p['d'][2]+=14*q*math.sin(a*.5-.8); p['d'][1]-=7*q*math.sin(a-.9)
         g=(f-134)%160
-        if f>=134 and 60<g<104: u=(g-60)/44; w=math.sin(u*math.pi*3)**2; p['fr'][2]+=.14*w; p['fr'][0]+=.07*w; p['fra']=p['fra']+36*w
-    perf('win',[(0,{},'l'),(13,cr,'s'),(28,R_,'o'),(62,{**R_,'b':(0,-61,0),'n':(0,-2,0),'j':20},'l'),(74,X(hp=(.03,0,-.09),b=(0,4,0),n=(0,20,0),d=(0,-6,0),yaw=22),'i'),(86,X(n=(4,0,0),yaw=24),'s'),(108,X(n=(8,-4,0),d=(2,6,0),yaw=27),'s'),(124,proud,'s')],134,extra=paw)
-    # a collected trot on the spot with her neck bent like a bow, and a call to finish
+        if f>=134 and 60<g<104:
+            u=(g-60)/44; w=S(g,60,68)*(1-S(g,94,104)); u=(u*2)%1
+            p['fr']=p['fr']+np.array((np.interp(u,(0,.22,.48,.60,1),(0,.02,.25,.24,0)),0,np.interp(u,(0,.10,.26,.46,.56,1),(0,.07,.17,.06,0,0))))*w; p['fra']=p['fra']+np.interp(u,(0,.12,.28,.48,.56,.8,1),(0,40,62,4,8,30,0))*w; p['hp'][1]+=.02*w; p['n'][1]+=8*w
+    perf('win',[(0,{},'l'),(13,X(hp=(-.10,0,-.14),b=(0,-5,0),n=(0,10,0),m=(0,8,0),d=(0,8,0),hl=(.18,.03,0),hr=(.22,-.03,0),hls=1,hrs=1,**flat),'s'),(28,R_,'o'),(62,{**R_,'b':(0,-59,0),'n':(0,2,0),'j':20},'l'),(74,X(hp=(.03,0,-.10),b=(0,6,0),c=(0,3,0),n=(0,18,0),m=(0,6,0),d=(0,-4,0),fl=(.24,0,0),fr=(.10,0,0),fls=1,frs=1,hl=(.06,0,0),hr=(.10,0,0),yaw=22),'i'),(80,X(hp=(.01,0,-.05),n=(2,6,0),fl=(.10,0,.07),fla=34,fr=(.06,0,0),yaw=23),'s'),(86,X(n=(4,0,0),fr=(.03,0,.05),fra=28,yaw=24),'s'),(92,X(n=(5,-2,0),yaw=25),'s'),(108,X(n=(8,-4,0),d=(2,6,0),yaw=27,**up),'s'),(124,proud,'s')],134,extra=paw)
+    # trots on the spot with her neck bent like a bow, and a call to finish
     def prance(f,p):
         w=S(f,10,20)*(1-S(f,68,80))
         if w>0:
-            q={k:np.zeros(3) for k in('fl','fr','hl','hr')}; q.update({k+'a':0. for k in('fl','fr','hl','hr')}); gait(f-10,28,.03,.30,dict(fl=0,hr=.02,fr=.5,hl=.52),q,air=.5)
-            for k in q: p[k]=p[k]+q[k]*w*(.62 if k[0]=='h' else 1)
-            a=(f-10)/14*pi2; p['hp'][2]+=(.045*math.sin(a-.9)+.01)*w; p['n'][1]+=5*math.sin(a-1.6)*w; p['b'][2]+=2.5*math.sin(a/2)*w; p['n'][2]+=4*math.sin(a/2)*w
-    bent=X(hp=(-.03,0,-.02),b=(0,-5,0),c=(0,-5,0),n=(0,-24,0),d=(0,40,0))
-    perf('win2',[(0,{},'l'),(14,bent,'s'),(72,bent,'l'),(84,X(hp=(-.03,0,-.03),n=(0,6,0),d=(0,20,0)),'s'),(94,X(hp=(-.02,0,.0),b=(0,-3,0),c=(0,-6,0),n=(4,-30,-4),d=(0,-26,0),j=26),'o'),(112,X(hp=(-.02,0,.0),b=(0,-3,0),c=(0,-6,0),n=(4,-28,-4),d=(0,-24,0),j=22),'l'),(130,X(n=(8,-10,0),d=(4,20,0)),'s')],140,extra=prance)
+            g=dict(p); trot(f-10,g,28,0.,1.)
+            for k in p: p[k]=p[k]*(1-w)+g[k]*w
+            for k in('fl','fr'): p[k]=p[k]+np.array((.5*p[k][2],0,.35*p[k][2]))*w      # the forearm comes up level
+    bent=X(hp=(-.03,0,-.03),b=(0,-4,0),c=(0,-5,0),n=(0,-20,0),m=(0,18,0),d=(0,30,0),tl=(0,26),**up)
+    perf('win2',[(0,{},'l'),(14,bent,'s'),(72,bent,'l'),(84,X(hp=(-.03,0,-.03),n=(0,6,0),m=(0,4,0),d=(0,14,0)),'s'),(94,X(hp=(-.03,0,-.01),b=(0,-3,0),c=(0,-6,0),n=(4,-22,-4),m=(0,-10,0),d=(0,-22,0),j=26,**up),'o'),(112,X(hp=(-.03,0,-.01),b=(0,-3,0),c=(0,-6,0),n=(4,-20,-4),m=(0,-10,0),d=(0,-20,0),j=22,**up),'l'),(130,X(n=(8,-8,0),m=(2,4,0),d=(4,16,0),**up),'s')],140,extra=prance)
     # gets up front end first, as horses do, shakes the dust off, and shows everybody her tail
-    fr0=dict(flg=0,frg=0,hlg=0,hrg=0)
     def dust(f,p):
-        q=S(f,82,90)*(1-S(f,112,124)); a=(f-82)/9*pi2; p['b'][2]+=8*q*math.sin(a); p['c'][2]-=9*q*math.sin(a-.7); p['n'][2]+=20*q*math.sin(a-1.3); p['d'][2]+=16*q*math.sin(a-2.1)
-        tread(f,p,126,176,20,196,0,-.15,3)
-    perf('lose',[(0,lie,'l'),(16,{**lie,'n':(0,-22,16),'d':(0,4,6),'c':(0,-6,10)},'s'),(34,X(hp=(-.02,0,-.72),b=(0,-3,-24),c=(0,-6,4),n=(0,-20,8),d=(0,10,0),yaw=17,fl=(.34,.02,.02),fr=(.10,0,.02),hl=(.30,.02,.02),hr=(.10,0,.02),flg=.2,frg=.2,hlg=.3,hrg=.3,fra=60,fla=10),'s'),
-        (52,X(hp=(-.10,0,-.56),b=(0,-24,-8),c=(0,-4,0),n=(0,-14,0),d=(0,6,0),yaw=20,fl=(.26,0,0),fr=(.10,0,0),hl=(.24,0,0),hr=(.14,0,0),**fr0),'s'),(60,X(hp=(-.02,0,-.38),b=(0,-8,-4),n=(0,12,0),yaw=20,fl=(.22,0,0),fr=(.08,0,0),hl=(.18,0,0),hr=(.10,0,0)),'s'),(76,X(hp=(0,0,-.03),n=(0,20,0),d=(0,-4,0)),'s'),(84,X(n=(0,14,0)),'s'),(116,X(n=(0,14,0)),'l'),(130,X(n=(10,-10,0),d=(4,8,0)),'s'),(176,X(n=(-22,-4,0),d=(-8,8,0)),'s')],184,extra=dust)
-    perf('timeup',[(0,{},'l'),(12,X(n=(0,-14,0),d=(0,4,0),j=10),'s'),(32,X(hp=(-.02,0,-.02),n=(4,26,0),d=(0,-10,0)),'s')],58,extra=lambda f,p:p['n'].__setitem__(2,p['n'][2]+12*math.sin((f-34)/12*pi2)*S(f,32,38)*(1-S(f,48,56))))
+        q=S(f,82,90)*(1-S(f,112,124)); a=(f-82)/9*pi2; p['b'][2]+=6*q*math.sin(a); p['c'][2]-=8*q*math.sin(a-.7); p['n'][2]+=15*q*math.sin(a-1.3); p['m'][2]+=10*q*math.sin(a-1.7); p['d'][2]+=14*q*math.sin(a-2.1); p['tl']=p['tl']+np.array((22*q*math.sin(a-1),0))
+        for e,o in(('el',0),('er',1.4)): p[e]=p[e]+np.array((30*q*(.5+.5*math.sin(2*a+o)),20*q))
+        tread(f,p,126,176,20,196,0,-.15,4)
+    perf('lose',[(0,lie,'l'),(16,{**lie,'n':(0,-16,12),'m':(0,-6,6),'d':(0,4,6),'c':(0,-6,10)},'s'),(34,X(hp=(-.02,0,-.72),b=(0,-3,-28),c=(0,-6,6),n=(0,-14,10),m=(0,-4,0),d=(0,10,0),yaw=17,fl=(.42,.02,.02),fr=(.20,0,.02),hl=(.34,.02,.02),hr=(.16,-.02,.04),flg=.1,frg=.1,hlg=.2,hrg=.2,fra=60,fla=20,hla=10,hra=10),'s'),
+        (52,X(hp=(-.09,0,-.57),b=(0,-27,-8),c=(0,-5,2),n=(0,-12,0),d=(0,6,0),yaw=20,fl=(.34,0,0),fr=(.18,0,0),fls=.6,frs=.6,hl=(.34,.02,0),hr=(.22,-.02,0)),'s'),(56,X(hp=(-.10,0,-.56),b=(0,-24,-7),c=(0,-4,0),n=(0,-18,0),d=(0,6,0),yaw=20,fl=(.34,0,0),fr=(.18,0,0),fls=.7,frs=.7,hl=(.34,.02,0),hr=(.22,-.02,0)),'s'),(64,X(hp=(-.02,0,-.33),b=(0,-3,-3),c=(0,4,0),n=(0,24,0),m=(0,6,0),d=(0,-8,0),yaw=20,fl=(.30,0,0),fr=(.14,0,0),hl=(.24,0,0),hr=(.12,0,0),fls=1,frs=1,hls=1,hrs=1),'s'),(71,X(hp=(.03,0,-.05),b=(0,4,0),n=(0,14,0),fl=(.14,0,0),fr=(.04,0,.06),fra=30,hl=(.08,0,0),hr=(.04,0,.05),hra=20),'s'),(77,X(hp=(0,0,-.02),n=(0,18,0),d=(0,-4,0),fl=(.05,0,.05),fla=28),'s'),(84,X(n=(0,13,0),m=(0,4,0)),'s'),(116,X(n=(0,13,0),m=(0,4,0)),'l'),(130,X(n=(10,-8,0),d=(4,8,0)),'s'),(176,X(n=(-20,-4,0),m=(-6,0,0),d=(-6,8,0)),'s')],184,extra=dust)
+    perf('timeup',[(0,{},'l'),(12,X(n=(0,-12,0),m=(0,-4,0),d=(0,4,0),j=10,**up),'s'),(32,X(hp=(-.02,0,-.02),n=(4,24,0),m=(0,8,0),d=(0,-8,0),el=(34,20),er=(34,20)),'s')],58,extra=lambda f,p:p['n'].__setitem__(2,p['n'][2]+10*math.sin((f-34)/12*pi2)*S(f,32,38)*(1-S(f,48,56))))

@@ -35,7 +35,7 @@ export function read(D, o, far) {
 export function fold(p) {
   const t = READ.crumple - p.stun,
     left = p.stun,
-    own = p.fd.sink; // Dolgor has a way of her own to go down
+    own = p.fd.sink; // Dolgor and Salkhi have a way of their own to go down
   if (t < 9) {
     p.clip = 'hitL';
     p.f = 3 + t * 0.9;
@@ -44,6 +44,6 @@ export function fold(p) {
     p.f = own ? Math.min(56, (t - 9) * 1.9) : 55 - (t - 9) * 0.2;
   } else {
     p.clip = 'lose';
-    p.f = 44 - (12 - left) * 2.4;
+    p.f = p.id === 'salkhi' ? 34 - (12 - left) * 1.5 : 44 - (12 - left) * 2.4; // a horse folds her legs under her and rolls onto her side
   }
 }

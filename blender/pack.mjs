@@ -36,7 +36,7 @@ for (const f of fs.readdirSync(root + '/glb_raw')) {
     prune({ keepAttributes: people }),
     dedup(),
     weld(),
-    resample({ tolerance: 2e-4 }),
+    resample({ tolerance: f === 'salkhi.glb' ? 8e-4 : 2e-4 }),
     quantize({
       pattern: people ? /^(POSITION|NORMAL|TEXCOORD|COLOR)/ : /^(NORMAL|TEXCOORD|JOINTS|WEIGHTS|COLOR)/,
       quantizeNormal: 8,
