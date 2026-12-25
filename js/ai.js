@@ -88,6 +88,7 @@ function kitOf(p) {
           adv: { tselmegs2: 9, mangass2: 2.2 }[p.id + k] || adv || 0, // how far it carries
           speed: { tselmegs2: 9, mangass2: 0.5 }[p.id + k] || m.adv?.[2] || 0,
           shot,
+          hot: /^(fire|spirit)$/.test(m.fx || ''), // open hands cannot take it
           ghost: p.id + k === 'tselmegs2', // nothing touches her at the start of it, and she ends up behind you
           drop: p.id + k === 'nomins3', // it comes down from above, where the other one stood
           near: m.box?.[0] || 0, // a long weapon misses whoever stands inside it
@@ -465,7 +466,7 @@ export class AI {
         if ((p.id === 'nomin' || p.id === 'tomor') && gap < 1) return go('s2');
       }
       // open hands, if there is time to open them and the blow is one that hands can take
-      if (this.kit.s1.catch && !d.m.low && !d.m.hold && !d.m.ghost) {
+      if (this.kit.s1.catch && !d.m.low && !d.m.hold && !d.m.ghost && !d.m.hot) {
         const left = d.m.s - o.f;
         if (left > 4 && left < 21 && this.once('hands', d.key, K.punish * (0.35 + 0.8 * often))) {
           this.q.length = 0;
@@ -912,8 +913,8 @@ export class AI {
     if (gap > 1.0) {
       const w = {
         poke: 1.1 + 0.9 * jabs + 0.9 * holds,
-        step: (0.9 * S.press + 0.5 * turtle) * Math.max(0.2, 1 - holds),
-        dash: (0.55 * S.dash + 0.4 * turtle) * Math.max(0, 1 - holds), // not into somebody's arms
+        step: (0.9 * S.press + 0.5 * turtle) * (holds > 0.45 ? 0.4 : 1),
+        dash: (0.55 * S.dash + 0.4 * turtle) * (holds > 0.45 ? 0.3 : 1), // not into somebody's arms
         special: p.id === 'nomin' || p.id === 'tselmeg' ? 0.9 : 0.55,
         jump: 0.4 * S.jump * (1 - 0.8 * wild) + 1.4 * holds,
         away: 0.35 * S.back * (wall ? 0.2 : 1) + (gap < 1.5 ? 2 : 0) * holds * (wall ? 0.2 : 1),
