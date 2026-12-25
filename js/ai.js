@@ -161,6 +161,22 @@ export class AI {
     return this.sum < 2.2 ? 0 : ((this.seen[m] || 0) / this.sum) * this.k.learn;
   }
 
+  /** the largest share that a single move has: 0 for somebody who mixes, near 1 for somebody with one trick */
+  top() {
+    let t = 0;
+    for (const m in this.seen) t = Math.max(t, this.share(m));
+    return t;
+  }
+  /** how much of what the other one does has to be blocked low, and how much standing */
+  heights() {
+    let low = 0,
+      over = 0;
+    for (const m in this.seen)
+      if (this.foe[m]?.low) low += this.share(m);
+      else if (this.foe[m]?.over) over += this.share(m);
+    return [low, over];
+  }
+
   holds() {
     return this.share('throw') + (this.foe.s3.hold ? this.share('s3') : 0);
   }
@@ -310,7 +326,7 @@ export class AI {
       // reeling: hold back so that the next blow meets a guard, or forget to
       this.wait = 0;
       this.strung = 0;
-      if (p.stop > 0 || p.stun > 8 || !this.once('reel', this.took, K.guard)) return {};
+      if (p.stop > 0 || p.stun > 8 || !this.once('reel', this.took, Math.min(0.95, K.guard + 0.35 * this.top()))) return {};
       this.cover = 7;
       return this.block(X, o, z);
     }
@@ -355,10 +371,13 @@ export class AI {
       shot = this.F.proj.find((q) => q.o === o && (q.m.over || q.m.low)),
       over = z.jump || (m && this.foe[m]?.over) || shot?.m.over,
       low = (m && this.foe[m]?.low) || shot?.m.low;
-    const key = this.strung + ':' + (over ? 1 : 0) + (low ? 1 : 0);
+    // a new guess after every blow, whether it was blocked or not: one wrong guess must not last for the rest of the round
+    const key = this.strung + ':' + this.took + ':' + (over ? 1 : 0) + (low ? 1 : 0);
     if (!this.did.h || this.did.h[0] !== key) {
-      const right = this.r() < this.k.low;
-      this.did.h = [key, over ? !right : low ? right : this.r() < 0.3 + 0.5 * this.lv];
+      const [lows, overs] = this.heights(),
+        habit = over ? overs : lows,
+        right = this.r() < Math.min(0.97, this.k.low + 0.35 * habit);
+      this.did.h = [key, over ? !right : low ? right : this.r() < Math.min(0.97, 0.3 + 0.5 * this.lv + 0.7 * lows - 0.5 * overs)];
     }
     return X(-1, { y: this.did.h[1] ? -1 : 0 });
   }
