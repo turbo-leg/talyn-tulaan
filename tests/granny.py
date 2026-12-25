@@ -12,7 +12,7 @@ def pic(pg,sz=(480,270),crop=None):
 def fight_now(pg,x0=-.6,x1=.6,**o):
     begin(pg,**o); pg.evaluate("([a,b])=>{const F=TT.F;F.phase='fight';F.pt=0;F.p[0].x=a;F.p[1].x=b;F.p[1].meter=300;F.p[0].st=4;document.querySelector('#gifts').classList.remove('on')}",[x0,x1])
 MOVES={'lp':dict(lp=1),'clp':dict(lp=1,y=-1),'lk':dict(lk=1),'clk':dict(lk=1,y=-1),'hp':dict(hp=1),'hk':dict(hk=1),'chp':dict(hp=1,y=-1),'chk':dict(hk=1,y=-1),'s1':dict(sp=1),'s2':dict(sp=1,x=-1),'s3':dict(sp=1,y=-1),'sup1':dict(su=1),'sup':dict(su=1,x=-1),'sup3':dict(su=1,y=-1),'throw':dict(th=1)}
-AT={'lp':(3,5,8,13),'clp':(3,5,8,13),'lk':(3,6,9,14),'clk':(3,6,9,14),'hp':(4,8,11,14,20),'hk':(5,9,13,16,22),'chp':(4,8,11,16,24),'chk':(6,10,13,18,25),'s1':(8,13,16,24,40,60),'s2':(8,13,17,26,34),'s3':(5,9,13,20,26),'sup1':(50,70,95,120),'sup':(60,85,100,120,140),'throw':(6,14,24,34,44)}
+AT={'lp':(3,5,8,13),'clp':(3,5,8,13),'lk':(3,6,9,14),'clk':(3,6,9,14),'hp':(4,8,11,14,20),'hk':(5,9,13,16,22),'chp':(4,8,11,16,24),'chk':(6,10,13,18,25),'s1':(8,13,16,24,40,60),'s2':(8,13,17,26,34),'s3':(5,9,13,20,26),'sup1':(50,70,95,120),'sup':(60,76,86,92,104,125),'throw':(6,14,24,34,44)}
 if __name__=='__main__':
     what=sys.argv[1]; names=sys.argv[2:]
     with sync_playwright() as p:

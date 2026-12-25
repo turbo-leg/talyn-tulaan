@@ -620,8 +620,8 @@ export class Outcome {
       s = d ? 1 : -1,
       near = her.state === 'knee' ? 1 : her.state === 'sink' ? ease(her.f / 60) : 0,
       x = her.x - s * (0.55 - 0.35 * near);
-    P.set(x - s * 0.5 * near, 1.1 - 0.25 * near, this.far(2.9 - 1.0 * near, 2.3 - 0.75 * near, asp));
-    T.set(x, 0.95 - 0.23 * near, 0);
+    P.set(x - s * 0.5 * near, 1.1 - 0.2 * near, this.far(2.9 - 0.9 * near, 2.3 - 0.6 * near, asp));
+    T.set(x, 0.95 - 0.15 * near, 0);
     return { k: 0.035 };
   }
   calmDown() {

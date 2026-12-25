@@ -616,7 +616,7 @@ function bannerThen(go) {
   show('cut');
   sheet(
     () =>
-      `<h2 class="big">${tx(C.t)}</h2>${nine(G.S.ch)}<p>${tx(C.rule)}</p><p>${t('yours')}: ${[...new Set(G.S.got)].map((b) => tx(BOONS[b].t) + (G.S.got.filter((q) => q === b).length > 1 ? ' ×2' : '')).join(', ') || t('nothing')}</p>`,
+      `<h2 class="big">${tx(C.t)}</h2>${nine(C.last ? 0 : G.S.ch)}<p>${tx(C.rule)}</p><p>${t('yours')}: ${(!C.last && gifts().join(', ')) || t('nothing')}</p>`,
     [
       ['begin', go],
       ['menu', () => leave(() => bannerThen(go)), { stay: 1 }],
@@ -690,10 +690,8 @@ function storyWon() {
   });
 }
 /** what is on the banner, in words */
-const giftList = () =>
-  [t('nine9'), ...[...new Set(G.S.got)].map((b) => tx(BOONS[b].t) + (G.S.got.filter((q) => q === b).length > 1 ? ' ×2' : ''))].join(
-    '  ·  ',
-  );
+const gifts = () =>
+  [...new Set(G.S.got)].map((b) => tx(BOONS[b].t) + (G.S.got.filter((q) => q === b).length > 1 ? ' ×2' : ''));
 function boon(done) {
   const S = G.S,
     keys = Object.keys(BOONS)
@@ -837,7 +835,7 @@ function fight() {
   paused = false;
   out.begin();
   show('hud');
-  if (G.p[1] === 'dolgor') teller.begin(F, G.half ? { back: [t('giftsB'), giftList()] } : {});
+  if (G.p[1] === 'dolgor') teller.begin(F, G.half ? { back: [t('giftsB'), [t('nine9'), ...gifts()].join('  ·  ')] } : {});
   snd.music(G.p.includes('mangas') || G.half ? 'boss' : 'fight');
   $$('.nm .big').forEach((e, i) => (e.textContent = tx(F.p[i].c.name)));
   hudState = {};

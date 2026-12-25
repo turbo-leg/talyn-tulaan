@@ -131,6 +131,9 @@ const DROPPED = { sink: 24, knee: 0, lose: 0 },
   TUCKED = { win: 70 };
 const CALM = { knee: 0.16, sink: 0.3, lose: 0.2, win: 0.35, timeup: 0.4, listen: 0.05 };
 
+const STILL = 42, // the frame of The Wind I Kept at which her hands open (js/data.js)
+  DARK = { key: ['#c98f6a', 1.0], hemi: ['#6d5a86', '#1c1230', 0.8], lamp: 0.9 };
+
 /** puts a fighter called dolgor on her feet: view.setActors calls this. Cutscenes use the same model without any of it */
 export class Granny {
   constructor(a, foe) {
@@ -320,7 +323,24 @@ export class Granny {
         (u, v, r) =>
           v.set(r.x + (c === 'dashF' ? face : 0.15) * u * 0.85, r.y + u * (c === 'dashF' ? 0.16 : 0.8), r.z + spread * u * 3 + w(u)),
       ];
-    if (c === 'knee' || c === 'lose' || (c === 'sink' && f > 30))
+    if (c === 'knee' || (c === 'sink' && f > 36)) {
+      // all nine in one fist, against her chest, and the ends still trying to leave
+      const L = this.a.bones.hand_L.getWorldPosition(_d);
+      return [
+        0.4 * (c === 'knee' ? 1 : span(f, 36, 60)),
+        (u, v, r) => {
+          const b = s.side === 'L' ? 1 : clamp(u / 0.35),
+            e = s.side === 'L' ? u : clamp((u - 0.35) / 0.65),
+            n = this.t * 0.045 + i * 0.9;
+          v.set(
+            r.x + (L.x - r.x) * b + spread * 1.9 * Math.sqrt(e) + face * (0.05 + 0.09 * Math.sin(n - e * 3)) * e,
+            r.y + (L.y - r.y) * b - 0.05 * Math.sin(b * 3.14) - e * s.len * 0.6,
+            r.z + (L.z + 0.05 - r.z) * b + 0.09 * e + 0.05 * Math.cos(n * 0.8 - e * 2) * e,
+          );
+        },
+      ];
+    }
+    if (c === 'lose')
       return [
         0.2,
         (u, v, r) =>
@@ -434,6 +454,7 @@ export class Granny {
     }
     this.fresh = a.resetDyn > 1 ? 1 : 0;
     this.draw();
+    this.hush(c, f);
     if (this.show) this.shadows(f);
     if (c !== 'cine' && this.show) this.endPlay();
   }
@@ -481,6 +502,52 @@ export class Granny {
     });
   }
 
+  /** before the big one the wind stops: silk hangs, the light goes down, nothing moves. Then all of it at once */
+  hush(c, f) {
+    const st = this.view.stage,
+      on = c === 'sup' && f < STILL,
+      was = this.dark || 0;
+    if (!st.live || this.show) return;
+    if (on) {
+      st.gust *= 0.88;
+      this.still = 1;
+    }
+    this.dark = on ? Math.min(1, was + 0.06) : was > 0.03 ? was * 0.6 : 0;
+    if (this.dark || was) st.look(null, DARK, this.dark);
+    if (this.still && !on) {
+      this.still = 0;
+      if (c === 'sup') this.burst(this.a.root.position.x, 3.4);
+    }
+  }
+  burst(x, k) {
+    const { fx, stage } = this.view;
+    if (!stage.live) return;
+    stage.gust = k;
+    this.view.shake = Math.max(this.view.shake, k * 0.05);
+    for (let i = 0; i < k * 14; i++) {
+      const a = (i / (k * 14)) * 6.283 + R() * 0.3,
+        q = 0.1 + R() * 0.14;
+      fx.add.emit({
+        x: x + Math.cos(a) * 0.3,
+        y: 1.2 + Math.sin(a) * 0.3,
+        z: 0.1,
+        k: 1,
+        vx: Math.cos(a) * q,
+        vy: Math.sin(a) * q * 0.6,
+        drag: 0.96,
+        s: 0.06,
+        st: 100,
+        life: 26,
+        r: 0.86,
+        gc: 0.95,
+        b: 1,
+        a: 0.8,
+      });
+    }
+    for (const s of [0.4, 0.8]) fx.add.emit({ x, y: 1.1, z: 0.12, k: 2, s, gs: 0.12, life: 20, r: 0.85, gc: 0.94, b: 1, a: 0.5 });
+    for (let i = 0; i < 6; i++) fx.puff(x + (i - 2.5) * 0.35, 0, 2, 0.09, 0.3);
+  }
+
   // ---------- events of the fight
   event(e) {
     const { view } = this,
@@ -512,7 +579,7 @@ export class Granny {
       this.patch.position.x = e.x;
     }
     if (e.type === 'cine' && e.p.id === this.a.id) this.beginPlay();
-    if (e.type === 'super' && e.p.id === this.a.id && e.m === 'sup') view.stage.gust = 2.4;
+    if (e.type === 'go' && this.F?.opt.gifts) this.burst(e.p?.x ?? this.a.root.position.x, 2.2); // no more tea
     if (e.type === 'gift') this.gift(e);
   }
   light() {
@@ -782,8 +849,8 @@ export class Granny {
 
 // ---------- she tells it while it happens
 const CSS = `#bark{position:absolute;left:50%;top:clamp(118px,21vh,170px);transform:translateX(-50%);width:min(560px,86vw);text-align:center;opacity:0;transition:opacity .25s;pointer-events:none;font-weight:600;font-size:clamp(15px,2.5vh,21px);line-height:1.25;text-wrap:balance;text-shadow:0 2px 0 var(--ink),0 0 10px #000,0 0 4px #000}#bark.on{opacity:1}#bark b{font:italic 900 .95em/1 var(--big);color:#ffb9c8;margin-right:.45em}
-#gifts{position:absolute;left:0;right:0;top:36vh;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none}#gifts.on{opacity:1}#gifts b{display:block;font:italic 900 clamp(34px,min(8vw,11vh),92px)/.95 var(--big);text-shadow:0 .05em 0 var(--khadag),0 .1em 0 var(--ink)}#gifts p{margin:.7em auto 0;width:min(720px,90vw);font-weight:800;font-size:clamp(16px,2.7vh,23px);text-shadow:0 2px 0 var(--ink),0 0 10px #000}
-@media(max-aspect-ratio:11/10){#bark{top:152px}}@media(max-height:520px){#bark{top:104px;font-size:14px;width:min(420px,48vw)}}`;
+#gifts{position:absolute;left:0;right:0;top:clamp(100px,21vh,190px);text-align:center;opacity:0;transition:opacity .3s;pointer-events:none}#gifts.on{opacity:1}#gifts b{display:block;font:italic 900 clamp(26px,min(7.5vw,6.4vh),64px)/.95 var(--big);text-shadow:0 .05em 0 var(--khadag),0 .1em 0 var(--ink)}#gifts p{margin:.35em auto 0;width:min(760px,92vw);font-weight:800;font-size:clamp(14px,2.5vh,22px);line-height:1.25;text-wrap:balance;text-shadow:0 2px 0 var(--ink),0 0 10px #000}
+@media(max-aspect-ratio:11/10){#bark{top:152px}}@media(max-height:520px){#bark{top:96px;font-size:14px;width:min(420px,48vw)}}`;
 const GAP = 360; // never two lines within six seconds
 export class Teller {
   /** h: snd, lang(), tx(), CHARS, BARKS, t() */
@@ -798,6 +865,7 @@ export class Teller {
     this.off();
   }
   off() {
+    if (this.hush) this.quiet(false);
     this.F = null;
     this.el.classList.remove('on');
     this.gifts.classList.remove('on');
@@ -828,6 +896,16 @@ export class Teller {
     this.till = this.n + Math.max(150, s.length * 4.4);
     return true;
   }
+  /** the music holds its breath: before the wind, and while she listens at the door */
+  quiet(on, her) {
+    if (on === !!this.hush) return;
+    this.hush = on;
+    const { snd } = this.h;
+    if (snd.mus) snd.mus.gain.setTargetAtTime(on ? 0.015 : 0.34, snd.x.currentTime, on ? 0.06 : her?.move === 'sup' ? 0.02 : 0.4);
+    if (on || her?.move !== 'sup') return;
+    snd.play('wind', 1.5);
+    snd.play('slam', 0.9);
+  }
   bark(k) {
     return this.line('bark_' + k, this.h.BARKS[k]);
   }
@@ -836,6 +914,7 @@ export class Teller {
     if (F !== this.F) return;
     this.n++;
     const [me, her] = F.p;
+    this.quiet((F.phase === 'fight' && her.move === 'sup' && her.f < STILL) || (her.state === 'listen' && her.f < 52), her);
     if (F.phase !== 'intro') this.gifts.classList.remove('on');
     if (this.till && this.n > this.till) {
       this.till = 0;
