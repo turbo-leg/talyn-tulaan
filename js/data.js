@@ -167,6 +167,8 @@ export const CHARS = {
       chk: [8, 4, 31],
       jp: [5, 8, 27],
       jk: [6, 11, 30],
+      sup1: [10, 12, 50],
+      sup: [32, 46, 108],
     }, // startup, active, total frames
     moves: {
       hp: { box: [0.1, 1.32, 0.7, 1.65] },
@@ -246,8 +248,8 @@ export const CHARS = {
               m: {
                 dmg: l ? 78 : 52,
                 hs: 26,
-                bs: 16,
-                kb: l ? 0.1 : 0.015,
+                bs: 14,
+                kb: l ? 0.07 : 0.015,
                 stop: 4,
                 hit: 'H',
                 sup: 1,
@@ -334,6 +336,7 @@ export const CHARS = {
       chk: [9, 4, 33],
       jp: [7, 8, 29],
       jk: [7, 11, 31],
+      sup: [46, 36, 122],
     }, // startup, active, total frames
     moves: {
       hp: { dmg: 76, box: [0.2, 1.66, 0.6, 1.7], fx: 'slash' },
@@ -429,7 +432,8 @@ export const CHARS = {
               m: {
                 dmg: i === 4 ? 120 : 62,
                 launch: i === 4 ? [0.09, 0.12] : [0.035, 0.06],
-                bs: 18,
+                bs: 14,
+                kb: 0.02,
                 stop: 5,
                 sup: 1,
                 big: i === 4,
@@ -476,6 +480,7 @@ export const CHARS = {
       chk: [9, 4, 32],
       jp: [6, 9, 28],
       jk: [6, 11, 30],
+      sup: [40, 48, 116],
     }, // startup, active, total frames
     moves: {
       hp: { box: [0.1, 1.18, 0.8, 1.7] },
@@ -584,7 +589,16 @@ export const CHARS = {
               life: 14,
               to: 5,
               big: 1,
-              m: { dmg: i === 6 ? 96 : 46, hs: 30, launch: i === 6 ? [0.06, 0.13] : [0.004, 0.045], bs: 20, stop: 5, sup: 1, fx: 'spirit' },
+              m: {
+                dmg: i === 6 ? 96 : 46,
+                hs: 30,
+                launch: i === 6 ? [0.06, 0.13] : [0.004, 0.045],
+                bs: 20,
+                kb: 0.02,
+                stop: 5,
+                sup: 1,
+                fx: 'spirit',
+              },
             });
           }
           p.inv = f < 80 ? 2 : 0;
@@ -617,6 +631,7 @@ export const CHARS = {
       chk: [10, 4, 34],
       jp: [6, 10, 30],
       jk: [7, 12, 32],
+      sup: [32, 45, 124],
     },
     story: [
       'Temüülen is nine and has never lost a race, because of Salkhi. The night the wind dropped every herd on the steppe stood still. Salkhi kept running, and she would not say where to.',
@@ -681,7 +696,7 @@ export const CHARS = {
         box: [-0.1, 1.62, 0.5, 1.8],
         launch: [0.085, 0.095],
         bs: 19,
-        kb: 0.15,
+        kb: 0.11,
         stop: 15,
         heavy: 1,
         big: 1,
@@ -731,7 +746,7 @@ export const CHARS = {
                   dmg: i === 8 ? 96 : 34,
                   hs: 28,
                   launch: i === 8 ? [0.09, 0.12] : [0.03, 0.052],
-                  bs: 18,
+                  bs: 14,
                   stop: 4,
                   sup: 1,
                   big: i === 8,
@@ -825,7 +840,7 @@ export const CHARS = {
         adv: [13, 16, 0.06],
         hs: 28,
         bs: 17,
-        kb: 0.17,
+        kb: 0.13,
         stop: 15,
         hit: 'H',
         heavy: 1,
@@ -1166,6 +1181,7 @@ export const CHARS = {
       sup3: [11, 5, 44],
       jp: [7, 9, 30],
       jk: [8, 11, 32],
+      sup: [34, 44, 118],
     }, // startup, active, total frames
     // `drain` takes khiimori, but never a third of the bar that is already full; `leave` is how many strands a cut must leave behind
     moves: {
@@ -1297,7 +1313,7 @@ export const CHARS = {
         box: [-1.3, 1.8, 0, 2.3],
         launch: [0.09, 0.09],
         bs: 22,
-        kb: 0.15,
+        kb: 0.11,
         stop: 15,
         heavy: 1,
         big: 1,
@@ -1343,6 +1359,7 @@ export const CHARS = {
               dmg: i === 5 ? 120 : 52,
               launch: i === 5 ? [0.06, 0.13] : [0.004, 0.058],
               bs: 20,
+              kb: 0.02,
               stop: 5,
               sup: 1,
               big: i === 5,
@@ -1390,6 +1407,7 @@ export const CHARS = {
       chk: [11, 5, 38],
       jp: [8, 9, 32],
       jk: [9, 11, 34],
+      sup: [40, 46, 136],
     }, // startup, active, total frames
     moves: {
       lp: { box: [0.1, 1.2, 0.9, 1.7] },
@@ -1459,7 +1477,7 @@ export const CHARS = {
         box: [-0.3, 2.1, 0, 2.4],
         launch: [0.12, 0.07],
         bs: 24,
-        kb: 0.2,
+        kb: 0.16,
         stop: 14,
         heavy: 1,
         big: 1,
@@ -1495,7 +1513,7 @@ export const CHARS = {
               w: 0.42,
               h: 0.42,
               life: 26,
-              m: { dmg: 78, launch: [0.03, 0.075], bs: 20, stop: 6, sup: 1, fx: 'fire', big: 1 },
+              m: { dmg: 78, launch: [0.03, 0.075], bs: 13, kb: 0.02, stop: 6, sup: 1, fx: 'fire', big: 1 },
             });
           }
         },
@@ -2064,7 +2082,6 @@ export const T = {
   perfect: ['Untouched', 'Цэвэр ялалт'],
   hits: ['hits', 'цохилт'],
   first: ['First strike', 'Анхны цохилт'],
-  counter: ['Counter', 'Сөрөг цохилт'],
   tech: ['Escaped', 'Мултарлаа'],
   khii: ['Khiimori', 'Хийморь'],
   settings: ['Settings', 'Тохиргоо'],
@@ -2156,9 +2173,19 @@ export const T = {
   wind: ['Wind', 'Салхи'],
   wi: ['Wind', 'Салхи'],
   windT: [
-    'The Nine Strands. Your banner holds up to nine white hairs. When a hit connects, press Wind to ride into them and keep the combo going: the first costs one strand, the next two, then three. While blocking, two strands blow the attacker away. From standing, two strands carry you through attacks. Throws, counter hits and ten-hit combos cut a strand from the other banner and tie it to yours. All nine make every blow stronger. With none left, even blocked hits hurt.',
-    'Есөн хялгас. Тугт чинь есөн цагаан хялгас багтана. Цохилт оноход Салхи дарвал өрсөлдөгч рүүгээ давхиж холбоо цохилтоо үргэлжлүүлнэ: эхнийх нь нэг, дараагийнх нь хоёр, тэгээд гурван хялгас. Хаалт хийж байхдаа хоёр хялгасаар довтлогчийг үлээнэ. Зогсоогоороо хоёр хялгасаар цохилт дундуур нэвтэрнэ. Шидэлт, сөрөг цохилт, арван цохилттой холбоо нь нөгөө тугаас нэг хялгас таслан авна. Есүүлээ бол цохилт бүр хүчтэй болно. Нэг ч үгүй бол хаасан цохилт ч өвтгөнө.',
+    'The Nine Strands. Your banner holds up to nine white hairs. When a hit connects, press Wind to ride into them and keep the combo going: the first costs one strand, the next two, then three. While blocking, two strands blow the attacker away. From standing, two strands carry you through attacks. Throws, punishes, heavy counter hits and ten-hit combos cut a strand from the other banner and tie it to yours. All nine make every blow stronger. With none left, even blocked hits hurt.',
+    'Есөн хялгас. Тугт чинь есөн цагаан хялгас багтана. Цохилт оноход Салхи дарвал өрсөлдөгч рүүгээ давхиж холбоо цохилтоо үргэлжлүүлнэ: эхнийх нь нэг, дараагийнх нь хоёр, тэгээд гурван хялгас. Хаалт хийж байхдаа хоёр хялгасаар довтлогчийг үлээнэ. Зогсоогоороо хоёр хялгасаар цохилт дундуур нэвтэрнэ. Шидэлт, цээрлүүлэлт, хүнд сөрөг цохилт, арван цохилттой холбоо нь нөгөө тугаас нэг хялгас таслан авна. Есүүлээ бол цохилт бүр хүчтэй болно. Нэг ч үгүй бол хаасан цохилт ч өвтгөнө.',
   ],
+  reads: ['Counter and punish', 'Сөрөг цохилт ба цээрлүүлэлт'],
+  readsT: [
+    'Counter: hit them while their own blow is only beginning. It hurts more and holds them longer. Punish: hit them after their blow has missed or been blocked, before they have recovered. It hurts still more and cuts a strand, and a heavy blow or a special brings them to their knees: time for a whole combo. Launchers, sweeps, big specials and supers can always be punished after a block.',
+    'Сөрөг цохилт: өрсөлдөгч дөнгөж далайж байхад нь түрүүлж онооно. Илүү өвтгөж, удаан саатуулна. Цээрлүүлэлт: цохилт нь алдсан юм уу хаагдсаны дараа, эргэж зогсож амжаагүй байхад нь онооно. Бүр их өвтгөж, хялгас таслах бөгөөд хүнд цохилт, мэхээр бол өвдөг сөгдүүлнэ: бүтэн холбоо хийх хугацаа гарна. Хөөргөх цохилт, доогуур шүүрэх өшиглөлт, том мэх, их мэхийг хаасан бол заавал цээрлүүлж болно.',
+  ],
+  first1: ['First hit', 'Эхний цохилт'],
+  rdOff: ['ordinary', 'энгийн'],
+  rdC: ['is a counter', 'сөрөг цохилт болно'],
+  rdP: ['is a punish', 'цээрлүүлэлт болно'],
+  advN: ['Frames ahead', 'Түрүүлсэн кадр'],
   routes: ['Combos to learn', 'Сурах холбоо цохилт'],
   frames: ['Frame data', 'Кадрын хүснэгт'],
   fdT: [
