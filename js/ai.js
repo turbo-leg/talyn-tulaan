@@ -82,7 +82,7 @@ function kitOf(p) {
           adv: { tselmegs2: 9, mangass2: 2.2 }[p.id + k] || adv || 0, // how far it carries
           speed: { tselmegs2: 9, mangass2: 0.5 }[p.id + k] || m.adv?.[2] || 0,
           shot,
-          drop: p.id + k === 'nomins3', // it comes down where the other one stood, so the way out is forwards, under it
+          drop: p.id + k === 'nomins3', // it comes down from above, where the other one stood
           near: m.box?.[0] || 0, // a long weapon misses whoever stands inside it
           hold: !!m.grab || k === 'throw',
           low: m.low,
@@ -508,12 +508,14 @@ export class AI {
     }
     // the shot has not left the hand yet: stop it with something quick, or be ready for it
     const time = d.m.s - o.f;
-    if (d.m.drop && read > 0.4 && gap > 1.7) {
-      if (time > 0) return X(0);
-      if (this.once('under', d.key, K.learn * K.trick * (0.4 + 0.5 * read))) {
-        this.plan({ n: 15, dir: 1 }, { n: 8, dir: 1, if: (g) => g < this.kit.lk.far }, { n: 2, ...BTN.lk });
+    if (d.m.drop && read > 0.4 && gap > 1.2) {
+      // it always falls where the other one stands: be there first, or ride through it, or wait for it with the guard up
+      if (time > (gap < 2.3 ? 4 : 9) && this.once('first', d.key, K.learn * K.trick)) {
+        this.plan({ n: 10, dir: 1 }, { n: 8, dir: 1, if: (g) => g < this.kit.lk.far }, { n: 2, ...BTN.lk });
         return X(1, { dash: 1 });
       }
+      if (time > 1) return X(0);
+      if (p.st >= 2 && gap < 2.8 && this.once('under', d.key, K.wind * K.trick)) return { wi: 1 };
     }
     // knows it by heart: jump in as it leaves the hand
     if (

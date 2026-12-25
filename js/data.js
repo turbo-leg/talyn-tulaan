@@ -217,9 +217,10 @@ export const CHARS = {
               w: 0.3,
               h: 0.3,
               life: 60,
-              m: { dmg: 84, launch: [0.03, 0.07], bs: 16, over: 1, stop: 9 },
+              m: { dmg: 84, launch: [0.03, 0.07], bs: 11, over: 1, stop: 9 },
               think: (q) => {
                 if (q.y < 0.75 && q.vy < 0) q.vy = 0.06;
+                if (/^(hit|launch|ground|thrown)$/.test(q.o.state)) q.dead = true; // nobody is left to point it at anybody
               },
             });
           }
