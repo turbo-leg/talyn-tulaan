@@ -23,7 +23,13 @@ function skill(lv) {
   };
 }
 /** Dolgor: slower to begin anything than others at the same level, quicker to see a habit and to answer it */
-const KNOWS = (k) => ({ idle: k.idle * 1.6 + 11, learn: k.learn * 1.3, combo: k.combo * 0.9, punish: Math.min(0.9, k.punish * 1.15) });
+const KNOWS = (k) => ({
+  idle: k.idle * 1.6 + 9,
+  trick: k.trick * 0.6,
+  learn: k.learn * 1.3,
+  combo: k.combo * 0.9,
+  punish: Math.min(0.9, k.punish * 1.15),
+});
 // Characters. want: the gap they like to keep; the rest are weights.
 const STYLE = {
   khuder: { want: 0.5, press: 1.5, zone: 0.5, jump: 0.7, hold: 2.4, back: 0.3, dash: 1.1 },
