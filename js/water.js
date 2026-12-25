@@ -95,10 +95,10 @@ export function water(S, kind) {
     geo = strip.geo;
     mat = river ??= make('', RIVER);
     for (let i = 0; i < T.count; i++) {
-      // no grass in the water
+      // no grass in the water: it is put far behind everybody. A blade without height would leave sparks in the light of the camera
       const x = T.getX(i),
         z = T.getY(i);
-      if (strip.p.some((q) => (q.x - x) ** 2 + (q.z - z) ** 2 < (q.y + 0.15) ** 2)) (was.push([i, T.getZ(i)]), T.setZ(i, 0));
+      if (strip.p.some((q) => (q.x - x) ** 2 + (q.z - z) ** 2 < (q.y + 0.15) ** 2)) (was.push([i, z]), T.setY(i, 500));
     }
     T.needsUpdate = true;
   } else {
@@ -117,7 +117,7 @@ export function water(S, kind) {
     if (!c) {
       m.removeFromParent();
       if (geo !== strip?.geo) geo.dispose();
-      for (const [i, z] of was) T.setZ(i, z);
+      for (const [i, z] of was) T.setY(i, z);
       T.needsUpdate = true;
       return;
     }

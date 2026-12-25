@@ -34,7 +34,7 @@ const INK = {
     ...{ A: '#12806f', C: '#6b4bd0', P: '#eefcf6', B: '#060d22' },
     dawn: { A: '#b9566a', C: '#2f5f94', B: '#141426' },
     clear: { A: '#0f66b4', C: '#ff7a3c', B: '#071c30' },
-    late: { A: '#33489a', C: '#8fb4ff' },
+    still: { A: '#33489a', C: '#8fb4ff' },
   },
   waste: {
     A: '#e0561a',

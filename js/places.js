@@ -250,6 +250,8 @@ export const TIMES = {
     },
   },
 };
+/** the same small hours out on the ice */
+TIMES.khuvsgul.still = { ...TIMES.khuvsgul.late, tufts: 0, ground: ['#4f6f8c', '#3b5876', '#62809a'], fog: ['#18305a', 8, 46] };
 /** the names of the hours, where the player may choose them */
 export const HOURS = {
   morning: ['morning', 'өглөө'],
@@ -259,6 +261,7 @@ export const HOURS = {
   dawn: ['dawn', 'үүр'],
   clear: ['clear day', 'цэлмэг өдөр'],
   late: ['small hours', 'шөнө дунд'],
+  still: ['small hours', 'шөнө дунд'],
   dusk: ['dusk', 'бүрий'],
   noon: ['white noon', 'халуун үд'],
   ice: ['northern lights', 'умардын туяа'],
@@ -280,7 +283,7 @@ export const ARENAS = {
   naadam: { hours: ['morning', '', 'sunset'], first: '' },
   orkhon: { hours: ['dawn', 'clear', 'overcast', '', 'night'], first: '' },
   altai: { hours: ['dawn', '', 'sunset', 'night'], first: '' },
-  khuvsgul: { hours: ['dawn', 'clear', 'ice', 'late'], first: 'ice' },
+  khuvsgul: { hours: ['dawn', 'clear', 'ice', 'still'], first: 'ice' },
   waste: { hours: ['noon', '', 'dusk', 'night'], first: 'dusk' },
   home: { hours: ['', 'cold', 'dark'], first: '' },
 };
