@@ -585,14 +585,14 @@ const CSS = `#arena{--a:#d2302a;--c:#f0b02c;--p:#fdf3dc;--b:#15100f;overflow:hid
 #arena .tiles img{position:absolute;left:3px;top:-11px;width:30px;height:30px;object-fit:cover;border:2px solid var(--gold);background:var(--khadag);transform:skewX(0);border-radius:2px}#arena .tiles img.b{border-color:var(--door);left:auto;right:3px}
 #arena .go,#arena .back{bottom:calc(var(--low) + (var(--th) - 48px)/2);min-height:48px;font:italic 900 clamp(22px,3.6vh,32px)/1 var(--big);transform:skewX(-12deg);padding:4px 22px 7px;box-shadow:0 4px 0 var(--ink)}#arena .go{right:max(18px,3vw);background:var(--a)}#arena .back{left:max(18px,3vw);background:#170e1ccc;box-shadow:none}#arena .go:hover,#arena .back:hover{background:var(--door)}
 #arena .ring{right:0;top:var(--ry);width:0;height:0;--r:var(--rr)}
-#arena .ring::before{content:"";position:absolute;left:calc(var(--rr)*-.62);top:calc(var(--rr)*-1);width:calc(var(--rr)*2);height:calc(var(--rr)*2);border-radius:50%;border:5px solid var(--b);box-shadow:inset 0 0 0 3px var(--a);opacity:.9}
-#arena .ring button{position:absolute;left:calc(var(--rr)*.38 - var(--rm)/2);top:calc(var(--rm)/-2);width:var(--rm);height:var(--rm);padding:0;border-radius:50%;transition:transform .34s cubic-bezier(.3,.9,.3,1),opacity .3s;transform:rotate(calc(var(--g)*1deg)) translateX(calc(var(--rr)*-1)) rotate(calc(var(--g)*-1deg)) scale(var(--s));opacity:var(--o)}
+#arena .ring::before{content:"";position:absolute;left:calc(var(--rr)*-.84);top:calc(var(--rr)*-1);width:calc(var(--rr)*2);height:calc(var(--rr)*2);border-radius:50%;border:5px solid var(--b);box-shadow:inset 0 0 0 3px var(--a);opacity:.9}
+#arena .ring button{position:absolute;left:calc(var(--rr)*.16 - var(--rm)/2);top:calc(var(--rm)/-2);width:var(--rm);height:var(--rm);padding:0;border-radius:50%;transition:transform .34s cubic-bezier(.3,.9,.3,1),opacity .3s;transform:rotate(calc(var(--g)*1deg)) translateX(calc(var(--rr)*-1)) rotate(calc(var(--g)*-1deg)) scale(var(--s));opacity:var(--o)}
 #arena .ring canvas{width:100%;height:100%;border-radius:50%;box-shadow:0 0 0 3px var(--b)}#arena .ring .on canvas{box-shadow:0 0 0 3px var(--p),0 0 0 7px var(--b)}
-#arena .hour{right:calc(var(--rr)*.62 + var(--rm)*.72);top:var(--ry);transform:translateY(-50%) skewX(-12deg);white-space:nowrap;font:italic 900 clamp(22px,4.2vh,40px)/1 var(--big);background:var(--b);padding:.12em .6em .2em}
+#arena .hour{right:calc(var(--rr)*.84 + var(--rm)*.72);top:var(--ry);transform:translateY(-50%) skewX(-12deg);white-space:nowrap;font:italic 900 clamp(22px,4.2vh,40px)/1 var(--big);background:var(--b);padding:.12em .6em .2em}
 #arena.any .ring,#arena.any .hour{visibility:hidden}
 #arena{--dock:calc(var(--low) + var(--th) + 1.6vh);--low:3vh;--th:11.5vh;--tw:clamp(64px,8.2vw,158px);--gap:clamp(5px,.6vw,12px);--pw:60vw;--ph:50vh;--ry:37vh;--rr:min(23vh,190px);--rm:clamp(50px,9vh,88px)}
-@media(max-height:520px){#arena{--low:8px;--th:54px;--tw:66px;--gap:4px;--ry:41vh;--rr:100px;--rm:46px;--pw:58vw;--ph:50vh}#arena .go,#arena .back{padding:4px 14px 6px;font-size:21px}#arena .tiles img{width:22px;height:22px;top:-9px}}
-@media(max-aspect-ratio:1/1){#arena{--low:74px;--th:60px;--tw:calc((100vw - 58px)/7);--gap:5px;--ry:23vh;--rr:min(118px,15vh);--rm:50px;--pw:96vw;--ph:27vh}#arena .go,#arena .back{bottom:14px}#arena .say{font-size:17px;max-width:84vw}#arena .tiles canvas{left:-60%;width:220%}#arena .tiles img{width:22px;height:22px;top:-10px}}
+@media(max-height:520px){#arena{--low:8px;--th:54px;--tw:66px;--gap:4px;--ry:41vh;--rr:100px;--rm:56px;--pw:58vw;--ph:50vh}#arena .go,#arena .back{padding:4px 14px 6px;font-size:21px}#arena .tiles img{width:22px;height:22px;top:-9px}}
+@media(max-aspect-ratio:1/1){#arena{--low:74px;--th:60px;--tw:calc((100vw - 58px)/7);--gap:5px;--ry:23vh;--rr:min(118px,15vh);--rm:56px;--pw:96vw;--ph:27vh}#arena .go,#arena .back{bottom:14px}#arena .say{font-size:17px;max-width:84vw}#arena .tiles canvas{left:-60%;width:220%}#arena .tiles img{width:22px;height:22px;top:-10px}}
 #clash{position:fixed;inset:0;z-index:5;overflow:hidden;display:none;cursor:pointer}#clash.on{display:block}#clash canvas{position:absolute;display:block}`;
 let E, // what main.js lends: view, snd, store, G, t(), tx(), lang(), faces(), show()
   el,
@@ -702,7 +702,7 @@ function ring() {
   const n = ARENAS[k].hours.indexOf(S.hour[k]);
   [...box.children].forEach((b, i) => {
     const d = i - n;
-    b.style.setProperty('--g', -d * 40); // the later hour is below
+    b.style.setProperty('--g', -d * 33); // the later hour is below
     b.style.setProperty('--s', d ? 0.8 : 1.12);
     b.style.setProperty('--o', Math.abs(d) > 2 ? 0 : d ? 0.85 : 1);
     b.classList.toggle('on', !d);

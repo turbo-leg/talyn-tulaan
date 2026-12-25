@@ -18,7 +18,7 @@ JS='''window.AR={
 }'''
 LAY='''()=>{const out=[],W=innerWidth,H=innerHeight,b=[...document.querySelectorAll('#arena button')].filter(e=>getComputedStyle(e).visibility!=='hidden'&&+getComputedStyle(e).opacity>.05).map(e=>[e.dataset.p||(e.dataset.h!==undefined?'hour '+e.dataset.h:e.className),e.getBoundingClientRect(),e]);
  for(const [n,q,e] of b){if(q.left<-1||q.right>W+1||q.top<-1||q.bottom>H+1)out.push('outside '+n);if(Math.min(q.width,q.height)<40)out.push('small '+n+' '+q.width.toFixed()+'x'+q.height.toFixed());if(e.matches('.go,.back')&&e.scrollWidth>e.clientWidth+1)out.push('clipped '+n)}
- for(const [n,q] of b)for(const [m,p] of b)if(n<m){const x=Math.min(q.right,p.right)-Math.max(q.left,p.left),y=Math.min(q.bottom,p.bottom)-Math.max(q.top,p.top),tile=!/hour|btn/.test(n+m);if(x>(tile?24:3)&&y>3)out.push('overlap '+n+'/'+m+' '+x.toFixed()+'x'+y.toFixed())}
+ for(const [n,q] of b)for(const [m,p] of b)if(n<m){const x=Math.min(q.right,p.right)-Math.max(q.left,p.left),y=Math.min(q.bottom,p.bottom)-Math.max(q.top,p.top),tile=!/hour|btn/.test(n+m);if(x>(tile?q.width*.2:3)&&y>3)out.push('overlap '+n+'/'+m+' '+x.toFixed()+'x'+y.toFixed())}
  const s=document.querySelector('#arena .say').getBoundingClientRect(),t=document.querySelector('#arena .tiles').getBoundingClientRect(),h=document.querySelector('#arena .hour').getBoundingClientRect();if(s.right>W)out.push('line too long');if(s.bottom>t.top+3)out.push('line on the tiles');if(h.width&&h.left<4)out.push('hour outside');return out}'''
 def ck(n,ok,x=''): print('ok  ' if ok else 'BAD ',n,'' if ok else x,flush=True); ok or bad.append(n)
 def start(p,W,H,lang='en',**k):
