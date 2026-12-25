@@ -8,18 +8,19 @@ const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)),
   RAD = Math.PI / 180,
   _v = new THREE.Vector3();
 /** when things happen, in seconds: the stroke, the halves meet, the opening is made ready behind the picture, and at the latest nothing is left */
-const AT = { slide: 0.06, hit: 0.2, done: 1.02, last: 1.4 };
-/** how each of them stands: how far turned to us, how many metres are seen, the face; the head is put where the picture wants it */
+const AT = { slide: 0.06, hit: 0.2, done: 0.95, last: 1.4 };
+/** how each of them stands: which way they are turned on the left side and on the right (0 is along the line of the fight, 90 straight at us),
+ *  how many metres are seen, the face; the head is put where the picture wants it */
 const POSE = {
-  khuder: { turn: 50, h: 1.4, face: 'shout' },
-  nomin: { turn: 50, h: 1.2 },
-  tomor: { turn: 50, h: 1.3 },
-  tselmeg: { turn: 50, h: 1.45, y: 0.3 },
-  salkhi: { turn: 46, h: 1.75, y: 0.24 },
-  suren: { turn: 50, h: 1.3 },
-  erkhem: { turn: 50, h: 1.35 },
-  zairan: { turn: 50, h: 1.4, y: 0.3 },
-  mangas: { turn: 58, h: 2.0, y: 0.34, face: 'shout' },
+  khuder: { turn: [44, 108], h: 1.4, face: 'shout' },
+  nomin: { turn: [44, 124], h: 1.2 },
+  tomor: { turn: [44, 118], h: 1.3 },
+  tselmeg: { turn: [44, 132], h: 1.45, y: 0.3 },
+  salkhi: { turn: [44, 134], h: 1.8, y: 0.24 },
+  suren: { turn: [44, 112], h: 1.3 },
+  erkhem: { turn: [44, 110], h: 1.35 },
+  zairan: { turn: [44, 118], h: 1.4, y: 0.3 },
+  mangas: { turn: [54, 112], h: 2.0, y: 0.34, face: 'shout' },
 };
 const far = (a, b) => Math.hypot(...[1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16) - parseInt(b.slice(i, i + 2), 16)));
 function palettes(ids) {
@@ -212,14 +213,13 @@ export class Clash {
   /** the fighter, cut out of the world and printed, looking at the other one; they are lit from where they will clash */
   figure(a, c, p, i, tall) {
     const { view } = this.E,
-      q = { clip: 'idle', f: 40, turn: 50, y: 0.42, h: 1.3, ...POSE[a.id] },
+      q = { clip: 'idle', f: 40, turn: [44, 114], y: 0.42, h: 1.3, ...POSE[a.id] },
       { cam, scene } = view,
       asp = c.width / c.height,
       was = { fov: cam.fov, asp: cam.aspect, see: a.root.visible };
     a.play(q.clip, q.f, 1);
     a.place(0, 0, 1, 0);
-    const turn = (i ? 158 - q.turn : q.turn - 6) * RAD; // a stance opens to the right: from the left side it has to be turned further to us
-    a.pivot.rotation.y = Math.PI / 2 - turn;
+    a.pivot.rotation.y = Math.PI / 2 - q.turn[i] * RAD;
     a.resetDyn = 3;
     if (a.boy) view.rider(a, null, null);
     for (let k = 0; k < 12; k++) (a.physics(0.8), a.boy?.physics(0.8));
@@ -236,7 +236,7 @@ export class Clash {
     cam.aspect = asp;
     cam.updateProjectionMatrix();
     // where the head is in the picture, from -1 to 1
-    const x = head.x - (tall ? (i ? 0.34 : -0.34) : i ? 0.04 : -0.04) * (h / 2) * asp,
+    const x = head.x - (tall ? (i ? 0.24 : -0.3) : i ? 0.04 : -0.04) * (h / 2) * asp,
       y = head.y - (tall ? (i ? 0.02 : 0.3) : q.y) * (h / 2);
     cam.position.set(x, y - h * 0.12, head.z + d);
     cam.lookAt(_v.set(x, y, head.z));
@@ -265,7 +265,7 @@ export class Clash {
       H = c.height,
       q = fit(x, text, W * (tall ? 0.62 : 0.62), H * (tall ? 0.15 : 0.15)),
       X = i ? W * 0.925 - q.w : W * 0.05,
-      Y = tall ? (i ? H * 0.95 : H * 0.2) : H * 0.955 - q.d;
+      Y = tall ? (i ? H * 0.95 : H * 0.215) : H * 0.955 - q.d;
     x.save();
     x.setTransform(1, 0, 0, 1, X, Y);
     x.rotate(-0.06);
@@ -339,7 +339,7 @@ export class Clash {
   // ---------- the moment
   play(done) {
     this.prepare(true);
-    Object.assign(this, { on: true, t: 0, done, hit: false, open: false, gone: 0, calm: this.E.view.calm });
+    Object.assign(this, { on: true, pads: null, t: 0, done, hit: false, open: false, gone: 0, calm: this.E.view.calm });
     this.el.classList.add('on');
     this.E.snd.play(this.calm ? 'drum' : 'swing_blade', this.calm ? 0.6 : 0.9);
     this.draw();
@@ -364,6 +364,13 @@ export class Clash {
   update(dt) {
     if (!this.on) return;
     this.t += dt;
+    // the menus know only A, B and the cross; here every button will do, if it was up a moment ago
+    const down = [...(navigator.getGamepads?.() || [])]
+        .flatMap((p) => (p ? p.buttons.map((b, i) => b.pressed && p.index * 32 + i + 1) : []))
+        .filter(Boolean),
+      fresh = this.pads && down.some((b) => !this.pads.includes(b));
+    this.pads = down;
+    if (fresh) return this.skip();
     const { snd } = this.E;
     if (!this.hit && this.t >= AT.hit) {
       this.hit = true;
