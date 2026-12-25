@@ -8,8 +8,8 @@ export const SAGA = [
     o: { need: 2 },
     a: [
       [
-        'Nobody had put up a flag that morning, because a flag with no wind is only washing. {me} came anyway, and stood in the middle of the field until somebody had to do something about it.',
-        'Тэр өглөө хэн ч туг босгосонгүй. Салхигүй туг бол угаагаад өлгөсөн цамцнаас өөрцгүй. {me} тэгсэн ч хүрч ирээд, арга буюу нэг хүн гарч иртэл талбайн голд зогссоор байв.',
+        'Nobody raised a flag that morning. A flag with no wind hangs like a dead thing. {me} walked out to the middle of the field all the same, and did not move from it.',
+        'Тэр өглөө хэн ч туг босгосонгүй. Салхигүй туг үхсэн юм шиг унжина. Гэтэл {me} талбайн голд гарч зогсоод, тэндээсээ хөдөлсөнгүй.',
       ],
       [
         'The rule was simple. Lose, and you go home. Win, and the old people tie a white hair to your banner and stop looking you in the eye.',
@@ -115,13 +115,13 @@ export const SAGA = [
         'Тэр шөнө зулын дөл ганхуулах ч салхи байсангүй. Мэргэн харваачийн бүрэн итгэдэг ганц шөнө тийм байдаг юм.',
       ],
       [
-        'Nomin had followed her falcon’s line as far as it went. It ended at {me}, and she had been hoping for something that would hold still.',
-        'Номин шувууныхаа замыг эцсийг нь хүртэл мөшгөжээ. Зам нь {me} дээр ирээд төгсөв. Хөдөлгөөнгүй юм таараасай гэж бодож явсан юм.',
+        'Nomin had followed her falcon’s line as far as it went. It ended at {me}. She already had an arrow on the string.',
+        'Номин шувууныхаа замыг эцсийг нь хүртэл мөшгөжээ. Зам нь {me} дээр ирээд төгсөв. Сум нь хэдийнээ хөвчин дээр байлаа.',
       ],
     ],
     z: [
-      'She counted her arrows and gave up her strand without being asked. Keep going that way, she said, and pointed at nothing at all.',
-      'Номин сумаа тоолоод, гуйгаагүй байхад хялгасаа өгөв. «Тийшээ яв» гээд хоосон тал руу заалаа.',
+      'She counted her arrows and gave up her strand without being asked. Keep going that way, she said. If you hear a bird, do not answer it.',
+      'Номин сумаа тоолоод, гуйгаагүй байхад хялгасаа өгөв. «Тийшээ яв» гэв. «Шувуу дуугарвал бүү хариул».',
     ],
   },
   {
@@ -141,8 +141,8 @@ export const SAGA = [
       ],
     ],
     z: [
-      'He did not sit down when he had lost. He asked if he could keep walking until {me} was out of sight.',
-      'Ялагдсан ч тэр суусангүй. {me} нүднээс далд ортол алхаж байж болох уу гэж асуув.',
+      'He did not sit down when he had lost. He put away his sword, turned back to the poles, and went on guard again.',
+      'Ялагдсан ч тэр суусангүй. Илдээ хуйлаад, шонгууд руугаа эргэж, манаандаа дахин зогслоо.',
     ],
   },
   {
@@ -171,8 +171,8 @@ export const SAGA = [
     },
     a: [
       [
-        'Tselmeg sat on the ice with her ear against the drum. There is a man knocking, she said. He says he is sorry about the noise.',
-        'Цэлмэг мөсөн дээр хэнгэрэгтээ чихээ наан сууж байлаа. «Нэг хүн тогшоод байна» гэж тэр хэлэв. «Чимээ гаргасандаа уучлал гуйж байна».',
+        'Tselmeg sat on the ice with her ear against the drum. There is a man knocking, she said. He has been knocking for sixty years.',
+        'Цэлмэг мөсөн дээр хэнгэрэгтээ чихээ наан сууж байлаа. «Нэг хүн тогшоод байна» гэж тэр хэлэв. «Жаран жил тогшиж байна».',
       ],
       [
         'She would tell {me} his name, but not for free. Nothing that comes through that drum is free.',
@@ -286,8 +286,8 @@ export const SAGA = [
         '{me} олж очиход тэр сууж байлаа. Зочин хүлээхээ больсон хүн шиг орох зам руу нуруугаа харуулжээ.',
       ],
       [
-        'It did not turn round. Put it by the door, it said, as you would say to whoever brings the milk.',
-        'Тэр эргэж харсангүй. «Үүдэнд тавьчих» гэв. Сүү авчирсан айлын хүүхдэд хэлдэг шиг.',
+        'It did not turn round. We had your scent at the first banner, it said. What kept you?',
+        'Тэр эргэж харсангүй. «Анхны тугаас л үнэрийг чинь авсан» гэв. «Юундаа удав?»',
       ],
     ],
     z: [
@@ -360,7 +360,7 @@ export const BARKS = {
   jump: ['And then you jumped. You always jump.', 'Тэгээд чи үсрэв. Чи дандаа үсэрдэг дээ.'],
   low: ['This is the part where you get tired.', 'Үлгэрийн яг энд чи ядардаг юм.'],
   combo: ['No, no. I told it better than that.', 'Үгүй, үгүй. Би үүнийг арай сайхан ярьсан даа.'],
-  stove: ['Mind the stove!', 'Зууханд түлэгдэнэ шүү!'],
+  stove: ['The stove is behind you. It always was.', 'Зуух ард чинь байна. Үргэлж тэнд байсан.'],
 };
 /** she is down on one knee: between the two halves of the last fight */
 export const TURN = [
@@ -488,43 +488,45 @@ export const MORE_PAIRS = {
       'Khüder has lifted bigger things than a horse. None of them had ever looked at him like that.',
       'Хүдэр мориноос том юм ч өргөж л явсан. Тэдний нэг нь ч түүнийг ингэж ширтэж байсангүй.',
     ],
-    khuder: ['Easy, girl. I carry horses. Horses do not carry me.', 'Тайван, охин минь. Би морь үүрдэг. Морь намайг үүрдэггүй.'],
-    boy: ['She says you look slow. Sorry. I only translate.', 'Чамайг их удаан юм байна гэнэ ээ. Уучлаарай, би хэлснийг нь л хэлж байна.'],
+    khuder: ['Come, then. I have stopped a running horse before.', 'За, ир. Давхиж яваа морийг би урьд нь зогсоож байсан.'],
+    boy: ['Not this one!', 'Энэ морийг бол үгүй!'],
   },
   'nomin-salkhi': {
     d: [
       'Two fast things met that evening. The grass between them did not know which way to lie.',
       'Тэр орой хоёр хурдан юм таарчээ. Дундах өвс нь аль тийшээ налахаа мэдэхгүй байлаа.',
     ],
-    nomin: ['I can hit a running hare. A horse is only a larger hare.', 'Гүйж яваа туулайг би онодог. Морь гэдэг арай том туулай.'],
-    boy: ['She has never been a hare in her life!', 'Салхи насандаа туулай байж үзээгүй шүү!'],
+    nomin: [
+      'I aim two lengths ahead and let go. It has always been enough.',
+      'Би хоёр биеийн урдуур онилоод тавьдаг. Одоо болтол алдаагүй.',
+    ],
+    boy: ['Then aim at five! She is only trotting!', 'Тэгвэл тавын урдуур онил! Тэр одоохондоо хатирч байна!'],
   },
   'tomor-salkhi': {
     d: ['He used to have a horse. He did not say so. She knew.', 'Төмөр урьд нь морьтой явсан. Энэ тухайгаа хэлээгүй. Гүү бол мэдсэн.'],
-    tomor: ['Stand, horse. That is an order.', 'Зогс, хүлэг минь. Энэ бол тушаал.'],
-    boy: ['She does not do orders. I have tried.', 'Тэр тушаал сонсдоггүй юм. Би үзсэн ээ.'],
+    tomor: ['Stand, horse. I will not say it twice.', 'Зогс, хүлэг минь. Би хоёр хэлдэггүй.'],
+    boy: ['She did not hear it once!', 'Тэр нэгийг нь ч сонсоогүй!'],
   },
   'tselmeg-salkhi': {
     d: [
       'A shaman’s drum is called a horse, because it takes her where she is going. That night it met a real one.',
       'Удганы хэнгэргийг морь гэдэг. Явах газарт нь хүргэдэг болохоор тэгж нэрлэжээ. Тэр шөнө хэнгэрэг жинхэнэ морьтой учрав.',
     ],
-    tselmeg: [
-      'She is the only one here who still hears them. Do not frighten her.',
-      'Онгодыг одоо ч сонсож яваа нь энд ганц тэр. Бүү үргээ, бүү үргээ.',
-    ],
-    boy: ['Frighten her? She threw me into a river for sneezing.', 'Үргээнэ ээ? Намайг найтаалаа гээд гол руу шидсэн шүү дээ!'],
+    tselmeg: ['She hears them too. Look at her ears.', 'Тэр ч бас сонсож байна. Чихийг нь хар.'],
+    boy: ['She says that they are the ones who should run!', 'Зугтах ёстой нь тэд гэнэ ээ!'],
   },
   'salkhi-mangas': {
     d: [
       'It had eaten the luck out of a thousand horses. This one ran straight at it.',
       'Мангас мянган морины хийморийг залгисан байв. Энэ нэг нь өөдөөс нь шууд давхиад орлоо.',
     ],
-    boy: ['Salkhi. Salkhi, that is the wrong way.', 'Салхи аа. Салхи аа, тийшээ биш шүү дээ.'],
-    mangas: ['The one that runs. We have been so hungry for that one.', 'Давхидаг нь. Бид үүнийг л санаж өлссөн.'],
+    boy: ['Do not stop, Salkhi! Whatever it says, do not stop!', 'Бүү зогс, Салхи! Юу ч гэж хэлсэн бүү зогс!'],
+    mangas: ['The one that runs. Run. You will taste of wind.', 'Давхидаг нь. Давхи. Салхи амтагдана.'],
   },
 };
-export const MORE_MIRROR = { boy: ['That is not Salkhi! Salkhi is much ruder!', 'Энэ Салхи биш! Салхи үүнээс хамаагүй ааш муутай!'] };
+export const MORE_MIRROR = {
+  boy: ['That is not Salkhi! Salkhi would have bitten me by now!', 'Тэр Салхи биш! Салхи байсан бол намайг хазчихсан байгаа!'],
+};
 
 /** the night that would have been a fight with yourself: a shadow of the Mangas comes instead */
 export const SHADE = {
