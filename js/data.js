@@ -1133,14 +1133,14 @@ export const CHARS = {
     story: [
       'He was Tselmeg’s teacher. He told her that she was a door. Then he opened his own, all the way, and never closed it. He does not want to kill the Mangas, or to sing it to sleep. He wants to ride it.',
       'Цэлмэгийн багш байсан хүн. «Чи бол хаалга» гэж түүнд хэлсэн нь тэр. Дараа нь өөрийнхөө хаалгыг дэлгэж орхиод, дахиж хаагаагүй. Тэр мангасыг алахыг ч, нойрсуулахыг ч хүсэхгүй. Эмээллээд унахыг хүсэж байна.',
-    ], // draft
-    line: ['Do not be afraid. It only hurts while you are still in there.', 'Бүү ай. Чи дотроо байгаа цагт л өвддөг юм.'], // draft
-    win: ['There. Now it is quiet in you as well.', 'Ингээд боллоо. Чиний дотор ч нам гүм боллоо.'], // draft
-    lose: ['You have hurt me. It has not felt a thing.', 'Чи намайг гэмтээлээ. Харин тэр юу ч мэдрээгүй.'], // draft
+    ],
+    line: ['Do not be afraid. It only hurts while you are still in there.', 'Бүү ай. Чи дотроо байгаа цагт л өвддөг юм.'],
+    win: ['There. Now it is quiet in you as well.', 'Ингээд боллоо. Чиний дотор ч нам гүм боллоо.'],
+    lose: ['You have hurt me. It has not felt a thing.', 'Чи намайг гэмтээлээ. Харин тэр юу ч мэдрээгүй.'],
     end: [
       'Zairan rides out over the steppe by night. In the morning the herders find the tracks of something enormous, and no tracks of a man.',
       'Зайран шөнөөр тал руу мордов. Өглөө нь малчид асар том юмны мөр олжээ. Хүний мөр байсангүй.',
-    ], // draft
+    ],
     fd: {
       lp: [5, 3, 17],
       clp: [5, 3, 17],

@@ -551,11 +551,13 @@ const levelAct = (d) => [
   },
   { stay: 1, label: () => `${t('level')}: ${t(['easy', 'normal', 'hard'][G.level])}` },
 ];
-const chName = (i) => (SAGA[i].n ? tx(SAGA[i].n) : L ? `${i + 1}${t('chapter')}` : `${t('chapter')} ${i + 1}`),
-  nine = (n) =>
+const chName = (i) => (SAGA[i].n ? tx(SAGA[i].n) : L ? `${num(i)}${t('chapter')}` : `${t('chapter')} ${num(i)}`),
+  nine = (ch) =>
     `<div class="nine">${SAGA.slice(0, 9)
-      .map((_, i) => `<i class="${i < n ? 'f' : ''}"></i>`)
+      .map((_, i) => `<i class="${i < tied(ch) ? 'f' : ''}"></i>`)
       .join('')}</div>`;
+/** how many of the nine nights are behind you when chapter ch begins */
+const tied = (ch) => (ch > 0 ? parseInt(num(ch), 10) - (typeof num(ch) === 'number' && num(ch) < 10 ? 1 : 0) : 0);
 function newStory() {
   G.S = { me: G.p[0], ch: 0, got: [], met: [], flags: {} };
   save.set(G.S);
@@ -646,7 +648,7 @@ function rules() {
     noWind: f.noWind,
     hp: [(G.carry ?? 1) * (1 + 0.12 * has('curd') + (S.flags.boy === 'no' ? 0.08 : 0)), (f.foeHp ?? 1) * (S.ch < 2 ? 0.9 : 1)],
     dmg: [1 + 0.08 * has('fat'), (f.foeDmg ?? 1) * [0.72, 0.88, 1.06][G.level]],
-    st: [Math.min(9, 4 + 2 * has('hair') + (S.ch === 8 && S.flags.box ? 3 : 0) + (G.half ? 9 : 0)), f.foeSt ?? 4],
+    st: [Math.min(9, 4 + 2 * has('hair') + (num(S.ch) === 9 && S.flags.box ? 3 : 0) + (G.half ? 9 : 0)), f.foeSt ?? 4],
     floor: 3 + has('bone'),
     regen: has('bone') ? 150 : 300,
     meter: Math.min(300, 100 * has('milk') + (S.flags.boy === 'yes' ? 50 : 0)),
