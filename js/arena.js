@@ -569,7 +569,7 @@ const scale = (q, k) => Object.fromEntries(Object.entries(q).map(([a, v]) => [a,
 
 // ---------- the screen
 const CSS = `#arena{--a:#d2302a;--c:#f0b02c;--p:#fdf3dc;--b:#15100f;overflow:hidden;color:var(--p);touch-action:none}
-#arena.pre{display:block;pointer-events:none}#arena.pre>:not(.wipe,.calm){visibility:hidden}#arena>*{position:absolute}#arena canvas{display:block}
+#arena.pre{display:block;pointer-events:none}#arena.pre>:not(.wipe,.calm){visibility:hidden}#arena.pre~#corner{opacity:0;pointer-events:none;transition:opacity .08s}#arena>*{position:absolute}#arena canvas{display:block}
 #arena .shade{inset:0;pointer-events:none;background:linear-gradient(0deg,#0b0709d0,#0b070900 26%)}
 #arena .wipe{inset:0;pointer-events:none;visibility:hidden}#arena .wipe canvas{position:absolute;top:-6%;height:112%;left:-45%;width:190%}
 #arena .calm{inset:0;background:#0d0710;opacity:0;pointer-events:none}

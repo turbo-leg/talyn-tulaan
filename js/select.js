@@ -30,7 +30,7 @@ const LOCK = 1.05, // seconds from the choice to the next step
    lock   [clip, from, to, frames per frame, turn, crown, metres]: the signature move; the last two only where it is much taller than they are
    hear   what is heard when they are looked at, and when they are taken: [sound, loudness]
    back   they stand the other way round until they are taken, 2: on both sides. What they hold would cover their name
-   other  what they do on the right side instead of land
+   other  what they do on the right side instead of land; front: their turn there when they are taken
    hard   how hard they are to play: 0 easy, 1 medium, 2 hard
    tile   the small picture: [clip, frame, turn, metres in sight, up, sideways]
    move   what the two layers of the ground do: [turn, sway, breath, along] for each */
@@ -51,6 +51,7 @@ export const POSE = {
   nomin: {
     back: 1, // the falcon would sit on her name
     other: ['win2', 40], // and on the right side on the face of the first one
+    front: 78, // so would her bow
     top: 1.76,
     h: 1.6,
     turn: 30,
@@ -1311,7 +1312,7 @@ export class Select {
     S.hit = false;
     const P = poseOf(S.id),
       [clip, f, to, rate, turn] = P.lock;
-    S.run = { clip, f, to, rate, turn, lock: true };
+    S.run = { clip, f, to, rate, turn: (this.right(S) && P.front) || turn, lock: true };
     if (!this.calm) this.kick = 1;
     for (const [n, v] of [P.hear[1]]) snd.play(n, v);
     const C = CHARS[S.id];
