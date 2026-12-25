@@ -203,6 +203,87 @@ export const SYNTH = {
     S.noise(t, 0.28, 420, 70, 0.5, 0.95 * v, 'bandpass', o);
     grit(S, t + 0.04, 14, 0.6, 0.28 * v, o);
   },
+  // ---- weight: what is felt under a blow, and what the ground, the armour and the air do about it
+  sub_l(S, t, v, o) {
+    S.tone(t, 0.2, 92, 40, 0.75 * v, 'sine', o);
+    S.noise(t, 0.09, 260, 70, 0.7, 0.5 * v, 'lowpass', o);
+  },
+  sub_h(S, t, v, o) {
+    S.tone(t, 0.62, 78, 25, 1.15 * v, 'sine', o, 0.004);
+    S.tone(t, 0.2, 140, 45, 0.5 * v, 'triangle', o);
+    S.noise(t, 0.34, 190, 45, 0.6, 0.9 * v, 'lowpass', o);
+  },
+  crack(S, t, v, o) {
+    for (let i = 0; i < 6; i++) S.noise(t + i * i * 0.011, 0.045, rnd(500, 1900), 260, 2.2, 0.75 * v * (1 - i * 0.1), 'bandpass', o);
+    S.noise(t + 0.02, 0.5, 300, 60, 0.7, 0.7 * v, 'lowpass', o);
+    grit(S, t + 0.08, 9, 0.7, 0.26 * v, o);
+  },
+  bounce(S, t, v, o) {
+    thud(S, t, 0.14, 58, 0.6 * v, o);
+    S.noise(t, 0.09, 520, 170, 0.8, 0.4 * v, 'bandpass', o);
+  },
+  skid(S, t, v, o) {
+    S.noise(t, 0.36, 900, 340, 0.8, 0.34 * v, 'bandpass', o);
+    grit(S, t, 7, 0.34, 0.14 * v, o);
+  },
+  edge(S, t, v, o) {
+    thud(S, t, 0.5, 36, 1.1 * v, o);
+    S.noise(t, 0.34, 700, 90, 0.5, 1.0 * v, 'bandpass', o);
+    for (let i = 0; i < 4; i++) S.noise(t + 0.03 + i * 0.05, 0.06, rnd(400, 1100), 240, 2.5, 0.5 * v, 'bandpass', o);
+    grit(S, t + 0.12, 12, 0.9, 0.24 * v, o);
+  },
+  shrug(S, t, v, o) {
+    // it lands on him the way it would land on a post
+    thud(S, t, 0.34, 41, 1.0 * v, o);
+    S.noise(t, 0.12, 300, 90, 0.8, 0.8 * v, 'lowpass', o);
+    S.noise(t + 0.03, 0.16, 3600, 6200, 2.6, 0.1 * v, 'bandpass', o);
+  },
+  shatter(S, t, v, o) {
+    for (let i = 0; i < 9; i++) ring(S, t + R() * R() * 0.5, rnd(0.06, 0.2), rnd(1300, 3600), 0.075 * v, o, [1, 1.47, 2.09]);
+    S.noise(t, 0.08, 4200, 1800, 1, 0.5 * v, 'bandpass', o);
+    for (let i = 0; i < 4; i++) S.noise(t + i * 0.02, 0.03, rnd(900, 1700), 600, 3, 0.4 * v, 'bandpass', o);
+  },
+  rip(S, t, v, o) {
+    for (let i = 0; i < 11; i++) S.noise(t + i * 0.018, 0.024, 1500 + i * 210, 1300 + i * 200, 2.2, 0.3 * v * rnd(0.6, 1), 'bandpass', o);
+    S.noise(t + 0.02, 0.22, 2600, 5200, 1.4, 0.16 * v, 'bandpass', o);
+  },
+  cutline(S, t, v, o) {
+    // thin, clean, and then nothing
+    click(S, t, 0.5 * v, o, 8200);
+    S.noise(t, 0.07, 9200, 5200, 2.4, 0.4 * v, 'bandpass', o);
+    ring(S, t, 0.5, 3320, 0.07 * v, o, [1, 1.503]);
+  },
+  whistle(S, t, v, o) {
+    S.tone(t, 0.16, 2900, 1750, 0.05 * v, 'sine', o, 0.03);
+    S.noise(t, 0.17, 4200, 2100, 11, 0.3 * v, 'bandpass', o);
+  },
+  pin(S, t, v, o) {
+    click(S, t, 0.5 * v, o, 2600);
+    thud(S, t, 0.08, 150, 0.45 * v, o);
+    for (let i = 0; i < 4; i++) S.tone(t + 0.02 + i * 0.03, 0.03, 230 - i * 12, 205 - i * 12, 0.13 * v * (1 - i * 0.2), 'triangle', o);
+  },
+  trample(S, t, v, o) {
+    [0, 0.07, 0.17, 0.26, 0.33].forEach((d) => {
+      thud(S, t + d, 0.16, rnd(44, 58), 0.8 * v, o);
+      S.noise(t + d, 0.07, 760, 200, 1, 0.5 * v, 'bandpass', o);
+    });
+    grit(S, t + 0.05, 7, 0.5, 0.2 * v, o);
+  },
+  wrong(S, t, v, o) {
+    // a breath going the wrong way, and a drum that answers before it is struck
+    S.noise(t, 0.6, 500, 2600, 4, 0.22 * v, 'bandpass', o);
+    S.tone(t, 0.7, 311, 293, 0.05 * v, 'sine', o, 0.4);
+    S.tone(t, 0.7, 329, 330, 0.05 * v, 'sine', o, 0.4);
+    skin(S, t + 0.42, 0.4, 58, 0.5 * v, o);
+  },
+  sag(S, t, v, o) {
+    S.tone(t, 1.1, 66, 24, 1.0 * v, 'sine', o, 0.25);
+    S.noise(t, 1.0, 420, 60, 0.8, 0.5 * v, 'lowpass', o);
+  },
+  shelf(S, t, v, o) {
+    for (let i = 0; i < 5; i++) ring(S, t + R() * 0.3, 0.1, rnd(1500, 2600), 0.06 * v, o, [1, 1.71, 2.9]);
+    for (let i = 0; i < 4; i++) S.noise(t + R() * 0.3, 0.03, rnd(500, 1000), 400, 3, 0.4 * v, 'bandpass', o);
+  },
   bow(S, t, v, o) {
     S.tone(t, 0.16, 210, 172, 0.42 * v, 'triangle', o);
     S.tone(t, 0.1, 630, 510, 0.13 * v, 'triangle', o);
@@ -479,6 +560,13 @@ export const GAIN = {
   plates: 1.8,
   sheath: 2.2,
   armor: 1.35,
+  whistle: 2.4,
+  wrong: 2.2,
+  rip: 1.5,
+  skid: 1.4,
+  sub_l: 0.9,
+  edge: 0.75,
+  crack: 0.8,
   step_grass: 1.1,
   step_snow: 1.5,
   slam: 0.72,
@@ -501,7 +589,8 @@ export const MIX = [
   [/^(cheer|ooh)/, 0.5],
   [/^(hoof|strand)/, 0.4],
   [/^(wind|neigh)/, 0.6],
-  [/^(land|bow_draw|vanish)/, 0.45],
+  [/^(land|bow_draw|vanish|skid|bounce|whistle|shelf)/, 0.45],
+  [/^(wrong|pin|rip)/, 0.6],
   [/^(hey|ow)_/, 0.7],
   [/^(falcon|wolf|horse)/, 0.6],
   [/./, 0.95],

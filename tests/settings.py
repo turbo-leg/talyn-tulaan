@@ -117,7 +117,7 @@ def screen(pg):
     # values
     pg.evaluate("document.querySelector('#set').click()"); pg.click('[data-f="tab:sound"]'); key(pg, 'ArrowDown', 'ArrowDown'); c = cur(); key(pg, 'ArrowLeft', 'ArrowLeft', 'ArrowLeft')
     check('the arrows move a slider', c == 'music' and S()['music'] == 5, (c, S().get('music'))); g = pg.evaluate('[TT.snd.lv.music<0.6,TT.snd.lv.fx]'); check('the mixer follows', g == [True, 1], g)
-    pg.click('[data-f="tab:game"]'); pg.click('[data-f="need:3"]'); pg.click('[data-f="time:0"]'); pg.click('[data-f="shake:false"]'); pg.click('[data-f="big:true"]'); key(pg, 'Escape')
+    pg.click('[data-f="tab:game"]'); pg.click('[data-f="need:3"]'); pg.click('[data-f="time:0"]'); pg.click('[data-f="shake:off"]'); pg.click('[data-f="big:true"]'); key(pg, 'Escape')
     fight(pg, 'cpu'); r = pg.evaluate("[TT.F.need,document.querySelector('#clock').textContent,[...document.querySelectorAll('.side.a .pips i')].filter(e=>e.offsetParent).length,TT.view.calm,document.documentElement.className]")
     check('three rounds, no clock, no shake, large text', r == [3, '∞', 3, True, 'lg'], r)
     pg.evaluate("TT.G.step=0;0"); fight(pg, 'arcade'); r = pg.evaluate("[TT.F.need,document.querySelector('#clock').textContent]"); check('legend road keeps its own rules', r[0] == 2 and r[1] != '∞', r)
