@@ -158,11 +158,11 @@ export const VIC = {
           ? [-1.6 + 1.6 * ((f - 60) / 30), 5.2 - 5.2 * ((f - 60) / 30), 2.6 * (1 - ((f - 60) / 30) ** 2)]
           : [0, 0],
     foe: [-1.9, -1.2],
-    wind: 1.2,
+    wind: (f) => (f > 104 ? 3 : 1),
     shots: [
       [0, { T: [0.6, 1.05, 0], A: 0, E: -3, w: 3.4, h: 2.7 }, { T: [1.3, 1.05, 0] }],
       [40, { T: [0.2, 1.15, 0], A: 0, E: -6, w: 2.8, h: 2.6 }, { h: 2.4 }],
-      [98, { T: [0.12, 1.6, 0], A: 8, E: -13, w: 2.3, h: 2.7, fov: 40, sx: 0.12, roll: 2, tall: { w: 1.9 } }, { h: 2.45, roll: 4 }],
+      [98, { T: [0.1, 1.42, 0], A: 4, E: -14, w: 2.5, h: 2.5, fov: 42, sx: 0.15, roll: 2, tall: { w: 2 } }, { h: 2.2, roll: 4 }],
     ],
     beats: [
       ...[2, 10, 18, 26, 34].map((f) => [f, 'hoof', 0.9, f < 20 ? 'puff' : '']),
@@ -177,7 +177,7 @@ export const VIC = {
     live: rider,
     keep: (v) => (v.r.a.boy ? [v.r.a.boy.root] : []),
     look: { ink: '#2b0f12', rim: '#fff0c2', light: [0.55, 0.75], rimW: 0.012, hemiI: 0.5, front: 1.6, keyI: 3.6 },
-    pal: { A: '#e07d22', A2: '#c4631a', B: '#2b0f12', C: '#b3261f', P: '#fcefd0' },
+    pal: { A: '#e07d22', A2: '#c4631a', B: '#2b0f12', C: '#b3261f', P: '#fcefd0', T: '#f09a45' },
     draw: salkhiBack,
     fore: salkhiFore,
   },
@@ -187,11 +187,11 @@ export const VIC = {
     foe: [-1.9, -1.3],
     wind: 0.2,
     shots: [
-      [0, { T: [0, 1.25, 0], A: 0, E: -4, w: 1.7, h: 1.5 }, { h: 1.35 }],
+      [0, { T: [0, 1.22, 0], A: 0, E: 2, w: 1.5, h: 1.15 }, { h: 1.0, T: [0, 1.26, 0] }],
       [
-        80,
-        { T: [0, 1.42, 0], A: 0, E: -12, w: 1.8, h: 1.7, fov: 44, sx: 0.1, tall: { w: 1.7 } },
-        { h: 1.55, T: [0, 1.38, 0], roll: 3 },
+        84,
+        { T: [0, 1.62, 0], A: 0, E: -14, w: 1.5, h: 1.55, fov: 44, sx: 0.23, tall: { w: 1.35 } },
+        { h: 1.3, T: [0, 1.52, 0], roll: 3 },
         'in',
       ],
     ],
@@ -206,8 +206,8 @@ export const VIC = {
     end: [['jaws', 1.3]],
     live: lids,
     gone: (v) => v.light(1),
-    look: { ink: '#0b0608', rim: '#ff7a22', light: [0.35, 0.85], rimW: 0.008, hemiI: 0.25, front: 0.6, keyI: 3.2, line: '#0b0608' },
-    pal: { A: '#f0560f', A2: '#cf3d08', B: '#0b0608', C: '#8e1408', P: '#ffe9c9' },
+    look: { ink: '#0b0608', rim: '#ff7a22', light: [0.35, 0.85], rimW: 0.007, hemiI: 0.16, front: 1.1, keyI: 2.4, line: '#0b0608' },
+    pal: { A: '#f0560f', A2: '#cf3d08', B: '#0b0608', C: '#8e1408', P: '#ffe9c9', T: '#ff8a3d' },
     draw: mangasBack,
     fore: mangasFore,
   },
@@ -218,7 +218,7 @@ export const VIC = {
     wind: 0,
     shots: [
       [0, { T: [0, 0.95, 0], A: 14, E: -2, w: 1.7, h: 1.9 }, { h: 1.65, A: 8 }],
-      [58, { T: [0.05, 0.95, 0], A: -14, E: 6, w: 1.0, h: 1.0 }, { h: 0.9 }],
+      [58, { T: [-0.12, 1.02, 0], A: -10, E: 4, w: 1.2, h: 1.25 }, { h: 1.12 }],
       [96, { T: [0, 0.98, 0], A: 4, E: -6, w: 1.3, h: 1.45, sx: 0.18, roll: -2, tall: { w: 1.1 } }, { h: 1.36, roll: -3 }],
     ],
     dim: (f) => 0.6 * ease((f - 30) / 60),
@@ -227,10 +227,13 @@ export const VIC = {
       [62, 'pour', 0.9],
     ],
     end: [['lastdrop', 1.3]],
+    name: ['Dolgor', 'Долгор'],
+    live: libation,
+    keep: (v) => [v.view.kit.ink, v.view.kit.hair],
+
     look: { ink: '#241210', rim: '#fff2d8', light: [-0.6, 0.6], rimW: 0.01, hemiI: 0.5, front: 1.8, keyI: 3.4 },
     pal: { A: '#d9c49a', A2: '#c5ab7b', B: '#241210', C: '#9c2a20', P: '#fbf3e2' },
     draw: dolgorBack,
-    fore: dolgorFore,
   },
   suren: {
     clip: 'win',
@@ -246,6 +249,7 @@ export const VIC = {
 const BASE = {
   clip: 'win',
   turn: 0,
+  wind: 0.7,
   foe: [-2, -1.6],
   beats: [],
   end: [['drum', 1]],
@@ -565,7 +569,7 @@ function* salkhiBack(k) {
   halves(k, pal.A, pal.B, 0.42, 0.22);
   const cx = W * (tall ? 0.55 : 0.66),
     cy = H * (tall ? 0.3 : 0.36);
-  inCut(k, (x) => disc(x, cx, cy, u * (tall ? 26 : 45), '#fbdc8c'), true);
+  inCut(k, (x) => disc(x, cx, cy, u * (tall ? 26 : 45), '#f5bd48'), true);
   yield;
   set(x, W * (tall ? 0.2 : 0.9), H * (tall ? 0.52 : 0.2), -0.13, (x) => cloud(x, u * (tall ? 12 : 17), u * (tall ? 1.4 : 2), pal.A2));
   set(x, W * (tall ? 0.8 : 0.13), H * (tall ? 0.09 : 0.16), -0.13, (x) =>
@@ -630,7 +634,7 @@ function* mangasBack(k) {
   }
   teeth(x, W, H * (tall ? 0.02 : 0.05), H * (tall ? 0.1 : 0.2), tall ? 6 : 9, 1, pal.C, r);
   yield;
-  title(k, { wide: { y: 0.66, x: 0.05, w: 0.9 }, tall: { y: 0.27 } });
+  title(k, { wide: { w: 0.66 } });
 }
 function mangasFore(k) {
   const { f: x, W, H, u, r, pal, tall } = k;
@@ -663,12 +667,6 @@ function* dolgorBack(k) {
     true,
   );
   yield;
-  edge(k, pal.C, tall ? 5 : 9);
-  yield;
-  title(k);
-}
-function dolgorFore(k) {
-  const { f: x, W, H, u, r, pal, tall } = k;
   // what runs down belongs to the dead
   for (let i = 0; i < (tall ? 5 : 9); i++) {
     const X = W * (tall ? 0.55 + 0.45 * r() : 0.66 + 0.33 * r()),
@@ -680,6 +678,9 @@ function dolgorFore(k) {
     x.ellipse(X, l, w * 0.85, w * 1.5, 0, 0, 7);
     x.fill();
   }
+  edge(k, pal.C, tall ? 5 : 9);
+  yield;
+  title(k);
 }
 function* surenBack(k) {
   const { x, W, H, u, r, pal, tall } = k;
@@ -733,6 +734,46 @@ function fallingArrow(v, f) {
     const p = r.a.at('handL', _a);
     view.fx.add.emit({ x: p.x, y: p.y + 0.5, z: p.z, k: 1, vy: 0.55, drag: 1, s: 0.05, st: 60, life: 14, r: 1, gc: 0.93, b: 0.75, a: 1 });
   }
+}
+/** the tea leaves the ladle in one thin thread, and then in drops */
+function libation(v, f) {
+  const { view, q } = v,
+    p = view.kit.it.ladle.localToWorld(_a.set(0, 0.4, 0)),
+    left = q.at - f;
+  if (f > 60 && f < 92)
+    for (let i = 0; i < 2; i++)
+      view.fx.add.emit({
+        x: p.x + (Math.random() - 0.5) * 0.012,
+        y: p.y - 0.03 - i * 0.02,
+        z: p.z,
+        k: 1,
+        vy: -0.012,
+        g: 0.0028,
+        s: 0.014,
+        st: 30,
+        drag: 1,
+        life: 34,
+        r: 0.95,
+        gc: 0.62,
+        b: 0.3,
+        a: 0.75,
+      });
+  if (left === 19)
+    view.fx.mix.emit({
+      x: p.x,
+      y: p.y - 0.04,
+      z: p.z,
+      k: 0,
+      vy: -0.002,
+      g: 0.0042,
+      s: 0.035,
+      drag: 1,
+      life: 20,
+      r: 0.9,
+      gc: 0.6,
+      b: 0.32,
+      a: 1,
+    });
 }
 /** what stands up behind Tselmeg: flat, black, taller than the gers. On the beat all the heads have turned */
 function shadows(v, f) {
@@ -800,7 +841,7 @@ function lids(v, f) {
   const { a } = v.r,
     shut = v.view.faces.mangas_blink,
     wide = v.view.faces.mangas_shout;
-  v.light(0.2 + 0.8 * ease((f - 8) / 90));
+  v.light(0.015 + 0.5 * ease((f - 88) / 24));
   if (!a.three) {
     a.three = [];
     a.model.traverse((o) => {
@@ -823,6 +864,10 @@ function lids(v, f) {
         const m = m0.clone();
         Object.assign(m, { defines: m0.defines, onBeforeCompile: m0.onBeforeCompile, customProgramCacheKey: m0.customProgramCacheKey });
         m.userData = m0.userData;
+        m.emissive.set('#ff8a22'); // seen in the dark, the painted eyes are the only bright thing in the face
+        m.emissiveMap = m0.userData.rest || m0.map;
+        m.emissiveIntensity = 0;
+
         return m;
       });
       a.rest = m0.userData.rest || m0.map;
@@ -830,7 +875,8 @@ function lids(v, f) {
   }
   [92, 40, 62].forEach((t, i) => {
     if (!a.three[i]) return;
-    const open = f >= (v.q.at > 0 ? t : 0);
+    const open = f >= t;
+    a.three[i].emissiveIntensity = open ? 0.75 + 1.2 * Math.exp((t - f) / 5) : 0;
     a.three[i].map = f > 102 ? wide || a.rest : open ? a.rest : shut || a.rest;
   });
 }
@@ -999,7 +1045,7 @@ export class Victory {
     if (!f) a.resetDyn = b.resetDyn = 3;
     if (a.scab) a.scab.k = ease((f - 84) / 8);
     this.o.extras(a, q.clip, f);
-    a.physics(q.wind ?? 0.7);
+    a.physics(q.wind.call ? q.wind(f) : q.wind);
     a.look.flash.value = a.look.smear.value = 0;
     if (q.cut && f >= q.cut[0] && f <= q.cut[1]) a.trail.push(a.at('blade0'), a.at('blade1'));
     else a.trail.fade();
@@ -1131,7 +1177,7 @@ export class Victory {
       u: M.H / 100,
       r: rng(4711 + r.a.id.length * 97),
       pal: this.pal,
-      name: o.tx(o.CHARS[r.a.id].name).toUpperCase(),
+      name: o.tx(q.name || o.CHARS[r.a.id].name).toUpperCase(),
       id: r.a.id,
     };
     yield;
