@@ -221,31 +221,6 @@ export function warn(k) {
   e.style.transform = `translate(${((q.x + 1) / 2) * innerWidth}px,${Math.max(innerWidth < innerHeight ? 350 : 0, ((1 - q.y) / 2) * innerHeight)}px) translate(-50%,-100%)`;
 }
 
-// ---------- the last buttons pressed, for training
-let log = [],
-  was = {};
-export function inputLog(i, on) {
-  const e = $('#inlog');
-  if (!on) {
-    if (log.length) e.innerHTML = '';
-    log = [];
-    was = {};
-    return;
-  }
-  const b = ['lp', 'hp', 'lk', 'hk', 'sp', 'su', 'th', 'wi', 'dash'].filter((k) => i[k] && !was[k]),
-    d = (i.y > 0 ? 7 : i.y < 0 ? 1 : 4) + 1 + (i.x || 0),
-    g = { 1: '↙', 2: '↓', 3: '↘', 4: '←', 5: '', 6: '→', 7: '↖', 8: '↑', 9: '↗' }[d];
-  if (b.length || (g && d !== was.d)) {
-    log.push(
-      (g ? `<kbd class="cap dir">${g}</kbd>` : '') +
-        b.map((k) => `<kbd class="cap ${ORANGE.has(k) ? 'o' : ''} ${keyName(k).length > 2 ? 'long' : ''}">${keyName(k)}</kbd>`).join(''),
-    );
-    log = log.slice(-9);
-    e.innerHTML = log.map((x) => `<span>${x}</span>`).join('');
-  }
-  was = { ...i, d };
-}
-
 /** screens are drawn on top of the fight, so a pressed panel button must not also be a blow */
 export function init(ctx) {
   C = ctx;
@@ -270,29 +245,6 @@ export function poll() {
   const v = !!p?.buttons[8]?.pressed;
   if (v && !held && !Object.values(I.MAP.pad).flat().includes(8)) press(0);
   held = v;
-}
-/** the line at the edge of the training screen: how to open the options, and the quick reset */
-export function trainBar(btns, text) {
-  const e = $('#trn');
-  if (!btns) {
-    e.innerHTML = '';
-    e.dataset.h = '';
-    keys = [];
-    return;
-  }
-  keys = btns;
-  const dev = device(),
-    h =
-      `<button data-c="-1" tabindex="-1"><kbd>${dev === 'key' ? 'Esc' : dev === 'pad' ? 'Start' : '❚❚'}</kbd>${text}</button>` +
-      btns
-        .map(
-          ([l], i) =>
-            `<button data-c="${i}" tabindex="-1">${dev === 'touch' ? '' : `<kbd>${dev === 'pad' ? 'View' : i + 1}</kbd>`}${l}</button>`,
-        )
-        .join('');
-  if (e.dataset.h === h) return;
-  e.dataset.h = h;
-  e.innerHTML = h;
 }
 /** a saved value that may be missing or damaged */
 export function load(key, d) {

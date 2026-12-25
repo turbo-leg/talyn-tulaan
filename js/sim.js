@@ -251,7 +251,7 @@ export class Fight {
     for (const p of this.p) if (p.state === 'thrown' && !/^(grab|cine)$/.test(this.other(p).state)) this.letGo(p);
     this.settle();
     for (const p of this.p) if (p.ghost > p.hp && p.stun <= 0 && p.state !== 'launch') p.ghost = Math.max(p.hp, p.ghost - 8);
-    if (this.opt.training)
+    if (this.opt.training && !this.opt.gauges)
       for (const p of this.p) {
         if (p.free && this.other(p).combo === 0) {
           p.hp = Math.min(p.c.hp, p.hp + 12);

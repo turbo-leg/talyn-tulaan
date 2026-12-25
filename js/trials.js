@@ -1,4 +1,4 @@
-// Combo trials for every fighter, and the extra habits of the training opponent.
+// Combo trials for every fighter.
 import { CHARS, ORDER } from './data.js';
 import { C, STEP, Hands, Track, place, panel, chips, load, caps } from './coach.js';
 const AIR = 'jump ap ap ak';
@@ -276,19 +276,4 @@ export function trialList(who = 'khuder', back) {
       );
     },
   );
-}
-
-// ---------- more habits for the training opponent
-let quiet = 0,
-  wake = 0;
-/** 'after': stands, but blocks once a blow has landed. 'wake': gets up swinging, three different ways in turn */
-export function habit(kind, F) {
-  const [a, p] = F.p,
-    away = a.x < p.x ? 1 : -1;
-  if (kind === 'after') {
-    quiet = a.combo > 0 || p.state === 'guard' ? 50 : Math.max(0, quiet - 1);
-    return quiet ? { x: away } : {};
-  }
-  if (p.state === 'getup' && p.f === p.fd.getup.n - 2) return [{ lp: 1 }, { y: -1, hk: 1 }, { x: -away, sp: 1 }][wake++ % 3];
-  return {};
 }

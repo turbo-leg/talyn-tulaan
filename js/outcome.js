@@ -471,7 +471,7 @@ const TIPS = [
     2,
     (n) => [
       `${n} times you were hit after your own blow had missed or been blocked. Swing the slow ones only when they will land.`,
-      `Цохилт чинь алдсан, хаагдсаны дараа ${n} удаа цээрлүүлсэн. Удаан цохилтыг гарцаагүй онох үедээ л гарга.`,
+      `Цохилт чинь алдсан, хаагдсаны дараа чамайг ${n} удаа Punish хийсэн. Удаан цохилтыг гарцаагүй онох үедээ л гарга.`,
     ],
   ],
   [

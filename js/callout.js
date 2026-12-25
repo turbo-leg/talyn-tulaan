@@ -1,8 +1,8 @@
 // COUNTER and PUNISH as they are seen and heard: one word painted with a brush at the side of whoever was the cleverer, ink thrown over
 // the picture, and a sound of its own. js/punish.js decides when. Nothing in here changes a fight.
 import { rng, brush, spatter, poly, fit, word } from './poster.js';
-/** 'Цээрлүүлэв': made them pay for it, taught them a lesson. See the pull request for the other words that were thought of */
-export const WORD = { counter: ['Counter!', 'Сөрөг цохилт!'], punish: ['Punish!', 'Цээрлүүлэв!'] };
+/** the same two words in both languages: that is what players say */
+export const WORD = { counter: ['Counter!', 'Counter!'], punish: ['Punish!', 'Punish!'] };
 const W = 900,
   H = { counter: 250, punish: 330 },
   C = { ink: '#170e1c', felt: '#f8f1e2', gold: '#f6bf45', red: '#d8342c', deep: '#7c1420', blue: '#1b62b8', sky: '#8fd0ff' },

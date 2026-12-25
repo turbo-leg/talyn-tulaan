@@ -18,9 +18,10 @@ import { GER_WALL } from './ger.js';
 import { Cine } from './cine.js';
 import { scene, staged } from './scenes.js';
 import { where, CHOICES, HOURS } from './places.js';
-import { init, poll, inputLog, trainBar, place, keyName } from './coach.js';
+import { init, poll, place, keyName } from './coach.js';
 import { openLearn, isNew, met, tipsStart, tipsAfter, tipsOn, setTips } from './tutorial.js';
-import { trialList, habit } from './trials.js';
+import { trialList } from './trials.js';
+import * as room from './labmenu.js';
 import * as arenas from './arena.js';
 import { Select } from './select.js';
 import { Callout } from './callout.js';
@@ -114,6 +115,35 @@ init({
   fight: () => fight(),
   announce: (...a) => announce(...a),
 });
+/** the picture of a fight that jumps to another moment: nothing may drag behind */
+function moved() {
+  view.clearProj();
+  view.superT = 0;
+  view.actors.forEach((q) => {
+    q.resetDyn = 3;
+    q.trail.pts.length = 0;
+  });
+  call.clear();
+  $$('.cmb').forEach((e) => e.classList.remove('on'));
+}
+room.init({
+  snd,
+  view,
+  store,
+  G,
+  keyName,
+  moved,
+  t: (k) => t(k),
+  lang: () => L,
+  faces: () => faces,
+  moveName: (id, m) => moveName(id, m),
+  AI: (f, l) => new AI(1, f, LV[l]),
+  pause: () => pause(),
+  boxes(on) {
+    G.boxes = on;
+    if (!on) (view.boxes(F, false), boxLegend(false));
+  },
+});
 
 function show(id) {
   G.screen = id;
@@ -131,8 +161,7 @@ function show(id) {
     $('#fd').classList.remove('on');
     G.coach?.end();
     G.coach = null;
-    trainBar(null);
-    inputLog(null, false);
+    room.close();
     tipsStart(false);
   }
   $$('.scr').forEach((e) => e.classList.toggle('on', e.id === id));
@@ -823,12 +852,10 @@ function fight() {
   tipsStart(!G.coach && !G.demo && G.mode !== 'train' && G.mode !== 'two');
   view.cheerer(G.mode === 'story' && G.S.flags.boy === 'yes');
   if (fallen()) cine.lay('mangas');
-  G.dummy = G.read = 0;
-  G.adv = null;
-  G.best = [0, 0];
+  G.best = G.last = [0, 0];
+  G.fdq = null;
   view.boxes(null, false);
   boxLegend(false);
-  $('#fd').classList.toggle('on', G.mode === 'train');
   $$('.pips').forEach((e) => {
     [...e.children].forEach((q, n) => (q.style.display = n < F.need ? '' : 'none'));
   });
@@ -869,6 +896,7 @@ function fight() {
   hudState = {};
   call.ready();
   newRound();
+  if (G.mode === 'train') room.open(F);
 }
 function newRound() {
   $$('.cmb').forEach((e) => e.classList.remove('on'));
@@ -1380,6 +1408,7 @@ function closeSheet() {
 function pause(why) {
   if (G.screen !== 'hud' || !F || F.phase === 'end' || $('#over').classList.contains('on')) return;
   paused = true;
+  if (room.now()) return practice();
   sheet(
     () => `<h2 class="big">${t('paused')}</h2>${why === 'unplug' ? `<p>${t('unplug')}</p>` : ''}`,
     [
@@ -1390,43 +1419,6 @@ function pause(why) {
         },
       ],
       ...(G.coach?.pause?.() || []),
-      ...(G.mode === 'train'
-        ? [
-            ['trials', () => trialList(G.p[0], () => pause())],
-            [
-              'inputs',
-              () => {
-                G.inputs = !(G.inputs ?? innerHeight > 520);
-                paused = false;
-              },
-            ],
-            [
-              'boxes',
-              () => {
-                G.boxes = !G.boxes;
-                paused = false;
-                if (!G.boxes) (view.boxes(F, false), boxLegend(false));
-              },
-            ],
-            [
-              'dummy',
-              () => {
-                G.dummy = (G.dummy + 1) % DUM.length;
-                paused = false;
-                announce(`${t('dummy')} ${t(DUM[G.dummy])}`, 1100);
-              },
-            ],
-            [
-              'first1',
-              () => {
-                G.read = (G.read + 1) % RDS.length;
-                F.opt.verdict = RDS[G.read][1];
-                paused = false;
-                announce(`${t('first1')}: ${t(RDS[G.read][0])}`, 1100);
-              },
-            ],
-          ]
-        : []),
       [
         'how',
         () =>
@@ -1434,7 +1426,7 @@ function pause(why) {
             pause();
           }),
       ],
-      ...(!G.coach && G.mode !== 'train' && G.mode !== 'two'
+      ...(!G.coach && G.mode !== 'two'
         ? [
             [
               tipsOn() ? 'tipsOff' : 'tipsOn',
@@ -1462,13 +1454,38 @@ function pause(why) {
         'menu',
         () => {
           paused = false;
-          $('#fd').classList.remove('on');
-          view.boxes(null, false);
           title();
         },
       ],
     ],
   );
+}
+/** the practice menu takes the place of the pause. Where: a door out of it (js/labmenu.js) */
+function practice() {
+  const go = {
+      trials: () => trialList(G.p[0], () => pause()),
+      moves: () => moves(F.p[0].id, () => pause()),
+      settings: () => prefs(pause),
+      select() {
+        G.turn = 0;
+        select();
+      },
+      title: () => title(),
+    },
+    m = room.menu({
+      box: $('#sheet'),
+      done(where) {
+        closeSheet();
+        paused = /^(trials|moves|settings)$/.test(where);
+        go[where]?.();
+      },
+    });
+  $('#over').classList.add('on');
+  inp.active = false;
+  G.sheet = m.draw;
+  G.nav = m;
+  m.draw();
+  $('#sheet').scrollTop = 0;
 }
 $('#pauseB').onclick = () => pause();
 addEventListener('gamepaddisconnected', () => pause('unplug'));
@@ -1608,21 +1625,6 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // ---------- loop
-/** training: every first hit can count as a counter or a punish, to practise what comes after it */
-const RDS = [
-  ['rdOff', null],
-  ['rdC', 'counter'],
-  ['rdP', 'punish'],
-];
-const DUM = ['dStand', 'dBlock', 'dCrouch', 'dJump', 'dFight', 'dAfter', 'dWake'];
-function dummy() {
-  const p = F.p[1],
-    away = F.p[0].x < p.x ? 1 : -1;
-  if (G.dummy === 4) return (G.dAI ??= new AI(1, F, LV[G.level])).next();
-  G.dAI = null;
-  if (G.dummy > 4) return habit(G.dummy === 5 ? 'after' : 'wake', F);
-  return [{}, { x: away }, { y: -1 }, { y: F.t % 70 < 4 ? 1 : 0 }][G.dummy];
-}
 /** numbers for one move: what the training panel and the tables show */
 const MEAS = {}; /** plays a special once against a still opponent: total damage, first frame, frames until free */
 function measure(id, m) {
@@ -1683,51 +1685,38 @@ const sg = (v) =>
   v === null || v === undefined
     ? '–'
     : `<span class="${v >= 0 ? 'up' : 'dn'}" style="opacity:1;font-size:inherit">${v > 0 ? '+' : ''}${v}</span>`;
+/** what a move is called: its own name, or the button with the direction that makes it */
+const moveName = (id, m) =>
+  CHARS[id].moves[m]?.name
+    ? tx(CHARS[id].moves[m].name)
+    : (/^c/.test(m) ? '↓ ' : /^j/.test(m) ? '↑ ' : '') + t(m === 'jp' ? 'hp' : m === 'jk' ? 'hk' : m === 'throw' ? 'th' : m.slice(-2));
 function fdPanel() {
   const p = F.p[0];
   for (const e of F.events) {
     if ((e.type === 'swing' || e.type === 'super') && e.p === p) {
-      const q = info(p.id, e.m),
-        nm = p.c.moves[e.m]?.name
-          ? tx(p.c.moves[e.m].name)
-          : (/^c/.test(e.m) ? '↓ ' : /^j/.test(e.m) ? '↑ ' : '') +
-            t(e.m.slice(-2) === 'jp' || e.m === 'jp' ? 'hp' : e.m === 'jk' ? 'hk' : e.m === 'throw' ? 'th' : e.m.slice(-2));
-      G.fdq = [nm, q];
+      G.fdq = [moveName(p.id, e.m), info(p.id, e.m)];
     }
-    if (e.type === 'comboEnd' && e.p === p && e.n > G.best[0]) G.best = [e.n, e.dmg];
+    if (e.type === 'comboEnd' && e.p === p && e.dmg > G.best[1]) G.best = [e.n, e.dmg];
   }
-  advantage();
+  if (p.combo) G.last = [p.combo, p.comboDmg];
   if (F.t % 4 || !G.fdq) {
     if (!G.fdq && F.t % 30 === 1) $('#fd').innerHTML = `<b>${t('wind')}${touch ? '' : ': ' + keyName('wi')}</b>`;
     return;
   }
   const [nm, q] = G.fdq;
-  $('#fd').innerHTML =
-    [
-      ['mvN', nm],
-      ['stU', q?.s ?? '–'],
-      ['acT', q?.a ?? '–'],
-      ['reC', q?.r ?? '–'],
-      ['onH', sg(q?.hit)],
-      ['onB', sg(q?.blk)],
-      ['dmG', q?.dmg ?? '–'],
-      ['best', `${G.best[0]} / ${G.best[1]}`],
-    ]
-      .map(([k]) => `<span>${t(k)}</span>`)
-      .join('') +
-    [nm, q?.s ?? '–', q?.a ?? '–', q?.r ?? '–', sg(q?.hit), sg(q?.blk), q?.dmg ?? '–', `${G.best[0]} / ${G.best[1]}`]
-      .map((v) => `<b>${v}</b>`)
-      .join('') +
-    `<span class="adv">${t('advN')} ${G.adv?.v === undefined ? '…' : G.adv.v === null ? '–' : sg(G.adv.v)}</span>`;
-}
-/** after a hit or a block: how many frames sooner the player can move again than the other one. A fall counts as nothing */
-function advantage() {
-  if (F.events.some((e) => /^(hit|block)$/.test(e.type) && !e.armour)) G.adv = { t: [0, 0] };
-  const a = G.adv;
-  if (!a || a.v !== undefined) return;
-  if (F.p.some((p) => /^(launch|ground|thrown|cine)$/.test(p.state))) return void (a.v = null);
-  F.p.forEach((p, i) => p.free && (a.t[i] ||= F.t));
-  if (a.t[0] && a.t[1]) a.v = a.t[1] - a.t[0];
+  $('#fd').innerHTML = [
+    ['mvN', nm],
+    ['stU', q?.s ?? '–'],
+    ['acT', q?.a ?? '–'],
+    ['reC', q?.r ?? '–'],
+    ['onH', sg(q?.hit)],
+    ['onB', sg(q?.blk)],
+    ['dmG', q?.dmg ?? '–'],
+    ['comboL', G.last.join(' / ')],
+    ['best', G.best.join(' / ')],
+  ]
+    .map(([k, v]) => `<div><span>${t(k)}</span><b>${v}</b></div>`)
+    .join('');
 }
 /** training: what the colours of the boxes mean, and where in the move the blow is: before it, the blow itself, after it */
 function boxLegend(on) {
@@ -1752,17 +1741,16 @@ function boxLegend(on) {
 function tick() {
   const me = ai[0] ? ai[0].next() : inp.read(0),
     co = G.coach;
-  F.step(co ? co.inputs(me) : [me, ai[1] ? ai[1].next() : G.mode === 'two' ? inp.read(1) : G.mode === 'train' ? dummy() : {}]);
+  F.step(co ? co.inputs(me) : room.now() ? room.inputs(me) : [me, ai[1] ? ai[1].next() : G.mode === 'two' ? inp.read(1) : {}]);
   co?.after();
   if (G.coach !== co || (co && G.screen !== 'hud')) return; // the lesson moved on and set up a new fight
   tipsAfter();
   teller.tick(F);
   if (F.yielded && F.phase === 'yield' && G.half && F.p[1].state === 'knee' && F.p[1].f === 8)
     teller.line('lose_dolgor', CHARS.dolgor.lose, 1);
-  if (G.mode === 'train') {
+  if (room.now()) {
+    room.after(F);
     fdPanel();
-    inputLog(me, G.inputs ?? innerHeight > 520); // on a phone held sideways there is no room unless asked for
-    if (F.t % 6 === 1) trainBar([[t('reset'), () => place(F)]], t('options'));
     view.boxes(F, G.boxes);
     boxLegend(G.boxes);
   }
@@ -1784,7 +1772,7 @@ function frame(now) {
   inp.pads((k, i) => (G.screen === 'select' && !$('#over').classList.contains('on') ? sel.pad(k, i) : nav(k)));
   if (G.screen === 'hud') poll();
   if (G.screen === 'hud' && F && !paused && F.phase !== 'end') {
-    acc += dt * 60 * out.rate(dt) * view.brute.rate(dt);
+    acc += dt * 60 * out.rate(dt) * view.brute.rate(dt) * room.rate() + (room.step() ? 1 : 0);
     let n = 0;
     while (acc >= 1 && n++ < 5 && G.screen === 'hud' && F.phase !== 'end') {
       acc--;
@@ -1825,6 +1813,7 @@ view
       : 'The fighters could not load. Reload the page to try again.';
   });
 window.TT = {
+  room,
   arenas,
   dev,
   out,
