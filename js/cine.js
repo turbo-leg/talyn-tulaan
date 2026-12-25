@@ -833,7 +833,7 @@ export class Cine {
   act(a, what, now) {
     a.doing = what;
     if (a.id === 'khaan' && !now) a.seated(/^sit/.test(what));
-    const own = (a.id === 'khaan' || (a.id === 'suren' && !a.bare)) && a.fd[what]; // these two have clips for it, the others only poses
+    const own = (a.id === 'khaan' || (a.id === 'suren' && !a.bare) || a.id === 'erkhem') && a.fd[what]; // these three have clips for it, the others only poses
     if (a.id === 'salkhi') what = { walk: 'walkF', kneel: 'crouch' }[what] || (POSE[what] ? 'idle' : what);
     if (POSE[what] && !own) {
       a.show = a.fd.idle ? 'idle' : 'win';
@@ -914,6 +914,7 @@ export class Cine {
       a.turn = Math.PI / 2 - a.yaw;
       if (a.show === 'walk' && a.id === 'khaan') a.tt = a.gone * 68; // frames of his walk to a metre
       if (a.show === 'walk' && a.id === 'suren') a.tt = a.gone * 61.5;
+      if (a.show === 'walk' && a.id === 'erkhem') a.tt = a.gone * 62;
       if (w.clip) {
         a.tt = a.gone * w.clip;
         a.show = w.show || a.show;

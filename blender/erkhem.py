@@ -151,6 +151,7 @@ def erkhem():
         t=np.clip((z(-.03)-co[:,2])/.15,0,1); t=t*t*(3-2*t); w_=.012+.085*np.clip((co[:,2]-z(-.17))/.10,0,1); l=np.clip(.5+co[:,0]/w_,0,1); l=l*l*(3-2*l); s=np.clip((J['knee']+.06-co[:,2])/.12,0,1); s=s*s*(3-2*s)
         return {'hips':1-t,'thigh_L':t*l*(1-s),'thigh_R':t*(1-l)*(1-s),'shin_L':t*l*s,'shin_R':t*(1-l)*s}
     c.part('bansal',sculpt(Q2,(-.36,-.27,.35),(.36,.29,z(.08)),.0085),'bansal',[],uv=uv_planar(x0,x1,zz0,zz1),weights=wb,tris=6500,smooth=2)
+    pair(c,'leg',sculpt(s_leg(J,1.12).keep(plane((0,0,1),.80),.01).keep(plane((0,0,-1),-.40),.01),(.0,-.15,.38),(.26,.15,.84),.0085),'skin',['thigh_L','shin_L'],tris=900,smooth=1,p=6)       # what a torn hem lets you see
     # ---- the boots: heavy, turned up at the toe, straps of brass
     bt=Paint('erkhem_boot',1024,1024,'#2b1c18'); bt.rect(0,.90,1,.1,'#7a2a22'); bt.meander(0,1,.915,.060,12,gold,6); bt.rect(0,.880,1,.014,gold)
     for i in range(4): bt.ugalz(.125+i*.25,.66,.12,.46,'#c8262f',11); bt.ugalz(.125+i*.25,.60,.10,.46,gold,7,-1)
@@ -161,6 +162,9 @@ def erkhem():
         if ob.name.split('.')[0] in('sash','ring','edge','arm_'): bm=bmesh.new(); bm.from_mesh(ob.data); bmesh.ops.remove_doubles(bm,verts=bm.verts[:],dist=2e-5); bm.to_mesh(ob.data); bm.free()
     return c
 
+def points(J):
+    """what he strikes with, for the game: elbows and the right knee"""
+    r=lambda q,s:[round(float(q[0])*s,4),round(float(q[1]),4),round(float(q[2]),4)]; return dict(elbowR=['forearm_R',*r(J['E'],-1)],elbowL=['forearm_L',*r(J['E'],1)],kneeR=['shin_R',*r(J['K']+A(0,-.10,.02),-1)])
 # ------------------------------------------------------------------ how he moves
 # He stands on his back foot and waits. When he moves it is one thing, all of him, and it is over before the dust knows about it.
 import outcome
@@ -257,7 +261,7 @@ def fight(clip,st,lie):
     TF=X(lf=(.15,.03,0),rf=(-.16,-.05,0))
     def strain(f,p): q=S_(f,14,22)*(1-S_(f,58,64)); p['hp'][0]+=.030*q*math.sin(f*.23); p['c'][2]+=3*q*math.sin(f*.17); p['n'][1]+=2*q*math.sin(f*.4); q=S_(f,84,90)*(1-S_(f,98,102)); p['hp'][2]+=.006*q*math.sin(f*1.3)
     clip('cine',[(0,cl,'l'),(16,lean,'s'),(58,{**lean,'hp':(.06,0,-.38)},'l'),(66,X(hp=(.16,0,-.22),h=(-20,8,0),c=(-60,12,0),n=(0,2,0),rh=(.10,.40,.12),re=(1,-.1,.4),lh=(.60,.12,.10),lf=(.44,.12,0),rf=(-.40,-.12,.05)),'x'),(72,X(hp=(.16,0,-.22),h=(-20,8,0),c=(-60,12,0),n=(0,2,0),rh=(.10,.40,.12),re=(1,-.1,.4),lh=(.60,.12,.10),lf=(.44,.12,0),rf=(-.40,-.12,.05)),'l'),(80,X(hp=(.10,0,-.42),h=(14,20,0),c=(12,34,0),n=(4,10,0),lh=(.62,.14,-.30),rh=(.62,-.16,-.40),lf=(.40,.16,0),rf=(-.36,-.17,0)),'s'),
-        (92,carry,'o'),(102,{**carry,'hp':(0,0,.03),'n':(4,-24,0)},'l'),(112,deep,'i'),(140,deep,'l'),(162,X(hp=(.04,0,-.03),h=(60,0,0),c=(70,2,0),n=(60,8,0),lh=(.12,.10,-.92),rh=(-.08,-.14,-.92),le=(-.3,.8,-.2),re=(-.3,-.8,-.2),wLk=0,wRk=0,**TF),'s'),(186,X(hp=(.02,0,-.02),h=(64,0,0),c=(74,0,0),n=(70,-3,0),lh=(.12,.10,-.92),rh=(-.08,-.14,-.92),le=(-.3,.8,-.2),re=(-.3,-.8,-.2),wLk=0,wRk=0,**TF),'l'),(206,{},'s')],206,extra=strain)
+        (92,carry,'o'),(102,{**carry,'hp':(0,0,.03),'n':(4,-24,0)},'l'),(112,deep,'i'),(124,deep,'l'),(144,X(hp=(.04,0,-.03),h=(60,0,0),c=(70,2,0),n=(60,8,0),lh=(.12,.10,-.92),rh=(-.08,-.14,-.92),le=(-.3,.8,-.2),re=(-.3,-.8,-.2),wLk=0,wRk=0,**TF),'s'),(154,X(hp=(.02,0,-.02),h=(64,0,0),c=(74,0,0),n=(70,-3,0),lh=(.12,.10,-.92),rh=(-.08,-.14,-.92),le=(-.3,.8,-.2),re=(-.3,-.8,-.2),wLk=0,wRk=0,**TF),'l'),(172,{},'s')],172,extra=strain)
     people(clip,lie,breathe)
 def people(clip,lie,breathe):
     """standing, talking, sitting, winning and losing"""
@@ -273,7 +277,7 @@ def people(clip,lie,breathe):
     clip('sit',[(0,SI,'l'),(160,SI,'l')],160,extra=lambda f,p:breathe(f,p,80,.9))
     KN=X(hp=(.02,0,-.50),h=(0,4,0),c=(0,12,0),n=(-15,12,0),lf=(.42,.12,0),lfr=(-8,0),rf=(-.42,-.04,.06),rfr=(6,64),rk=(0,-.2,0),lh=(.40,.10,-.48),le=(-.2,1,-.1),rh=(.14,-.26,-.80),re=(-.2,-1,-.2),wLk=0,wRk=0)
     clip('kneel',[(0,KN,'l'),(160,KN,'l')],160,extra=lambda f,p:breathe(f,p,160,.8))
-    # his walk: long, from the shoulders. js/cine.js moves him 1.09 m in 48 frames
+    # his walk: long, from the shoulders. js/cine.js moves him .77 m in 48 frames
     WK=X(hp=(0,0,-.03),h=(0,2,0),c=(0,1,0),n=(-15,0,0),lh=(.06,.26,-.90),rh=(.06,-.26,-.90),le=(-.8,.5,-.1),re=(-.8,-.5,-.1),lf=(0,.065,0),rf=(0,-.07,0),lfr=(-12,0),rfr=(12,0),wLk=0,wRk=0)
     def stride(f,p):
         t=f/48*2*math.pi
@@ -307,3 +311,11 @@ def people(clip,lie,breathe):
     kn=lambda **k:X(**{**X(hp=(.02,0,-.50),h=(44,6,0),c=(48,20,0),n=(18,22,0),lh=(.44,.0,-.44),le=(-.2,1,-.1),rh=(.20,-.30,-.76),re=(-.2,-1,-.2),lf=(.42,.12,0),lfr=(18,0),rf=(-.42,.0,.06),rfr=(24,64),rk=(0,.4,0),wLk=0,wRk=0),**k})
     perf('lose',[(0,lie,'l'),(12,{**lie,'c':(24,-80,0),'n':(44,-50,8),'lh':(.0,.6,-.05),'rh':(-.25,-.7,-.16)},'s'),(28,X(hp=(-.04,0,U0+.015),h=(36,-36,0),c=(48,-10,4),n=(22,14,0),rh=(-.46,-.46,-.62),re=(-.6,-.6,.5),lh=(.34,.18,-.38),lf=(.60,.12,0),lfr=(4,-4),rf=(.56,-.18,.0),rfr=(40,-4),wLk=0,wRk=0),'s'),(44,kn(hp=(.05,0,-.63),c=(56,34,0),n=(16,34,0),rh=(.14,-.40,-.80),rf=(-.04,-.20,.07),rfr=(40,46)),'s'),(60,kn(),'s'),
         (76,kn(c=(48,4,0),n=(18,-8,0),rh=(.34,-.36,.02),re=(-.4,-1,.2)),'s'),(83,kn(hp=(.04,0,-.52),c=(44,36,0),n=(18,34,0),rh=(.40,-.30,-.88)),'i'),(104,kn(hp=(.04,0,-.52),c=(44,34,0),n=(18,34,0),rh=(.40,-.30,-.88)),'l'),(134,kn(c=(50,12,0),n=(50,4,0),rh=(.30,-.26,-.70),lh=(.42,.02,-.42)),'s')],144)
+    # vic, the pose that the picture stops on (js/outcome.js): the strap at the left wrist, tight, with his teeth; his back to whoever is lying there; and one clap. THE ACCENT IS FRAME 112
+    bite=X(hp=(-.01,0,-.03),h=(48,0,0),c=(52,6,0),n=(30,20,-8),lh=(.30,-.30,.22),le=(.1,1,-.5),rh=(.12,.10,-.62),re=(-.4,-1,0),lf=(.24,.05,0),rf=(-.24,-.06,0),lfr=(20,0),rfr=(66,0),wLk=0,wRk=0)
+    away=lambda a,**k:rotd({**X(hp=(0,0,-.015),h=(0,0,0),c=(0,-3,0),n=(0,2,0),lh=(.22,.24,-.80),rh=(.22,-.24,-.80),le=(-.4,1,0),re=(-.4,-1,0),lf=(.05,.11,0),rf=(-.05,-.11,0),lfr=(-14,0),rfr=(16,0),wLk=0,wRk=0),**k},a)
+    palms=lambda w:X(lh=(.56,-.20+w,-.04),rh=(.56,.20-w,-.04),le=(-.1,1,-.3),re=(-.1,-1,-.3),wL=(.3,0,1),wR=(.3,0,1),wLk=1,wRk=1)
+    def steps(f,p):       # two short steps round, one foot at a time
+        for k,a,b in(('l',62,76),('r',74,90)): p[k+'f'][2]+=.075*math.sin(math.pi*float(np.clip((f-a)/(b-a),0,1)))
+    clip('vic',[(0,{},'l'),(20,bite,'s'),(30,bite,'l'),(38,{**bite,'n':(38,4,-16),'lh':(.32,-.26,.16),'c':(54,2,0)},'x'),(46,{**bite,'n':(38,4,-16),'lh':(.32,-.26,.16),'c':(54,2,0)},'l'),(60,X(hp=(0,0,-.02),h=(50,0,0),c=(56,0,0),n=(16,12,0),lh=(.20,.16,-.84),rh=(.10,-.22,-.86),lf=(.16,.08,0),rf=(-.16,-.10,0),lfr=(24,0),rfr=(70,0),wLk=0,wRk=0),'s'),
+        (76,away(94),'s'),(90,away(128),'s'),(104,away(128,**palms(.52),hp=(0,0,-.03),c=(0,-7,0),n=(0,-4,0)),'s'),(107,away(128,**palms(.52),hp=(0,0,-.03),c=(0,-7,0),n=(0,-4,0)),'l'),(112,away(128,**palms(0),hp=(0,0,-.05),c=(0,5,0),n=(0,10,0)),'i'),(126,away(128,**palms(.02),hp=(0,0,-.05),c=(0,5,0),n=(0,10,0)),'l'),(150,away(128,**palms(.30),hp=(0,0,-.03),c=(0,-2,0),n=(0,-3,0)),'s')],150,extra=steps)

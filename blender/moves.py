@@ -331,4 +331,5 @@ def animate(c):
     FD['_pts']={k:[b]+[round(float(x),4) for x in p] for k,(b,p) in dict(handL=('hand_L',g),handR=('hand_R',gr),footR=('foot_R',np.array((-J['AN'][0],-.15,.05))),footL=('foot_L',np.array((J['AN'][0],-.15,.05))),
         blade0=('hand_R',gr+np.array((0,-.22,0))),blade1=('hand_R',gr+np.array((0,-.875,0))-up*.11),drum=('hand_L',g+AD*.11),mouth=('head',np.array((0,-.14*J['hs'],J['head']+.04))),chest=('chest',np.array((0,-.1,J['z'](.32))))).items()}
     if c.name=='suren': FD['_pts'].update(suren.points(J))
+    if c.name=='erkhem': FD['_pts'].update(erkhem.points(J))
     d[c.name]=FD; json.dump(d,open(f,'w'))
