@@ -6,7 +6,7 @@ import { Input, promptLabel, keyLabel, padLabel, touchLabel, device } from './in
 import * as settings from './settings.js';
 import * as dev from './dev.js';
 import { Sound } from './audio.js';
-import { CHARS, ORDER, STAGES, PROLOGUE, T } from './data.js';
+import { CHARS, ORDER, STAGES, ARENA_TEXT, PROLOGUE, T } from './data.js';
 import { duel, NIGHTS, TALE_AFTER, voice, fill } from './story.js';
 import { SAGA, num, hears, BARKS, TURN, FINAL, FINAL_RULE, ENDS, BOONS, SHADE, LAST_WORD } from './saga.js';
 import { ROUTES } from './data.js';
@@ -19,6 +19,7 @@ import { where, CHOICES, HOURS } from './places.js';
 import { init, poll, inputLog, trainBar, place, keyName } from './coach.js';
 import { openLearn, isNew, met, tipsStart, tipsAfter, tipsOn, setTips } from './tutorial.js';
 import { trialList, habit } from './trials.js';
+import * as arenas from './arena.js';
 const $ = (s) => document.querySelector(s),
   $$ = (s) => [...document.querySelectorAll(s)],
   store = {
@@ -83,6 +84,7 @@ dev.init({
     nextShot();
   },
 });
+arenas.init({ view, snd, store, G, t, tx, show, lang: () => L, faces: () => faces, busy: () => !!cut?.busy });
 /** lessons and combo trials run the fight through G.coach: { opts, skip, inputs(me), after(), pause(), over(winner), end() } */
 init({
   t: (k) => t(k),
@@ -113,6 +115,7 @@ function show(id) {
   G.screen = id;
   if (id !== 'hud' && id !== 'win') view.brute?.clear(); // nothing of the fight stays behind
   if (id !== 'win') out.stop();
+  if (id !== 'arena') arenas.close(id);
   cine.bars(id === 'cut');
   if (id !== 'cut') cine.clear();
   dev.line(null);
@@ -127,7 +130,7 @@ function show(id) {
     tipsStart(false);
   }
   $$('.scr').forEach((e) => e.classList.toggle('on', e.id === id));
-  $('#corner').classList.toggle('on', id !== 'hud' && id !== 'load' && id !== 'cut' && id !== 'win');
+  $('#corner').classList.toggle('on', id !== 'hud' && id !== 'load' && id !== 'cut' && id !== 'win' && id !== 'arena');
   $('#pads').classList.toggle('on', touch && id === 'hud');
   inp.active = id === 'hud';
   inp.tp && Object.keys(inp.tp).forEach((k) => (inp.tp[k] = 0));
@@ -335,8 +338,10 @@ function confirmPick() {
   }
   if (G.mode === 'arcade') return arcade();
   if (G.mode === 'story') return newStory();
-  if (G.mode === 'train') return fight();
-  opening(fight);
+  arenas.arena({
+    done: () => (G.mode === 'train' ? fight() : opening(fight)),
+    back: () => select(),
+  });
 }
 
 // ---------- cutscenes: a list of shots, each with a set, a camera move and maybe a spoken line
@@ -464,7 +469,8 @@ const shade = () => (G.mode === 'story' && G.C?.quiet && G.p[1] === 'mangas' ? '
 const placeName = () => {
   const w = where(G);
   if (w.stage === 'home') return tx(['An empty ger', 'Эзгүй гэр']);
-  return tx(STAGES[w.stage].name) + (w.time && G.mode !== 'story' ? `, ${tx(HOURS[w.time])}` : '');
+  if (w.time && G.mode !== 'story') return `${tx(ARENA_TEXT[w.stage].name).replace('|', ' ')}, ${tx(HOURS[w.time])}`; // “Khuvsgul night” may be a morning
+  return tx(STAGES[w.stage].name);
 };
 /** where they meet, how each of them arrives, what they say, and the picture that the fight begins with */
 function opening(done, extra = []) {
@@ -859,6 +865,7 @@ function fight() {
   view.stage.hero(false);
   view.setActors([{ id: G.p[0] }, { id: G.p[1], tint: G.p[0] === G.p[1] ? '#9fb0ff' : shade() }]);
   F = new Fight(G.p[0], G.p[1], view.frames, {
+    ...(G.mode !== 'story' && where(G).stage === 'home' ? { wall: GER_WALL } : {}),
     ...(G.mode === 'story' ? rules() : G.mode === 'cpu' || G.mode === 'two' ? settings.versus() : {}),
     training: G.mode === 'train',
     seed: (Date.now() % 1e6) + 3,
@@ -1037,7 +1044,7 @@ function step(id, v = 1, pan = 0) {
     snd.play('hoof', v * 0.35, pan, 0.09);
     return;
   }
-  snd.play(GROUND[view.stage.id] || 'step_grass', v, pan);
+  snd.play(view.stage.wet === 'ice' ? 'step_snow' : GROUND[view.stage.id] || 'step_grass', v, pan);
   if (id === 'mangas') snd.play('step_heavy', v * 0.7, pan);
   if (id === 'khuder') snd.play('step_heavy', v * 0.16, pan);
   if (id === 'tomor') snd.play('plates', v * 0.45, pan);
@@ -1520,7 +1527,7 @@ function turnPage(cur, to, d) {
   return Math.abs(e.scrollTop - y) > 1;
 }
 function nav(k, who = 0) {
-  if (G.screen === 'load' || out.nav(k)) return;
+  if (G.screen === 'load' || out.nav(k) || arenas.nav(k)) return;
   const over = $('#over').classList.contains('on'),
     B = btns();
   if (over && G.nav) return G.nav.nav(k === 'start' ? 'back' : k);
@@ -1753,6 +1760,7 @@ function frame(now) {
     view.idleActors(dt);
     if (!document.hidden && !$('#over').classList.contains('on')) tickCut(dt);
   }
+  arenas.update(dt);
   if (!out.still) view.render(dt); // behind a poster there is nothing to draw
 }
 texts();
@@ -1778,6 +1786,7 @@ view
       : 'The fighters could not load. Reload the page to try again.';
   });
 window.TT = {
+  arenas,
   dev,
   out,
   inp,

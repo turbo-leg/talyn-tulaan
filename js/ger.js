@@ -169,6 +169,7 @@ export function room(S) {
     const b = MAKE.bowl();
     b.position.set(1.75 + x, 0.385, -2.55 + z);
     b.scale.setScalar(1.15);
+    b.traverse((q) => (q.userData.own = q.isMesh)); // made anew at every visit
     g.add(b);
     loose(b, 1.25);
   }
