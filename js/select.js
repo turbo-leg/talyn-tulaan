@@ -27,7 +27,7 @@ const LOCK = 1.05, // seconds from the choice to the next step
 // ---------- who does what
 /* top    the height of the crown in metres, h how many metres fit on the height of the screen, x moves them sideways, turn 0 is in profile
    land   [clip, first frame]: they arrive in this one, and it goes on into the breathing hold at its end
-   lock   [clip, from, to, frames per frame, turn]: the signature move
+   lock   [clip, from, to, frames per frame, turn, crown, metres]: the signature move; the last two only where it is much taller than they are
    hear   what is heard when they are looked at, and when they are taken: [sound, loudness]
    hard   how hard they are to play: 0 easy, 1 medium, 2 hard
    tile   the small picture: [clip, frame, turn, metres in sight, up, sideways]
@@ -38,20 +38,20 @@ export const POSE = {
     h: 1.75,
     turn: 34,
     land: ['win', 128],
-    lock: ['vic', 82, 126, 1.25, 62],
+    lock: ['vic', 82, 126, 1.25, 90],
     hear: [
       ['stomp', 0.55],
       ['stamp', 1],
     ],
     hard: 0,
-    tile: ['vic', 118, 40, 0.86, 0.02, 0.02],
+    tile: ['win', 170, 40, 0.86, 0.04, 0.02],
   },
   nomin: {
     top: 1.76,
     h: 1.6,
     turn: 30,
     land: ['win', 84],
-    lock: ['s1', 2, 30, 0.72, 52],
+    lock: ['s1', 2, 30, 0.72, 40],
     hear: [
       ['bow_draw', 0.7],
       ['bow', 1.1],
@@ -64,7 +64,7 @@ export const POSE = {
     h: 1.62,
     turn: 40,
     land: ['win2', 24],
-    lock: ['vic', 98, 160, 1.35, 46],
+    lock: ['vic', 98, 160, 1.35, 138],
     hear: [
       ['swing_blade', 0.9],
       ['sheathed', 1.1],
@@ -76,21 +76,21 @@ export const POSE = {
     top: 2.02,
     h: 1.7,
     turn: 36,
-    land: ['win', 92],
-    lock: ['sup', 18, 52, 0.85, 56],
+    land: ['win2', 62],
+    lock: ['vic', 62, 106, 1.15, 8],
     hear: [
       ['drum', 0.8],
       ['onebeat', 1.1],
     ],
     hard: 2,
-    tile: ['s3', 14, 38, 0.95, 0.12, 0.02],
+    tile: ['idle', 0, 40, 0.95, 0.12, 0.02],
   },
   salkhi: {
     top: 2.1,
     h: 1.95,
     turn: 20,
     land: ['win', 96],
-    lock: ['vic', 2, 50, 1.1, 30],
+    lock: ['vic', 2, 50, 1.1, 0, 2.62, 2.35],
     hear: [
       ['hoof', 1],
       ['neigh', 1],
@@ -117,7 +117,7 @@ export const POSE = {
     h: 1.6,
     turn: 38,
     land: ['win2', 58],
-    lock: ['vic', 78, 126, 1.2, 20],
+    lock: ['vic', 78, 126, 1.2, 0],
     hear: [
       ['caught', 0.9],
       ['oneclap', 1.2],
@@ -153,6 +153,42 @@ export const POSE = {
     tile: ['idle', 0, 54, 1.3, 0.12, 0.0],
   },
 };
+/* where everything stands. Left and right in parts of the width, up and down in parts of the height
+   border  between the two sides: while the first one chooses, when both have the same room, while the second one chooses
+   name    [left end (of the right side: right end), foot, room to the side, room upward]
+   body    [middle, crown, size]; ink: the edge between ink and colour; seal [middle, height over the row, size]
+   of two sides: [the other one is choosing, both, this one is choosing] */
+const s4 = (name, body, ink, seal, floor) => ({ name, body, ink, seal, floor }),
+  SLOT = {
+    wide: {
+      border: [0.65, 0.5, 0.35],
+      solo: s4([0.045, 0.49, 0.68, 0.36], [0.745, 0.12, 1], 0.44, [0.53, 0.17, 0.12]),
+      0: [
+        s4([0.02, 0.36, 0.3, 0.24], [0.165, 0.2, 0.9], -0.3, [0.275, 0.15, 0.09]),
+        s4([0.03, 0.375, 0.37, 0.26], [0.37, 0.17, 0.95], 0.25, [0.3, 0.17, 0.1]),
+        s4([0.035, 0.42, 0.5, 0.31], [0.49, 0.17, 0.95], 0.3, [0.36, 0.19, 0.11]),
+      ],
+      1: [
+        s4([0.975, 0.39, 0.25, 0.24], [0.8, 0.2, 0.9], 1.3, [0.735, 0.15, 0.09]),
+        s4([0.975, 0.375, 0.34, 0.26], [0.625, 0.18, 0.95], 0.76, [0.71, 0.17, 0.1]),
+        s4([0.97, 0.4, 0.43, 0.3], [0.515, 0.18, 0.95], 0.73, [0.68, 0.19, 0.11]),
+      ],
+    },
+    tall: {
+      border: [0.52, 0.4, 0.27],
+      solo: s4([0.05, 0.29, 0.9, 0.2], [0.54, 0.12, 0.92], -1, [0.83, 0.5, 0.062], 0.565),
+      0: [
+        s4([0.05, 0.17, 0.8, 0.09], [0.66, 0.08, 0.55], -1, [0.4, 0.2, 0.045]),
+        s4([0.05, 0.2, 0.88, 0.12], [0.72, 0.1, 0.52], 0.42, [0.5, 0.32, 0.045]),
+        s4([0.05, 0.22, 0.88, 0.13], [0.7, 0.12, 0.62], 0.42, [0.5, 0.42, 0.05]),
+      ],
+      1: [
+        s4([0.05, 0.64, 0.8, 0.09], [0.66, 0.57, 0.5], -1, [0.4, 0.68, 0.045]),
+        s4([0.05, 0.56, 0.88, 0.12], [0.72, 0.46, 0.52], 0.42, [0.5, 0.68, 0.045]),
+        s4([0.05, 0.47, 0.88, 0.13], [0.7, 0.38, 0.62], 0.42, [0.5, 0.66, 0.05]),
+      ],
+    },
+  };
 const BASE = { top: 1.9, h: 1.7, turn: 36, land: ['win', 60], lock: ['win2', 0, 40, 1, 40], hear: [['ui_move', 1], ['stamp', 1]], hard: 1, tile: ['idle', 0, 40, 0.9, 0.05, 0] }, // prettier-ignore
   poseOf = (id) => POSE[id] || BASE,
   BONE = 'shagai', // the tenth tile
@@ -535,28 +571,29 @@ const FLAT = 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.
 
 // ---------- the ankle bone: four sides, and it can lie on any of them
 function bone() {
-  const g = new THREE.BoxGeometry(1, 1, 1, 28, 20, 20),
+  const g = new THREE.BoxGeometry(1, 1, 1, 40, 24, 28),
     p = g.attributes.position,
-    q = 3.4;
+    q = 4.2,
+    at = (v, m, w) => Math.exp(-((v - m) ** 2) / w);
   for (let i = 0; i < p.count; i++) {
     let [x, y, z] = [p.getX(i) * 2, p.getY(i) * 2, p.getZ(i) * 2];
     const l = (Math.abs(x) ** q + Math.abs(y) ** q + Math.abs(z) ** q) ** (1 / q);
     [x, y, z] = [x / l, y / l, z / l];
-    const end = Math.abs(x) ** 3,
-      mid = Math.exp(-(x * x) / 0.16);
-    y *= 1 - 0.16 * mid;
-    z *= 1 - 0.2 * mid;
-    const groove = Math.exp(-(z * z) / 0.05) * end; // the pulley at both ends
-    x -= Math.sign(x) * 0.26 * groove;
-    if (y > 0) y -= 0.36 * Math.exp(-(x * x) / 0.13 - (z * z) / 0.12);
-    else y += 0.12 * Math.exp(-((x - 0.2) ** 2) / 0.05 - (z * z) / 0.09);
-    if (z > 0) z -= 0.2 * Math.exp(-((x + 0.12) ** 2) / 0.09 - (y * y) / 0.1);
-    p.setXYZ(i, x * 0.62, y * 0.36, z * 0.41);
+    const [X, Y, Z] = [x, y, z],
+      end = Math.abs(X) ** 2;
+    y *= 1 - 0.2 * at(X, 0.05, 0.14); // a waist
+    z *= 1 - 0.26 * at(X, 0, 0.16);
+    x -= Math.sign(X) * 0.34 * at(Z, X > 0 ? 0.12 : -0.05, 0.07) * end; // the pulley: two ridges at each end
+    y += 0.16 * at(X, 0.78, 0.05) * at(Z, 0.62, 0.12) - 0.1 * at(X, -0.7, 0.06) * at(Z, -0.6, 0.12); // and none of them alike
+    if (Y > 0) y -= 0.62 * at(X, 0, 0.12) * at(Z, 0, 0.16);
+    else y += 0.34 * at(X, 0.25, 0.07) * at(Z, -0.1, 0.1);
+    if (Z > 0) z -= 0.42 * at(X, -0.1, 0.13) * at(Y, 0.05, 0.16);
+    p.setXYZ(i, x * 0.62, y * 0.38, z * 0.43);
   }
   g.computeVertexNormals();
   g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(p.count * 3).fill(0.92), 3));
-  const m = new THREE.MeshStandardMaterial({ color: '#e9d8b4' });
-  m.userData = { kind: 'horn' };
+  const m = new THREE.MeshStandardMaterial({ color: '#cbb697' });
+  m.userData = { kind: 'wood' };
   const o = new THREE.Group();
   o.add(new THREE.Mesh(g, m));
   toonify(o, 0.008);
@@ -908,7 +945,7 @@ export class Select {
       c.height = H;
       if (a.bone) {
         a.root.rotation.set(0.5, 0.6, -0.5);
-        this.aim(0, 0, 1.75, W / H, 0);
+        this.aim(0, 0.05, 1.95, W / H, 0);
       } else {
         const [clip, f, turn, see, up, sx] = poseOf(id).tile;
         a.resetDyn = 3;
@@ -1038,36 +1075,23 @@ export class Select {
   }
 
   // ---------- where everything stands
-  /** the places of side i, in heights of the screen: name (x, y, w, h), figure (x, crown, size), the edge of the ink, the seal */
+  /** the places of side i: from the tables SLOT, in heights of the screen */
   place(i) {
     const a = this.asp,
-      D = this.dockY,
-      { G } = E,
       even = this.both || (this.S[0].locked && this.S[1].locked) || this.fin,
-      act = !this.two ? 1 : even ? 0.5 : G.turn === i ? 1 : 0;
-    if (!this.tall) {
-      const low = this.h < 520 ? 0.03 : 0;
-      if (!this.two)
-        return { act, sp: 9, n: [0.045 * a, 0.5 + low, 0.8 * a, 0.37], f: [0.71 * a, 0.09, 1.0], cut: 0.44 * a, st: [0.52 * a, D - 0.17, 0.12] }; // prettier-ignore
-      const sp = even ? 0.5 : G.turn ? 0.35 : 0.65;
-      if (!i)
-        return act === 1
-          ? { act, sp: sp * a, n: [0.035 * a, 0.42 + low, 0.58 * a, 0.31], f: [0.49 * a, 0.13, 0.98], cut: 0.29 * a, st: [0.33 * a, D - 0.16, 0.11] } // prettier-ignore
-          : act
-            ? { act, sp: sp * a, n: [0.03 * a, 0.4 + low, 0.43 * a, 0.3], f: [0.365 * a, 0.16, 0.95], cut: 0.225 * a, st: [0.245 * a, D - 0.15, 0.1] } // prettier-ignore
-            : { act, sp: sp * a, n: [0.02 * a, 0.36 + low, 0.33 * a, 0.24], f: [0.165 * a, 0.2, 0.9], cut: -0.3, st: [0.285 * a, D - 0.13, 0.09] }; // prettier-ignore
-      return act === 1
-        ? { act, sp: sp * a, n: [0.965 * a, 0.47 + low, 0.56 * a, 0.31], f: [0.535 * a, 0.14, 0.98], cut: 0.735 * a, st: [0.705 * a, D - 0.16, 0.11] } // prettier-ignore
-        : act
-          ? { act, sp: sp * a, n: [0.975 * a, 0.42 + low, 0.43 * a, 0.3], f: [0.645 * a, 0.16, 0.95], cut: 0.785 * a, st: [0.77 * a, D - 0.15, 0.1] } // prettier-ignore
-          : { act, sp: sp * a, n: [0.975 * a, 0.42 + low, 0.29 * a, 0.26], f: [0.84 * a, 0.2, 0.9], cut: a + 0.4, st: [0.735 * a, D - 0.13, 0.09] }; // prettier-ignore
-    }
-    if (!this.two)
-      return { act, sp: 9, n: [0.05 * a, 0.29, 0.9 * a, 0.2], f: [0.54 * a, 0.12, 0.92], cut: -1, floor: 0.565, st: [0.83 * a, 0.5, 0.062] }; // prettier-ignore
-    const sp = even ? 0.4 : G.turn ? 0.27 : 0.52,
-      hi = i ? sp + 0.02 : 0.05,
-      n = [0.05 * a, hi + (act === 0 ? 0.12 : 0.165), 0.88 * a, act === 0 ? 0.08 : 0.13];
-    return { act, sp, n, f: [(act === 0 ? 0.62 : 0.7) * a, hi + 0.05, act === 1 ? 0.62 : 0.5], cut: (act ? 0.4 : -1) * a, st: [0.47 * a, hi + (act === 0 ? 0.17 : 0.3), 0.045] }; // prettier-ignore
+      act = !this.two ? 1 : even ? 0.5 : E.G.turn === i ? 1 : 0,
+      T = SLOT[this.tall ? 'tall' : 'wide'],
+      q = this.two ? T[i][act * 2] : T.solo,
+      low = !this.tall && this.h < 520 ? 0.02 : 0;
+    return {
+      act,
+      sp: this.two ? T.border[even ? 1 : E.G.turn * 2] * (this.tall ? 1 : a) : 9,
+      n: [q.name[0] * a, q.name[1] + low, q.name[2] * a, q.name[3]],
+      f: [q.body[0] * a, q.body[1], q.body[2]],
+      cut: q.ink * a,
+      st: [q.seal[0] * a, this.tall ? q.seal[1] : this.dockY - q.seal[1], q.seal[2]],
+      floor: q.floor,
+    };
   }
   /** moves everything to its place; dt seconds, or a lot of them at once */
   lay(dt) {
@@ -1382,7 +1406,7 @@ export class Select {
     g.append(bone);
   }
   marks() {
-    const { G, t } = E,
+    const { t } = E,
       [A, B] = this.S;
     for (const id in this.cells) {
       const b = this.cells[id],
@@ -1394,7 +1418,7 @@ export class Select {
       b.classList.toggle('ok2', p2 && B.locked);
       b.setAttribute('aria-pressed', p1 || p2);
       b.querySelector('.m1').textContent = this.both ? '1' : t('markYou');
-      b.querySelector('.m2').textContent = this.both ? '2' : t(G.mode === 'train' ? 'markDummy' : 'markCpu');
+      b.querySelector('.m2').textContent = this.both ? '2' : t('markCpu');
     }
     const keys = $('#opts [data-a=keys]');
     keys?.classList.toggle('hot', A.hot || B.hot);
@@ -1403,7 +1427,8 @@ export class Select {
     const { t, tx } = E,
       id = S.id;
     if (id === NOBODY) return '';
-    if (id === BONE) return `<div class="f-nm">${tx(NAMES[BONE])}</div><b class="f-ti">${t('chance')}</b><div class="f-st">${t('chanceD')}</div>`;
+    if (id === BONE)
+      return `<div class="f-nm">${tx(NAMES[BONE])}</div><b class="f-ti">${t('chance')}</b><div class="f-st">${t('chanceD')}</div>`;
     const c = CHARS[id],
       P = poseOf(id),
       bars = ['power', 'reach', 'speed']
@@ -1606,7 +1631,7 @@ export class Select {
         u.at.value.set(sl.st[0], sl.st[1], z, z);
         u.al.value = calm ? q : 0.4 + 0.6 * q;
         u.m.value = this.tex[S.id].seal;
-        tone(S.id === 'khuder' || S.a === '#c92a26' ? '#fbf1da' : '#c3301f', u.cC.value);
+        tone(/khuder|zairan|mangas/.test(S.id) ? S.p : '#c3301f', u.cC.value); // red on red would not be seen
       }
     }
   }
@@ -1677,14 +1702,17 @@ export class Select {
   }
   /** draws a figure and prints it into the texture of its side */
   portrait(S, C, sl) {
-    const P = C.a.bone ? { top: 0.75, h: 1.9 } : poseOf(C.id),
+    const P = C.a.bone ? { top: 0.72, h: 2.7 } : poseOf(C.id),
       [, crown, size] = sl.f,
-      wide = (S.wide = this.tall ? Math.min(1, this.asp * 1.15) : this.two ? 1.0 : 1.25),
-      see = P.h / size,
+      wide = (S.wide = this.tall ? Math.min(1, this.asp * 1.15) : 1.25),
+      up = S.run?.lock ? P.lock : [],
+      k = S.t < 0.02 ? 1 : 0.16,
+      top = (S.top = mix(S.top ?? P.top, up[5] || P.top, k)), // a horse that rears needs more room
+      see = (S.see = mix(S.see ?? P.h, up[6] || P.h, k)) / size,
       px = Math.min(this.pr, 1500 / this.h) * this.h,
       H = Math.max(8, Math.round(px)),
       W = Math.max(8, Math.round(px * wide));
-    this.aim(0.02 * Math.sin(this.t * 0.3), P.top - (0.5 - crown) * see, see, W / H);
+    this.aim(0.02 * Math.sin(this.t * 0.3), top - (0.5 - crown) * see, see, W / H);
     const rt = S.rt[S.flip];
     rt.setSize(W, H);
     this.shoot(C, rt, W, H, S.i, H);
