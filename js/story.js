@@ -1,6 +1,6 @@
 // Every spoken line in the game, [English, Mongolian]. The voice script reads this same file, so text and recordings cannot drift apart.
 import { CHARS, ORDER, PROLOGUE } from './data.js';
-import { SAGA, TURN, FINAL, ENDS, BARKS, LAST_WORD, MORE_PAIRS, MORE_MIRROR, SHADE } from './saga.js';
+import { SAGA, num, TURN, FINAL, ENDS, BARKS, LAST_WORD, MORE_PAIRS, MORE_MIRROR, SHADE } from './saga.js';
 import { LINES } from './tutorial.js';
 // Before a fight: d = grandmother Dolgor, then what each fighter says. Keys follow the order khuder, nomin, tomor, tselmeg, mangas.
 export const PAIRS = {
@@ -210,52 +210,64 @@ export const NIGHTS = [
 ];
 Object.assign(PAIRS, MORE_PAIRS);
 Object.assign(MIRROR, MORE_MIRROR);
-/** Süren against everybody. draft: her real words are still to be written */
+/** Süren, who keeps the ninth banner, against everybody */
 Object.assign(PAIRS, {
   'khuder-suren': {
     d: [
-      'He offered her his hands. She offered him the end of the pole.',
-      'Хүдэр түүнд гараа өглөө. Сүрэн түүн рүү ишийнхээ үзүүрийг чиглүүлэв.',
-    ], // draft
-    khuder: ['Put the pole down, sister. We can do this by hand.', 'Ишээ тавьчих, эгч минь. Гараараа л үзье.'], // draft
-    suren: ['It has not been put down for eight hundred years.', 'Найман зуун жил үүнийг хэн ч тавиагүй.'], // draft
+      'He puts everybody down gently. She does not think that everything should be put down gently.',
+      'Хүдэр хэнийг ч зөөлөн тавьдаг. Сүрэн болохоор бүхнийг зөөлөн тавих албагүй гэж боддог.',
+    ],
+    khuder: ['Put the pole down, sister. I have only hands.', 'Ишээ тавьчих, эгч минь. Надад гараас өөр юм алга.'],
+    suren: [
+      'We have held it up for eight hundred years. Your arms would shake by noon.',
+      'Бид үүнийг найман зуун жил өргөж ирсэн. Чиний гар үд гэхэд л салгална.',
+    ],
   },
   'nomin-suren': {
-    d: [
-      'They had both been following the same white hair, from opposite ends.',
-      'Хоёулаа нэг цагаан хялгасны мөрөөр, хоёр талаас нь явж байжээ.',
-    ], // draft
-    nomin: ['I found a white hair. Is it yours?', 'Би цагаан хялгас оллоо. Чинийх үү?'], // draft
-    suren: ['It belongs on this pole. Give it to me.', 'Энэ ишнийх. Надад өг.'], // draft
+    d: ['Both of them look at a thing for a long time before they strike it.', 'Хоёулаа цохихынхоо өмнө удаан хардаг хүмүүс.'],
+    nomin: ['I found a white hair. Answer me one question and it is yours.', 'Цагаан хялгас олсон. Ганц асуултад минь хариулбал чинийх.'],
+    suren: [
+      'It was tied with my grandmother’s knot. I do not answer for it. I take it back.',
+      'Тэр хялгасыг эмээгийн минь зангилаагаар уясан байсан. Би хариулдаггүй, буцааж авдаг.',
+    ],
   },
   'tomor-suren': {
     d: [
-      'The guard and the keeper. They had stood on the same hill for years.',
-      'Манаач, сахигч хоёр. Нэг толгой дээр олон жил зогссон хүмүүс.',
-    ], // draft
-    tomor: ['I was on watch that night. Strike, if you want to.', 'Тэр шөнө манаанд би байсан. Цохимоор бол цохь.'], // draft
-    suren: ['First tell me what you saw.', 'Эхлээд юу харснаа хэл.'], // draft
+      'He was on guard the night the banners were cut. She had slept that night, because he was on guard.',
+      'Туг хайчилсан шөнө Төмөр манаанд байсан. Төмөр манаанд байгаа болохоор Сүрэн тэр шөнө санаа амар унтжээ.',
+    ],
+    tomor: ['It was my watch. I have nothing to say for myself. Strike.', 'Миний манаа байсан. Өмөөрч хэлэх үг алга. Цохь.'],
+    suren: [
+      'No. You want to be punished. I want to know whose tea bowl that is.',
+      'Үгүй. Чи шийтгүүлэхийг хүсэж байна. Би тэр аяга хэнийх болохыг мэдэхийг хүсэж байна.',
+    ],
   },
   'tselmeg-suren': {
     d: [
-      'One of them wanted to listen to it. The other wanted it to be quiet.',
-      'Нэг нь түүнийг сонсохыг, нөгөө нь дуугүй болгохыг хүсэж байв.',
-    ], // draft
-    tselmeg: ['It is a person, Süren. I have heard him.', 'Тэр чинь хүн шүү, Сүрэн. Би сонссон.'], // draft
-    suren: ['It was. I am not going to sing to it.', 'Хүн байсан. Би түүнд дуулж өгөхгүй.'], // draft
+      'One of them could hear that there was a person in there. The other could hear what he had done.',
+      'Нэг нь дотор нь хүн байгааг сонсдог. Нөгөө нь тэр хүн юу хийснийг сонсдог.',
+    ],
+    tselmeg: ['He asks about the salt in the tea, Süren. He is still somebody.', 'Тэр цайны давс асуудаг юм, Сүрэн. Хүн хэвээрээ байгаа.'],
+    suren: ['So were the people he ate.', 'Түүний идсэн улс ч бас хүн байсан.'],
   },
   'salkhi-suren': {
-    d: ['There is hair from that mare’s grandmother in the ninth banner.', 'Тэр гүүний эмгийн хялгас ес дэх тугт бий.'], // draft
-    boy: ['She likes you! She never likes anybody.', 'Чи түүнд таалагдаж байна! Тэр хэнийг ч тоодоггүй юм шүү дээ.'], // draft
-    suren: ['Get down from there, boy. You will be hurt.', 'Буу, хүү минь. Гэмтчихнэ.'], // draft
+    d: ['There is hair from that mare’s grandmother in the ninth banner.', 'Тэр гүүний эмэг эхийн хялгас ес дэх тугт бий.'],
+    boy: ['She likes you! She never likes anybody!', 'Чи түүнд таалагдаж байна! Тэр хэнийг ч тоодоггүй юм шүү дээ!'],
+    suren: ['I need one hair from her mane. She may say no.', 'Дэлнээс нь ганц хялгас хэрэгтэй. Өгөхгүй гэвэл болно.'],
   },
   'suren-mangas': {
-    d: ['She had not come to put it back to sleep.', 'Сүрэн түүнийг буцааж унтуулах гэж ирээгүй.'], // draft
-    suren: ['No song. This ends today.', 'Дуу дуулахгүй. Өнөөдөр энэ дуусна.'], // draft
-    mangas: ['That stick. We remember that stick.', 'Тэр иш. Бид тэр ишийг санаж байна.'], // draft
+    d: [
+      'Everybody else had brought it a question. Süren had brought the pole.',
+      'Бусад нь түүнд асуулт авчирсан. Сүрэн болохоор ишээ авчирчээ.',
+    ],
+    suren: [
+      'My mother sang to you. Her mother sang to you. I am done with singing.',
+      'Ээж минь чамд дуулсан. Эмээ минь ч чамд дуулсан. Би дуулахгүй.',
+    ],
+    mangas: ['That stick. We remember that stick.', 'Тэр иш. Бид тэр ишийг мэднэ.'],
   },
 });
-MIRROR.suren = ['There is only one ninth banner.', 'Ес дэх туг ганц л бий.']; // draft
+MIRROR.suren = ['There is only one ninth banner.', 'Ес дэх туг ганц л бий.'];
 /** Salkhi does not talk; the boy talks for her */
 export const voice = (c) => CHARS[c].voice || c;
 const pairKey = (a, b) => [a, b].sort((x, y) => ORDER.indexOf(x) - ORDER.indexOf(y)).join('-');
@@ -274,8 +286,6 @@ export function duel(me, op) {
     other = first === me ? op : me;
   return [{ id: k + '_d', who: 'dolgor', text: P.d }, say(first), say(other)];
 }
-/** lines that are still placeholders: tools/voice.mjs does not record them. Take this out when Süren has her real words */
-export const DRAFT = /^((story|end|line|win|lose|mirror)_suren$|[a-z]+-suren_|suren-[a-z]+_)/;
 /** put the fighters' names into a story line */
 const CASE = {
   khuder: ['Хүдэрийн', 'Хүдэрийг', 'Хүдэрт'],
@@ -318,14 +328,19 @@ export function allLines() {
       for (const c of ORDER.filter((q) => q !== 'mangas' && q !== not)) add(`${id}--${c}`, who, fill(x, c));
     else add(id, who, x);
   };
-  const part = (id, q, not) => (q.who ? each(id, q.who, q.x, not) : each(id, 'dolgor', q, not));
+  const part = (id, q, not) => (q.who ? each(id, q.who, q.x, q.not ?? not) : each(id, 'dolgor', q, not));
   SAGA.forEach((c, i) => {
-    c.a.forEach((x, j) => part(`saga_${i + 1}_${j}`, x, j ? c.foe : null));
-    part(`saga_${i + 1}_z`, c.z, c.foe);
-    c.k?.forEach((x, j) => part(`saga_${i + 1}_k${j}`, x));
+    const id = `saga_${num(i)}`;
+    c.a.forEach((x, j) => part(`${id}_${j}`, x, j || c.own ? c.foe : null));
+    part(`${id}_z`, c.z, c.foe);
+    c.k?.forEach((x, j) => part(`${id}_k${j}`, x));
     if (c.alt) {
-      c.alt.a.forEach((x, j) => part(`saga_${i + 1}b_${j}`, x));
-      part(`saga_${i + 1}b_z`, c.alt.z);
+      c.alt.a.forEach((x, j) => part(`${id}b_${j}`, x));
+      part(`${id}b_z`, c.alt.z);
+    }
+    if (c.own) {
+      c.own.a.forEach((x, j) => part(`saga_${c.own.id}_${j}`, x));
+      part(`saga_${c.own.id}_z`, c.own.z);
     }
   });
   SHADE.a.forEach((x, i) => each('home_' + i, 'dolgor', x));

@@ -4943,7 +4943,7 @@ const SCENES = {
     ];
   },
   // No. I am sorry, {me}. Give me back what I tied on you.
-  saga_9_k3: (x) => [
+  saga_9s_k0: (x) => [
     {
       set: 'waste',
       hide: ['tug_black', 'fires'],

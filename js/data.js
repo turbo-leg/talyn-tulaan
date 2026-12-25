@@ -747,15 +747,13 @@ export const CHARS = {
     jump: 0.049,
     dash: 0.088,
     stats: [4, 5, 1],
-    // draft
     story: [
       'Süren’s family has looked after the nine white banners for eight hundred years. One morning she found them cut. She has pulled the ninth pole out of the ground and gone to find out who did it.',
       'Сүрэнгийн удам есөн цагаан тугийг найман зуун жил сахижээ. Нэг өглөө очиход хялгас нь хайчлагдсан байв. Тэр ес дэх тугийн ишийг газраас сугалж аваад, хэн ингэснийг олохоор мордов.',
     ],
-    line: ['Stand there. That is close enough.', 'Тэндээ зогс. Үүнээс цааш бүү ойрт.'], // draft
-    win: ['Stay down. I have work to do.', 'Босох хэрэггүй. Надад хийх ажил бий.'], // draft
-    lose: ['The pole did not fall. That is what matters.', 'Туг унасангүй. Тэр л чухал.'], // draft
-    // draft
+    line: ['That is close enough. This pole is longer than your excuses.', 'Тэндээ зогс. Энэ иш чиний шалтгаас урт.'],
+    win: ['Stay down. I have a banner to mend.', 'Хэвтэж бай. Надад засах туг бий.'],
+    lose: ['The pole is still standing. So I have lost nothing.', 'Иш минь унаагүй байна. Тэгэхээр би юу ч алдаагүй.'],
     end: [
       'Süren sets the pole back in its place and ties the hair to it, one strand at a time, as her grandmother showed her. When the wind comes, she takes her hand away.',
       'Сүрэн ишийг байранд нь босгоод, эмээгийнхээ заасан ёсоор хялгасыг нэг нэгээр нь уяв. Салхи ирэхэд тэр гараа тугнаас авлаа.',

@@ -7,7 +7,7 @@ import * as settings from './settings.js';
 import { Sound } from './audio.js';
 import { CHARS, ORDER, STAGES, PROLOGUE, T } from './data.js';
 import { duel, NIGHTS, TALE_AFTER, voice, fill } from './story.js';
-import { SAGA, BARKS, TURN, FINAL, FINAL_RULE, ENDS, BOONS, SHADE, LAST_WORD } from './saga.js';
+import { SAGA, num, BARKS, TURN, FINAL, FINAL_RULE, ENDS, BOONS, SHADE, LAST_WORD } from './saga.js';
 import { ROUTES } from './data.js';
 import { Outcome } from './outcome.js';
 import { Teller } from './dolgor.js';
@@ -572,6 +572,8 @@ const tell = (id, q, n, title, sub) => {
   if (q.who) Object.assign(shot.say, { who: q.who, as: q.as });
   return shot;
 };
+/** a list of lines, without those that a hero cannot hear because they are the one who says them */
+const said = (list, id, title) => list.map((q, i) => q.not !== G.S.me && tell(id + i, q, i, i ? '' : title)).filter(Boolean);
 function chapter() {
   const S = G.S,
     i = S.ch;
@@ -587,8 +589,10 @@ function chapter() {
     });
   const alt = C.fork && S.flags.road === 'smoke' ? 'b' : '';
   if (alt) C = { ...C, ...C.alt };
+  const turned = C.own && C.foe === S.me; // the same night, seen from the other side
+  if (turned) C = { ...C, ...C.own };
   G.C = C;
-  G.Cid = `saga_${i + 1}${alt}`;
+  G.Cid = `saga_${turned ? C.id : num(i)}${alt}`;
   const own = C.foe === S.me,
     list =
       C.foe === 'gauntlet' ? S.met.filter((c) => c !== S.me && CHARS[c]).slice(-2) : [C.foe === 'self' ? S.me : own ? 'mangas' : C.foe];
@@ -673,10 +677,10 @@ function storyWon() {
     );
   }
   for (const c of S.queue) if (!S.met.includes(c) && c !== S.me && c !== 'mangas') S.met.push(c);
-  const shots = [tell(G.Cz[0], G.Cz[1], 1), ...(C.k || []).map((q, i) => tell(`saga_${S.ch + 1}_k${i}`, q, i))],
+  const shots = [tell(G.Cz[0], G.Cz[1], 1), ...said(C.k || [], `saga_${num(S.ch)}_k`)],
     next = () => {
       S.ch++;
-      reached(S.ch);
+      reached(Math.min(9, S.ch));
       save.set(S);
       chapter();
     };
@@ -747,7 +751,7 @@ function finale() {
   save.set(null);
   play(
     [
-      ...ENDS[k].map((q, i) => tell(`fin_${k}_${i}`, q, i, i ? '' : t('end'))),
+      ...said(ENDS[k], `fin_${k}_`, t('end')),
       told('end_' + id, CHARS[id].end, 0, tx(CHARS[id].name)),
       tell('fin_last', LAST_WORD, 0),
       { dur: 3.2, cuts: scene('last', cast()) },
@@ -757,7 +761,7 @@ function finale() {
 }
 /** how many nights of the story this player has ever finished; 10 once an ending has been seen */
 const reached = (n = 0) => {
-  const was = Math.max(+store.get('reached', 0) || 0, save.get()?.ch || 0),
+  const was = Math.max(+store.get('reached', 0) || 0, Math.min(9, save.get()?.ch || 0)),
     now = Math.max(was, n);
   store.set('reached', now);
   return now;
