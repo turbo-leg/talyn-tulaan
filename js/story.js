@@ -210,6 +210,52 @@ export const NIGHTS = [
 ];
 Object.assign(PAIRS, MORE_PAIRS);
 Object.assign(MIRROR, MORE_MIRROR);
+/** Süren against everybody. draft: her real words are still to be written */
+Object.assign(PAIRS, {
+  'khuder-suren': {
+    d: [
+      'He offered her his hands. She offered him the end of the pole.',
+      'Хүдэр түүнд гараа өглөө. Сүрэн түүн рүү ишийнхээ үзүүрийг чиглүүлэв.',
+    ], // draft
+    khuder: ['Put the pole down, sister. We can do this by hand.', 'Ишээ тавьчих, эгч минь. Гараараа л үзье.'], // draft
+    suren: ['It has not been put down for eight hundred years.', 'Найман зуун жил үүнийг хэн ч тавиагүй.'], // draft
+  },
+  'nomin-suren': {
+    d: [
+      'Both of them were looking for the same person. Neither of them knew it yet.',
+      'Хоёулаа нэг хүнийг хайж явав. Тэгснээ хоёул мэдсэнгүй.',
+    ], // draft
+    nomin: ['I found a white hair. Is it yours?', 'Би цагаан хялгас оллоо. Чинийх үү?'], // draft
+    suren: ['It belongs on this pole. Give it to me.', 'Энэ ишнийх. Надад өг.'], // draft
+  },
+  'tomor-suren': {
+    d: [
+      'The guard and the keeper. They had stood on the same hill for years.',
+      'Манаач, сахигч хоёр. Нэг толгой дээр олон жил зогссон хүмүүс.',
+    ], // draft
+    tomor: ['I was on watch that night. Strike, if you want to.', 'Тэр шөнө манаанд би байсан. Цохимоор бол цохь.'], // draft
+    suren: ['First tell me what you saw.', 'Эхлээд юу харснаа хэл.'], // draft
+  },
+  'tselmeg-suren': {
+    d: [
+      'One of them wanted to listen to it. The other wanted it to be quiet.',
+      'Нэг нь түүнийг сонсохыг, нөгөө нь дуугүй болгохыг хүсэж байв.',
+    ], // draft
+    tselmeg: ['It is a person, Süren. I have heard him.', 'Тэр чинь хүн шүү, Сүрэн. Би сонссон.'], // draft
+    suren: ['It was. I am not going to sing to it.', 'Хүн байсан. Би түүнд дуулж өгөхгүй.'], // draft
+  },
+  'salkhi-suren': {
+    d: ['There is hair from that mare’s grandmother in the ninth banner.', 'Тэр гүүний эмгийн хялгас ес дэх тугт бий.'], // draft
+    boy: ['She likes you! She never likes anybody.', 'Чи түүнд таалагдаж байна! Тэр хэнд ч дурладаггүй юм.'], // draft
+    suren: ['Get down from there, boy. You will be hurt.', 'Буу, хүү минь. Гэмтчихнэ.'], // draft
+  },
+  'suren-mangas': {
+    d: ['She had not come to put it back to sleep.', 'Сүрэн түүнийг буцааж унтуулах гэж ирээгүй.'], // draft
+    suren: ['No song. This ends today.', 'Дуу дуулахгүй. Өнөөдөр энэ дуусна.'], // draft
+    mangas: ['That stick. We remember that stick.', 'Тэр иш. Бид тэр ишийг санаж байна.'], // draft
+  },
+});
+MIRROR.suren = ['There is only one ninth banner.', 'Ес дэх туг ганц л бий.']; // draft
 /** Salkhi does not talk; the boy talks for her */
 export const voice = (c) => CHARS[c].voice || c;
 const pairKey = (a, b) => [a, b].sort((x, y) => ORDER.indexOf(x) - ORDER.indexOf(y)).join('-');
@@ -235,6 +281,7 @@ const CASE = {
   tomor: ['Төмөрийн', 'Төмөрийг', 'Төмөрт'],
   tselmeg: ['Цэлмэгийн', 'Цэлмэгийг', 'Цэлмэгт'],
   salkhi: ['Салхины', 'Салхийг', 'Салхинд'],
+  suren: ['Сүрэнгийн', 'Сүрэнг', 'Сүрэнд'],
   mangas: ['Мангасын', 'Мангасыг', 'Мангаст'],
 };
 export const fill = (x, me) =>

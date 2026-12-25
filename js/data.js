@@ -734,6 +734,172 @@ export const CHARS = {
       },
     },
   },
+  suren: {
+    name: ['Süren', 'Сүрэн'],
+    title: ['Keeper of the ninth banner', 'Ес дэх тугийг сахигч'],
+    style: ['Banner pole and horsehair rope', 'Тугийн иш, хялгасан дээс'],
+    color: '#7d8a96',
+    stage: 'altai',
+    hp: 1060,
+    w: 0.28,
+    h: 1.8,
+    walk: 0.029,
+    jump: 0.049,
+    dash: 0.088,
+    stats: [4, 5, 1],
+    // draft
+    story: [
+      'Süren’s family has looked after the nine white banners for eight hundred years. One morning she found them cut. She has pulled the ninth pole out of the ground and gone to find out who did it.',
+      'Сүрэнгийн удам есөн цагаан тугийг найман зуун жил сахижээ. Нэг өглөө очиход хялгас нь хайчлагдсан байв. Тэр ес дэх тугийн ишийг газраас сугалж аваад, хэн ингэснийг олохоор мордов.',
+    ],
+    line: ['Stand there. That is close enough.', 'Тэндээ зогс. Үүнээс цааш бүү ойрт.'], // draft
+    win: ['Stay down. I have work to do.', 'Босох хэрэггүй. Надад хийх ажил бий.'], // draft
+    lose: ['The pole did not fall. That is what matters.', 'Туг унасангүй. Тэр л чухал.'], // draft
+    // draft
+    end: [
+      'Süren sets the pole back in its place and ties the hair to it, one strand at a time, as her grandmother showed her. When the wind comes, she takes her hand away.',
+      'Сүрэн ишийг байранд нь босгоод, эмээгийнхээ заасан ёсоор хялгасыг нэг нэгээр нь уяв. Салхи ирэхэд тэр гараа тугнаас авлаа.',
+    ],
+    fd: {
+      lp: [6, 3, 20],
+      clp: [6, 3, 20],
+      lk: [8, 3, 23],
+      clk: [7, 3, 21],
+      hp: [12, 4, 35],
+      hk: [14, 4, 38],
+      chp: [9, 5, 38],
+      chk: [12, 4, 39],
+      jp: [7, 9, 30],
+      jk: [9, 11, 33],
+    }, // startup, active, total frames
+    // the iron is 2.2 m away from the hands: the long blows pass over whoever stands inside them
+    moves: {
+      lp: { dmg: 33, hs: 20, box: [0.3, 1.45, 0.95, 1.5] },
+      clp: { dmg: 30, hs: 19, box: [0.3, 1.45, 0.55, 1.1] },
+      lk: { dmg: 42, box: [0.1, 1.12, 0.55, 1.2], kb: 0.06 },
+      clk: { box: [0.1, 1.08, 0, 0.4] },
+      hp: { dmg: 76, box: [0.55, 1.95, 0.9, 1.55] },
+      hk: { dmg: 84, hs: 32, box: [0.4, 1.85, 0.8, 1.6] },
+      chp: { dmg: 68, box: [0.1, 1.2, 0.4, 2.6] },
+      chk: { dmg: 64, box: [0.4, 1.95, 0, 0.45] },
+      jp: { box: [0.1, 1.35, -0.1, 1.25] },
+      jk: { box: [0, 1.15, 0.1, 1.2] },
+      s1: {
+        name: ['The Ground Answers', 'Газар хариулна'],
+        d: [
+          'She puts the pole down, and the ground breaks a few steps ahead of her. Crouch to block it.',
+          'Ишээ газарт тулахад хэдэн алхмын цаана газар хагарна. Сууж хаана.',
+        ],
+        tick: (f, p, o, F) => {
+          if (f === 20) {
+            F.ev('plant', { x: p.x + p.face * 0.55, p });
+            F.shoot(p, 'answer', {
+              solo: 's1',
+              x: p.x + p.face * 1.95,
+              y: 0.45,
+              w: 0.5,
+              h: 0.5,
+              from: 5,
+              to: 11,
+              life: 16,
+              m: { dmg: 86, launch: [0.012, 0.1], bs: 16, low: 1, stop: 11, big: 1, fx: 'dust' },
+            });
+          }
+        },
+      },
+      s2: {
+        name: ['The Thrust That Stops', 'Тас зогсоох хатгалт'],
+        d: [
+          'One step, and all of the pole. It passes over whoever stands too close.',
+          'Нэг алхаад ишээ бүтнээр нь хатгана. Хэт ойр байвал онохгүй.',
+        ],
+        dmg: 114,
+        box: [0.85, 2.35, 0.8, 1.5],
+        adv: [13, 16, 0.06],
+        hs: 28,
+        bs: 17,
+        kb: 0.17,
+        stop: 15,
+        hit: 'H',
+        heavy: 1,
+        big: 1,
+      },
+      s3: {
+        name: ['Horsehair Rope', 'Хялгасан дээс'],
+        d: ['The rope catches a wrist and drags its owner in', 'Дээс бугуйнаас нь ороож, наашаа чирнэ'],
+        dmg: 58,
+        box: [0.5, 2.3, 0.7, 1.45],
+        hs: 31,
+        bs: 14,
+        kb: 0.03,
+        pull: 1,
+        stop: 9,
+        hit: 'L',
+        heavy: 1,
+        fx: 'hair',
+      },
+      sup1: {
+        name: ['Over the Pole', 'Ишээ түшин харайх'],
+        d: ['She vaults on the pole, both heels first', 'Ишээ тулж харайгаад хоёр өсгийгөөр буулгана'],
+        dmg: 184,
+        box: [0, 1.3, 0.4, 2],
+        adv: [9, 20, 0.12],
+        launch: [0.095, 0.085],
+        bs: 20,
+        kb: 0.14,
+        stop: 15,
+        heavy: 1,
+        big: 1,
+        sup: 1,
+        fx: 'dust',
+      },
+      sup3: {
+        name: ['Eight Hundred Years', 'Найман зуун жил'],
+        d: ['The rope, the sweep, the silence, and the ninth banner', 'Дээс, хадалт, нам гүм, тэгээд ес дэх туг'],
+        cine: 1,
+        dmg: 60,
+        box: [0.2, 2.4, 0.6, 1.6],
+        adv: [8, 11, 0.06],
+        bs: 24,
+        kb: 0.1,
+        stop: 13,
+        heavy: 1,
+        sup: 1,
+        fx: 'dust',
+      },
+      sup: {
+        name: ['The Wind That Is Not There', 'Үгүй болсон салхи'],
+        d: [
+          'She lifts the empty pole. Nothing moves. Then the ground breaks, further and further away.',
+          'Хоосон ишээ өргөнө. Юу ч хөдлөхгүй. Дараа нь газар цааш цаашаа хагарна.',
+        ],
+        tick: (f, p, o, F) => {
+          if (f === 46) F.ev('plant', { x: p.x + p.face * 0.5, p, big: 1 });
+          const i = (f - 46) / 7;
+          if (i >= 0 && i < 6 && Number.isInteger(i))
+            F.shoot(p, 'answer', {
+              x: p.x + p.face * (0.75 + i * 0.95),
+              y: 0.9,
+              w: 0.62,
+              h: 1,
+              from: 3,
+              to: 10,
+              life: 14,
+              big: i === 5,
+              m: {
+                dmg: 105,
+                launch: [0.055, 0.085],
+                bs: 20,
+                stop: 6,
+                sup: 1,
+                big: 1,
+                fx: 'dust',
+              },
+            });
+        },
+      },
+    },
+  },
   mangas: {
     name: ['Mangas', 'Мангас'],
     title: ['The three-headed', 'Гурван толгойт'],
@@ -1063,6 +1229,40 @@ CINE.salkhi = {
     [144, 170],
   ],
 };
+CINE.suren = {
+  // caught by the wrist, brought in, taken off the feet; then nothing at all; then the pole
+  reach: 2.2,
+  big: 1,
+  fx: 'dust',
+  me: [
+    [0, 0, 0],
+    [214, 0, 0],
+  ],
+  vic: [
+    [0, 1.95, 0],
+    [16, 1.95, 0],
+    [34, 0.95, 0, 'i'],
+    [48, 1.0, 0],
+    [58, 1.2, 0.62],
+    [70, 1.45, 0, 'i'],
+    [119, 1.45, 0],
+    [130, 1.75, 1.35],
+    [150, 2.2, 0, 'i'],
+  ],
+  clips: [
+    [0, 'hitH'],
+    [16, 'hitL', 2, 0.25, 12],
+    [48, 'launch', 5],
+    [70, 'ground', 4, 0.5, 20],
+    [119, 'launch', 6],
+  ],
+  dmg: [
+    [1, 40],
+    [34, 40],
+    [48, 90],
+    [120, 260],
+  ],
+};
 CHARS.boy = { name: ['Temüülen', 'Тэмүүлэн'], color: '#2f86d8', h: 1.22, walk: 0.05 };
 /** She tells the story, and at the end of it she fights. Nobody can pick her: she is not in ORDER. d: what a move is, in words */
 CHARS.dolgor = {
@@ -1270,7 +1470,7 @@ CINE.dolgor = {
 };
 /** Chinggis Khaan speaks in the story only: nobody plays or fights him */
 CHARS.khaan = { name: ['Chinggis Khaan', 'Чингис хаан'], color: '#d9b45b', h: 1.8 };
-export const ORDER = ['khuder', 'nomin', 'tomor', 'tselmeg', 'salkhi', 'mangas'];
+export const ORDER = ['khuder', 'nomin', 'tomor', 'tselmeg', 'salkhi', 'suren', 'mangas'];
 export const STAGES = {
   naadam: { name: ['Naadam field', 'Наадмын талбай'] },
   orkhon: { name: ['Orkhon valley', 'Орхоны хөндий'] },

@@ -931,12 +931,15 @@ const X = (e) => {
   const x = e?.x ?? e?.p?.x;
   return x === undefined ? 0 : (x - view.camP.x) / 3.2;
 };
+/** a blow of Süren's that is struck with the pole */
+const POLE = (p) => p?.id === 'suren' && /^(c?[lh]p|c?hk|jp|s2|sup3)$/.test(p.move || '');
 /** what a blow sounds like: how it was struck, then what it landed on */
 function impact(e, heavy) {
   const p = X(e),
     o = e.o?.id,
     mv = e.p?.move || '',
     kick = /k$/.test(mv);
+  if (POLE(e.p)) snd.play('pole', heavy ? 1 : 0.6, p);
   if (e.fx === 'slash') snd.play('slash', heavy ? 1 : 0.8, p);
   else if (e.fx === 'fire') {
     snd.play('fire', 0.8, p);
@@ -1018,6 +1021,7 @@ function onEvent(e) {
     case 'cineHit':
       impact(e, true);
       if (e.fx === 'spirit') snd.play('drum');
+      if (e.p.id === 'suren' && e.end) (snd.play('plant', 1.2), snd.play('hairwind', 1.2, 0, 0.1));
       if (e.end) {
         snd.play('slam');
         snd.play(e.fx === 'spirit' ? 'bolt' : 'punch_h');
@@ -1055,7 +1059,8 @@ function onEvent(e) {
     case 'swing': {
       const p = e.p,
         b = p?.id === 'tomor' && /^(hp|chp|jp|s\d|sup)/.test(p.move || '');
-      snd.play(b ? 'swing_blade' : e.heavy ? 'swing_h' : 'swing_l', 1, X(e));
+      snd.play(b ? 'swing_blade' : POLE(p) && e.heavy ? 'swing_pole' : e.heavy ? 'swing_h' : 'swing_l', 1, X(e));
+      if (p?.id === 'suren' && p.move === 's3') snd.play('rope', 1, X(e), 0.16);
       if (p && e.heavy) {
         wear(p, 0.8);
         if (Math.random() < 0.7) snd.play('hey_' + p.id, 0.8, X(e));
@@ -1098,6 +1103,10 @@ function onEvent(e) {
         step(e.p.id, 0.9, X(e));
       }
       break;
+    case 'plant':
+      snd.play('plant', e.big ? 1.15 : 0.95, X(e));
+      snd.play('hairwind', e.big ? 1.2 : 0.9, X(e), 0.05);
+      break;
     case 'shoot': {
       const k = e.kind;
       snd.play(
@@ -1112,6 +1121,7 @@ function onEvent(e) {
           tea: 'splash',
           puddle: 'hiss',
           gale: 'wind',
+          answer: 'stomp',
         }[k],
         1,
         X(e.q || e),

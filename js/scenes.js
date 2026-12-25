@@ -22,7 +22,7 @@ const R = Math.PI / 2, // facing the right of the picture, the left, the camera,
   CAM = 0,
   AWAY = Math.PI,
   rnd = Math.random;
-const FACE = { khuder: 1.68, nomin: 1.62, tomor: 1.72, tselmeg: 1.62, mangas: 1.86, salkhi: 1.62, boy: 1.14, dolgor: 1.46 };
+const FACE = { khuder: 1.68, nomin: 1.62, tomor: 1.72, tselmeg: 1.62, suren: 1.7, mangas: 1.86, salkhi: 1.62, boy: 1.14, dolgor: 1.46 };
 const WHITE = '#fffaf0',
   SIT = { id: 'dolgor', x: -0.95, z: -0.55, yaw: 0.45 }, // her stool in the ger
   STANDS = { id: 'dolgor', without: /^(bone|tea)$/ }; // on her feet she carries no bowl
@@ -1326,6 +1326,71 @@ const SCENES = {
     },
   ],
   // Three heads, one stomach. The first is hungry, the second angry, and the third remembers being a man.
+  // draft: nine poles, one of them bare; she takes it out of the ground
+  story_suren: () => [
+    {
+      set: 'altai',
+      hide: 'all',
+      look: { ...NIGHT, aurora: 0, ground: ['#7f95ab', '#6c839c', '#8398ab'], tufts: 0 },
+      in: ['#0d0710', 0.15],
+      cast: { me: { id: 'suren', x: 0, z: 0.3, yaw: 0.2, do: 'stand', gaze: [-1.2, 1.9, -1] } },
+      build(s) {
+        for (let i = 0; i < 8; i++) s.tug((i < 4 ? i - 4 : i - 3) * 1.15, -1.4 - (i % 2) * 0.6, { ry: i });
+        s.wind = 0;
+      },
+      cam: {
+        p: [
+          [-3.0, 1.1, 5.0],
+          [-1.4, 1.3, 4.0],
+        ],
+        t: [
+          [0.1, 1.5, -0.6],
+          [0, 1.5, -0.2],
+        ],
+        fov: 36,
+        fit: 'me',
+        w: 1.1,
+      },
+    },
+    {
+      at: 0.52,
+      set: 'altai',
+      hide: 'all',
+      look: { ...DAWN, ground: ['#d8d6da', '#bfc4d0', '#cbc6c4'], tufts: 0 },
+      cast: {
+        me: {
+          id: 'suren',
+          x: -1.4,
+          z: 0.2,
+          yaw: R - 0.25,
+          do: 'walk',
+          path: {
+            p: [
+              [-1.5, 0.1],
+              [1.0, 0.6],
+            ],
+          },
+        },
+      },
+      build(s) {
+        for (let i = 0; i < 8; i++) s.tug((i - 4) * 1.15 - 1, -2.6 - (i % 2) * 0.6, { ry: i });
+        s.wind = 0;
+      },
+      cam: {
+        p: [
+          [0.6, 0.9, 3.9],
+          [1.9, 1.3, 3.6],
+        ],
+        t: [
+          [-0.9, 1.3, 0],
+          [0.7, 1.4, 0.4],
+        ],
+        fov: 36,
+        fit: 'me',
+        w: 1,
+      },
+    },
+  ],
   story_mangas: () => {
     const m = { id: 'mangas', x: 0, z: 0, yaw: 0, do: 'idle' };
     return [
@@ -6926,6 +6991,70 @@ const SCENES = {
     },
   ],
   // No banner, no wind, no hoofbeats. There is nobody left to be feared by.
+  // draft: she puts the pole back, ties the hair to it, and takes her hand away
+  end_suren: () => [
+    {
+      set: 'altai',
+      hide: 'all',
+      look: { mt: '#dfeaf2', tufts: 0 },
+      cast: { me: { id: 'suren', x: -0.42, z: 0.1, yaw: 1.3, do: 'stand', over: 'tie', gaze: [0.4, 1.8, 0.3], without: /^blade$/ } },
+      build(s) {
+        s.wind = 0;
+        s.tug(0.2, 0, { k: 0.86, ry: 0.4 });
+        s.tug(-2.2, -2.4);
+        s.tug(2.5, -2.4);
+        s.sfx('strand', 1);
+      },
+      cam: {
+        p: [
+          [1.5, 1.55, 2.4],
+          [1.1, 1.6, 2.1],
+        ],
+        t: [
+          [-0.15, 1.6, 0],
+          [-0.1, 1.65, 0],
+        ],
+        fov: 34,
+        fit: [-0.15, 1.7, 0.1],
+        w: 0.6,
+      },
+    },
+    {
+      at: 0.55,
+      set: 'altai',
+      look: { ...DAWN, ground: ['#d8d6da', '#bfc4d0', '#cbc6c4'], tufts: 0, speed: 0.6 },
+      hide: 'all',
+      cast: { me: { id: 'suren', x: -0.75, z: 0.35, yaw: 0.9, do: 'stand', gaze: [0.1, 2.4, -0.3], without: /^blade$/ } },
+      build(s) {
+        s.wind = 0;
+        for (const [a, b] of [
+          [0.15, -0.35],
+          [-1.9, -1.8],
+          [1.6, -1.9],
+          [3.3, -3],
+          [-3.6, -3],
+        ])
+          s.tug(a, b, { ry: a });
+      },
+      run(s) {
+        s.wind = span(s.u, 0.2, 0.6) * 0.7;
+      },
+      on: [[0.2, (s) => s.sfx('wind', 0.6)]],
+      cam: {
+        p: [
+          [0.9, 1.2, 3.4],
+          [1.3, 1.9, 6.4],
+        ],
+        t: [
+          [-0.3, 1.5, 0],
+          [-0.1, 1.55, -0.6],
+        ],
+        fov: 36,
+        fit: [-0.3, 1.5, 0],
+        w: 0.9,
+      },
+    },
+  ],
   end_mangas: () => [
     {
       set: 'orkhon',
@@ -7267,6 +7396,37 @@ const ENTER = {
       fov: 34,
       fit: null,
       w: 0.6,
+    },
+  }),
+  suren: (x, a, d) => ({
+    set: x.stage,
+    cast: { a: { ...a, x: 0, z: 0, yaw: d * 0.55, do: 'win2', tt: 4, rate: 0.85 } },
+    build(s) {
+      s.sfx('swing_pole', 0.6);
+    },
+    run(s) {
+      // the butt goes into the ground at frame 25 of that clip
+      if (s.a.a.tt >= 25 && !s.hit) {
+        s.hit = 1;
+        s.sfx('plant', 0.9);
+        s.sfx('hairwind', 1, 0, 0.05);
+        s.shake(0.06);
+        s.fx.puff(s.a.a.at('butt').x, 0, 9, 0.05, 0.18);
+      }
+    },
+    cam: {
+      p: [
+        [1.9 * d, 0.3, 2.4],
+        [0.9 * d, 0.8, 3.1],
+      ],
+      t: [
+        [0, 0.55, 0],
+        [0, 1.45, 0],
+      ],
+      ease: 'out',
+      fov: 36,
+      fit: 'a',
+      w: 0.75,
     },
   }),
   tselmeg: (x, a, d) => ({
