@@ -18,7 +18,8 @@ Open http://localhost:8000 (needs internet for three.js and the fonts).
 | `blender/suren.py` | Süren: her model, her clips, and the rig that lets hands follow a pole |
 | `blender/erkhem.py` | Erkhem: his model and his clips |
 | `blender/zairan.py` | Zairan: his model, his torn drum and his clips |
-| `blender/props.py` | Ger, ovoo, banners, wolf, falcon, horse, crowd |
+| `blender/props.py` | Ger, ovoo, banners, wolf, falcon, horse |
+| `blender/people.py` | The ten ordinary people of the festival: `python blender/people.py`, then `node blender/pack.mjs . people` |
 | `js/sim.js` | Fight rules: hits, blocks, combos, throws. No graphics in here. |
 | `js/data.js` | Health, damage, reach, special moves, story text in both languages |
 | `js/saga.js` | Story mode: the nine nights, their rules, choices, gifts and endings |

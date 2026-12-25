@@ -913,8 +913,8 @@ export function zairanScenes({ who, AWAY, R, L, NIGHT, DAWN }) {
         build(s) {
           s.wind = 0.2;
           prints(s, 7, 1.35);
-          s.prop('fan1', 1.55, -0.9, 1, -0.9);
-          s.prop('fan3', 2.25, -1.5, 1, -1.1);
+          s.prop('fan1', 1.55, -0.9, 1, -0.9, { look: [0.1, 0, -0.9], pose: 'heart', quiet: 1 });
+          s.prop('fan0', 2.25, -1.5, 1, -1.1, { look: [0.1, 0, -0.9], pose: 'hips' });
           s.prop('pony', 3.5, -2.6, 1, -1.2);
           s.sfx('wind', 0.35);
         },
