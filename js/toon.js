@@ -25,9 +25,30 @@ const SMEAR_P = `
         uniform highp sampler2D pastTex; uniform float smear;
         mat4 pastMat(const in float i) { int size = textureSize(pastTex, 0).x, j = int(i) * 4, x = j % size, y = j / size; return mat4(texelFetch(pastTex, ivec2(x, y), 0), texelFetch(pastTex, ivec2(x + 1, y), 0), texelFetch(pastTex, ivec2(x + 2, y), 0), texelFetch(pastTex, ivec2(x + 3, y), 0)); }
       #endif`;
+// Dirt and tears: a mask over the fighter in the pose it was modelled in. wear.x is dirt, wear.y how torn; tear says where this cloth ends
+const WEAR_P = `
+      #ifdef USE_SMEAR
+        varying vec3 vBp;
+      #endif`,
+  WEAR_F = `
+      #ifdef USE_SMEAR
+        varying vec3 vBp; uniform vec2 wear; uniform vec3 dirtC; uniform vec4 tear;
+        float wh(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+        float wn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(wh(i),wh(i+vec2(1,0)),f.x),mix(wh(i+vec2(0,1)),wh(i+vec2(1,1)),f.x),f.y);}
+      #endif`,
+  TEAR_F = `
+      #ifdef USE_SMEAR
+        if (wear.y > 0. && tear.x > 0.) {
+          float e = tear.x < 1.5 ? (abs(vBp.x) - tear.y) / tear.z : (tear.y - vBp.y) / tear.z, s = tear.x < 1.5 ? vBp.y * 1.3 + vBp.z : atan(vBp.x, vBp.z) * .30;
+          float j = wn(vec2(s * 34., 3.)) * .55 + wn(vec2(s * 90., 7.)) * .3 + .15;
+          if (e > 1. - wear.y * j * tear.w) discard;
+        }
+      #endif
+`;
 const smearVertex = (s) => {
   s.vertexShader = s.vertexShader
-    .replace('#include <common>', '#include <common>' + SMEAR_P)
+    .replace('#include <common>', '#include <common>' + SMEAR_P + WEAR_P)
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBp = position;')
     .replace('#include <skinning_vertex>', '#include <skinning_vertex>' + SMEAR_V);
 };
 
@@ -52,8 +73,10 @@ export function toonMaterial(src, local, smear) {
     m.normalMap.anisotropy = 4;
     m.defines.BAKED = 1;
   }
+  if (smear) m.userData.tear = { value: new THREE.Vector4() };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, toonUniforms, local, { gloss: { value: gloss } });
+    if (smear) s.uniforms.tear = m.userData.tear;
     if (baked) s.uniforms.maskMap = { value: src.aoMap };
     if (smear) smearVertex(s);
     s.fragmentShader = s.fragmentShader
@@ -63,15 +86,23 @@ export function toonMaterial(src, local, smear) {
       uniform vec3 rimColor, rimDir, shadowTint, flashColor; uniform float gloss, flash, spirit, aura;
       #ifdef BAKED
         uniform sampler2D maskMap;
-      #endif`,
+      #endif` + (smear ? WEAR_F : ''),
       )
       .replace(
         '#include <color_fragment>',
-        `vec3 mask = vec3(1., 0., 0.); float ao = vColor.r;
+        (smear ? TEAR_F : '') +
+          `vec3 mask = vec3(1., 0., 0.); float ao = vColor.r;
         #ifdef BAKED
           mask = texture2D(maskMap, vNormalMapUv).rgb; ao = min(ao * 1.25 + .1, mix(.3, 1., mask.r));
         #endif
-        diffuseColor.rgb *= mix(mix(shadowTint * 1.1, vec3(.62, .46, .5), KIND == 1 ? .75 : .35), vec3(1.), smoothstep(.16, .74, ao));`,
+        diffuseColor.rgb *= mix(mix(shadowTint * 1.1, vec3(.62, .46, .5), KIND == 1 ? .75 : .35), vec3(1.), smoothstep(.16, .74, ao));
+        #ifdef USE_SMEAR
+          if (wear.x > 0.) {
+            float n = wn(vBp.xy * 9. + vBp.z * 4.) * .6 + wn(vBp.xy * 27. + vBp.z * 11.) * .4;
+            float low = smoothstep(1.7, .1, vBp.y) * .20, k = smoothstep(.92 - wear.x * .55 - low, 1.06 - wear.x * .55 - low, n) * (KIND == 1 ? .42 : .66);
+            diffuseColor.rgb = mix(diffuseColor.rgb, dirtC * (.7 + .5 * n), k);
+          }
+        #endif`,
       )
       .replace(
         '#include <opaque_fragment>',
@@ -116,20 +147,29 @@ export function toonMaterial(src, local, smear) {
   m.customProgramCacheKey = () => `toon${kind}${baked}${!!smear}`;
   return m;
 }
-export function inkMaterial(width, color = '#160c12') {
+/** torn: { wear, tear } of the cloth this is the outline of, so that both end at the same ragged edge */
+export function inkMaterial(width, color = '#160c12', torn = null) {
   const m = new THREE.MeshBasicMaterial({ color, side: THREE.BackSide });
   m.userData.w = { value: width };
   m.onBeforeCompile = (s) => {
     s.uniforms.inkW = m.userData.w;
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nuniform float inkW;')
-      .replace('#include <begin_vertex>', 'vec3 transformed = position + normal * inkW;');
+      .replace('#include <begin_vertex>', 'vec3 transformed = position + normal * inkW;' + (torn ? 'vBp = position;' : ''));
+    if (torn) {
+      Object.assign(s.uniforms, torn);
+      s.vertexShader = 'varying vec3 vBp;\n' + s.vertexShader;
+      s.fragmentShader =
+        '#define USE_SMEAR\n' + WEAR_F + '\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>' + TEAR_F);
+    }
   };
+  m.customProgramCacheKey = () => (torn ? 'inkT' : 'ink');
   return m;
 }
 /** Give a loaded GLB scene the game look. Returns the per-character uniforms (hit flash, spirit form, smear). */
 export function toonify(root, ink = 0.0052) {
   const local = { flash: { value: 0 }, flashColor: { value: new THREE.Color('#fff') }, spirit: { value: 0 }, aura: { value: 0 } };
+  const wear = { wear: { value: new THREE.Vector2() }, dirtC: { value: new THREE.Color('#8a6a48') } };
   let sk = null;
   root.traverse((o) => {
     if (o.isSkinnedMesh && !sk) sk = o.skeleton;
@@ -147,7 +187,7 @@ export function toonify(root, ink = 0.0052) {
       );
     past.needsUpdate = true;
     smear = { pastTex: { value: past }, smear: { value: 0 } };
-    Object.assign(local, smear);
+    Object.assign(local, smear, wear);
   }
   const inkM = inkMaterial(ink),
     cache = new Map(),

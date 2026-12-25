@@ -105,6 +105,9 @@ export class Stage {
     this.props = props;
     this.low = low;
     this.time = { value: 0 };
+    this.wave = { value: new THREE.Vector4() }; // a ring of pressed-down grass: x, z, radius, strength (js/brute.js)
+    this.pull = { value: new THREE.Vector3() }; // grass that leans toward somebody: x, strength
+    this.sag = 0; // how much of the light somebody is swallowing
     this.g = null;
     this.cheer = 0;
     this.key = new THREE.DirectionalLight('#fff', 2.5);
@@ -148,6 +151,7 @@ export class Stage {
     this.keyOff = new THREE.Vector3(P.sun[0] < 0 ? -3.2 : 3.2, 7.5, 6);
     this.u = { mt: [] };
     this.live = null;
+    this.jolt = null;
     if (P.room) {
       room(this);
       return this.look(null);
@@ -319,9 +323,16 @@ export class Stage {
         bl,
         new THREE.ShaderMaterial({
           side: THREE.DoubleSide,
-          uniforms: { t: this.time, a: { value: C(P.grass[0]) }, b: { value: C(P.grass[1]) }, f: { value: C(P.fog[0]) } },
+          uniforms: {
+            t: this.time,
+            wv: this.wave,
+            pl: this.pull,
+            a: { value: C(P.grass[0]) },
+            b: { value: C(P.grass[1]) },
+            f: { value: C(P.fog[0]) },
+          },
           vertexShader:
-            'attribute float hh;attribute vec4 ip;uniform float t;varying float v,z,r;void main(){v=hh;r=ip.w;vec3 p=position;p.y*=ip.z;p.xz*=1.+ip.z*2.;float w=sin(t*1.9+ip.x*.55+ip.y*.4)+.45*sin(t*4.3+ip.x*1.7);p.x+=hh*w*.045+hh*.03;p.x+=ip.x;p.z+=ip.y;vec4 m=viewMatrix*vec4(p,1.);z=-m.z;gl_Position=projectionMatrix*m;}',
+            'attribute float hh;attribute vec4 ip;uniform float t;uniform vec4 wv;uniform vec3 pl;varying float v,z,r;void main(){v=hh;r=ip.w;vec3 p=position;p.y*=ip.z;p.xz*=1.+ip.z*2.;float w=sin(t*1.9+ip.x*.55+ip.y*.4)+.45*sin(t*4.3+ip.x*1.7);p.x+=hh*w*.045+hh*.03;if(wv.w>.01){vec2 d=ip.xy-wv.xy;float l=length(d)+.01,k=wv.w*exp(-pow((l-wv.z)*1.7,2.));p.xz+=d/l*k*hh*.22;p.y*=1.-min(.75,k*.6);}if(pl.y>.01){vec2 d=ip.xy-vec2(pl.x,0.);float l=length(d)+.01;p.xz-=d/l*hh*pl.y*.14*exp(-l*l*.16);}p.x+=ip.x;p.z+=ip.y;vec4 m=viewMatrix*vec4(p,1.);z=-m.z;gl_Position=projectionMatrix*m;}',
           fragmentShader: `varying float v,z,r;uniform vec3 a,b,f;void main(){vec3 c=mix(a,b,v*.85+r*.15);c=mix(c,f,smoothstep(16.,70.,z)*.8);gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>
       }`,
@@ -354,7 +365,8 @@ export class Stage {
     this.key.intensity = n(A.key[1], B.key[1]);
     c(this.hemi.color, A.hemi[0], B.hemi[0]);
     c(this.hemi.groundColor, A.hemi[1], B.hemi[1]);
-    this.hemi.intensity = n(A.hemi[2], B.hemi[2]);
+    this.hemi.intensity = this.hemiI = n(A.hemi[2], B.hemi[2]);
+    this.keyI = this.key.intensity;
     c(toonUniforms.rimColor.value, A.rim, B.rim);
     this.off = A.off.map((x, i) => n(x, B.off[i]));
     this.aim = A.aim || null;
@@ -554,6 +566,11 @@ export class Stage {
     this.key.position.set(ax + this.off[0], (this.aim ? ay : 0) + this.off[1], az + this.off[2]);
     this.key.target.position.set(ax, ay, az);
     this.flash.intensity *= Math.pow(0.0008, dt);
+    if (this.sag || this.sagged) {
+      this.sagged = this.sag;
+      this.hemi.intensity = this.hemiI * (1 - 0.45 * this.sag);
+      this.key.intensity = this.keyI * (1 - 0.3 * this.sag);
+    }
     this.hearth.intensity = this.lampI && this.lampI * (1 + (Math.sin(t * 9) + Math.sin(t * 23)) / 6);
     this.cheer = Math.max(0, this.cheer - dt);
     this.live?.(t, dt);

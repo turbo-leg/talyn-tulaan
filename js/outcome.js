@@ -332,6 +332,15 @@ const HEAD = { khuder: 1.6, nomin: 1.55, tomor: 1.62, tselmeg: 1.55, salkhi: 1.7
   HALF = { khuder: 0.55, nomin: 0.5, tomor: 0.5, tselmeg: 0.5, salkhi: 0.95, mangas: 0.75, dolgor: 0.45, suren: 0.55 },
   DOWN = { khuder: 1.5, nomin: 1.12, tomor: 1.45, tselmeg: 1.05, salkhi: 1.6, mangas: 1.2, dolgor: 0.85, suren: 1.08 }, // where the face is when they have lost
   WALKS = { khuder: 0.93, salkhi: -0.1 }; // how far the losing clip carries them forward
+/** the last blow, seen the way each of them fights: height of the camera, how close, how far to the side, how tilted, how dark, rays of light */
+const LAST = {
+  khuder: [0.34, 1.3, 0.8, 0.1, 0.55, 0.5],
+  nomin: [1.25, 1.08, 1.3, 0.04, 0.7, 0.35],
+  tomor: [1.02, 1.32, 0, 0, 0.86, 0],
+  tselmeg: [2.5, 1.12, 0.4, -0.13, 0.9, 0],
+  salkhi: [0.4, 1.12, -0.9, -0.05, 0.4, 0.6],
+  mangas: [0.24, 1.4, -0.6, 0.12, 0.88, 0],
+};
 const TAN = Math.tan((15 * Math.PI) / 180);
 const W = {
   untouched: ['Untouched', 'Цэвэр ялалт'],
@@ -532,6 +541,7 @@ export class Outcome {
     if (e.type === 'ko') {
       if (e.perfect) this.stat[1 - e.p.idx].unt = 1;
       this.k = { t: 0, n: 0, fin: this.last(), perfect: e.perfect, x: e.p.x, y: e.p.y, side: e.p.face };
+      this.k.fin2 = this.view.brute.fin?.id; // a last blow of the winner's own (js/brute.js)
       this.blow();
     }
     if (e.type === 'win' && this.k) this.k.w = this.now();
@@ -558,16 +568,22 @@ export class Outcome {
   blow() {
     const { snd, view } = this,
       c = document.querySelector('#c');
-    snd.play('ko', 1.15);
-    snd.play('slam', 0.8);
-    snd.play('ooh', 0.9, 0, 0.1);
-    this.duck(0.05);
+    const own = this.k.fin2,
+      late = own === 'tomor' ? this.stops() : 0; // his is silent until it is over
+    snd.play('ko', 1.15, 0, late);
+    snd.play('slam', 0.8, 0, late);
+    snd.play('ooh', 0.9, 0, 0.1 + late);
+    this.duck(own === 'tomor' ? 0 : 0.05);
     view.burst.material.uniforms.c.value.set('#ffe9c4');
-    if (this.calm) return;
+    if (this.view.amp < 1 || own === 'tomor') return;
     // two impact frames, like the ones an animator draws by hand
     c.style.filter = 'grayscale(1) contrast(5) invert(1)';
     setTimeout(() => (c.style.filter = 'grayscale(1) contrast(4)'), 70);
     setTimeout(() => (c.style.filter = ''), 140);
+  }
+  /** how long the picture stands still at the last blow */
+  stops() {
+    return (this.k.fin ? 0.26 : 0.15) + this.view.brute.stop;
   }
   duck(v) {
     const m = this.snd.mus?.gain;
@@ -580,9 +596,11 @@ export class Outcome {
     if (!k || this.G.screen !== 'hud') return 1;
     k.t += dt;
     if (k.time) return 1;
-    const a = k.fin ? 0.26 : 0.15,
-      b = a + (k.fin ? 0.95 : 0.4),
-      s = this.calm ? 0.5 : k.fin ? 0.17 : 0.24;
+    const a = this.stops(),
+      own = k.fin2 && !this.calm, // the ground is the point of it, so the body gets there sooner
+      b = a + (own ? 0.45 : k.fin ? 0.95 : 0.4),
+      s = this.calm ? 0.5 : own ? 0.22 : k.fin ? 0.17 : 0.24;
+    this.view.brute.frozen = k.t < a && !this.calm;
     return k.t < a ? (this.calm ? s : 0) : k.t < b ? s : Math.min(1, s + (k.t - b) * 2.6);
   }
   /** once for every step of the fight, after its events */
@@ -611,8 +629,8 @@ export class Outcome {
       return;
     }
     if (w.state !== 'win') {
-      const ready = k.time ? t > 0.9 : t > (k.fin ? 2 : 1.05) && l.state === 'ground' && l.f > 6;
-      F.pt = ready || t > 2.8 ? Math.max(F.pt, 71) : Math.min(F.pt, 60);
+      const ready = k.time ? t > 0.9 : t > (k.fin ? 2 : 1.05) && l.state === 'ground' && l.f > (k.fin2 ? 34 : 6);
+      F.pt = ready || t > (k.fin2 ? 3.6 : 2.8) ? Math.max(F.pt, 71) : Math.min(F.pt, 60);
       return;
     }
     F.pt = Math.min(F.pt, 100);
@@ -803,20 +821,21 @@ export class Outcome {
         return { k: 0.06 };
       }
       // the blow itself from close by, then let it out to follow the fall
-      const out = ease((t - (k.fin ? 1.1 : 0.5)) / 0.7),
+      const out = ease((t - (k.fin2 ? this.stops() + 0.3 : k.fin ? 1.1 : 0.5)) / (k.fin2 ? 0.5 : 0.7)),
         big = Math.max(TALL[w.id], TALL[l.id]) / 2.2,
         d0 = this.far(Math.min(gap, 1.6) + 1.1, 1.75 * big, asp),
         d1 = this.far(gap + 2, 2.5 * big, asp),
-        d = d0 * (1 - 0.1 * Math.min(1, t)) * (1 - out) + d1 * out,
+        [up, near, side, roll, dark, rays] = (m && LAST[k.fin2]) || [0.62, 1, 0.8, 0.07, 0.7, 0.8],
+        d = d0 * near * (1 - 0.1 * Math.min(1, t)) * (1 - out) + d1 * out,
         y = 1.12 * big + l.y * 0.45;
-      P.set(mid + w.face * 0.8 * (1 - out) * m, 0.62 + 0.5 * out + l.y * 0.2, d);
+      P.set(mid + w.face * side * (1 - out) * m, up * (1 - out) + 1.12 * out + l.y * 0.2, d);
       T.set(mid + l.y * 0, y * (1 - out * 0.12), 0);
       this.view.burst.position.set(l.x, l.y + 1.05, -1.4);
       return {
         k: t < 0.05 ? 1 : 0.22,
-        dim: t < 0.9 ? 0.7 * (1 - out) : 0,
-        br: t < 0.75 ? 0.8 * m : 0,
-        roll: -w.face * 0.07 * (1 - out) * m,
+        dim: t < 0.9 ? dark * (1 - out) : 0,
+        br: t < 0.75 ? rays * m : 0,
+        roll: -w.face * roll * (1 - out) * m,
       };
     }
     return this.hero(w.id, w.x, 0, w.face, w.f, w.fd[k.clip].h, P, T, asp, k.fin, k);

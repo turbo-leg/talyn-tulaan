@@ -21,12 +21,13 @@ import {
 
 const DEF = { music: 8, fx: 8, voice: 8, shake: null, need: 2, time: 75, big: false, side: 'left', size: 'm', clear: 10 },
   SIZE = { s: 0.86, m: 1, l: 1.2 },
+  AMP = { full: 1, low: 0.4, off: 0 },
   step = (v, lo) => Number.isInteger(v) && v >= lo && v <= 10,
   OK = {
     music: (v) => step(v, 0),
     fx: (v) => step(v, 0),
     voice: (v) => step(v, 0),
-    shake: (v) => v === null || typeof v === 'boolean',
+    shake: (v) => v === null || Object.hasOwn(AMP, v),
     need: (v) => [1, 2, 3].includes(v),
     time: (v) => [0, 45, 75, 99].includes(v), // 0 is endless
     big: (v) => typeof v === 'boolean',
@@ -44,6 +45,7 @@ export function clean(raw) {
       v = null;
     }
   if (!v || typeof v !== 'object') v = {};
+  if (typeof v.shake === 'boolean') v = { ...v, shake: v.shake ? 'full' : 'off' }; // saved before there was a middle
   const o = {};
   for (const k in DEF) o[k] = OK[k](v[k]) ? v[k] : DEF[k];
   return { ...o, map: v.map };
@@ -69,12 +71,13 @@ export function init(e) {
   apply();
 }
 const still = () => matchMedia('(prefers-reduced-motion:reduce)').matches,
-  shakes = () => prefs.shake ?? !still();
+  shakes = () => prefs.shake ?? (still() ? 'off' : 'full');
 function apply() {
   const loud = (n) => (n / 8) ** 1.6,
     h = document.documentElement;
   env.snd.levels({ music: loud(prefs.music), fx: loud(prefs.fx), voice: loud(prefs.voice) });
-  env.view.calm = !shakes();
+  env.view.amp = AMP[shakes()];
+  env.view.calm = !env.view.amp;
   h.classList.toggle('lg', prefs.big);
   h.classList.toggle('flip', prefs.side === 'right');
   h.style.setProperty('--ts', SIZE[prefs.size]);
@@ -134,7 +137,9 @@ const S = {
   all: ['All sound', 'Бүх дуу'],
   on: ['On', 'Нээлттэй'],
   off: ['Off', 'Хаалттай'],
-  shake: ['Screen shake', 'Дэлгэц чичрэх'],
+  shake: ['Shake and flashes', 'Дэлгэц чичрэх, гялсхийх'],
+  full: ['Full', 'Бүтэн'],
+  low: ['Low', 'Бага'],
   big: ['Text size', 'Үсгийн хэмжээ'],
   normal: ['Normal', 'Энгийн'],
   large: ['Large', 'Том'],
@@ -270,7 +275,7 @@ export function screen({ box, lang, done, open, two }) {
         ),
       ) +
       `<p>${s('versusT')}</p>` +
-      onOff('shake', shakes()) +
+      row('shake', seg('shake', shakes(), named(['full', 'low', 'off']))) +
       row(
         'big',
         seg('big', prefs.big, [

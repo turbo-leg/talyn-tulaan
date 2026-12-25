@@ -99,6 +99,7 @@ init({
 
 function show(id) {
   G.screen = id;
+  if (id !== 'hud') view.brute?.clear(); // nothing of the fight stays behind
   if (id !== 'win') out.stop();
   cine.bars(id === 'cut');
   if (id !== 'cut') cine.clear();
@@ -975,6 +976,12 @@ function step(id, v = 1, pan = 0) {
   if (id === 'tselmeg') snd.play('jingle', v * 0.3, pan);
 }
 view.onStep = (a) => step(a.id, 1, (a.root.position.x - view.camP.x) / 3.2);
+view.say = (k, v, x, late) => snd.play(k, v, X({ x }), late);
+view.onBlow = (e) => {
+  impact(e, e.heavy || e.big);
+  if (G.screen === 'hud' && !out.k) out.duck(0.34);
+};
+view.duck = (v) => out.duck(v);
 view.onBoy = () => {
   snd.play('bodyfall', 0.5);
 };
@@ -1013,7 +1020,8 @@ function onEvent(e) {
       if (e.from && e.from.st === 0) combo(e.from.idx, 0, t('windless'));
       break;
     case 'hit': {
-      impact(e, e.heavy || e.big);
+      if (e.armour) snd.play(e.o.id === 'mangas' ? 'hide' : 'punch_l', 0.4, X(e));
+      else if (view.brute.owed !== e) impact(e, e.heavy || e.big); // otherwise it is heard when the silence is over
       if (e.n > 1) combo(e.p.idx, e.n);
       else if (e.counter) combo(e.p.idx, 0, t('counter'));
       break;
@@ -1642,7 +1650,7 @@ function frame(now) {
   inp.pads(nav);
   if (G.screen === 'hud') poll();
   if (G.screen === 'hud' && F && !paused && F.phase !== 'end') {
-    acc += dt * 60 * out.rate(dt);
+    acc += dt * 60 * out.rate(dt) * view.brute.rate(dt);
     let n = 0;
     while (acc >= 1 && n++ < 5 && G.screen === 'hud' && F.phase !== 'end') {
       acc--;

@@ -147,6 +147,8 @@ export function room(S) {
   put(cut(home, [1.18, 2.42, 0.02, 0.7, -2.4, -0.6]), 4.75, -2.75, -0.5);
   put(cut(home, [-2.52, -1.38, 0.02, 0.6, -2.1, -0.5]), -5.05, -2.35, 0.45);
   // a low table with two bowls. It is always laid for two
+  const hop = [], // what jumps when somebody hits the floor
+    loose = (o, k = 1) => hop.push({ o, k, y0: o.position.y, z0: o.rotation.z, y: 0, v: 0, r: 0, w: 0 });
   const table = new THREE.Group(),
     red = new THREE.MeshStandardMaterial({ color: '#c8541c' }),
     top = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.05, 0.6), red);
@@ -168,13 +170,16 @@ export function room(S) {
     b.position.set(1.75 + x, 0.385, -2.55 + z);
     b.scale.setScalar(1.15);
     g.add(b);
+    loose(b, 1.25);
   }
-  put(S.props.stool.clone(true), 2.75, -2.3, 0.3);
-  put(S.props.stool.clone(true), 0.88, -2.95, 0.2);
+  loose(put(S.props.stool.clone(true), 2.75, -2.3, 0.3), 0.6);
+  loose(put(S.props.stool.clone(true), 0.88, -2.95, 0.2), 0.6);
+  loose(table, 0.35);
   // her brother's fiddle, still without strings
   const f = S.props.fiddle.clone(true);
   f.children.filter((o) => o.material?.name === 'white').forEach((o) => o.removeFromParent());
   put(f, -1.25, -3.75, 0.25, 1.15).rotation.x = -0.16;
+  loose(f, 0.5);
   // blue silk from the roof, a lamp on a cord, and what the wind carries round
   const time = S.time,
     silk = wavy('#2f78d8', 0.42, time),
@@ -270,11 +275,41 @@ export function room(S) {
     wall.material.color.setScalar(0.5 + 0.5 * k);
     roof.material.color.setScalar(0.36 - 0.2 * k);
   };
+  let knock = 0,
+    awake = 0;
+  /** somebody landed on the floor in here. k: how hard, 0 to 1. The bowls on the table hop, the lamp swings, the stove spits */
+  S.jolt = (k) => {
+    knock = Math.max(knock, k);
+    awake = 1;
+    for (const q of hop) {
+      q.v = Math.max(q.v, (0.7 + Math.random() * 0.6) * q.k * k * 1.5);
+      q.w = (Math.random() - 0.5) * 5 * k * q.k;
+    }
+  };
   S.live = (t, dt) => {
     const w = S.gust;
+    if (awake && dt > 0) {
+      awake = 0;
+      for (const q of hop) {
+        q.v -= 9 * dt;
+        q.y += q.v * dt;
+        q.r = (q.r + q.w * dt) * Math.pow(0.002, dt);
+        if (q.y <= 0) {
+          q.y = 0;
+          q.v = q.v < -0.5 ? -q.v * 0.42 : 0;
+          q.w *= -0.5;
+        }
+        if (q.y > 0 || q.v > 0 || Math.abs(q.r) > 0.002) awake = 1;
+        q.o.position.y = q.y0 + q.y;
+        q.o.rotation.z = q.z0 + q.r;
+      }
+      knock *= Math.pow(0.05, dt);
+      if (knock > 0.02) awake = 1;
+    }
     lamp.rotation.z = (0.2 * Math.sin(t * 1.6) + 0.07 * Math.sin(t * 3.7)) * (0.3 + 0.7 * w);
+    lamp.rotation.z += knock * 0.5 * Math.sin(t * 13);
     lamp.rotation.x = 0.1 * Math.cos(t * 1.9) * w;
-    fire.material.opacity = 0.62 + 0.16 * Math.sin(t * 11) + 0.1 * Math.sin(t * 27);
+    fire.material.opacity = 0.62 + knock * 0.5 + 0.16 * Math.sin(t * 11) + 0.1 * Math.sin(t * 27);
     for (const m of lines) m.material.uniforms.k.value += (0.55 * w - m.material.uniforms.k.value) * Math.min(1, dt * 3);
     silk.uniforms.a.value += (0.42 * w + 0.03 - silk.uniforms.a.value) * Math.min(1, dt * 3);
     felt.uniforms.a.value = silk.uniforms.a.value * 0.7;
