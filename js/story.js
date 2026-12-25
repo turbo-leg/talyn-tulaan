@@ -1,95 +1,8 @@
 // Every spoken line in the game, [English, Mongolian]. The voice script reads this same file, so text and recordings cannot drift apart.
 import { CHARS, ORDER, PROLOGUE } from './data.js';
-import { SAGA, num, hears, TURN, FINAL, ENDS, BARKS, LAST_WORD, MORE_PAIRS, MORE_MIRROR, SHADE } from './saga.js';
+import { SAGA, num, hears, TURN, FINAL, ENDS, BARKS, LAST_WORD, SHADE } from './saga.js';
 import { LINES } from './tutorial.js';
-// Before a fight: d = grandmother Dolgor, then what each fighter says. Keys follow the order khuder, nomin, tomor, tselmeg, mangas.
-export const PAIRS = {
-  'khuder-nomin': {
-    d: ['He only has to reach her once. She only has to miss once.', 'Хүдэр нэг удаа хүрэхэд л болно. Номин нэг удаа алдахад л болно.'],
-    khuder: ['You have time for one arrow. Use it.', 'Чамд нэг сум тавих зав байна. Тавь.'],
-    nomin: ['I already have. Look down.', 'Тавьчихсан. Доошоо хар.'],
-  },
-  'khuder-tomor': {
-    d: [
-      'Neither of them had ever taken a step back. One of them learned how that day.',
-      'Хоёулаа насандаа нэг ч алхам ухарч үзээгүй. Тэр өдөр нэг нь сурсан юм.',
-    ],
-    khuder: ['Take off the armour, guard. It will only make you land harder.', 'Хуягаа тайл, хишигтэн. Унахад чинь улам хүнд болно.'],
-    tomor: ['Then come past the sword. Many have tried.', 'Тэгвэл илдийг минь даваад ир. Оролдсон хүн олон бий.'],
-  },
-  'khuder-tselmeg': {
-    d: ['His brother was standing behind him. Only she could see it.', 'Хүдэрийн ард ах нь зогсож байв. Үүнийг ганц Цэлмэг харсан.'],
-    khuder: [
-      'They say you speak with the dead. Then tell him to look away.',
-      'Чамайг үхсэн хүнтэй ярьдаг гэдэг. Ахад минь бүү хар гэж хэл.',
-    ],
-    tselmeg: [
-      'He will not. He wants to see if you still put people down softly.',
-      'Харна гэнэ. Чамайг одоо ч зөөлөн тавьдаг эсэхийг үзэх гэнэ.',
-    ],
-  },
-  'khuder-mangas': {
-    d: [
-      'He walked up to it with his hands open, as you walk up to an ox. Nobody had told him how many heads it had.',
-      'Хүдэр үхэрт дөхөж байгаа юм шиг алгаа дэлгээд очив. Хэдэн толгойтойг нь түүнд хэн ч хэлээгүй байж.',
-    ],
-    khuder: ['I have lifted heavier than you. He was my brother.', 'Чамаас хүндийг би өргөсөн. Тэр миний ах байсан.'],
-    mangas: ['We know. It is still on your hands.', 'Мэднэ. Үнэр нь гарт чинь үлджээ.'],
-  },
-  'nomin-tomor': {
-    d: [
-      'The trail of white hair ended at the man who should have been guarding it.',
-      'Цагаан хялгасны мөр түүнийг сахих ёстой байсан хүн дээр ирээд тасрав.',
-    ],
-    nomin: ['You were on guard. Explain it, before I let go of this string.', 'Манаанд чи байсан. Хөвч тавихаас минь өмнө тайлбарла.'],
-    tomor: ['I do not explain. I stand where I stood.', 'Би тайлбар хэлдэггүй. Зогссон газраа зогсоно.'],
-  },
-  'nomin-tselmeg': {
-    d: ['Neither of them blinked. Something in the grass did.', 'Хоёулаа нүд ирмэсэнгүй. Өвсөн дотор нэг юм ирмэлээ.'],
-    nomin: ['Call them off me, or I start with the drum.', 'Онгодоо надаас холдуул. Үгүй бол хэнгэргээс чинь эхэлнэ.'],
-    tselmeg: ['They are not on you. They are on your bird.', 'Тэд чам дээр алга. Шувуун дээр чинь сууж байна.'],
-  },
-  'nomin-mangas': {
-    d: [
-      'She followed two notes of a whistle, all the way to its mouth.',
-      'Номин исгэрээний хоёр аялгуу дагасаар мангасын амны үүдэнд тулж ирэв.',
-    ],
-    nomin: ['You have my bird. Open your mouth, or I will open it.', 'Шувуу минь чамд байна. Амаа ангай. Үгүй бол би ангайлгана.'],
-    mangas: ['He sang for three days. Then he stopped.', 'Гурав хоног дуулсан. Тэгээд болисон.'],
-  },
-  'tomor-tselmeg': {
-    d: [
-      'He was waiting to be punished. She had brought him something heavier. The truth.',
-      'Төмөр шийтгэл хүлээж байв. Цэлмэг түүнээс хүнд юм авчирчээ. Үнэнийг.',
-    ],
-    tomor: [
-      'If I did it, say it to my face, and I will kneel. If not, get out of my way.',
-      'Би хийсэн бол нүүрэн дээр минь хэл. Сөгдье. Үгүй бол замаас зайл.',
-    ],
-    tselmeg: ['You slept. It stepped over you.', 'Чи унтсан. Тэр чам дээгүүр алхаад гарсан.'],
-  },
-  'tomor-mangas': {
-    d: [
-      'He believed that he had let it out. He had come to put it back.',
-      'Би л гаргачихсан гэж Төмөр итгэж явав. Тэгээд буцааж хашихаар ирсэн юм.',
-    ],
-    tomor: ['Halt. One more step, and I stop asking.', 'Зогс. Дахиад нэг алхвал би асуухаа болино.'],
-    mangas: ['Your relief is not coming. We ate him.', 'Халаа чинь ирэхгүй. Бид идчихсэн.'],
-  },
-  'tselmeg-mangas': {
-    d: ['Everybody else had come to break the door down. She knocked.', 'Бусад нь хаалгыг эвдэх гэж ирсэн. Цэлмэг тогшлоо.'],
-    tselmeg: ['There is a man in there. Let me speak to him.', 'Дотор чинь нэг хүн байгаа. Би түүнтэй ярина.'],
-    mangas: ['Do not open it. Please. He is the one holding it shut.', 'Бүү онгойлго. Гуйя. Дотроос нь хааж байгаа хүн нь тэр.'],
-  },
-};
-export const MIRROR = {
-  d: ['There is one opponent who has never once lost to you.', 'Чамд нэг ч удаа ялагдаж үзээгүй ганц өрсөлдөгч бий.'],
-  khuder: ['That is my brother’s stance. Where did you get it?', 'Тэр чинь ахын минь зогсоц. Хаанаас авсан юм?'],
-  nomin: ['Breathe out. You always hold it before you shoot.', 'Амьсгаагаа гарга. Харвахын өмнө чи дандаа түгждэг.'],
-  tomor: ['There is one post. One of us is leaving it.', 'Харуул ганц. Хоёрын нэг нь эндээс явна.'],
-  tselmeg: ['I did not call you. So who did?', 'Би чамайг дуудаагүй. Тэгвэл хэн дуудсан бэ?'],
-  mangas: ['Six mouths. We begin with you.', 'Зургаан ам. Бид чамаас эхэлнэ.'],
-};
+import { DUELS, MIRRORS, MIRROR_D } from './lines.js';
 // Dolgor's tales give things away, so each opens once that many nights of the story are behind you; 10 is the end
 export const TALE_AFTER = [0, 10, 1, 4, 10, 6, 1, 8, 10];
 export const NIGHTS = [
@@ -211,172 +124,23 @@ export const NIGHTS = [
     ],
   },
 ];
-Object.assign(PAIRS, MORE_PAIRS);
-Object.assign(MIRROR, MORE_MIRROR);
 /** Süren, who keeps the ninth banner, against everybody */
-Object.assign(PAIRS, {
-  'khuder-suren': {
-    d: [
-      'He puts everybody down gently. She does not think that everything should be put down gently.',
-      'Хүдэр хэнийг ч зөөлөн тавьдаг. Сүрэн болохоор бүхнийг зөөлөн тавих албагүй гэж боддог.',
-    ],
-    khuder: ['Put the pole down, sister. I have only hands.', 'Ишээ тавьчих, эгч минь. Надад гараас өөр юм алга.'],
-    suren: [
-      'We have held it up for eight hundred years. Your arms would shake by noon.',
-      'Бид үүнийг найман зуун жил өргөж ирсэн. Чиний гар үд гэхэд л салгална.',
-    ],
-  },
-  'nomin-suren': {
-    d: ['Both of them look at a thing for a long time before they strike it.', 'Хоёулаа цохихынхоо өмнө удаан хардаг хүмүүс.'],
-    nomin: ['I found a white hair. Answer me one question and it is yours.', 'Цагаан хялгас олсон. Ганц асуултад минь хариулбал чинийх.'],
-    suren: [
-      'It was tied with my grandmother’s knot. I do not answer for it. I take it back.',
-      'Тэр хялгасыг эмээгийн минь зангилаагаар уясан байсан. Би хариулдаггүй, буцааж авдаг.',
-    ],
-  },
-  'tomor-suren': {
-    d: [
-      'He was on guard the night the banners were cut. She had slept that night, because he was on guard.',
-      'Туг хайчилсан шөнө Төмөр манаанд байсан. Төмөр манаанд байгаа болохоор Сүрэн тэр шөнө санаа амар унтжээ.',
-    ],
-    tomor: ['It was my watch. I have nothing to say for myself. Strike.', 'Миний манаа байсан. Өмөөрч хэлэх үг алга. Цохь.'],
-    suren: [
-      'No. You want to be punished. I want to know whose tea bowl that is.',
-      'Үгүй. Чи шийтгүүлэхийг хүсэж байна. Би тэр аяга хэнийх болохыг мэдэхийг хүсэж байна.',
-    ],
-  },
-  'tselmeg-suren': {
-    d: [
-      'One of them could hear that there was a person in there. The other could hear what he had done.',
-      'Нэг нь дотор нь хүн байгааг сонсдог. Нөгөө нь тэр хүн юу хийснийг сонсдог.',
-    ],
-    tselmeg: ['He asks about the salt in the tea, Süren. He is still somebody.', 'Тэр цайны давс асуудаг юм, Сүрэн. Хүн хэвээрээ байгаа.'],
-    suren: ['So were the people he ate.', 'Түүний идсэн улс ч бас хүн байсан.'],
-  },
-  'salkhi-suren': {
-    d: ['There is hair from that mare’s grandmother in the ninth banner.', 'Тэр гүүний эмэг эхийн хялгас ес дэх тугт бий.'],
-    boy: ['Salkhi does not like that stick!', 'Салхи тэр ишинд чинь дургүй байна!'],
-    suren: ['Good. Nothing that runs has ever liked it.', 'Зөв. Гүйдэг юм бүхэн үүнд дургүй.'],
-  },
-  'suren-mangas': {
-    d: [
-      'Everybody else had brought it a question. Süren had brought the pole.',
-      'Бусад нь түүнд асуулт авчирсан. Сүрэн болохоор ишээ авчирчээ.',
-    ],
-    suren: [
-      'My mother sang to you. Her mother sang to you. I am done with singing.',
-      'Ээж минь чамд дуулсан. Эмээ минь ч чамд дуулсан. Би дуулахгүй.',
-    ],
-    mangas: ['That stick. We remember that stick.', 'Тэр иш. Бид тэр ишийг мэднэ.'],
-  },
-});
-MIRROR.suren = ['There is only one ninth banner. Let go of it.', 'Ес дэх туг ганцхан. Тавь.'];
 /** Erkhem, who says that Khüder's title belongs to a dead man, against everybody */
-Object.assign(PAIRS, {
-  'khuder-erkhem': {
-    d: ['One of them had the title. The other had the next seat.', 'Нэг нь цолтой. Нөгөө нь дараагийн суудалд.'],
-    khuder: ['You want my title. Come and take it off me.', 'Чи цолыг минь хүсэж байна. Ирээд ав.'],
-    erkhem: ['It is not yours to give. It belongs to a dead man.', 'Чинийх биш юмыг чи өгч чадахгүй. Эзэн нь үхсэн.'],
-  },
-  'nomin-erkhem': {
-    d: ['She wanted distance. He wanted her arm.', 'Номинд зай хэрэгтэй. Эрхэмд гар нь хэрэгтэй.'],
-    nomin: ['One more step, and this goes through your hand.', 'Дахиад нэг алхвал алгыг чинь нэвт харвана.'],
-    erkhem: ['Shoot. Then your bow is empty, and you are mine.', 'Харва. Нум чинь хоосорно. Тэгээд чи минийх.'],
-  },
-  'tomor-erkhem': {
-    d: ['Behind every sword there is a hand. That is all he looks at.', 'Илдний цаана гар бий. Эрхэм зөвхөн түүнийг хардаг.'],
-    tomor: ['Open hands, against this sword?', 'Энэ илдний өөдөөс хоосон гараар уу?'],
-    erkhem: ['Swing it. I only need your wrist.', 'Далай. Надад бугуй чинь л хэрэгтэй.'],
-  },
-  'tselmeg-erkhem': {
-    d: ['She called the others. He waited until they came.', 'Цэлмэг бусдыгаа дуудлаа. Эрхэм иртэл нь хүлээв.'],
-    tselmeg: ['Four of them are standing behind me.', 'Миний ард тэд дөрвүүлээ зогсож байна.'],
-    erkhem: ['Then five of you will lie here.', 'Тэгвэл энд тавуулаа хэвтэнэ.'],
-  },
-  'salkhi-erkhem': {
-    d: ['Nobody had ever thrown that mare.', 'Тэр гүүг хэн ч хаяж үзээгүй.'],
-    boy: ['Nobody can stop her! Get out of the way!', 'Түүнийг хэн ч зогсоож чадахгүй! Замаас зайл!'],
-    erkhem: ['She only has to put one foot wrong.', 'Ганц хөлөө буруу тавихад нь л болно.'],
-  },
-  'suren-erkhem': {
-    d: ['The pole is longer than his arms. He came anyway.', 'Иш нь гараас нь урт. Тэр мэдсээр байж ирсэн.'],
-    suren: ['Come closer, and I plant you here.', 'Ойртвол энд чинь шигтгэнэ.'],
-    erkhem: ['Hit me with it. Once.', 'Түүгээрээ цохь. Ганц удаа.'],
-  },
-  'erkhem-mangas': {
-    d: ['Nobody had ever taken hold of it before.', 'Түүнээс урьд нь хэн ч зуурч үзээгүй.'],
-    erkhem: ['Three heads. One neck is enough for me.', 'Гурван толгой. Надад нэг хүзүү хангалттай.'],
-    mangas: ['Put your hand in. You will not get it back.', 'Гараа хий. Буцааж авахгүй.'],
-  },
-});
-MIRROR.erkhem = ['You wait. I wait. One of us will not get up.', 'Чи хүлээ. Би хүлээе. Нэг нь босохгүй.'];
 /** Zairan, who taught Tselmeg and never closed his own door, against everybody */
-Object.assign(PAIRS, {
-  'khuder-zairan': {
-    d: [
-      'There was somebody standing behind Khüder. Zairan bowed to him first.',
-      'Хүдэрийн ард нэг хүн зогсож байв. Зайран эхлээд түүнтэй мэндэлсэн.',
-    ],
-    khuder: ['Look at me, old man. Not past me.', 'Над руу хар, өвгөөн. Цаашаа биш.'],
-    zairan: ['He says that you were gentle. He says that it did not help.', 'Чамайг зөөлөн тавьсан гэж байна. Нэмэр болоогүй гэж байна.'],
-  },
-  'nomin-zairan': {
-    d: ['She looked for his eyes. There was nothing to aim at.', 'Номин түүний нүдийг хайв. Онилох юм алга байлаа.'],
-    nomin: ['I do not need your eyes. I need your throat.', 'Нүд чинь хэрэггүй. Надад хоолой чинь л хэрэгтэй.'],
-    zairan: ['Shoot, my girl. It will come out behind you.', 'Харва, охин минь. Сум чинь ард чинь гарч ирнэ.'],
-  },
-  'tomor-zairan': {
-    d: ['A guard, and an open door. One of them had to go.', 'Нэг нь харуул. Нөгөө нь онгорхой хаалга. Нэг нь явах ёстой байлаа.'],
-    tomor: ['This is as far as you come.', 'Чи үүнээс цааш явахгүй.'],
-    zairan: ['You are guarding a door with no wall round it.', 'Чи ханагүй хаалга манаж байна.'],
-  },
-  'tselmeg-zairan': {
-    d: ['He had taught her to listen. He had not taught her to stop.', 'Тэр Цэлмэгт сонсохыг заасан. Болихыг заагаагүй.'],
-    tselmeg: ['Close it, teacher. While you still can.', 'Хаачих, багш аа. Чадаж байгаа дээрээ.'],
-    zairan: ['Nobody is standing at it any more. Come in and see.', 'Тэнд хүн байхаа больсон. Орж ирээд хар.'],
-  },
-  'salkhi-zairan': {
-    d: ['That mare is not afraid of the dark. She was afraid of him.', 'Тэр гүү харанхуйгаас айдаггүй. Харин түүнээс айсан.'],
-    boy: ['Do not look at him, Salkhi! Just run!', 'Салхи, түүн рүү бүү хар! Зүгээр гүй!'],
-    zairan: ['She can see it. So will you, when you are tired enough.', 'Гүү чинь харж байна. Ядрахаараа чи ч бас харна.'],
-  },
-  'suren-zairan': {
-    d: [
-      'Her family had kept a thing in the ground. He had given it a house.',
-      'Сүрэнгийн удам нэг юмыг газарт хорьсон. Зайран түүнд гэр өгчээ.',
-    ],
-    suren: ['What is standing in you goes back into the ground.', 'Чиний дотор зогсож байгаа юмыг би газарт буцаана.'],
-    zairan: ['Then dig, keeper. It goes down a long way.', 'Тэгвэл ух, сахигч аа. Гүн шүү.'],
-  },
-  'erkhem-zairan': {
-    d: ['He waited with open hands. Nothing came that a hand can hold.', 'Эрхэм гараа тосоод хүлээв. Гарт баригдах юм ирсэнгүй.'],
-    erkhem: ['You have a wrist, like anybody.', 'Чамд ч бас бугуй бий.'],
-    zairan: ['Take it. Then ask who is holding whom.', 'Барь. Тэгээд хэн нь хэнийг барьж байгааг хар.'],
-  },
-  'zairan-mangas': {
-    d: ['Everybody else had come to end it. He had brought a saddle.', 'Бусад нь дуусгах гэж ирсэн. Зайран эмээл авчирчээ.'],
-    zairan: ['Bow your heads. All three.', 'Толгойгоо бөхий. Гурвууланг нь.'],
-    mangas: ['You are empty. We shall fit.', 'Чи хоосон юм байна. Бид багтана.'],
-  },
-});
-MIRROR.zairan = ['So you are what was left of me.', 'Надаас үлдсэн юм нь чи байх нь.'];
 /** Salkhi does not talk; the boy talks for her */
 export const voice = (c) => CHARS[c].voice || c;
 const pairKey = (a, b) => [a, b].sort((x, y) => ORDER.indexOf(x) - ORDER.indexOf(y)).join('-');
 /** the three lines before a fight: [{id, who, text}] with the opponent speaking first */
 export function duel(me, op) {
-  if (me === op)
-    return [
-      { id: 'mirror_d', who: 'dolgor', text: MIRROR.d },
-      { id: 'mirror_' + voice(op), who: voice(op), side: 1, text: MIRROR[voice(op)] },
-      { id: 'line_' + me, who: voice(me), side: 0, text: CHARS[me].line },
-    ];
-  const k = pairKey(me, op),
-    P = PAIRS[k],
-    first = k.split('-')[0]; // the second name answers the first
-  const say = (w) => ({ id: `${k}_${voice(w)}`, who: voice(w), side: w === me ? 0 : 1, text: P[voice(w)] }),
-    other = first === me ? op : me;
-  return [{ id: k + '_d', who: 'dolgor', text: P.d }, say(first), say(other)];
+  const same = me === op,
+    k = same ? 'mirror_' + me : pairKey(me, op),
+    L = same ? [['dolgor', ...MIRROR_D], ...MIRRORS[me]] : DUELS[k];
+  return L.map(([who, en, mn], i) => ({
+    id: i ? `${k}_${i}` : (same ? 'mirror' : k) + '_d',
+    who,
+    side: i ? (same ? i % 2 : who === voice(me) ? 0 : 1) : undefined,
+    text: [en, mn],
+  }));
 }
 /** put the fighters' names into a story line */
 const CASE = {
@@ -412,8 +176,9 @@ export function allLines() {
     add('lose_' + c, voice(c), CHARS[c].lose);
   }
   for (const k of ['line', 'win', 'lose']) add(k + '_dolgor', 'dolgor', CHARS.dolgor[k]); // she is only met at the end of the story
-  for (const [k, P] of Object.entries(PAIRS)) for (const w in P) add(`${k}_${w}`, w === 'd' ? 'dolgor' : w, P[w]);
-  for (const w in MIRROR) add('mirror_' + w, w === 'd' ? 'dolgor' : w, MIRROR[w]);
+  for (const [k, P] of Object.entries(DUELS)) P.forEach(([who, ...x], i) => add(i ? `${k}_${i}` : k + '_d', who, x));
+  add('mirror_d', 'dolgor', MIRROR_D);
+  for (const [k, P] of Object.entries(MIRRORS)) P.forEach(([who, ...x], i) => add(`mirror_${k}_${i + 1}`, who, x));
   NIGHTS.forEach((n, i) => n.p.forEach((p, j) => add(`night_${i + 1}_${j}`, 'dolgor', p)));
   // story mode: lines that name the fighter are recorded once for each of them
   const each = (id, who, x, not, q = {}) => {

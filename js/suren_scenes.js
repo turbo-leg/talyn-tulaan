@@ -1424,37 +1424,20 @@ export function surenMeets({ STANDS, AWAY, R, L, NIGHT, FACE, HEAD, flow, knock,
             { on: [[0.68, (s) => (s.gaze('o', 's'), s.over('o', head, 0))]], build: (s) => s.over('o', head, 1, 1) },
           ),
         ]),
-      // No. You want to be punished. I want to know whose tea bowl that is.
+      // You sleep on watch and now you’re giving me orders? Attention!
       suren: (x, m) =>
         flip(m, [
-          pair(x, 'tomor', { without: /^blade$/ }, { talks: true, yaw: -0.6 }, her(), {
-            on: [[0.8, (s) => s.gaze('s', [-0.42, 0.1, 0.75])]],
-          }),
+          pair(x, 'tomor', { without: /^blade$/ }, { talks: true, yaw: -0.6 }, her()),
           pair(
             x,
             'tomor',
-            { x: -0.95, z: -1.1, yaw: 0.6, without: /^blade$/, gaze: [-0.42, 0.1, 0.75] },
-            { x: 0.95, z: -1.0, yaw: -0.6, gaze: [-0.42, 0.1, 0.75], talks: true },
-            {
-              p: [
-                [0.25, 1.35, 4.6],
-                [0.15, 1.3, 4.1],
-              ],
-              t: [
-                [-0.05, 0.85, 0],
-                [-0.05, 0.82, 0],
-              ],
-              fov: 36,
-              fit: [0, 0.75, -0.2],
-              w: 1.25,
-            },
+            { x: -0.95, z: -0.3, yaw: 0.6, without: /^blade$/, gaze: [-0.6, 0.2, 0.9] },
+            { x: 0.95, z: -0.4, yaw: L + 0.4, gaze: 'o', talks: true },
+            { p: [[0.25, 1.1, 4.3], [0.18, 1.1, 3.9]], t: [0, 1.15, 0], fov: 36, fit: [0, 1.2, -0.2], w: 1.3 }, // prettier-ignore
             {
               at: 0.55,
-              build(s) {
-                s.make('bowl', -0.42 * m, 0.012, 0.75, 0, 1.5, 0);
-                s.add(MAKE.flat(0.24, '#2a1c1a', 0.25), -0.4 * m, 0.01, 0.76);
-              },
-              on: [[0.6, (s) => s.gaze('s', 'o')]],
+              // his heels come together before he knows it
+              on: [[0.5, (s) => (s.gaze('o', [-0.2, 1.75, 2.4]), s.sfx('plates', 1), s.sfx('stomp', 0.35))]],
             },
           ),
         ]),
@@ -1512,8 +1495,6 @@ export function surenMeets({ STANDS, AWAY, R, L, NIGHT, FACE, HEAD, flow, knock,
             { on: [[0.62, (s) => (s.over('o', 'listen', 0), s.gaze('o', 's'))]] },
           ),
         ]),
-      // So were the people he ate.
-      suren: (x, m) => flip(m, [{ ...lost(x, 1) }]),
     },
     // There is hair from that mare’s grandmother in the ninth banner.
     'salkhi-suren': {

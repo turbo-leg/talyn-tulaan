@@ -1,5 +1,6 @@
 // What happens when a round or a match is over: the decisive blow, a moment of attitude after a round, the results.
 // The winner of a match gets a move and a poster of their own: js/victory.js.
+import { shown } from './lines.js';
 import * as THREE from 'three';
 import { toonify } from './toon.js';
 import { Victory, CSS as POSTER } from './victory.js';
@@ -971,7 +972,7 @@ export class Outcome {
 
     if (this.streak > 1) B.push(`${this.streak} ${tx(W.streak)}`);
     const K = ['combo', 'dmg', 'cut'],
-      why = r.lost ? `<q>${tx(p[0].c.lose)}</q><span><b>${tx(W.tip)}.</b> ${this.tip()}</span>` : '',
+      why = r.lost ? `<q>${shown(tx(p[0].c.lose))}</q><span><b>${tx(W.tip)}.</b> ${this.tip()}</span>` : '',
       bdg = B.length ? `<div class="bdg">${B.map((b) => `<b>${b}</b>`).join('')}</div>` : '';
     return `<div class="sts">${K.map((k) => col(k, stat[0][k], stat[1][k])).join('')}<b>${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}</b>${[...K, 'time'].map((k) => `<span>${tx(W[k])}</span>`).join('')}</div>${why || bdg ? `<div class="why">${bdg}${why}</div>` : ''}`;
   }

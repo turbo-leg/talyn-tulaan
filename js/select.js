@@ -5,6 +5,7 @@
 // To give a new fighter a place here: an entry in POSE, and a painter in ORN. The colours are `pal` and `look` in js/victory.js.
 import * as THREE from 'three';
 import { CHARS, ORDER } from './data.js';
+import { shown } from './lines.js';
 import { Actor } from './view.js';
 import { extras } from './outcome.js';
 import { VIC, rider } from './victory.js';
@@ -1319,7 +1320,7 @@ export class Select {
     const C = CHARS[S.id];
     if (S.C.a.boy) S.C.own.speaker = { who: 'boy', side: 0 }; // she says nothing: the boy on her back does
     snd.say('line_' + S.id, E.voice(S.id), E.tx(C.line), E.lang() ? 'mn' : 'en');
-    this.live.textContent = `${E.tx(C.name)}. ${E.tx(C.line)}`;
+    this.live.textContent = `${E.tx(C.name)}. ${shown(E.tx(C.line))}`;
     this.draw();
   }
   /** the show of the one who was taken is over, or somebody does not want to see it */
@@ -1470,7 +1471,7 @@ export class Select {
       who = this.both ? S.i : 0,
       sp = promptLabel(who, 'sp', this.both),
       arrow = ['', '→', '↓'];
-    return `<div class="f-nm">${tx(c.name)}</div><b class="f-ti">${tx(c.title)}</b><div class="f-st">${tx(c.style)}</div><div class="f-nu"><span><strong>${c.hp}</strong><em>${t('health')}</em></span><span class="f-hd h${P.hard}"><strong>${t(['easy', 'normal', 'hard'][P.hard])}</strong><em>${t('toPlay')}</em></span></div><div class="f-bs">${bars}</div><ul class="f-sp">${['s1', 's2', 's3'].map((k, i) => `<li><kbd>${arrow[i] ? `${arrow[i]} ` : ''}${sp}</kbd>${tx(c.moves[k].name)}</li>`).join('')}</ul><p class="f-ln">${tx(c.line)}</p>`; // prettier-ignore
+    return `<div class="f-nm">${tx(c.name)}</div><b class="f-ti">${tx(c.title)}</b><div class="f-st">${tx(c.style)}</div><div class="f-nu"><span><strong>${c.hp}</strong><em>${t('health')}</em></span><span class="f-hd h${P.hard}"><strong>${t(['easy', 'normal', 'hard'][P.hard])}</strong><em>${t('toPlay')}</em></span></div><div class="f-bs">${bars}</div><ul class="f-sp">${['s1', 's2', 's3'].map((k, i) => `<li><kbd>${arrow[i] ? `${arrow[i]} ` : ''}${sp}</kbd>${tx(c.moves[k].name)}</li>`).join('')}</ul><p class="f-ln">${shown(tx(c.line))}</p>`; // prettier-ignore
   }
   draw() {
     if (!this.on) return;

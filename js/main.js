@@ -7,6 +7,7 @@ import * as settings from './settings.js';
 import * as dev from './dev.js';
 import { Sound } from './audio.js';
 import { CHARS, ORDER, STAGES, ARENA_TEXT, PROLOGUE, T } from './data.js';
+import { isCue, shown } from './lines.js';
 import { duel, NIGHTS, TALE_AFTER, voice, fill } from './story.js';
 import { SAGA, num, hears, BARKS, TURN, FINAL, FINAL_RULE, ENDS, BOONS, SHADE, LAST_WORD } from './saga.js';
 import { ROUTES } from './data.js';
@@ -117,6 +118,7 @@ function show(id) {
   if (id !== 'select') sel.close();
   if (id !== 'hud' && id !== 'win') view.brute?.clear(); // nothing of the fight stays behind
   if (id !== 'win') out.stop();
+  if (id !== 'hud' && id !== 'win') lastLine(false);
   if (id !== 'arena') arenas.close(id);
   cine.bars(id === 'cut');
   if (id !== 'cut') cine.clear();
@@ -314,7 +316,8 @@ function nextShot() {
         p = document.createElement('p');
       b.textContent = tx(s.say.as || CHARS[s.say.who].name);
       b.style.setProperty('--c', CHARS[s.say.who].color);
-      p.textContent = tx(s.say.text);
+      p.textContent = shown(tx(s.say.text));
+      p.classList.toggle('cue', isCue(tx(s.say.text)));
       S.append(b, document.createElement('br'), p);
       c.v = snd.say(s.say.id, s.say.who, tx(s.say.text), L ? 'mn' : 'en');
     }
@@ -340,7 +343,7 @@ function tickCut(dt) {
     c.t = 0;
   }
   // before a fight nobody waits: a hummed line gets reading time, a recording a shorter breath after it
-  const len = !c.v ? s.dur || 2.4 : !s.quick ? c.v.len : c.v.buf ? c.v.len - 0.4 : Math.max(1.7, c.v.len * 0.74);
+  const len = !c.v ? s.dur || 2.4 : !s.quick || c.v.whole ? c.v.len : c.v.buf ? c.v.len - 0.4 : Math.max(1.7, c.v.len * 0.74);
   if (c.t > len && !(s.say && dev.waits())) return nextShot();
   cine.tick(dt, Math.min(c.t / len, 1));
 }
@@ -410,7 +413,7 @@ const placeName = () => {
 /** where they meet, how each of them arrives, what they say, and the picture that the fight begins with */
 function opening(done, extra = []) {
   const [me, op] = G.p,
-    [d, one, two] = duel(me, op),
+    [d, ...talk] = duel(me, op),
     S = G.mode === 'story' && G.S,
     quiet = S && (G.C.quiet || S.met.includes(op)) && !G.C.o.survive;
   snd.music(G.p.includes('mangas') ? 'boss' : 'title');
@@ -420,7 +423,7 @@ function opening(done, extra = []) {
     [
       ...extra,
       quiet ? { ...place, dur: 3.2, cuts: by.arrive } : { ...place, quick: 1, say: d, cuts: by.arrive },
-      ...(quiet ? [] : [one, two].map((q) => ({ quick: 1, say: q, cuts: by.speak(q.side ?? 0) }))),
+      ...(quiet ? [] : talk.map((q) => ({ quick: 1, say: q, cuts: by.speak(q.side ?? 0) }))),
       { dur: 1.1, cuts: by.face },
     ],
     (whole) => {
@@ -839,6 +842,7 @@ function fight() {
   view.superT = 0;
   acc = 0;
   paused = false;
+  lastLine(false);
   out.begin();
   show('hud');
   dev.fight(G.mode === 'story');
@@ -1194,6 +1198,9 @@ function onEvent(e) {
       {
         const l = F.p.find((p) => p.hp <= 0);
         if (l) snd.play('ow_' + l.id, 1.1);
+        // the one who has lost the match says one more thing, from the ground
+        const w = F.winner;
+        fallenL = l && w && w !== l && w.wins + 1 >= F.need && !G.coach && !G.demo && CHARS[l.id].lose && l.id !== 'dolgor' ? l : null;
       }
       announce(t('ko'), 1700, e.perfect ? t('perfect') : e.draw ? t('draw') : '', 'low');
       break;
@@ -1205,6 +1212,24 @@ function onEvent(e) {
       if (!out.k?.fin) announce(`${tx(e.p.c.name)} ${t('wins')}`, 900, '', 'low');
       break;
   }
+}
+/** a short last line, from the knockout until the picture freezes */
+let fallenL = null;
+function lastLine(on) {
+  const el = $('#lastL');
+  if (!on) {
+    fallenL = null;
+    return el.classList.remove('on');
+  }
+  const id = fallenL.id,
+    who = voice(id),
+    text = tx(CHARS[id].lose);
+  el.replaceChildren(Object.assign(document.createElement('b'), { textContent: tx(CHARS[who].name) }), shown(text));
+  el.style.setProperty('--c', CHARS[who].color);
+  el.classList.toggle('cue', isCue(text));
+  el.classList.toggle('r', fallenL.idx === 1);
+  el.classList.add('on');
+  snd.say('lose_' + id, who, text, L ? 'mn' : 'en');
 }
 function roundOver() {
   const [a, b] = F.p;
@@ -1663,6 +1688,7 @@ function tick() {
     view.boxes(F, G.boxes);
   }
   view.events(F, onEvent);
+  if (fallenL && F.phase === 'ko' && F.pt === 22) lastLine(true);
   out.tick(F);
   if (F.phase === 'over') roundOver();
   if (F && !out.res) {
@@ -1686,8 +1712,10 @@ function frame(now) {
       tick();
     }
     if (n >= 5) acc = 0;
-  } else if (G.screen === 'win') out.update(dt);
-  else if (G.screen !== 'hud') {
+  } else if (G.screen === 'win') {
+    out.update(dt);
+    if (fallenL && out.still) lastLine(false); // the picture has stopped: the winner speaks
+  } else if (G.screen !== 'hud') {
     view.idleActors(dt);
     if (!document.hidden && !$('#over').classList.contains('on')) tickCut(dt);
   }
