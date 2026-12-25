@@ -252,6 +252,7 @@ export class Actor {
     this.past.push(n);
     if (k > 0 && this.past.length >= 2) {
       T.image.data.set(this.past[0]);
+      this.kit?.stiff(T.image.data, S);
       T.needsUpdate = true;
       this.look.smear.value = k;
     } else this.look.smear.value *= 0.4;

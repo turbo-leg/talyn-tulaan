@@ -29,7 +29,7 @@ def suren():
     c.mat('skin',hexc(skin)); c.mat('hair',hexc('#191213')); c.mat('trim',hexc(wh)); c.mat('band',hexc(wh)); c.mat('belt',hexc('#6a4129')); c.mat('iron',hexc('#5c626c'),gloss=.62); c.mat('silver',hexc('#dfe6ec'),gloss=.95)
     c.mat('leather',hexc('#5a3622')); c.mat('dark',hexc(dk))
     # hair pulled straight back, a white band of mourning over the brow, one thick braid bound with white horsehair
-    hairline(c,J,.010,front=.172,back=-.03,side=.118,extra=lambda b:b.add(ell((0,.098*k,h+.125*k),(.050,.040,.055)),.02))
+    hairline(c,J,.010,front=.172,back=-.03,side=.118,extra=lambda b:b.add(ell((0,.098*k,h+.125*k),(.050,.040,.055)),.02).cut(cap((0,-.085*k,h+.226*k),(0,.02,h+.250*k),.0045),.006))
     c.part('band',loft([((0,.007,h+.148*k),.0945*k,.1125*k,(0,-.10,1)),((0,.007,h+.163*k),.0962*k,.1142*k,(0,-.10,1)),((0,.007,h+.178*k),.0930*k,.1115*k,(0,-.10,1))],36,lip=.004),'band',['head'])
     c.part('bkn',sculpt(S().add(ell((0,.128*k,h+.150*k),(.022,.017,.018))),(-.05,.08,h+.10),(.05,.18,h+.20),.005),'band',['head'],tris=200)
     for i,(x,l) in enumerate(((.022,.27),(-.020,.22))):
@@ -77,9 +77,9 @@ def suren():
     c.part('rope',swap(tube(P,.0092,7)),'twist',['forearm_L'])
     e0=P[-1]; P=[e0,e0+A(-.02,-.02,-.05),e0+A(-.03,-.02,-.12),e0+A(-.03,-.015,-.20)]; b=dyn(c,'sr2','forearm_L',P); V,F,U=tube(curve(P,10),lambda t:.0085+.004*(t>.86),7); c.part('ropet',(V,F,np.stack([U[:,1]*1.1,U[:,0]],1)),'twist',b,p=4)
     # belt, and the one old silver awl
-    sash(c,z(.045),z(.115),.146,.130,'belt',knot=False)
-    c.part('bk',sculpt(S().add(box((.0,-.143,z(.08)),(.026,.010,.024),.008)),(-.05,-.18,z(.02)),(.05,-.11,z(.14)),.004),'iron',['hips'],tris=200)
-    q=A(-.090,-.128,z(.075)); c.part('awl',tube([q+A(0,-.012,.035),q+A(-.004,-.020,-.03),q+A(-.012,-.026,-.145)],lambda t:.0085*(1-t)**.6+.0012,9),'silver',['hips']); c.part('awlh',sculpt(S().add(ell(tuple(q+A(0,-.012,.045)),(.016,.015,.020))).add(ell(tuple(q+A(0,-.012,.020)),(.012,.011,.006)),.003),q-A(.04,.05,.02),q+A(.04,.03,.08),.0038),'silver',['hips'],tris=260)
+    sash(c,z(.045),z(.105),.166,.151,'belt',knot=False)
+    c.part('bk',sculpt(S().add(box((.0,-.165,z(.075)),(.026,.010,.026),.008)),(-.05,-.20,z(.01)),(.05,-.13,z(.14)),.004),'iron',['hips'],tris=200)
+    q=A(-.100,-.142,z(.075)); c.part('awl',tube([q+A(0,-.012,.035),q+A(-.004,-.020,-.03),q+A(-.012,-.026,-.145)],lambda t:.0085*(1-t)**.6+.0012,9),'silver',['hips']); c.part('awlh',sculpt(S().add(ell(tuple(q+A(0,-.012,.045)),(.016,.015,.020))).add(ell(tuple(q+A(0,-.012,.020)),(.012,.011,.006)),.003),q-A(.04,.05,.02),q+A(.04,.03,.08),.0038),'silver',['hips'],tris=260)
     c.part('awll',loft([(q+A(-.001,-.014,.004),.0145,.0125),(q+A(-.002,-.016,-.012),.0145,.0125)],12),'leather',['hips'])
     # the skirt of the deel to the shin, and four panels of the felt coat over it
     p=Paint('suren_skirt',2048,1024,deel); weave(p,3200,('#6f5e52','#4a3d36','#7d6b5d')); p.rect(0,.93,1,.07,wh); p.rect(0,.919,1,.011,dk)
@@ -91,7 +91,7 @@ def suren():
     for g in GAP: p.rect(g-.030 if g else 0,0,.060,1,wh)
     c.mat('panel',tex=p.save()); V,F,U=loft([((0,.004,z(.07)),.152,.136),((0,.004,z(-.03)),.200,.178),((0,.006,z(-.16)),.231,.214),((0,.008,z(-.36)),.262,.250)],96)
     keep=[q for q in F if min(abs(np.mean([U[i][0] for i in q])-g) for g in GAP)>.018+.02*np.mean([U[i][1] for i in q])]; c.part('panel',(V,keep,U),'panel',[],weights=wide(J,z(.0),z(-.26),.95,.85))
-    c.mat('trouser',hexc('#3a302d')); pair(c,'leg',sculpt(s_leg(J,.98,.012).keep(plane((0,0,1),J['hipj']-.09),.01),(-.0,-.15,.1),(.26,.15,J['hipj']+.05),.0085),'trouser',['hips','thigh_L','shin_L'],tris=1600,smooth=1,p=6)
+    c.mat('trouser',hexc('#3a302d')); pair(c,'leg',sculpt(s_leg(J,.98,.012).keep(plane((0,0,1),J['knee']-.055),.01),(-.0,-.15,.1),(.26,.15,J['hipj']+.05),.0085),'trouser',['hips','thigh_L','shin_L'],tris=1600,smooth=1,p=6)
     p=Paint('suren_boot',1024,1024,'#4e3020'); p.rect(0,.90,1,.1,wh); p.rect(0,.885,1,.015,'#241510'); p.rect(0,0,1,.16,'#341f16')
     for i in range(46): x,y=rng.random(2); p.line([(x,y*.85),(x+.02*rng.random(),y*.85+.03*rng.random())],3,'#6b452f' if i%2 else '#392217',.6)
     boots(c,p.save(),top=.43,k=1.0,m=1.02)
@@ -271,7 +271,7 @@ def fight(clip,st,lie):
     over=X(hp=(.02,0,.02),h=(30,-2,0),c=(28,-8,0),n=(4,14,0),lf=(.24,.08,0),rf=(-.22,-.08,.02),pg=(.40,-.12,.24),pa=(0,88),gr=.92,gl=1.24,le=(-.1,1,-.1),re=(-.1,-1,-.1))
     strike=plant(.86,hp=(.16,0,-.32),h=(18,18,0),c=(16,36,0),n=(0,22,0))
     clip('cine',[(0,tip,'l'),(12,{**cast,'hp':(.10,0,-.16)},'s'),(20,cast,'l'),(34,haul,'o'),(38,X(hp=(-.04,0,-.24),h=(60,10,0),c=(80,18,0),pg=(-.02,-.36,-.36),pa=(70,10),gr=.26,gl=.74),'s'),(48,mow(8,-15,20,(.24,-.24,-.50),h=(16,14,0),hp=(.03,0,-.40),lf=(.44,.10,0),rfr=(24,40)),'i'),(54,mow(-36,-14,-10,(.26,-.03,-.50),h=(0,14,0),hp=(.03,0,-.40),lf=(.44,.10,0),rfr=(14,42)),'o'),(64,mow(-36,-14,-10,(.26,-.03,-.50),h=(0,14,0),hp=(.03,0,-.40),lf=(.44,.10,0),rfr=(14,42)),'l'),
-        (88,over,'s'),(115,{**over,'hp':(.02,0,.04),'n':(4,16,0)},'l'),(120,strike,'i'),(150,strike,'l'),(178,X(hp=(0,0,-.02),h=(44,0,0),c=(46,2,0),n=(30,10,0),lh=(.10,.16,-.92),le=(-.4,.6,-.2),**TF,**prop(.20,1.10,88,S=-.36,two=0)),'s'),(192,X(hp=(0,0,-.02),h=(44,0,0),c=(46,1,0),n=(30,6,0),lh=(.10,.16,-.92),le=(-.4,.6,-.2),**TF,**prop(.20,1.10,88,S=-.36,two=0)),'l'),(214,{},'s')],214)
+        (88,over,'s'),(115,{**over,'hp':(.02,0,.04),'n':(4,16,0)},'l'),(120,strike,'i'),(150,strike,'l'),(178,X(hp=(0,0,-.02),h=(44,0,0),c=(46,2,0),n=(30,10,0),lh=(.10,.16,-.92),le=(-.4,.6,-.2),**TF,**prop(.36,1.10,88,S=-.34,two=0)),'s'),(192,X(hp=(0,0,-.02),h=(44,0,0),c=(46,1,0),n=(30,6,0),lh=(.10,.16,-.92),le=(-.4,.6,-.2),**TF,**prop(.36,1.10,88,S=-.34,two=0)),'l'),(214,{},'s')],214)
     people(clip,LIE,down,prop,breathe)
 def people(clip,LIE,down,prop,breathe):
     """standing, talking, sitting, winning and losing. The pole stands on the ground beside her, or lies across her knees"""
@@ -300,7 +300,7 @@ def people(clip,LIE,down,prop,breathe):
     clip('walk',[(0,WK,'l'),(48,WK,'l')],48,extra=stride)
     # before a fight: she has been standing there; she lifts the pole out of the ground and it is level
     t66=X(h=(52,0,0),c=(58,0,0),n=(30,4,0),lf=(.15,.02,0),rf=(-.16,-.03,0),lfr=(44,0),rfr=(84,0),hp=(0,0,-.015))
-    w0={**t66,**X(lh=(.12,-.02,-.93),le=(-.4,.6,-.2)),**prop(-.02,1.10,89,S=-.44,two=0)}
+    w0={**t66,**X(lh=(.12,-.02,-.93),le=(-.4,.6,-.2)),**prop(-.24,1.10,89,S=-.40,two=0)}
     clip('intro',[(0,w0,'l'),(30,{**w0,'n':(22,10,0)},'s'),(52,{**w0,'n':(4,2,0)},'s'),(66,X(hp=(-.02,0,-.05),h=(48,0,0),c=(54,2,0),n=(4,2,0),lh=(.5,-.2,-.3),two=.4,pg=(.0,-.34,-.24),pa=(0,58),gr=.92,gl=1.24,lf=(.24,.04,.03),rf=(-.24,-.05,0)),'s'),(84,X(pa=(-3,9),pg=(-.16,-.27,-.40)),'o'),(104,{},'s'),(110,{},'l')],110)
     def perf(n,keys,h,extra=None):
         def ex(f,p):
@@ -317,4 +317,4 @@ def people(clip,LIE,down,prop,breathe):
     # she climbs up the pole as far as one knee. It holds. Then she looks at the hoop, and lets her head go down against the wood
     kn=lambda **k:X(**{**X(hp=(.02,0,-.50),h=(44,6,0),c=(48,16,0),n=(22,18,0),lf=(.42,.12,0),lfr=(18,0),rf=(-.42,.0,.06),rfr=(24,64),rk=(0,.4,0),le=(-.1,1,-.5),re=(-.1,-1,-.5),**prop(.40,.92,88,S=-.16,gl=1.16)),**k})
     perf('lose',[(0,LIE,'l'),(12,{**LIE,'c':(24,-80,0),'n':(44,-50,8),'lh':(.0,.6,-.05)},'s'),(30,X(hp=(-.04,0,U0+.015),h=(38,-34,0),c=(50,-6,4),n=(22,14,0),lh=(-.42,.40,-.66),le=(-.6,.6,.5),lf=(.60,.12,0),lfr=(4,-4),rf=(.56,-.18,.0),rfr=(40,-4),**prop(.24,.52,60,S=-.46,two=0)),'s'),(48,kn(hp=(.04,0,-.62),c=(54,30,0),n=(16,30,0),rf=(-.04,-.20,.07),rfr=(40,46),**prop(.40,.80,84,S=-.24,gl=1.06)),'s'),(66,kn(),'s'),(92,kn(c=(48,6,0),n=(26,-22,-3)),'s'),(116,kn(c=(48,6,0),n=(26,-22,-3)),'l'),(144,kn(c=(46,24,0),n=(12,34,-6)),'s')],152)
-    perf('timeup',[(0,{},'l'),(10,X(n=(40,-6,0),c=(56,1,0)),'s'),(30,X(hp=(-.02,0,-.06),h=(46,2,0),c=(50,10,0),n=(12,22,0),lh=(.16,.06,-.92),le=(-.4,.6,-.2),lf=(.20,.05,0),rf=(-.22,-.07,0),**prop(.10,1.08,88,S=-.40,two=0)),'s')],56,extra=lambda f,p:p['n'].__setitem__(0,p['n'][0]+11*math.sin((f-30)/26*2*math.pi)*wob(f,28,58)))
+    perf('timeup',[(0,{},'l'),(10,X(n=(40,-6,0),c=(56,1,0)),'s'),(30,X(hp=(-.02,0,-.06),h=(46,2,0),c=(50,10,0),n=(12,22,0),lh=(.16,.06,-.92),le=(-.4,.6,-.2),lf=(.20,.05,0),rf=(-.22,-.07,0),**prop(.34,1.08,88,S=-.36,two=0)),'s')],56,extra=lambda f,p:p['n'].__setitem__(0,p['n'][0]+11*math.sin((f-30)/26*2*math.pi)*wob(f,28,58)))

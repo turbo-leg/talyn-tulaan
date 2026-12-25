@@ -19,7 +19,8 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
 const PLANT = { s1: [20, 0.8], sup: [46, 1.4], cine: [120, 1.4], win: [24, 1], win2: [25, 1.1] };
 /** poses of js/cine.js that need her right hand: the pole stands on its own meanwhile */
 const BUSY = { reach: 1, offer: 1, behold: 1, upR: 1, tie: 1, listen: 1, shears: 1, hug: 1, hugwalk: 1, slump: 1, point: 1 };
-const HAIRS = 26,
+const THRUST = /^(lp|clp|hp|s2|sup3)$/;
+const HAIRS = 34,
   HP = 9,
   RP = 26, // points along the rope
   RS = 6; // corners of its section
@@ -83,6 +84,7 @@ export class Keeper {
       f = this.f;
     this.t++;
     if (a.poses?.length) this.rest();
+    this.touch(c);
     const P = PLANT[c];
     if (P && this.clip === c && this.was < P[0] && f >= P[0] && f < P[0] + 8) this.blow(P[1]);
     this.clip = c;
@@ -92,6 +94,13 @@ export class Keeper {
     this.banners(c === 'cine' ? hill(f, 84, 98, 117, 124) : 0);
     for (const w of this.waits) if (!w.done && w.q.t >= (w.q.from || 0)) this.burst(w);
     this.waits = this.waits.filter((w) => !w.done && !w.q.dead);
+  }
+
+  /** cloth and arms may smear in a fast move; two metres of wood and iron may not */
+  stiff(past, S) {
+    this.bone ??= S.bones.indexOf(this.pole);
+    const o = this.bone * 16;
+    for (let i = 0; i < 16; i++) past[o + i] = S.boneMatrices[o + i];
   }
 
   // ---------- the pole when her hand has something else to do
@@ -121,6 +130,22 @@ export class Keeper {
     b.quaternion.slerp(turn, k);
     b.position.lerp(at, k);
     b.updateMatrixWorld(true);
+  }
+
+  /** a thrust ends on the body in front of it, not behind it: the wood slides back through her hands */
+  touch(c) {
+    const p = this.p,
+      q = p && this.view.F.p[1 - p.idx];
+    let k = 0;
+    if (q && THRUST.test(c) && p.contact && q.y < 1 && c === p.move) {
+      const over = (this.a.at('blade1', _a).x - q.x) * p.face + q.c.w * 0.55;
+      k = clamp(over, 0, 1.3);
+    }
+    this.back = k > 0 ? k : (this.back || 0) * 0.7;
+    if (this.back < 0.01) return;
+    const e = _c.copy(this.a.pt.blade1.position).sub(this.a.pt.butt.position).normalize();
+    this.pole.position.addScaledVector(e.applyQuaternion(this.pole.quaternion), -this.back);
+    this.pole.updateMatrixWorld(true);
   }
 
   // ---------- hair that is not there
@@ -183,7 +208,7 @@ export class Keeper {
           vertexShader:
             'attribute float u;varying float v;void main(){v=u;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
           fragmentShader:
-            'varying float v;uniform float k;void main(){gl_FragColor=vec4(vec3(.93,.97,1.),k*(1.-v*v)*.62);\n#include <colorspace_fragment>\n}',
+            'varying float v;uniform float k;void main(){gl_FragColor=vec4(vec3(.93,.97,1.),k*(1.-v*v)*.9);\n#include <colorspace_fragment>\n}',
         }),
       );
       this.hair.frustumCulled = false;
@@ -193,7 +218,7 @@ export class Keeper {
     const m = this.hair,
       b = m.geometry.attributes.position,
       h = this.a.at('hoop', _a),
-      d = this.a.face * (this.view.mode === 'fight' ? 1 : 0.8),
+      d = this.a.face * (/^win/.test(this.a.name) ? -1 : 1), // never across her face
       w = clamp(this.age / 14) * 0.75,
       T = this.t;
     m.visible = this.a.root.visible;
@@ -201,7 +226,7 @@ export class Keeper {
     let o = 0;
     for (let i = 0; i < HAIRS; i++) {
       const t = (i / HAIRS) * 6.283,
-        L = 0.62 + 0.2 * Math.sin(i * 2.3),
+        L = 0.78 + 0.24 * Math.sin(i * 2.3),
         hx = h.x + Math.cos(t) * 0.088,
         hz = h.z + Math.sin(t) * 0.088;
       for (let j = 0; j < HP; j++) {
@@ -210,7 +235,7 @@ export class Keeper {
         const x = hx + d * w * L * u ** 1.3 * 1.15 + s * 0.05,
           y = h.y - L * u * (1 - 0.62 * w) + s * 0.07,
           z = hz + Math.cos(T * 0.17 + i - u * 3) * 0.05 * u;
-        const r = 0.0075 * (1 - 0.7 * u);
+        const r = 0.011 * (1 - 0.7 * u);
         b.setXYZ(o++, x - r * w, y - r, z);
         b.setXYZ(o++, x + r * w, y + r, z);
       }
@@ -339,7 +364,8 @@ export class Keeper {
     fx.quake(x, big);
     this.view.shake = Math.max(this.view.shake, big ? 0.2 : 0.12);
     for (let i = 0; i < (big ? 20 : 13); i++) {
-      const v = 0.06 + R() * 0.1;
+      const v = 0.06 + R() * 0.1,
+        l = 0.55 + 0.4 * R();
       fx.mix.emit({
         x: x + (R() - 0.5) * 0.4,
         y: 0.05 + R() * 0.3,
@@ -351,9 +377,9 @@ export class Keeper {
         s: 0.14 + R() * 0.16,
         gs: 0.008,
         life: 20 + R() * 16,
-        r: r * (0.55 + 0.4 * R()),
-        gc: g * (0.55 + 0.4 * R()),
-        b: b * (0.55 + 0.4 * R()),
+        r: r * l,
+        gc: g * l,
+        b: b * l,
         a: 0.92,
         rot: R() * 6,
         vr: (R() - 0.5) * 0.06,
