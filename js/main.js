@@ -1044,7 +1044,7 @@ function step(id, v = 1, pan = 0) {
     snd.play('hoof', v * 0.35, pan, 0.09);
     return;
   }
-  snd.play(GROUND[view.stage.id] || 'step_grass', v, pan);
+  snd.play(view.stage.wet === 'ice' ? 'step_snow' : GROUND[view.stage.id] || 'step_grass', v, pan);
   if (id === 'mangas') snd.play('step_heavy', v * 0.7, pan);
   if (id === 'khuder') snd.play('step_heavy', v * 0.16, pan);
   if (id === 'tomor') snd.play('plates', v * 0.45, pan);

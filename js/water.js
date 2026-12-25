@@ -70,7 +70,8 @@ function bend() {
 const RIVER = `float e=abs(u.y),n=vn(vec2(u.x*1.3-t*.4,u.y*2.6)),m=vn(vec2(u.x*1.9-t*.7,u.y*6.+3.));e+=(n-.5)*.12;
 vec3 q=mix(mix(b,c,.25),mix(b,a,.62),smoothstep(.02,.26,up+(n-.5)*.12));q=mix(q,mix(q,c,.5),step(.66,m)*.6);q=mix(q,q*.72,smoothstep(.72,.78,e)*(1.-smoothstep(.86,.9,e)));
 vec2 s=normalize(sun.xz),y=normalize(v.xz);q=mix(q,sc,smoothstep(.93,1.,dot(s,y))*step(.44,m)*.85);q=mix(q,vec3(1.)*max(c.r,.45)*vec3(.95,.98,1.),step(.9,e)*.55);float o=1.-smoothstep(.97,1.,e);`,
-  /** the ice: plates with white edges, thin cracks in them, snow blown over it, and the sky upside down */
+  /** the ice: plates with white edges, thin cracks in them, snow blown over it, and the sky upside down.
+   *  It is thinner where they fight: their shadows lie on the ground under it */
   ICE = `vec2 p=w.xz*vec2(.34,.5)+vec2(vn(w.xz*.7),vn(w.zx*.6+7.))*.42;vec2 i=floor(p),f=fract(p);float A=9.,B=9.;vec2 id;
 for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(float(x),float(y)),r=g+h22(i+g)-f;float l=dot(r,r);if(l<A){B=A;A=l;id=i+g;}else if(l<B)B=l;}
 float z=sqrt(B)-sqrt(A),wide=.012+d*.0016,line=1.-smoothstep(wide*.5,wide,z),deep=1.-smoothstep(.0,.16,z);
@@ -80,7 +81,7 @@ float x=atan(v.x,-v.z)*3.2;float ray=pow(1.-abs(fract(vn(vec2(x*1.1+t*.03,3.))*3
 vec2 s=normalize(sun.xz),y2=normalize(v.xz);float gl=smoothstep(.955,1.,dot(s,y2)+(vn(w.xz*vec2(2.,.8))-.5)*.05);sky=mix(sky,sc,gl*.7);
 float snow=smoothstep(.56,.62,vn(w.xz*vec2(.28,.6)+4.)+.22*vn(w.xz*vec2(1.4,3.)));
 vec3 pale=mix(c,vec3(1.),.4)*(.35+.65*max(b.g,.28)/.8),q=sky*(.8+.34*h21(id));q=mix(q,pale,max(line*.85,hair*.4)*(1.-smoothstep(16.,42.,d)));q=mix(q,pale*.92,snow*.62);
-float o=max(max(.34+.5*fr,line*.8),max(snow*.7,max(hair*.45,gl*.6)));o=max(o,deep*.4)*smoothstep(9.,5.,w.z);`;
+float o=max(max(.34+.5*fr,line*.8),max(snow*.7,max(hair*.45,gl*.6)));o=max(o,deep*.4)*smoothstep(9.,5.,w.z)*mix(.5,1.,smoothstep(1.3,3.2,abs(w.z+.4)));`;
 /** lay the water of an arena, or take it away again */
 export function water(S, kind) {
   S.pond?.(null);
