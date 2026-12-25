@@ -82,6 +82,7 @@ function kitOf(p) {
           adv: { tselmegs2: 9, mangass2: 2.2 }[p.id + k] || adv || 0, // how far it carries
           speed: { tselmegs2: 9, mangass2: 0.5 }[p.id + k] || m.adv?.[2] || 0,
           shot,
+          ghost: p.id + k === 'tselmegs2', // nothing touches her at the start of it
           drop: p.id + k === 'nomins3', // it comes down from above, where the other one stood
           near: m.box?.[0] || 0, // a long weapon misses whoever stands inside it
           hold: !!m.grab || k === 'throw',
@@ -571,7 +572,8 @@ export class AI {
       t =
         (early
           ? before + (m.drop ? 16 : 0)
-          : Math.min(left, 99) + (m && this.share(o.move) > 0.4 ? m.s * (m.shot ? 0.9 : 0.15 + 0.85 * K.trick) : 0)) - K.slop;
+          : Math.min(left, 99) + (m && this.share(o.move) > 0.4 ? m.s * (m.shot ? 0.9 : m.ghost ? 0.4 : 0.15 + 0.85 * K.trick) : 0)) -
+        K.slop;
     if (t < 4) return null;
     let best = null,
       top = 0;
@@ -904,8 +906,8 @@ export class AI {
     if (gap > 1.0) {
       const w = {
         poke: 1.1 + 0.9 * jabs + 0.9 * holds,
-        step: 0.9 * S.press + 0.5 * turtle,
-        dash: 0.55 * S.dash + 0.4 * turtle,
+        step: (0.9 * S.press + 0.5 * turtle) * Math.max(0.2, 1 - holds),
+        dash: (0.55 * S.dash + 0.4 * turtle) * Math.max(0, 1 - holds), // not into somebody's arms
         special: p.id === 'nomin' || p.id === 'tselmeg' ? 0.9 : 0.55,
         jump: 0.4 * S.jump * (1 - 0.8 * wild) + 1.4 * holds,
         away: 0.35 * S.back * (wall ? 0.2 : 1) + (gap < 1.5 ? 2 : 0) * holds * (wall ? 0.2 : 1),
