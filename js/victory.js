@@ -536,9 +536,9 @@ function nominFore(k) {
   const g = x.createLinearGradient(0, 0, 0, H * 0.6);
   g.addColorStop(0, pal.C + '00');
   g.addColorStop(1, pal.C);
-  set(x, X, 0, 0.05, (x) => {
+  set(x, X, tall ? H * 0.22 : 0, 0.05, (x) => {
     x.fillStyle = g;
-    const h = tall ? H * 0.6 : H;
+    const h = tall ? H * 0.42 : H;
     x.fillRect(-u * 0.35, 0, u * 0.7, h);
     for (const d of [1, -1])
       for (let i = 0; i < 9; i++)

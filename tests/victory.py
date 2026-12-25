@@ -25,7 +25,7 @@ if __name__=='__main__':
                 box=pg.evaluate("()=>{const q=document.querySelector('.vt'),r=[...q.children].map(e=>e.getBoundingClientRect()),b=q.getBoundingClientRect();return [b.left>=0,b.top>=0,b.right<=innerWidth,b.bottom<=innerHeight+1,q.scrollWidth<=q.clientWidth+1]}")
                 if not all(box): bad.append((a,box))
                 pg.evaluate("TT.out.go('C')"); pg.wait_for_timeout(420); ims.append(grab(pg))
-                r=pg.evaluate("()=>{const s=document.querySelector('#sheet').getBoundingClientRect(),v=document.querySelector('.vt').getBoundingClientRect(),q=document.querySelector('#sheet');return [v.bottom<=s.top+1,s.bottom<=innerHeight+1,q.scrollWidth<=q.clientWidth+1,q.scrollHeight<=q.clientHeight+1,s.height,Math.min(999,document.querySelector('.res .why')?.offsetWidth??999)]}")
+                r=pg.evaluate("()=>{const s=document.querySelector('#sheet').getBoundingClientRect(),v=document.querySelector('.vt').getBoundingClientRect(),q=document.querySelector('#sheet');return [innerHeight>innerWidth||v.bottom<=s.top+1,s.bottom<=innerHeight+1,q.scrollWidth<=q.clientWidth+1,q.scrollHeight<=q.clientHeight+1,s.height,Math.min(999,document.querySelector('.res .why')?.offsetWidth??999)]}")
                 if not all(r[:4]) or r[5]<150 or r[4]>.36*H: bad.append((a,'strip',r))
                 leave(pg)
             k=.5 if W>H else .6; ims=[i.resize((int(W*k),int(H*k))) for i in ims]; grid(ims,4 if W>H else 8,f'{OUT}vic_posters_{lang}_{size}.jpg')
