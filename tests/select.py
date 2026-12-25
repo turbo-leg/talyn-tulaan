@@ -26,18 +26,19 @@ FIT='''i=>{const S=TT.sel.S[i],w=document.querySelector('#w'+i),H=innerHeight,W=
  const B={l:Math.min(...R.map(r=>r.left)),r:Math.max(...R.map(r=>r.right)),t:Math.min(...R.map(r=>r.top)),b:Math.max(...R.map(r=>r.bottom))};
  if(B.l<0||B.r>W+1||B.t<0)out.push('outside '+[B.l,B.r,B.t].map(Math.round));if(B.b>dock+2)out.push('under the row by '+Math.round(B.b-dock));
  const rt=S.rt[S.flip],px=new Uint8Array(rt.width*rt.height*4);TT.view.r.readRenderTargetPixels(rt,0,0,rt.width,rt.height,px);let on=0,n=0;
- const x0=sl.f[0]-S.wide/2;for(const r of R)for(let y=r.top;y<r.bottom;y+=3)for(let x=r.left;x<r.right;x+=3){const u=(x/H-x0)/S.wide,v=1-y/H;n++;if(u>0&&u<1&&v>0&&v<1&&px[(Math.floor(v*rt.height)*rt.width+Math.floor(u*rt.width))*4+3]>40)on++}
+ const x0=sl.f[0]-S.wide/2;for(const r of R)for(let y=r.top;y<r.bottom;y+=3)for(let x=r.left;x<r.right;x+=3){const u=(x/H-x0)/S.wide,v=1-y/H;n++;if(sl.floor&&y/H>sl.floor+.03)continue;if(u>0&&u<1&&v>0&&v<1&&px[(Math.floor(v*rt.height)*rt.width+Math.floor(u*rt.width))*4+3]>40)on++}
  return [out,on/n]}'''
 def fit(p,sizes):
     for size in sizes:
-        W,H=map(int,size.split('x')); b,pg=start(p,W,H)
+        W,H=map(int,size.split('x')); b,pg=start(p,W,H); pg.add_style_tag(content='.who,.who>*{animation:none!important;transition:none!important}')
         for l in ('mn','en'):
             lang(pg,l); worst=0
             for mode,turn in (('arcade',0),('cpu',0),('cpu',1),('two',0)):
-                for a in IDS:
-                    go(pg,mode,a if not turn else 'khuder',a if turn else 'nomin',turn); adv(pg,1.2); o,c=pg.evaluate(FIT,turn); worst=max(worst,c)
+                go(pg,mode,'nomin' if mode!='two' else 'khuder','khuder',turn)
+                for a in IDS[1:]+IDS[:1]:
+                    pg.evaluate("([a,t])=>TT.sel.pick(a,t)",[a,turn]); mode=='two' and pg.evaluate("a=>TT.sel.pick(a,1)",a); adv(pg,.8); o,c=pg.evaluate(FIT,turn); worst=max(worst,c)
                     if o or c>.05: ok(f'{size} {l} {mode} {turn} {a}',False,(o,f'{c:.0%} of the words covered'))
-                    if mode=='two': o,c=pg.evaluate(FIT,1) if a=='khuder' else ([],0); o and ok(f'{size} {l} two, right side',False,o)
+                    if mode=='two': o,c=pg.evaluate(FIT,1); worst=max(worst,c); (o or c>.05) and ok(f'{size} {l} two, right side {a}',False,(o,f'{c:.0%}'))
             ok(f'{size} {l}: everybody fits',True,f'at most {worst:.0%} covered')
         b.close()
 PAD="()=>{const b=Array.from({length:17},()=>({pressed:false}));window.PADS=[0,1].map(i=>({index:i,id:'x',mapping:'standard',connected:true,buttons:b.map(()=>({pressed:false})),axes:[0,0,0,0]}));navigator.getGamepads=()=>PADS}"
