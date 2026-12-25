@@ -467,7 +467,7 @@ export class View {
   }
   async load(onProgress) {
     const names = [...ORDER, 'dolgor', 'boy', 'khaan', 'props'],
-      total = 45.6e6,
+      total = 54.1e6,
       got = {};
     const L = new GLTFLoader();
     this.frames = await (await fetch('assets/frames.json')).json();
