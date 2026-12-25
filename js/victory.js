@@ -727,8 +727,8 @@ function* erkhemBack(k) {
   const { x, W, H, u, r, pal, tall } = k;
   halves(k, pal.A, pal.B, 0.54, 0.34);
   // the clap goes out over the field
-  const cx = W * (tall ? 0.43 : 0.62),
-    cy = H * (tall ? 0.33 : 0.34);
+  const cx = W * (tall ? 0.43 : 0.655),
+    cy = H * (tall ? 0.33 : 0.3);
   inCut(
     k,
     (x) => {
@@ -772,8 +772,8 @@ function* erkhemBack(k) {
 }
 function erkhemFore(k) {
   const { f: x, W, H, u, r, pal, tall } = k,
-    cx = W * (tall ? 0.43 : 0.62),
-    cy = H * (tall ? 0.33 : 0.34);
+    cx = W * (tall ? 0.43 : 0.655),
+    cy = H * (tall ? 0.33 : 0.3);
   // short strokes away from the palms
   for (let i = 0; i < 11; i++) {
     const a = Math.PI * (0.78 + (i / 10) * 0.62) + (r() - 0.5) * 0.08,
@@ -1180,6 +1180,7 @@ export class Victory {
     this.o.beat(a, q.clip, f);
 
     for (const [n, s, v, fx] of q.beats) if (n === f) this.o.beatFx(a, s, v, fx);
+    view.brute.move({ t: f, wall: this.o.fight().wall }); // scraps that were still in the air come down
     view.runGuests();
     if (view.stage.fires?.length) view.burnFires();
     view.fx.update();
