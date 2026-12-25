@@ -22,6 +22,16 @@ export const SAGA = [
     ],
     k: [
       {
+        id: 'e',
+        who: 'erkhem',
+        not: ['khuder', 'erkhem'],
+        x: [
+          'You put down the wrong man. That title was never his to lose.',
+          'Чи буруу хүнийг унагалаа. Тэр цол анхнаасаа түүнийх биш байсан.',
+        ],
+      },
+      {
+        id: 0,
         who: 'dolgor',
         x: [
           'An old man was sitting under the middle banner, holding up his hand for a wind that was not there. Somebody asked me who he was. I said that I did not know him.',
@@ -29,6 +39,33 @@ export const SAGA = [
         ],
       },
     ],
+    own: {
+      // Khüder does not have to look for an opponent
+      id: '1e',
+      foe: 'erkhem',
+      quiet: 1,
+      rule: ['He has waited eleven years for his turn.', 'Тэр ээлжээ арван нэгэн жил хүлээсэн.'],
+      a: [
+        [
+          'Khüder walked out to the middle of the field, and the crowd went quiet, as it always did. Then a man in the front row stood up.',
+          'Хүдэр талбайн голд гарахад олон түмэн ердийнхөөрөө чимээгүй болов. Тэгтэл түрүү эгнээнээс нэг хүн босож ирлээ.',
+        ],
+        {
+          who: 'erkhem',
+          x: [
+            'Eleven years you have worn a dead man’s title. That day I was next in line. I still am.',
+            'Арван нэгэн жил чи үхсэн хүний цолыг зүүж явна. Тэр өдөр дараагийн ээлж минийх байсан. Одоо ч минийх.',
+          ],
+        },
+      ],
+      z: {
+        who: 'erkhem',
+        x: [
+          'Softly. You put me down softly. That is just how you did it to him.',
+          'Зөөлөн. Чи намайг зөөлөн тавилаа. Түүнийг ч яг ингэж тавьсан.',
+        ],
+      },
+    },
   },
   {
     t: ['The horse that would not stop', 'Зогсдоггүй морь'],
@@ -289,6 +326,19 @@ export const SAGA = [
           'When it falls, do not sing to it. I am coming behind you, and I have not brought a song.',
           'Тэр унахад бүү дуул. Би араас чинь явж байна. Надад дуу алга.',
         ],
+      },
+      {
+        who: 'erkhem',
+        only: ['khuder', 'erkhem'],
+        x: [
+          'Your brother was hurt before he stepped onto that field. He asked me to say nothing. I said nothing.',
+          'Ах чинь талбайд гарахаасаа өмнө бэртсэн байсан. Хэнд ч бүү хэл гэж надаас гуйсан. Би хэлээгүй.',
+        ],
+      },
+      {
+        who: 'khuder',
+        only: ['khuder', 'erkhem'],
+        x: ['Then the two of us have been carrying him.', 'Тэгвэл бид хоёр түүнийг хамт үүрч явжээ.'],
       },
     ],
   },
@@ -663,3 +713,5 @@ export const SHADE = {
 };
 /** the number of a chapter in the ids of its lines: those of the nine nights count, the others carry their own */
 export const num = (i) => SAGA[i].id ?? i + 1;
+/** some lines are not for every hero: because they say it themselves, or because it is only between two people */
+export const hears = (q, me) => ![q.not].flat().includes(me) && (!q.only || q.only.includes(me));

@@ -914,14 +914,14 @@ export const CHARS = {
     story: [
       'Erkhem sat in the front row, next in line, on the day Khüder put his own brother down in the ninth round. He says that the title belongs to a dead man, and he has come to say it where everybody can hear.',
       'Хүдэр төрсөн ахыгаа есийн даваанд тавьсан тэр өдөр Эрхэм түрүү эгнээнд, дараагийн ээлжээ хүлээж суусан. Тэр цол нас барсан хүнийх гэж Эрхэм хэлдэг. Одоо олны сонсох газар дахин хэлэхээр ирлээ.',
-    ], // draft
-    line: ['Give me your arm. Sooner or later you will.', 'Гараа өг. Эрт орой нэгэнтээ өгнө.'], // draft
-    win: ['You reached for me. That was the mistake.', 'Чи над руу гараа сунгасан. Тэр л алдаа.'], // draft
-    lose: ['One fall. Do not turn your back on me yet.', 'Нэг уналт. Надад нуруугаа харуулах болоогүй.'], // draft
+    ],
+    line: ['Swing. I only need your arm once.', 'Далай. Гар чинь надад ганц удаа л хэрэгтэй.'],
+    win: ['You reached for me. That was the mistake.', 'Чи над руу гараа сунгасан. Тэр л алдаа.'],
+    lose: ['One fall. Do not turn your back on me yet.', 'Ганц удаа уналаа. Надад нуруугаа харуулах болоогүй шүү.'],
     end: [
       'Erkhem goes home with the silk round his neck. At the next Naadam he sits in the front row again, and leaves the place beside him empty.',
       'Эрхэм хүзүүндээ торгоо зүүгээд нутагтаа буцав. Дараагийн наадамд тэр дахиад л түрүү эгнээнд суулаа. Хажуугийн суудлыг нь хэн ч эзэлсэнгүй.',
-    ], // draft
+    ],
     fd: {
       lp: [5, 3, 16],
       clp: [5, 3, 16],

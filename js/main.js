@@ -7,7 +7,7 @@ import * as settings from './settings.js';
 import { Sound } from './audio.js';
 import { CHARS, ORDER, STAGES, PROLOGUE, T } from './data.js';
 import { duel, NIGHTS, TALE_AFTER, voice, fill } from './story.js';
-import { SAGA, num, BARKS, TURN, FINAL, FINAL_RULE, ENDS, BOONS, SHADE, LAST_WORD } from './saga.js';
+import { SAGA, num, hears, BARKS, TURN, FINAL, FINAL_RULE, ENDS, BOONS, SHADE, LAST_WORD } from './saga.js';
 import { ROUTES } from './data.js';
 import { Outcome } from './outcome.js';
 import { Teller } from './dolgor.js';
@@ -573,7 +573,7 @@ const tell = (id, q, n, title, sub) => {
   return shot;
 };
 /** a list of lines, without those that a hero cannot hear because they are the one who says them */
-const said = (list, id, title) => list.map((q, i) => q.not !== G.S.me && tell(id + i, q, i, i ? '' : title)).filter(Boolean);
+const said = (list, id, title) => list.map((q, i) => hears(q, G.S.me) && tell(id + (q.id ?? i), q, i, i ? '' : title)).filter(Boolean);
 function chapter() {
   const S = G.S,
     i = S.ch;

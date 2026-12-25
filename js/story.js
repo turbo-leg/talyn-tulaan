@@ -1,6 +1,6 @@
 // Every spoken line in the game, [English, Mongolian]. The voice script reads this same file, so text and recordings cannot drift apart.
 import { CHARS, ORDER, PROLOGUE } from './data.js';
-import { SAGA, num, TURN, FINAL, ENDS, BARKS, LAST_WORD, MORE_PAIRS, MORE_MIRROR, SHADE } from './saga.js';
+import { SAGA, num, hears, TURN, FINAL, ENDS, BARKS, LAST_WORD, MORE_PAIRS, MORE_MIRROR, SHADE } from './saga.js';
 import { LINES } from './tutorial.js';
 // Before a fight: d = grandmother Dolgor, then what each fighter says. Keys follow the order khuder, nomin, tomor, tselmeg, mangas.
 export const PAIRS = {
@@ -271,45 +271,45 @@ Object.assign(PAIRS, {
   },
 });
 MIRROR.suren = ['There is only one ninth banner. Let go of it.', 'Ес дэх туг ганцхан. Тавь.'];
-/** Erkhem, who says that Khüder's title belongs to a dead man, against everybody. draft: his real words are still to be written */
+/** Erkhem, who says that Khüder's title belongs to a dead man, against everybody */
 Object.assign(PAIRS, {
   'khuder-erkhem': {
-    d: ['One of them had the title. The other had the next seat.', 'Нэг нь цолтой. Нөгөө нь дараагийн суудалд.'], // draft
-    khuder: ['You want my title. Come and take it off me.', 'Чи цолыг минь хүсэж байна. Ирээд ав.'], // draft
-    erkhem: ['It is not yours to give. It belongs to a dead man.', 'Чи өгч чадахгүй. Эзэн нь үхсэн.'], // draft
+    d: ['One of them had the title. The other had the next seat.', 'Нэг нь цолтой. Нөгөө нь дараагийн суудалд.'],
+    khuder: ['You want my title. Come and take it off me.', 'Чи цолыг минь хүсэж байна. Ирээд ав.'],
+    erkhem: ['It is not yours to give. It belongs to a dead man.', 'Чинийх биш юмыг чи өгч чадахгүй. Эзэн нь үхсэн.'],
   },
   'nomin-erkhem': {
-    d: ['She wanted distance. He wanted her arm.', 'Номинд зай хэрэгтэй. Эрхэмд гар нь хэрэгтэй.'], // draft
-    nomin: ['One more step, and this goes through your hand.', 'Дахиад нэг алхвал алгыг чинь нэвт харвана.'], // draft
-    erkhem: ['Shoot. Then your bow is empty, and you are mine.', 'Харва. Нум чинь хоосорно. Тэгээд чи минийх.'], // draft
+    d: ['She wanted distance. He wanted her arm.', 'Номинд зай хэрэгтэй. Эрхэмд гар нь хэрэгтэй.'],
+    nomin: ['One more step, and this goes through your hand.', 'Дахиад нэг алхвал алгыг чинь нэвт харвана.'],
+    erkhem: ['Shoot. Then your bow is empty, and you are mine.', 'Харва. Нум чинь хоосорно. Тэгээд чи минийх.'],
   },
   'tomor-erkhem': {
-    d: ['Behind every sword there is a hand. That is all he looks at.', 'Илдний цаана гар бий. Эрхэм зөвхөн түүнийг хардаг.'], // draft
-    tomor: ['Open hands, against this sword?', 'Энэ илдний өөдөөс хоосон гараар уу?'], // draft
-    erkhem: ['Swing it. I only need your wrist.', 'Далай. Надад бугуй чинь л хэрэгтэй.'], // draft
+    d: ['Behind every sword there is a hand. That is all he looks at.', 'Илдний цаана гар бий. Эрхэм зөвхөн түүнийг хардаг.'],
+    tomor: ['Open hands, against this sword?', 'Энэ илдний өөдөөс хоосон гараар уу?'],
+    erkhem: ['Swing it. I only need your wrist.', 'Далай. Надад бугуй чинь л хэрэгтэй.'],
   },
   'tselmeg-erkhem': {
-    d: ['She called the others. He waited until they came.', 'Цэлмэг бусдыгаа дуудлаа. Эрхэм иртэл нь хүлээв.'], // draft
-    tselmeg: ['Four of them are standing behind me.', 'Миний ард тэд дөрвүүлээ зогсож байна.'], // draft
-    erkhem: ['Then five of you will lie here.', 'Тэгвэл энд тавуулаа хэвтэнэ.'], // draft
+    d: ['She called the others. He waited until they came.', 'Цэлмэг бусдыгаа дуудлаа. Эрхэм иртэл нь хүлээв.'],
+    tselmeg: ['Four of them are standing behind me.', 'Миний ард тэд дөрвүүлээ зогсож байна.'],
+    erkhem: ['Then five of you will lie here.', 'Тэгвэл энд тавуулаа хэвтэнэ.'],
   },
   'salkhi-erkhem': {
-    d: ['Nobody had ever thrown that mare.', 'Тэр гүүг хэн ч хаяж үзээгүй.'], // draft
-    boy: ['Nobody can stop her! Get out of the way!', 'Түүнийг хэн ч зогсоож чадахгүй! Замаас зайл!'], // draft
-    erkhem: ['She only has to put one foot wrong.', 'Ганц хөлөө буруу тавихад нь л болно.'], // draft
+    d: ['Nobody had ever thrown that mare.', 'Тэр гүүг хэн ч хаяж үзээгүй.'],
+    boy: ['Nobody can stop her! Get out of the way!', 'Түүнийг хэн ч зогсоож чадахгүй! Замаас зайл!'],
+    erkhem: ['She only has to put one foot wrong.', 'Ганц хөлөө буруу тавихад нь л болно.'],
   },
   'suren-erkhem': {
-    d: ['The pole is longer than his arms. He came anyway.', 'Иш нь гараас нь урт. Тэр мэдсээр байж ирсэн.'], // draft
-    suren: ['Come closer, and I plant you here.', 'Ойртвол энд чинь шигтгэнэ.'], // draft
-    erkhem: ['Hit me with it. Once.', 'Түүгээрээ цохь. Ганц удаа.'], // draft
+    d: ['The pole is longer than his arms. He came anyway.', 'Иш нь гараас нь урт. Тэр мэдсээр байж ирсэн.'],
+    suren: ['Come closer, and I plant you here.', 'Ойртвол энд чинь шигтгэнэ.'],
+    erkhem: ['Hit me with it. Once.', 'Түүгээрээ цохь. Ганц удаа.'],
   },
   'erkhem-mangas': {
-    d: ['Nobody had ever taken hold of it before.', 'Түүнээс урьд нь хэн ч зуурч үзээгүй.'], // draft
-    erkhem: ['Three heads. One neck is enough for me.', 'Гурван толгой. Надад нэг хүзүү хангалттай.'], // draft
-    mangas: ['Put your hand in. You will not get it back.', 'Гараа хий. Буцааж авахгүй.'], // draft
+    d: ['Nobody had ever taken hold of it before.', 'Түүнээс урьд нь хэн ч зуурч үзээгүй.'],
+    erkhem: ['Three heads. One neck is enough for me.', 'Гурван толгой. Надад нэг хүзүү хангалттай.'],
+    mangas: ['Put your hand in. You will not get it back.', 'Гараа хий. Буцааж авахгүй.'],
   },
 });
-MIRROR.erkhem = ['You wait. I wait. One of us will not get up.', 'Чи хүлээ. Би хүлээе. Нэг нь босохгүй.']; // draft
+MIRROR.erkhem = ['You wait. I wait. One of us will not get up.', 'Чи хүлээ. Би хүлээе. Нэг нь босохгүй.'];
 /** Salkhi does not talk; the boy talks for her */
 export const voice = (c) => CHARS[c].voice || c;
 const pairKey = (a, b) => [a, b].sort((x, y) => ORDER.indexOf(x) - ORDER.indexOf(y)).join('-');
@@ -328,8 +328,6 @@ export function duel(me, op) {
     other = first === me ? op : me;
   return [{ id: k + '_d', who: 'dolgor', text: P.d }, say(first), say(other)];
 }
-/** lines that are still placeholders: tools/voice.mjs does not record them. Take this out when Erkhem has his real words */
-export const DRAFT = /^((story|end|line|win|lose|mirror)_erkhem$|[a-z]+-erkhem_|erkhem-[a-z]+_)/;
 /** put the fighters' names into a story line */
 const CASE = {
   khuder: ['Хүдэрийн', 'Хүдэрийг', 'Хүдэрт'],
@@ -367,18 +365,18 @@ export function allLines() {
   for (const w in MIRROR) add('mirror_' + w, w === 'd' ? 'dolgor' : w, MIRROR[w]);
   NIGHTS.forEach((n, i) => n.p.forEach((p, j) => add(`night_${i + 1}_${j}`, 'dolgor', p)));
   // story mode: lines that name the fighter are recorded once for each of them
-  const each = (id, who, x, not) => {
+  const each = (id, who, x, not, q = {}) => {
     if (!x?.[0]) return;
     if (/\{(me|say)/.test(x[0] + x[1]))
-      for (const c of ORDER.filter((q) => q !== 'mangas' && q !== not)) add(`${id}--${c}`, who, fill(x, c));
+      for (const c of ORDER.filter((w) => w !== 'mangas' && w !== not && hears(q, w))) add(`${id}--${c}`, who, fill(x, c));
     else add(id, who, x);
   };
-  const part = (id, q, not) => (q.who ? each(id, q.who, q.x, q.not ?? not) : each(id, 'dolgor', q, not));
+  const part = (id, q, not) => (q.who ? each(id, q.who, q.x, not, q) : each(id, 'dolgor', q, not));
   SAGA.forEach((c, i) => {
     const id = `saga_${num(i)}`;
     c.a.forEach((x, j) => part(`${id}_${j}`, x, j || c.own ? c.foe : null));
     part(`${id}_z`, c.z, c.foe);
-    c.k?.forEach((x, j) => part(`${id}_k${j}`, x));
+    c.k?.forEach((x, j) => part(`${id}_k${x.id ?? j}`, x));
     if (c.alt) {
       c.alt.a.forEach((x, j) => part(`${id}b_${j}`, x));
       part(`${id}b_z`, c.alt.z);
