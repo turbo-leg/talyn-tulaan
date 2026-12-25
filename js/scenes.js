@@ -417,6 +417,8 @@ const barefoot = (s, k = 'g') => {
   };
   for (const f of ['footL', 'footR']) s.give(k, f, foot(), [0, -0.055, -0.02]);
 };
+/** two people at the low table sit closer together when the screen is tall */
+const near = (v) => v * (innerWidth < innerHeight ? 0.72 : 1);
 /** both hands bring a bowl to the mouth */
 const drink = () => ({
   aR: [-46, 0, 30],
@@ -1644,8 +1646,8 @@ const SCENES = {
           p: (u, o) => o.set(1.0 - 0.2 * u, 0.75, 2.3 - 0.35 * u),
           t: (u, o, s) => (s.a.k.at('handR', o), o.set(o.x - 0.12, o.y + 0.02 + 0.06 * u, o.z)),
           fov: [30, 27],
-          fit: [0.35, 1.25, 0.3],
-          w: 0.45,
+          fit: [0.12, 1.2, 0.4],
+          w: 0.6,
         },
       },
       {
@@ -2715,7 +2717,7 @@ const SCENES = {
       look: { mt: '#dfeaf2', tufts: 0 },
       cast: {
         t: { id: 'tomor', x: 0.8, z: 0, yaw: L + 0.45, do: 'stand', gaze: [0.4, 1.3, 1.2], without: /^blade$/ },
-        me: who(x, { x: -0.85 * x.k, z: 0.25, yaw: R - 0.35, do: 'stand', gaze: 't' }),
+        me: who(x, { x: x.k > 1 ? -1.75 : -0.85, z: 0.25, yaw: R - 0.35, do: 'stand', gaze: 't' }),
       },
       build(s) {
         s.wind = 0;
@@ -4385,8 +4387,8 @@ const SCENES = {
         ],
         ease: 'lin',
         fov: 36,
-        fit: [-0.35, 1.2, -0.6],
-        w: 1.0,
+        fit: [-0.05, 1.2, -0.6],
+        w: 1.35,
       },
       out: ['#0d0710', 0.12],
     },
@@ -4440,7 +4442,7 @@ const SCENES = {
             [0.5, x.y, 2.5 * x.k],
             [0.4, x.y, 2.1 * x.k],
           ],
-          t: [0, x.y - 0.12, 0],
+          t: [0, x.y + (x.k > 1 ? 0.16 : -0.12), 0],
           ease: 'lin',
           fov: 30,
           hand: 0.2,
@@ -4563,8 +4565,8 @@ const SCENES = {
         look: warm,
         cast: {
           k: { ...KHAAN, x: -1.35, z: -0.1, yaw: 0.85, do: 'talk', gaze: 'me' },
-          me: who(x, { x: 0.05, z: -0.35, yaw: -0.35, do: 'stand', gaze: 'k' }),
-          d: { ...STANDS, x: 1.35 * (x.k > 1 ? 1.2 : 1), z: 0.05, yaw: -0.7, do: 'hug', gaze: [0.4, 0.6, 1.2], talks: false },
+          me: who(x, { x: x.k > 1 ? 0.85 : 0.05, z: -0.35, yaw: -0.35, do: 'stand', gaze: 'k' }),
+          d: { ...STANDS, x: 1.35 * (x.k > 1 ? 1.65 : 1), z: 0.05, yaw: -0.7, do: 'hug', gaze: [0.4, 0.6, 1.2], talks: false },
           m: { id: 'mangas', x: 0.5, z: -3.6, yaw: 0.1, do: 'slump', mood: 'blink' },
         },
         build(s) {
@@ -5427,8 +5429,8 @@ const SCENES = {
             [-0.85, 1.35, 2.8],
           ],
           t: [
-            [0.0, 0.85, -0.8],
-            [0.05, 0.85, -0.8],
+            [0.0, 0.94, -0.8],
+            [0.05, 0.94, -0.8],
           ],
           ease: 'lin',
           fov: 34,
@@ -5663,8 +5665,8 @@ const SCENES = {
           [1.5, 0.95, 4.7],
         ],
         t: [
-          [-0.35, 0.72, -0.4],
-          [-0.45, 0.8, -0.4],
+          [-0.35, 0.5, -0.4],
+          [-0.45, 0.6, -0.4],
         ],
         fov: 36,
         fit: [-0.5, 1.0, -0.2],
@@ -5676,9 +5678,9 @@ const SCENES = {
       set: 'home',
       look: { ...GER, lamp: 2.6, lampAt: [0, 0.8, 1.9] },
       cast: {
-        me: guest(x, { x: 1.12, z: 0.62, yaw: L + 0.2, do: 'kneel', over: 'reach', gaze: [0.0, 0.4, 1.0] }),
-        d: { ...STANDS, x: -0.85, z: 0.7, yaw: 0.85, do: 'sit', over: clasp, gaze: [-0.45, 0.55, 1.2], talks: true },
-        ...(x.boy && x.me !== 'salkhi' ? { b: { id: 'boy', x: 0.12, z: 0.15, yaw: 0, do: 'sit', gaze: 'd', talks: false } } : {}),
+        me: guest(x, { x: near(1.12), z: 0.62, yaw: L + 0.2, do: 'kneel', over: 'reach', gaze: [0.0, 0.4, 1.0] }),
+        d: { ...STANDS, x: near(-0.85), z: 0.7, yaw: 0.85, do: 'sit', over: clasp, gaze: [-0.45, 0.55, 1.2], talks: true },
+        ...(x.boy && x.me !== 'salkhi' ? { b: { id: 'boy', x: 0.12, z: -0.05, yaw: 0, do: 'sit', gaze: 'd', talks: false } } : {}),
       },
       build(s) {
         s.b = table(s, 0.02, 1.05, [1, 1]);
@@ -5713,8 +5715,8 @@ const SCENES = {
   // {me} sat down and drank it. It had gone cold. It was the worst tea I ever made, and {me} asked for a second bowl.
   fin_enough_0: (x) => {
     const pair = (o, p) => ({
-      me: guest(x, { x: 0.86, z: 0.72, yaw: L + 0.6, do: 'sit', gaze: 'd', ...o }),
-      d: { ...STANDS, x: -0.86, z: 0.68, yaw: R - 0.6, do: 'sit', over: clasp, gaze: 'me', talks: false, ...p },
+      me: guest(x, { x: near(0.86), z: 0.72, yaw: L + 0.6, do: 'sit', gaze: 'd', ...o }),
+      d: { ...STANDS, x: near(-0.86), z: 0.68, yaw: R - 0.6, do: 'sit', over: clasp, gaze: 'me', talks: false, ...p },
     });
     return [
       {
@@ -5762,11 +5764,11 @@ const SCENES = {
             [-0.2, 0.98, 1.9],
           ],
           t: [
-            [0.72, 0.78, 0.75],
-            [0.7, 0.78, 0.75],
+            [0.72, x.me === 'salkhi' ? 0.56 : 0.78, 0.75],
+            [0.7, x.me === 'salkhi' ? 0.56 : 0.78, 0.75],
           ],
           fov: 32,
-          fit: [0.72, 0.8, 0.75],
+          fit: [near(0.72), 0.8, 0.75],
           w: 0.48,
         },
       },
@@ -5792,8 +5794,8 @@ const SCENES = {
             [0.2, 0.95, 1.8],
           ],
           t: [
-            [-0.68, 0.72, 0.7],
-            [-0.74, 0.76, 0.7],
+            [-0.68, 0.68, 0.7],
+            [-0.74, 0.68, 0.7],
           ],
           ease: 'io',
           fov: 32,
@@ -5960,7 +5962,7 @@ const SCENES = {
   fin_name_0: (x) => [
     {
       set: 'home',
-      look: { ...HOME_NIGHT, lampAt: [0.2, 0.7, 1.0] },
+      look: { ...HOME_NIGHT, lampAt: [-0.55, 0.85, 1.75], lamp: 2.4 },
       in: ['#0d0710', 0.15],
       cast: { me: guest(x, { x: 0.35, z: 0.9, yaw: -0.25, do: 'stand', gaze: [-0.8, 1.35, 2.2], wind: 2 }) },
       build(s) {
@@ -6118,8 +6120,8 @@ const SCENES = {
             [0.0, 0.85, 2.62],
           ],
           t: [
-            [0.0, 0.72, 0.9],
-            [0.02, 0.62, 0.95],
+            [0.0, 0.52, 0.9],
+            [0.02, 0.4, 0.95],
           ],
           ease: 'io',
           fov: 48,
@@ -6133,8 +6135,8 @@ const SCENES = {
         set: 'home',
         look: { ...night, lampAt: [0, 0.8, 1.9], lamp: 2.2 },
         cast: {
-          g: { ...OLD, x: 0.84, z: 0.7, yaw: L + 0.6, do: 'sit', gaze: [0.2, 0.35, 1.0] },
-          d: { ...STANDS, x: -0.84, z: 0.7, yaw: R - 0.6, do: 'sit', gaze: 'g', talks: false },
+          g: { ...OLD, x: near(0.84), z: 0.7, yaw: L + 0.6, do: 'sit', gaze: [0.2, 0.35, 1.0] },
+          d: { ...STANDS, x: near(-0.84), z: 0.7, yaw: R - 0.6, do: 'sit', gaze: 'g', talks: false },
         },
         build(s) {
           s.b = table(s, 0, 1.0, [1, 1]);
