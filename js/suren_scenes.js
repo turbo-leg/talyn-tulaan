@@ -73,9 +73,6 @@ export function surenScenes({
   box,
 }) {
   const S = { id: 'suren' },
-    SNOW = { mt: '#dfeaf2', key: ['#eef2f8', 2.0], tufts: 0 },
-    // the red waste after everything has been said
-    RED = { hemi: ['#c87860', '#3a1c30', 1.3], key: ['#ffd0a8', 2.0] },
     NO = ['tug_black', 'fires'],
     /** he lies where he fell, and the third head has its eyes open */
     LIES = { id: 'mangas', do: 'slump', talks: false },
@@ -109,7 +106,6 @@ export function surenScenes({
         {
           set: 'altai',
           hide: 'all',
-          look: { ...SNOW, reach: 6 },
           in: ['#e8eff4', 0.2],
           cast: { ...far, s: { ...S, x: 0.25, z: 0, yaw: 0.35, do: 'intro', tt: 40, rate: 0, talks: false } },
           build(s) {
@@ -149,7 +145,6 @@ export function surenScenes({
           at: 0.45,
           set: 'altai',
           hide: 'all',
-          look: { ...SNOW, reach: 6 },
           cast: {
             ...far,
             s: { ...S, x: 0.72, z: 0, yaw: L + 0.5, do: 'stand', gaze: 'd', talks: false },
@@ -181,7 +176,6 @@ export function surenScenes({
           at: 0.74,
           set: 'altai',
           hide: 'all',
-          look: { ...SNOW, reach: 6 },
           cast: {
             d: { ...STANDS, x: 0, z: 0, yaw: 0.5, do: 'stand', over: low, gaze: [0.5, 0.55, 1.2], talks: true },
             s: { ...S, x: 1.25, z: 0.55, yaw: L - 0.15, do: 'stand', gaze: 'd', talks: false },
@@ -209,16 +203,15 @@ export function surenScenes({
     },
     // ---- 8. When it falls, do not sing to it. I am coming behind you, and I have not brought a song.
     saga_8_k1: (x) => {
-      const dawn = { ...DAWN, sky: ['#3a2246', '#a8483a', '#ffb45a'], mt: '#8a5a5a', ground: ['#7a3526', '#4f1f1e', '#92492f'], tufts: 0 },
-        few = others(x)
-          .filter((c) => c !== 'salkhi')
-          .slice(0, 3);
+      const few = others(x)
+        .filter((c) => c !== 'salkhi')
+        .slice(0, 3);
       return [
         {
           // all of them on one side, and she on the other
           set: 'waste',
           hide: ['tug_black', 'fires', 'bones'],
-          look: { ...dawn, key: ['#ffd0a0', 2.2], reach: 7 },
+          look: { reach: 7 },
           music: null,
           cast: {
             ...Object.fromEntries(
@@ -253,7 +246,6 @@ export function surenScenes({
           at: 0.44,
           set: 'waste',
           hide: ['tug_black', 'fires', 'bones'],
-          look: { ...dawn, key: ['#ffd0a0', 2.3], hemi: ['#d8a090', '#4a2a3c', 1.3] },
           cast: { s: { ...S, x: 0, z: 0, yaw: 0.3, do: 'stand', gaze: [-1.8, 1.45, 1.2], talks: true } },
           build: (s) => (s.wind = 0),
           on: [[0.6, (s) => s.gaze('s', [0.6, 1.5, 3])]],
@@ -279,7 +271,7 @@ export function surenScenes({
         {
           set: 'waste',
           hide: NO,
-          look: { ...RED, reach: 8 },
+          look: { reach: 8 },
           in: ['#0d0710', 0.16],
           music: null,
           cast: {
@@ -313,7 +305,6 @@ export function surenScenes({
           at: 0.27,
           set: 'waste',
           hide: NO,
-          look: RED,
           cast: { s: { ...S, x: 0, z: 0, yaw: -0.35, do: 'stand', gaze: [-1.4, 1.2, 1.3], talks: true } },
           build: (s) => (s.wind = 0),
           on: [
@@ -337,7 +328,6 @@ export function surenScenes({
           at: 0.7,
           set: 'waste',
           hide: NO,
-          look: RED,
           cast: {
             s: { ...S, x: 0.95, z: 1.25, yaw: AWAY - 0.45, do: 'stand', gaze: 'd', talks: true },
             d: { ...STANDS, x: -0.25, z: -0.9, yaw: 0.45, do: 'stand', gaze: 's', talks: false },
@@ -370,7 +360,7 @@ export function surenScenes({
         {
           set: 'waste',
           hide: NO,
-          look: { ...RED, reach: 8 },
+          look: { reach: 8 },
           cast: {
             m: { ...LIES, x: -1.75, z: -1.5, yaw: 0.55, size: 1.35 },
             me: who(x, {
@@ -434,7 +424,7 @@ export function surenScenes({
           at: 0.36,
           set: 'waste',
           hide: NO,
-          look: { ...RED, reach: 7 },
+          look: { reach: 7 },
           cast: {
             m: { ...LIES, x: -1.55, z: -1.5, yaw: 0.5, size: 1.35 },
             me: who(x, { x: -0.55 * x.k, z: 0.15, yaw: R - 0.25, do: 'stand', gaze: 's', talks: false }),
@@ -464,7 +454,6 @@ export function surenScenes({
           at: 0.66,
           set: 'waste',
           hide: NO,
-          look: RED,
           cast: { s: { ...S, x: 0, z: 0, yaw: -1.95, ...RAISED, gaze: [-1.2, 1.55, 1.3], talks: true } },
           build: (s) => (s.wind = 0),
           on: [[0.3, (s) => s.gaze('s', [1.2, 0.9, 0.9])]],
@@ -486,7 +475,7 @@ export function surenScenes({
       {
         set: 'waste',
         hide: NO,
-        look: { ...RED, reach: 7 },
+        look: { reach: 7 },
         in: ['#0d0710', 0.12],
         music: null,
         cast: {
@@ -518,7 +507,6 @@ export function surenScenes({
         at: 0.32,
         set: 'waste',
         hide: NO,
-        look: RED,
         cast: { s: { ...S, x: 0, z: 0, yaw: -0.4, do: 'kneel', gaze: [-1.3, 1.65, 1.0], talks: true } },
         build: (s) => (s.wind = 0),
         on: [
@@ -555,7 +543,7 @@ export function surenScenes({
       {
         set: 'waste',
         hide: NO,
-        look: { ...RED, reach: 7 },
+        look: { reach: 7 },
         in: ['#0d0710', 0.16],
         music: null,
         cast: {
@@ -586,7 +574,6 @@ export function surenScenes({
         at: 0.3,
         set: 'waste',
         hide: NO,
-        look: RED,
         cast: {
           d: { ...STANDS, x: 0.55, z: 0, yaw: -0.35, do: 'hug', gaze: [-1.2, 1.7, 1.2], talks: false },
           k: { ...KHAAN, x: -0.75, z: -0.85, yaw: 0.15, do: 'idle', gaze: [-1.2, 1.7, 1.2], talks: false },
@@ -612,7 +599,7 @@ export function surenScenes({
         at: 0.56,
         set: 'waste',
         hide: NO,
-        look: { ...RED, reach: 8 },
+        look: { reach: 8 },
         cast: {
           m: { ...LIES, x: 1.75, z: -1.3, yaw: -0.5, size: 1.3 },
           s: { ...S, x: -1.0, z: 0.05, yaw: R + 0.15, ...RAISED, gaze: [1.6, 1.0, -1], talks: false },
@@ -668,7 +655,6 @@ export function surenScenes({
         // from under the pole
         set: 'waste',
         hide: NO,
-        look: RED,
         cast: {
           s: { ...S, x: -0.75, z: 0.95, yaw: AWAY - 0.75, ...RAISED, gaze: 'h', talks: false },
           h: { id: 'khuder', x: 0.35, z: -0.35, yaw: -0.55, do: 'stand', over: palms, gaze: 's', talks: true },
@@ -694,7 +680,6 @@ export function surenScenes({
         at: 0.56,
         set: 'waste',
         hide: NO,
-        look: RED,
         cast: {
           h: { id: 'khuder', x: 0, z: 0, yaw: -0.3, do: 'stand', over: palms, gaze: [-1.4, 1.7, 1.4], talks: true },
           m: { ...LIES, x: 1.35, z: -2.6, yaw: -0.25, size: 1.25 },
@@ -723,7 +708,7 @@ export function surenScenes({
       {
         set: 'waste',
         hide: NO,
-        look: { ...RED, reach: 7 },
+        look: { reach: 7 },
         in: ['#0d0710', 0.14],
         music: null,
         cast: {
@@ -751,7 +736,6 @@ export function surenScenes({
         at: 0.33,
         set: 'waste',
         hide: NO,
-        look: RED,
         cast: { s: { ...S, x: 0, z: 0, yaw: 0.35, do: 'stand', gaze: [0.7, 1.25, 1.2], talks: true } },
         build: (s) => (s.wind = 0),
         cam: {
@@ -1678,7 +1662,6 @@ export function surenMeets({ STANDS, AWAY, R, L, NIGHT, FACE, HEAD, flow, knock,
             // over its shoulder: no question on that face
             at: 0.46,
             set: x.stage,
-            look: x.stage === 'waste' ? { hemi: ['#d8826a', '#3a1c30', 1.4], key: ['#ffd0a8', 2.4] } : undefined,
             hide: ['falcon', 'tug_black'],
             cast: {
               o: {

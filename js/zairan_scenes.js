@@ -341,22 +341,10 @@ export function zairanScenes({ who, AWAY, R, L, NIGHT, DAWN }) {
     /** with nothing in her hands: see bare() */
     TB = { ...T, bare: 1 },
     BARE = ['tug_black', 'fires', 'bones'],
-    /** the sun stands on the edge of the waste, behind everybody */
-    EDGE = {
-      sky: ['#12060e', '#5c1518', '#e8662c'],
-      sun: [0.0, 0.1, '#ffd08a', 0.13],
-      cloud: ['#2a0e14', 0.55],
-      key: ['#ff9a5a', 2.6],
-      hemi: ['#a84a48', '#2a1222', 1.15],
-      off: [-1.0, 3.6, -7],
-      reach: 8,
-      wx: 0.5,
-      speed: 0.08,
-      tufts: 0,
-    },
-    /** the same hour, with the light on their faces */
-    FACED = { ...EDGE, off: [-3.4, 3.2, 5.5], key: ['#ffb07a', 2.2], hemi: ['#b85a50', '#2e1426', 1.2] },
-    WASTE = (look = EDGE, more = {}) => ({ set: 'waste', hide: BARE, look, ...more }),
+    /** against the sun, which stands on the edge of the waste behind everybody; the fight has the light on their faces */
+    EDGE = { off: [-1.0, 3.6, -7], reach: 8, speed: 0.08 },
+    FACED = { reach: 8, speed: 0.08 },
+    WASTE = (look = EDGE, more = {}) => ({ set: 'waste', time: 'dusk', air: 0, hide: BARE, look, ...more }),
     /** nobody blinks, nothing blows */
     still = (s) => {
       s.wind = 0;

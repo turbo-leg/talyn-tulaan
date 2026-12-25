@@ -194,4 +194,9 @@ export const where = (G) =>
   G.mode === 'story' && G.C ? spot(G.C) : { stage: G.stage, time: (G.coach ? '' : G.time) || '', air: 1, absent: null, poles: 0 };
 /** a cut in the place where we are has the light of the place, unless it says another time ('' is the light that the place always has) */
 export const lit = (cuts, w) =>
-  w ? cuts.map((c) => ({ ...(c.set === w.stage && c.time === undefined ? { ...w, stage: undefined } : { air: c.set ? 0 : undefined }), ...c })) : cuts;
+  w
+    ? cuts.map((c) => ({
+        ...(c.set === w.stage && c.time === undefined ? { ...w, stage: undefined } : { air: c.set ? 0 : undefined }),
+        ...c,
+      }))
+    : cuts;

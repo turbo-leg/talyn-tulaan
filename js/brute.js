@@ -312,8 +312,7 @@ export class Brute {
       P = this.st.P || {};
     if (this.place === P) return;
     this.place = P;
-    const
-      kind = (this.kind = GROUND[id] || 'earth'),
+    const kind = (this.kind = GROUND[id] || 'earth'),
       u = this.u,
       G = P.ground || ['#a0522d', '#5a2c1c', '#8a4a2c'];
     u.soil.value.set(G[2]);

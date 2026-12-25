@@ -1409,7 +1409,6 @@ const SCENES = {
   saga_1_0: (x) => [
     {
       set: 'naadam',
-      look: FLAT,
       hide: ['fans', 'tug_white', 'pony'],
       in: ['#0d0710', 0.3],
       build(s) {
@@ -1437,7 +1436,6 @@ const SCENES = {
     {
       at: 0.36,
       set: 'naadam',
-      look: FLAT,
       hide: ['tug_white', 'pony', 'ger'],
       cast: {
         me: who(x, {
@@ -1479,7 +1477,7 @@ const SCENES = {
     {
       at: 0.72,
       set: 'naadam',
-      look: { ...FLAT, reach: 7 },
+      look: { reach: 7 },
       hide: ['tug_white', 'pony'],
       cast: { me: who(x, { x: 0, z: 0, yaw: 0, do: 'stand', gaze: x.me === 'salkhi' ? null : [-3, 1.5, 3] }) },
       build(s) {
@@ -1509,7 +1507,7 @@ const SCENES = {
   saga_1_1: (x) => [
     {
       set: 'naadam',
-      look: { ...FLAT, speed: 0.1 },
+      look: { speed: 0.1 },
       hide: ['tug_white', 'pony'],
       cast: { me: who(x, { x: -1.0 * x.k, z: 0, yaw: R, do: 'idle' }), op: foe(x, { x: 1.0, z: 0, yaw: L, do: 'idle' }) },
       cam: {
@@ -1526,7 +1524,6 @@ const SCENES = {
     {
       at: 0.36,
       set: 'naadam',
-      look: { ...FLAT },
       hide: ['fans', 'tug_white', 'pony'],
       build(s) {
         s.wind = 0;
@@ -1563,7 +1560,6 @@ const SCENES = {
     {
       at: 0.72,
       set: 'naadam',
-      look: { ...FLAT },
       hide: ['fans', 'tug_white', 'pony'],
       cast: { me: who(x, { x: 0, z: 0.9, yaw: 0.35, do: 'stand', gaze: [2, 1.5, -2] }) },
       build(s) {
@@ -1597,7 +1593,7 @@ const SCENES = {
   saga_1_z: (x) => [
     {
       set: 'naadam',
-      look: { ...FLAT, speed: 0.02 },
+      look: { speed: 0.02 },
       hide: ['tug_white', 'pony'],
       cast: { me: who(x, { x: -1.15, z: -0.9, yaw: 0.6, do: 'stand', gaze: [0.4, 2.3, 0.4] }) },
       music: null,
@@ -1654,7 +1650,7 @@ const SCENES = {
       {
         set: 'naadam',
         hide: ['tug_white', 'fans', 'pony'],
-        look: { ...FLAT, speed: 0.02 },
+        look: { speed: 0.02 },
         music: null,
         cast: { k: { ...man, do: 'sit', x: 0, z: 0.55, yaw: AWAY + 0.35 } },
         build(s) {
@@ -1681,7 +1677,7 @@ const SCENES = {
         at: 0.27,
         set: 'naadam',
         hide: ['tug_white', 'fans', 'pony', 'ger'],
-        look: { ...FLAT, speed: 0.02 },
+        look: { speed: 0.02 },
         cast: { k: { ...man, x: 0, z: 0.55, yaw: AWAY + 0.35 } },
         build(s) {
           s.wind = 0;
@@ -1700,7 +1696,7 @@ const SCENES = {
         at: 0.47,
         set: 'naadam',
         hide: ['tug_white', 'pony'],
-        look: { ...FLAT, speed: 0.02 },
+        look: { speed: 0.02 },
         cast: {
           d: { ...STANDS, x: -0.35, z: 1.5, yaw: 0.75, do: 'stand', gaze: [-3.2, 1.35, 3.6], talks: false },
           k: { ...man, x: 1.25, z: -2.2, yaw: AWAY - 0.25 },
@@ -1753,13 +1749,6 @@ const SCENES = {
     {
       set: 'orkhon',
       hide: 'all',
-      look: {
-        ...FLAT,
-        key: ['#e6ecf4', 1.7],
-        fog: ['#c2ccd4', 12, 60],
-        sky: ['#6f8494', '#a4b4bd', '#cfd6d8'],
-        ground: ['#9a946a', '#827d58', '#b0a27c'],
-      },
       in: ['#0d0710', 0.3],
       build(s) {
         for (let i = 0; i < 15; i++)
@@ -1866,7 +1855,6 @@ const SCENES = {
     {
       set: 'orkhon',
       hide: 'all',
-      look: { ...DAWN, fog: ['#e0b49c', 24, 110] },
       cast: { h: { id: 'salkhi', bare: 1, x: -5, z: -9, yaw: R, do: 'gallop', path: { v: [2.6, 0] } } },
       build(s) {
         s.sfx('horse', 0.4);
@@ -1893,7 +1881,6 @@ const SCENES = {
       at: 0.5,
       set: 'orkhon',
       hide: 'all',
-      look: { ...DAWN },
       cast: { h: { id: 'salkhi', bare: 1, x: 0, z: 0, yaw: 0.9, do: 'idle' } },
       music: null,
       build(s) {
@@ -1925,7 +1912,6 @@ const SCENES = {
     {
       set: 'orkhon',
       hide: ['pony', 'tug_white', 'falcon'],
-      look: SUNSET,
       cast: {
         h: { id: 'salkhi', bare: 1, x: 0.35, z: -0.25, yaw: L, do: 'idle' },
         me: who(x, { x: -1.0, z: 0.72, yaw: 1.95, do: 'stand', gaze: [-0.3, 1.6, -0.1], without: /^(bow|horn|string|blade|drum)$/ }),
@@ -1984,7 +1970,7 @@ const SCENES = {
   saga_3_0: () => [
     {
       set: 'naadam',
-      look: { ...SUNSET, aim: [0, 0.4, 0] },
+      look: { aim: [0, 0.4, 0] },
       hide: ['fans', 'tug_white', 'pony', 'ger'],
       in: ['#0d0710', 0.25],
       build(s) {
@@ -2025,7 +2011,7 @@ const SCENES = {
     {
       at: 0.52,
       set: 'naadam',
-      look: { ...SUNSET, tufts: 0, aim: [0.4, 0.4, 0], off: [-6, 4.4, 0.9] },
+      look: { tufts: 0, aim: [0.4, 0.4, 0], off: [-6, 4.4, 0.9] },
       hide: 'all',
       cast: {
         m: {
@@ -2076,7 +2062,6 @@ const SCENES = {
     {
       set: 'naadam',
       hide: ['fans', 'tug_white', 'pony'],
-      look: { ...SUNSET, key: ['#ff9a58', 2.6] },
       cast: {
         m: {
           id: 'mangas',
@@ -2133,7 +2118,6 @@ const SCENES = {
       at: 0.62,
       set: 'naadam',
       hide: ['fans', 'tug_white', 'pony'],
-      look: { ...SUNSET, key: ['#ff9a58', 2.2] },
       cast: {
         me: who(x, { x: 0.35, z: 0.9, yaw: 0.25, do: 'stand', gaze: [1, 1.5, 6] }),
         m: { id: 'mangas', as: 'dark', x: -0.5, z: -1.6, yaw: 0.3, do: 'idle' },
@@ -2175,7 +2159,6 @@ const SCENES = {
     {
       set: 'naadam',
       hide: ['fans', 'tug_white', 'pony'],
-      look: { ...SUNSET, sky: ['#1c1c4a', '#8a3f58', '#e08a52'], key: ['#ff8f58', 1.8] },
       cast: {
         m: { id: 'mangas', as: 'dark', x: 0.7, z: -0.3, yaw: -0.5, do: 'hitL', rate: 0.4 },
         me: who(x, { x: -1.4 * x.k, z: 0.4, yaw: 1.3, do: 'stand', gaze: [0.7, 1.2, -0.3] }),
@@ -2218,7 +2201,7 @@ const SCENES = {
       at: 0.4,
       set: 'naadam',
       hide: 'all',
-      look: { ...SUNSET, sky: ['#1c1c4a', '#8a3f58', '#e08a52'], key: ['#ff8f58', 1.3], tufts: 0 },
+      look: { tufts: 0 },
       build(s) {
         s.ash(0, 0, 0.5);
         s.em = Array.from({ length: 9 }, (_, i) =>
@@ -2412,7 +2395,7 @@ const SCENES = {
     {
       set: 'orkhon',
       hide: 'all',
-      look: { ...BLACK, speed: 0, tufts: 0 },
+      look: { speed: 0, tufts: 0, fog: ['#070c1c', 3, 10], key: ['#9db6ff', 0.9], hemi: ['#3d5290', '#15132e', 0.8] },
       in: ['#0d0710', 0.25],
       build(s) {
         s.wind = 0;
@@ -2436,7 +2419,7 @@ const SCENES = {
       at: 0.45,
       set: 'orkhon',
       hide: 'all',
-      look: { ...NIGHT, speed: 0, fog: ['#101c38', 5, 24], wx: 0 },
+      look: { speed: 0, fog: ['#101c38', 5, 24] },
       cast: { n: { id: 'nomin', x: -1.3, z: -1.2, yaw: R, do: 's1', tt: 14, rate: 0.0001 } },
       build(s) {
         s.wind = 0;
@@ -2481,7 +2464,7 @@ const SCENES = {
     {
       set: 'orkhon',
       hide: 'all',
-      look: { ...NIGHT, speed: 0 },
+      look: { speed: 0 },
       cast: {
         n: {
           id: 'nomin',
@@ -2535,7 +2518,7 @@ const SCENES = {
       at: 0.4,
       set: 'orkhon',
       hide: 'all',
-      look: { ...NIGHT, speed: 0 },
+      look: { speed: 0 },
       cast: {
         me: who(x, { x: 1.3, z: -1.2, yaw: L + 0.25, do: 'stand' }),
         n: { id: 'nomin', x: -1.5, z: 0.7, yaw: 2.0, do: 'stand' },
@@ -2577,7 +2560,7 @@ const SCENES = {
       at: 0.7,
       set: 'orkhon',
       hide: 'all',
-      look: { ...NIGHT, speed: 0 },
+      look: { speed: 0 },
       cast: { n: { id: 'nomin', x: 0, z: 0, yaw: 0.9, do: 's1', tt: 14, rate: 0.0001, gaze: [3, 1.5, 3] } },
       build(s) {
         s.sfx('bow_draw', 0.7);
@@ -2613,7 +2596,7 @@ const SCENES = {
     {
       set: 'orkhon',
       hide: 'all',
-      look: { ...NIGHT, speed: 0.05 },
+      look: { speed: 0.05 },
       cast: {
         n: { id: 'nomin', x: 0.75, z: 0, yaw: L + 0.35, do: 'stand', gaze: 'me', without: /^(bow|horn|string)$/ },
         me: who(x, { x: -0.85 * x.k, z: 0.1, yaw: R - 0.2, do: 'stand', gaze: 'n' }),
@@ -2655,7 +2638,7 @@ const SCENES = {
       at: 0.55,
       set: 'orkhon',
       hide: 'all',
-      look: { ...NIGHT, speed: 0.05 },
+      look: { speed: 0.05 },
       cast: {
         n: { id: 'nomin', x: -0.7, z: 0.3, yaw: AWAY - 0.5, do: 'stand', without: /^(bow|horn|string)$/ },
         me: who(x, { x: 0.75, z: 0.5, yaw: AWAY - 0.25, do: 'stand' }),
@@ -2697,13 +2680,11 @@ const SCENES = {
         const f = Math.floor(t.gone / 0.75);
         if (f !== s.f) s.sfx('step_snow', 0.8);
         s.f = f;
-      },
-      look = { mt: '#dfeaf2', key: ['#eef2f8', 2.0], tufts: 0, reach: 6 };
+      };
     return [
       {
         set: 'altai',
         hide: 'all',
-        look,
         in: ['#e8eff4', 0.3],
         cast: { t: { id: 'tomor', do: 'walk' } },
         build: poles,
@@ -2727,7 +2708,6 @@ const SCENES = {
         at: 0.42,
         set: 'altai',
         hide: 'all',
-        look,
         cast: { t: { id: 'tomor', do: 'walk' } },
         build: poles,
         run: round(2.5, -0.62, 1.15),
@@ -2750,7 +2730,6 @@ const SCENES = {
         at: 0.7,
         set: 'altai',
         hide: 'all',
-        look,
         cast: { t: { id: 'tomor', do: 'walk' } },
         build: poles,
         run: round(2.5, -0.35, 1.0),
@@ -2770,7 +2749,6 @@ const SCENES = {
     {
       set: 'altai',
       hide: ['ger', 'tug_black'],
-      look: { mt: '#dfeaf2', tufts: 0 },
       cast: {
         t: { id: 'tomor', x: 0.8, z: 0, yaw: L + 0.45, do: 'stand', gaze: [0.4, 1.3, 1.2], without: /^blade$/ },
         me: who(x, { x: x.k > 1 ? -1.75 : -0.85, z: 0.25, yaw: R - 0.35, do: 'stand', gaze: 't' }),
@@ -2803,7 +2781,6 @@ const SCENES = {
       at: 0.4,
       set: 'altai',
       hide: 'all',
-      look: { mt: '#dfeaf2', key: ['#eef2f8', 2.0], tufts: 0, reach: 6 },
       cast: { t: { id: 'tomor', do: 'walk' } },
       build(s) {
         s.wind = 0;
@@ -2844,7 +2821,6 @@ const SCENES = {
       at: 0.72,
       set: 'altai',
       hide: 'all',
-      look: { mt: '#dfeaf2', key: ['#eef2f8', 2.0], tufts: 0, reach: 6 },
       cast: {
         t: {
           id: 'tomor',
@@ -2902,7 +2878,6 @@ const SCENES = {
     {
       set: 'altai',
       hide: 'all',
-      look: { mt: '#dfeaf2', tufts: 0 },
       cast: {
         t: { id: 'tomor', x: 0, z: 0, yaw: -0.3, do: 'stand', gaze: [-1.4, 1.7, 1.6] },
         me: who(x, { x: -1.35 * x.k, z: 1.3, yaw: 2.3, do: 'stand', gaze: 't' }),
@@ -2957,7 +2932,7 @@ const SCENES = {
       at: 0.45,
       set: 'altai',
       hide: 'all',
-      look: { mt: '#dfeaf2', tufts: 0, fog: ['#c4d5df', 8, 46], reach: 6 },
+      look: { fog: ['#c4d5df', 8, 46] },
       cast: {
         t: {
           id: 'tomor',
@@ -3067,7 +3042,6 @@ const SCENES = {
     return [
       {
         set: 'khuvsgul',
-        look: { fog: ['#2b4f7c', 14, 90], tufts: 0 },
         hide: ['tug_white', 'fires', 'ovoo'],
         in: ['#0d0710', 0.25],
         cast: { t: { id: 'tselmeg', x: 0, z: 0, yaw: 0.45, do: 'sit', over: 'listen' } },
@@ -3100,7 +3074,6 @@ const SCENES = {
         at: 0.45,
         set: 'khuvsgul',
         hide: ['tug_white', 'fires', 'ovoo'],
-        look: { tufts: 0 },
         cast: { t: { id: 'tselmeg', x: 0, z: 0, yaw: 0.45, do: 'sit', over: 'listen', mood: 'blink' } },
         build: ice,
         on: [
@@ -3134,7 +3107,6 @@ const SCENES = {
     {
       set: 'khuvsgul',
       hide: ['tug_white'],
-      look: { tufts: 0 },
       cast: {
         t: { id: 'tselmeg', x: 0.75, z: 0, yaw: L + 0.5, do: 'stand', gaze: 'me' },
         me: who(x, { x: -0.95 * x.k, z: 0.35, yaw: R - 0.4, do: 'stand', gaze: 't' }),
@@ -3161,7 +3133,7 @@ const SCENES = {
       at: 0.5,
       set: 'khuvsgul',
       hide: 'all',
-      look: { ...NIGHT, aurora: 0.4, fog: ['#142746', 5, 24], tufts: 0 },
+      look: { fog: ['#142746', 5, 24] },
       cast: { t: { id: 'tselmeg', x: -0.35, z: 0.3, yaw: 0.35, do: 's2', tt: 0, rate: 0.45, gaze: 'cam' } },
       build(s) {
         s.add(MAKE.flat(9, '#2f5c80', 1), 0, 0.008, 0);
@@ -3199,7 +3171,6 @@ const SCENES = {
     {
       set: 'khuvsgul',
       hide: 'all',
-      look: { ...NIGHT, aurora: 0.4, tufts: 0 },
       cast: { t: { id: 'tselmeg', x: 0, z: 0, yaw: 0.3, do: 'stand', gaze: 'cam' } },
       music: null,
       build(s) {
@@ -3310,7 +3281,7 @@ const SCENES = {
       // he has sat with his back to us long enough
       set: 'khuvsgul',
       hide: 'all',
-      look: { ...NIGHT, aurora: 0.5, key: ['#c4d6ff', 1.2], off: [2.6, 4.2, 4.8], tufts: 0, ground: ['#5c7f92', '#46697e', '#6d8c9a'] },
+      look: { off: [2.6, 4.2, 4.8] },
       cast: { k: { ...KHAAN, x: 0, z: 0, yaw: 0.12, do: 'turn', tt: 0, rate: 0.62 } },
       build(s) {
         s.wind = 0;
@@ -3344,7 +3315,7 @@ const SCENES = {
       at: 0.3,
       set: 'orkhon',
       hide: ['tug_white', 'falcon', 'pony'],
-      look: { ...SUMMER, sky: ['#4a8fd0', '#a8d4ea', '#fbeed0'], sun: [0.3, 0.2, '#fff3cf', 0.05], speed: 1.8 },
+      look: { ...SUMMER, sky: ['#4a8fd0', '#a8d4ea', '#fbeed0'], sun: [0.3, 0.2, '#fff3cf', 0.05], speed: 1.8, air: 1 }, // 1206: there is wind
       cast: { k: { ...KHAAN, alive: 1, wind: 1.2, talks: false, x: 0, z: -1.25, yaw: AWAY - 0.12, do: 'idle' } },
       build(s) {
         s.wind = 1;
@@ -3395,7 +3366,7 @@ const SCENES = {
       at: 0.58,
       set: 'khuvsgul',
       hide: 'all',
-      look: { ...NIGHT, aurora: 0, speed: 0.2 },
+      look: { speed: 0.2 },
       build(s) {
         s.wind = 0.2;
         s.tug(0, 0, { ry: 0.4 });
@@ -3437,7 +3408,7 @@ const SCENES = {
       at: 0.85,
       set: 'khuvsgul',
       hide: 'all',
-      look: { ...NIGHT, aurora: 0, key: ['#c4d6ff', 2.4], off: [2.6, 4.2, 4.8] },
+      look: { off: [2.6, 4.2, 4.8] },
       cast: { k: { ...KHAAN, x: 0, z: 0, yaw: -0.1, do: 'idle', mood: 'blink' } },
       build(s) {
         s.wind = 0;
@@ -3462,7 +3433,7 @@ const SCENES = {
     {
       set: 'khuvsgul',
       hide: 'all',
-      look: { ...NIGHT, aurora: 0.3, key: ['#c4d6ff', 2.3], off: [3, 4.2, 5], tufts: 0, ground: ['#5c7f92', '#46697e', '#6d8c9a'] },
+      look: { off: [3, 4.2, 5] },
       cast: {
         d: { ...STANDS, x: -0.45, z: 1.3, yaw: 0.35, do: 'stand', gaze: 'cam', talks: true },
         k: { ...KHAAN, talks: false, x: 1.0, z: -2.0, yaw: -0.05, do: 'sit' },
@@ -3491,7 +3462,7 @@ const SCENES = {
       at: 0.5,
       set: 'khuvsgul',
       hide: 'all',
-      look: { ...NIGHT, aurora: 0.5, key: ['#c4d6ff', 2.3], off: [2.4, 4.2, 5], tufts: 0, ground: ['#5c7f92', '#46697e', '#6d8c9a'] },
+      look: { off: [2.4, 4.2, 5] },
       cast: { k: { ...KHAAN, talks: false, x: 0, z: 0, yaw: 0, do: 'sit', tt: 70 } },
       build(s) {
         s.wind = 0;
@@ -3562,7 +3533,6 @@ const SCENES = {
     {
       at: 0.36,
       set: 'home',
-      look: { ...COLD_GER, lamp: 3.4 },
       build(s) {
         s.sfx('fire', 0.12);
         s.b = s.make('kettle', 0.0, 0.62, 0.0, 0.5, 0.9);
@@ -3589,7 +3559,7 @@ const SCENES = {
       // whoever he was, he was a big man, and he meant to come back for it
       at: 0.6,
       set: 'home',
-      look: { ...COLD_GER, key: ['#b0bff0', 1.0], lamp: 3.2, lampAt: [-1.0, 0.9, -0.6] },
+      look: { key: ['#b0bff0', 1.0], lamp: 3.2, lampAt: [-1.0, 0.9, -0.6] },
       build(s) {
         s.dl = s.make('deel', -1.62, 1.78, -2.02, 0.62, 1.0);
       },
@@ -3647,7 +3617,7 @@ const SCENES = {
     {
       at: 0.4,
       set: 'home',
-      look: { ...DARK_GER, lampAt: [0.1, 0.6, 1.4] },
+      look: { lampAt: [0.1, 0.6, 1.4] },
       build(s) {
         s.make('bowl', -0.22, 0.03, 1.15, 0, 1.3);
         s.make('bowl', 0.3, 0.03, 0.95, 0, 1.3);
@@ -3695,7 +3665,7 @@ const SCENES = {
   saga_6b_z: () => [
     {
       set: 'home',
-      look: { ...COLD_GER, lamp: 1.6, lampAt: [0.5, 0.5, 1.0] },
+      look: { lamp: 1.6, lampAt: [0.5, 0.5, 1.0] },
       build(s) {
         // on the floor in front of the bed, as if just drawn out
         s.f = s.prop('fiddle', 1.35, 0.95, 1.0, 0, { y: 0.06, ink: 0.006 });
@@ -3797,7 +3767,6 @@ const SCENES = {
       {
         set: 'khuvsgul',
         hide: 'all',
-        look: { ...NIGHT, aurora: 0.25, fog: ['#142746', 6, 34] },
         in: ['#0d0710', 0.25],
         cast: two(),
         build(s) {
@@ -3818,7 +3787,7 @@ const SCENES = {
         at: 0.48,
         set: 'khuvsgul',
         hide: 'all',
-        look: { ...NIGHT, aurora: 0.25, tufts: 0 },
+        look: { tufts: 0 },
         cast: two({
           me: {
             yaw: R,
@@ -3859,7 +3828,6 @@ const SCENES = {
         at: 0.72,
         set: 'khuvsgul',
         hide: 'all',
-        look: { ...NIGHT, aurora: 0.25, fog: ['#142746', 6, 34] },
         cast: {
           me: who(x, { x: 0, z: 0, yaw: 0.2, do: 'stand' }),
           g: { ...who(x, { x: 0.85 * x.k, z: -1.6, yaw: -0.35, do: 'stand', gaze: 'me' }), as: 'spirit', glow: '#8fdcff' },
@@ -3890,7 +3858,6 @@ const SCENES = {
     {
       set: 'khuvsgul',
       hide: 'all',
-      look: { ...NIGHT, aurora: 0.25, fog: ['#142746', 6, 34] },
       cast: {
         me: who(x, { x: -0.62 * x.k * x.k, z: 0, yaw: R, do: 'stand', gaze: 'g' }),
         g: { ...who(x, { x: 0.62 * x.k * x.k, z: 0, yaw: L, do: 'stand', gaze: 'me' }), as: 'spirit', glow: '#8fdcff' },
@@ -3953,13 +3920,12 @@ const SCENES = {
     {
       set: 'khuvsgul',
       hide: 'all',
-      look: { ...NIGHT },
       cast: {
         me: who(x, { x: -0.6, z: 0, yaw: 0.5, do: 'sit', over: 'down' }),
         g: { ...who(x, { x: 0.65, z: -0.15, yaw: -0.5, do: 'sit', over: 'down' }), as: 'spirit', glow: '#8fdcff' },
       },
       run(s) {
-        s.stage.look({ ...NIGHT }, DAWN, span(s.u, 0.1, 1) * 0.75);
+        s.stage.look({}, { aurora: 0, ...DAWN }, span(s.u, 0.1, 1) * 0.75);
       },
       cam: {
         p: [
@@ -4038,7 +4004,7 @@ const SCENES = {
       {
         set: 'waste',
         hide: ['tug_black', 'fires'],
-        look: { hemi: ['#d8624a', '#3a1a2c', 1.2], reach: 6 },
+        look: { reach: 6 },
         in: ['#0d0710', 0.2],
         cast: row((i, px, id) => ({ x: px * (met.length > 3 ? 0.95 : 1), z: -0.5 - (i % 2) * 0.5, yaw: 0, do: 'stand', as: 'dark' })),
         cam: {
@@ -4059,7 +4025,6 @@ const SCENES = {
         at: 0.3,
         set: 'waste',
         hide: ['tug_black', 'fires'],
-        look: { hemi: ['#e8866a', '#4a2438', 1.5] },
         cast: row((i, px, id) => ({ x: px, z: 0 - (i % 2) * 0.25, yaw: 0.15, do: 'stand', gaze: 'cam' })),
         cam: {
           p: [
@@ -4081,7 +4046,7 @@ const SCENES = {
         at: 0.72,
         set: 'waste',
         hide: ['tug_black', 'fires'],
-        look: { hemi: ['#e8866a', '#4a2438', 1.4], reach: 6 },
+        look: { reach: 6 },
         cast: {
           ...row((i, px) => ({ x: px * 0.9, z: -2.4 + Math.abs(px) * 0.35, yaw: -px * 0.16, do: i === 1 ? 'idle' : 'stand', gaze: 'me' })),
           me: who(x, { x: 0.35, z: 1.7, yaw: AWAY, do: 'stand' }),
@@ -4112,7 +4077,7 @@ const SCENES = {
       {
         set: 'waste',
         hide: ['tug_black', 'fires'],
-        look: { hemi: ['#e8866a', '#4a2438', 1.4], reach: 6 },
+        look: { reach: 6 },
         cast: {
           d: {
             ...STANDS,
@@ -4159,7 +4124,7 @@ const SCENES = {
         at: 0.48,
         set: 'waste',
         hide: ['tug_black', 'fires'],
-        look: { hemi: ['#e8866a', '#4a2438', 1.4], reach: 6 },
+        look: { reach: 6 },
         cast: {
           ...Object.fromEntries(
             met.map((id, i) => [
@@ -4199,7 +4164,7 @@ const SCENES = {
       {
         set: 'waste',
         hide: ['tug_black', 'fires', 'bones'],
-        look: { ...DAWN, sky: ['#3a2246', '#a8483a', '#ffb45a'], mt: '#8a5a5a', ground: ['#7a3526', '#4f1f1e', '#92492f'], tufts: 0 },
+        look: { tufts: 0 },
         build(s) {
           s.wind = 0.12;
           s.tug(-0.2, 0, { ry: 0.5 });
@@ -4245,7 +4210,7 @@ const SCENES = {
         at: 0.6,
         set: 'waste',
         hide: ['tug_black', 'fires'],
-        look: { hemi: ['#e8866a', '#4a2438', 1.4], reach: 6 },
+        look: { reach: 6 },
         cast: {
           ...Object.fromEntries(
             three.map((id, i) => [
@@ -4286,15 +4251,14 @@ const SCENES = {
   },
   // Eight. I counted my people every night of my life, and I always knew who was standing at the back.
   saga_8_k0: (x) => {
-    const dawn = { ...DAWN, sky: ['#3a2246', '#a8483a', '#ffb45a'], mt: '#8a5a5a', ground: ['#7a3526', '#4f1f1e', '#92492f'], tufts: 0 },
-      three = others(x)
-        .filter((c) => c !== 'salkhi')
-        .slice(0, 3);
+    const three = others(x)
+      .filter((c) => c !== 'salkhi')
+      .slice(0, 3);
     return [
       {
         set: 'waste',
         hide: ['tug_black', 'fires', 'bones'],
-        look: { ...dawn, key: ['#ffd0a0', 2.5] },
+        look: { tufts: 0 },
         cast: { k: { ...KHAAN, x: -0.32, z: 0, yaw: 0.45, do: 'talk', tt: 20, gaze: [0.75, 2.0, 0.4] } },
         build(s) {
           s.wind = 0.1;
@@ -4464,7 +4428,7 @@ const SCENES = {
       at: 0.7,
       set: 'waste',
       hide: ['tug_black', 'fires'],
-      look: { hemi: ['#e8866a', '#4a2438', 1.2], reach: 7 },
+      look: { reach: 7 },
       cast: {
         m: { id: 'mangas', as: 'dark', dark: '#1a0a12', x: 0.75, z: 1.0, yaw: 0.1, do: 'slump', size: 1.35 },
         me: who(x, { x: -0.85, z: -2.6, yaw: 0.32, do: 'stand', gaze: 'm' }),
@@ -4492,7 +4456,7 @@ const SCENES = {
       {
         set: 'waste',
         hide: ['tug_black', 'fires'],
-        look: { hemi: ['#d0705a', '#3a1c30', 1.25], reach: 7 },
+        look: { reach: 7 },
         in: ['#0d0710', 0.2],
         music: null,
         cast: {
@@ -4518,7 +4482,7 @@ const SCENES = {
         at: 0.5,
         set: 'waste',
         hide: ['tug_black', 'fires'],
-        look: { hemi: ['#c06a58', '#2c1428', 1.2], reach: 7 },
+        look: { reach: 7 },
         cast: {
           m: { id: 'mangas', x: 0.35, z: 0.4, yaw: 0.05, do: 'slump', size: 1.25, mood: 'blink', talks: false },
           me: who(x, { x: -1.25 * x.k, z: -3.0, yaw: 0.35, do: 'stand', gaze: 'm' }),
@@ -4550,7 +4514,6 @@ const SCENES = {
     {
       set: 'waste',
       hide: ['tug_black'],
-      look: { hemi: ['#c85a42', '#2a1020', 1.2] },
       in: ['#fff2d8', 0.16],
       cast: { m: { id: 'mangas', x: 0, z: 0, yaw: -0.45, do: 'hitL', rate: 0.35, mood: 'pain' } },
       build(s) {
@@ -4597,7 +4560,7 @@ const SCENES = {
       at: 0.27,
       set: 'waste',
       hide: ['tug_black', 'fires', 'bones'],
-      look: { hemi: ['#b0584a', '#2a1020', 1.1], key: ['#ffb890', 1.7], tufts: 0 },
+      look: { tufts: 0 },
       cast: { m: { id: 'mangas', x: 0, z: 0, yaw: -0.15, do: 'slump' } },
       music: null,
       build: (s) => (s.slow = 0.5),
@@ -4615,7 +4578,7 @@ const SCENES = {
       at: 0.54,
       set: 'waste',
       hide: ['tug_black', 'fires'],
-      look: { hemi: ['#c08a86', '#3a2238', 1.35], key: ['#ffe0c0', 1.9], rim: '#ffe8c8' },
+      look: { hemi: ['#c08a86', '#3a2238', 1.45], key: ['#ffe0c0', 2.2], rim: '#ffe8c8' },
       cast: { m: { id: 'mangas', x: 0, z: 0, yaw: -0.15, do: 'slump', mood: 'blink' } },
       build(s) {
         s.slow = 0.4;
@@ -4633,7 +4596,6 @@ const SCENES = {
       at: 0.83,
       set: 'waste',
       hide: ['tug_black', 'fires'],
-      look: { hemi: ['#e8866a', '#4a2438', 1.4] },
       cast: { d: { ...STANDS, x: 0, z: 0, yaw: -0.3, do: 'hug', gaze: [-0.8, 1.1, 2.4], talks: false } },
       build: (s) => carry(s),
       cam: {
@@ -4651,24 +4613,22 @@ const SCENES = {
   ],
   // Now tie the strands back. The wind returns, and he sleeps. That is what the banners are for.
   saga_9_k0: (x) => {
-    const warm = { hemi: ['#d8826a', '#3a1c30', 1.35], key: ['#ffd0a8', 2.3] },
-      set = (o = {}) => ({
-        set: 'waste',
-        hide: ['tug_black', 'fires'],
-        look: warm,
-        cast: {
-          k: { ...KHAAN, x: -1.35, z: -0.1, yaw: 0.85, do: 'talk', gaze: 'me' },
-          me: who(x, { x: x.k > 1 ? 0.85 : 0.05, z: -0.35, yaw: -0.35, do: 'stand', gaze: 'k' }),
-          d: { ...STANDS, x: 1.35 * (x.k > 1 ? 1.65 : 1), z: 0.05, yaw: -0.7, do: 'hug', gaze: [0.4, 0.6, 1.2], talks: false },
-          m: { id: 'mangas', x: 0.5, z: -3.6, yaw: 0.1, do: 'slump', mood: 'blink' },
-        },
-        build(s) {
-          s.wind = 0;
-          s.tug(-2.1, -0.7, { ry: 0.4 });
-          carry(s, 0.4);
-        },
-        ...o,
-      });
+    const set = (o = {}) => ({
+      set: 'waste',
+      hide: ['tug_black', 'fires'],
+      cast: {
+        k: { ...KHAAN, x: -1.35, z: -0.1, yaw: 0.85, do: 'talk', gaze: 'me' },
+        me: who(x, { x: x.k > 1 ? 0.85 : 0.05, z: -0.35, yaw: -0.35, do: 'stand', gaze: 'k' }),
+        d: { ...STANDS, x: 1.35 * (x.k > 1 ? 1.65 : 1), z: 0.05, yaw: -0.7, do: 'hug', gaze: [0.4, 0.6, 1.2], talks: false },
+        m: { id: 'mangas', x: 0.5, z: -3.6, yaw: 0.1, do: 'slump', mood: 'blink' },
+      },
+      build(s) {
+        s.wind = 0;
+        s.tug(-2.1, -0.7, { ry: 0.4 });
+        carry(s, 0.4);
+      },
+      ...o,
+    });
     return [
       {
         ...set(),
@@ -4739,7 +4699,6 @@ const SCENES = {
     {
       set: 'waste',
       hide: ['tug_black', 'fires'],
-      look: { hemi: ['#c87860', '#3a1c30', 1.25] },
       cast: {
         d: { ...STANDS, x: 0, z: 0, yaw: -0.55, do: 'hug', gaze: [-0.1, 0.7, 0.8], talks: true },
         m: { id: 'mangas', x: 1.7, z: -4.2, yaw: -0.1, do: 'slump', mood: 'blink' },
@@ -4767,7 +4726,6 @@ const SCENES = {
       at: 0.56,
       set: 'waste',
       hide: ['tug_black', 'fires'],
-      look: { hemi: ['#d8826a', '#3a1c30', 1.35], key: ['#ffd0a8', 2.3] },
       cast: {
         d: { ...STANDS, x: 0.75, z: 1.35, yaw: AWAY + 0.4, do: 'hug', talks: false },
         k: { ...KHAAN, talks: false, x: -0.85, z: -1.35, yaw: 0.55, do: 'idle', gaze: 'd' },
@@ -4799,13 +4757,11 @@ const SCENES = {
   // I cut them. All nine. The last one has been in my sleeve since the first night. I only wanted to string his fiddle,
   // so that he would hear it and come home. (Until now nothing in the pictures has said so.)
   saga_9_k2: (x) => {
-    const red = { hemi: ['#c06a5a', '#2c1428', 1.25] },
-      sleeve = () => ({ aR: [-58, 0, 30], fR: [0, 74, 0], hR: [0, 0, 0], nk: [12, 0, 0], hd: [6, 0, 0], sp: [3, 0, 0] });
+    const sleeve = () => ({ aR: [-58, 0, 30], fR: [0, 74, 0], hR: [0, 0, 0], nk: [12, 0, 0], hd: [6, 0, 0], sp: [3, 0, 0] });
     return [
       {
         set: 'waste',
         hide: ['tug_black', 'fires'],
-        look: red,
         music: null,
         cast: { d: { ...STANDS, x: 0, z: 0, yaw: -0.2, do: 'stand', gaze: [-0.3, 0.7, 1.4], talks: true } },
         on: [[0.35, (s) => s.gaze('d', 'cam')]],
@@ -4874,7 +4830,6 @@ const SCENES = {
         at: 0.36,
         set: 'waste',
         hide: ['tug_black', 'fires'],
-        look: red,
         cast: {
           d: { ...STANDS, x: 0, z: 0, yaw: 0.25, do: 'stand', gaze: [0, 0.95, 0.5], talks: true },
           me: who(x, { x: -1.75 * x.k, z: -2.6, yaw: 0.5, do: 'stand', gaze: 'd' }),
@@ -4975,7 +4930,6 @@ const SCENES = {
     {
       set: 'waste',
       hide: ['tug_black', 'fires'],
-      look: { hemi: ['#c06a5a', '#2c1428', 1.2] },
       cast: {
         d: { ...STANDS, x: 0.85, z: 0.25, yaw: L + 0.35, do: 'stand', gaze: 'me', talks: true },
         me: who(x, { x: -0.8 * x.k, z: 0, yaw: R - 0.35, do: 'stand', gaze: 'd' }),
@@ -5024,7 +4978,6 @@ const SCENES = {
       at: 0.66,
       set: 'waste',
       hide: ['tug_black', 'fires'],
-      look: { hemi: ['#a85a58', '#2c1428', 1.15] },
       cast: {
         d: { ...STANDS, x: 0.1, z: 0.2, yaw: 0.45, do: 'stand', over: clasp, gaze: [0.4, 0.8, 1], talks: true },
         k: { ...KHAAN, talks: false, x: -0.75, z: -2.2, yaw: 0.3, do: 'idle', gaze: 'd' },
@@ -7344,7 +7297,14 @@ const dust = (x, [near, far] = [2.5, 13]) => {
   const dark = /night|late|ice|cold/.test(x.time || '') || x.stage === 'khuvsgul';
   if (x.stage !== 'waste') return ((c) => ({ fog: [c, near, far], mt: c, cloud: [c, 0] }))(dark ? '#3a3444' : '#8a6a5a');
   if (!dark) return { ...DUST, fog: [DUST.fog[0], near, far] };
-  return { ...DUST, fog: ['#6b3024', near, far], mt: '#7a3a2c', sky: ['#2a0e12', '#5a2620', '#8a4028'], cloud: ['#6b3024', 0], sun: [-0.2, 0.32, '#e8764a', 0.05] };
+  return {
+    ...DUST,
+    fog: ['#6b3024', near, far],
+    mt: '#7a3a2c',
+    sky: ['#2a0e12', '#5a2620', '#8a4028'],
+    cloud: ['#6b3024', 0],
+    sun: [-0.2, 0.32, '#e8764a', 0.05],
+  };
 };
 // d is the way they face: 1 to the right, -1 to the left
 const ENTER = {

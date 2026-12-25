@@ -398,7 +398,8 @@ export class Stage {
     this.speed = n(A.speed, B.speed);
     this.breath.value = n(A.air, B.air);
     // the rim light comes over the shoulder that the sun is behind
-    if (!P.home && !P.room) toonUniforms.rimDir.value.set(Math.max(-0.5, Math.min(0.5, n(A.sun[0], B.sun[0]) * 4)), 0.55, -0.65).normalize();
+    if (!P.home && !P.room)
+      toonUniforms.rimDir.value.set(Math.max(-0.5, Math.min(0.5, n(A.sun[0], B.sun[0]) * 4)), 0.55, -0.65).normalize();
     else toonUniforms.rimDir.value.set(-0.5, 0.55, -0.65).normalize();
     this.lampI = n(A.lamp, B.lamp);
     this.hearth.position.set(...(A.lampAt || [0.1, 0.5, 1.1]));
