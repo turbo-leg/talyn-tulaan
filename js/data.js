@@ -42,8 +42,8 @@ export const CHARS = {
       jk: [8, 11, 32],
     }, // startup, active, total frames
     moves: {
-      hp: { dmg: 84, box: [0.1, 1.12, 0.8, 1.6] },
-      hk: { dmg: 88 },
+      hp: { dmg: 84 },
+      hk: { dmg: 88, adv: [7, 12, 0.02] },
       s1: {
         name: ['Earth Stomp', 'Газар доргиох'],
         tick: (f, p, o, F) => {
@@ -65,7 +65,6 @@ export const CHARS = {
       s2: {
         name: ['Ram Charge', 'Хуц мөргөлт'],
         dmg: 112,
-        box: [0, 0.75, 0.5, 1.6],
         adv: [10, 26, 0.1],
         halt: 1,
         launch: [0.075, 0.08],
@@ -79,7 +78,6 @@ export const CHARS = {
       sup1: {
         name: ['Lion’s Palm', 'Арслангийн алга'],
         dmg: 185,
-        box: [0, 1.35, 0.7, 1.7],
         adv: [7, 12, 0.11],
         launch: [0.1, 0.085],
         bs: 20,
@@ -94,7 +92,6 @@ export const CHARS = {
         name: ['As If Mother Is Watching', 'Ээж харж байгаа мэт'],
         cine: 1,
         dmg: 60,
-        box: [0, 1.45, 0.3, 1.8],
         adv: [6, 11, 0.13],
         bs: 24,
         kb: 0.1,
@@ -171,9 +168,6 @@ export const CHARS = {
       sup: [32, 46, 108],
     }, // startup, active, total frames
     moves: {
-      hp: { box: [0.1, 1.32, 0.7, 1.65] },
-      lk: { box: [0.1, 1.16, 0.55, 1.15] },
-      hk: { box: [0.1, 1.28, 0.8, 1.9] },
       s1: {
         name: ['Sky Arrow', 'Тэнгэрийн сум'],
         tick: (f, p, o, F) => {
@@ -193,7 +187,6 @@ export const CHARS = {
       s2: {
         name: ['Rising Kick', 'Хөөрөх өшиглөлт'],
         dmg: 58,
-        box: [0, 0.85, 0.6, 2.3],
         launch: [0.03, 0.115],
         multi: 6,
         bs: 16,
@@ -264,7 +257,6 @@ export const CHARS = {
         name: ['What Is Behind It', 'Түүний цаана юу байна'],
         cine: 1,
         dmg: 60,
-        box: [0, 1.4, 0.3, 2.1],
         adv: [4, 10, 0.16],
         bs: 24,
         kb: 0.1,
@@ -339,13 +331,12 @@ export const CHARS = {
       sup: [46, 36, 122],
     }, // startup, active, total frames
     moves: {
-      hp: { dmg: 76, box: [0.2, 1.66, 0.6, 1.7], fx: 'slash' },
-      chp: { box: [0, 1.22, 0.5, 2.5], fx: 'slash' },
-      jp: { box: [0, 1.35, 0.2, 1.45], fx: 'slash' },
+      hp: { dmg: 76, fx: 'slash' },
+      chp: { fx: 'slash' },
+      jp: { fx: 'slash' },
       s1: {
         name: ['Wind Cut', 'Салхин цавчилт'],
         dmg: 116,
-        box: [0, 1.75, 0.8, 1.6],
         adv: [13, 19, 0.16],
         hs: 26,
         bs: 16,
@@ -359,7 +350,6 @@ export const CHARS = {
       s2: {
         name: ['Lightning Edge', 'Аянгын ир'],
         dmg: 104,
-        box: [-0.1, 1.05, 0.4, 2.7],
         launch: [0.03, 0.125],
         bs: 16,
         stop: 13,
@@ -378,7 +368,6 @@ export const CHARS = {
       s3: {
         name: ['Whirlwind', 'Хуй салхи'],
         dmg: 42,
-        box: [-1.35, 1.4, 0.3, 1.2],
         multi: 8,
         adv: [8, 32, 0.042],
         hs: 20,
@@ -392,7 +381,6 @@ export const CHARS = {
       sup1: {
         name: ['Twin Cut', 'Хос цавчилт'],
         dmg: 100,
-        box: [0, 1.6, 0.5, 2.2],
         multi: 7,
         adv: [5, 16, 0.1],
         launch: [0.045, 0.075],
@@ -407,7 +395,6 @@ export const CHARS = {
         name: ['The Watch', 'Манаа'],
         cine: 1,
         dmg: 60,
-        box: [0, 1.75, 0.4, 1.8],
         adv: [9, 14, 0.2],
         bs: 24,
         kb: 0.1,
@@ -483,7 +470,6 @@ export const CHARS = {
       sup: [40, 48, 116],
     }, // startup, active, total frames
     moves: {
-      hp: { box: [0.1, 1.18, 0.8, 1.7] },
       s1: {
         name: ['Wolf Spirit', 'Чонын онгод'],
         tick: (f, p, o, F) => {
@@ -567,7 +553,6 @@ export const CHARS = {
         name: ['Who Is Knocking', 'Хэн тогшив'],
         cine: 1,
         dmg: 60,
-        box: [0, 1.7, 0.4, 1.9],
         adv: [7, 11, 0.12],
         bs: 24,
         kb: 0.1,
@@ -614,7 +599,7 @@ export const CHARS = {
     stage: 'orkhon',
     voice: 'boy',
     hp: 1170,
-    w: 0.42,
+    w: 0.5,
     h: 1.62,
     walk: 0.04,
     jump: 0.062,
@@ -648,16 +633,8 @@ export const CHARS = {
       'Салхи ес дэх хялгасыг дэлэндээ зүүгээд тал руу цахилан одоход, араас нь адуун сүрэг дараа дараагаар хөдлөв. Хамгийн ард Тэмүүлэн «Би түрүүллээ!» гэж орилсоор гүйж явлаа.',
     ],
     moves: {
-      lp: { box: [0.3, 1.42, 0.9, 1.7] },
-      clp: { box: [0.3, 1.42, 0.4, 1.2] },
-      lk: { box: [0.2, 1.35, 0.5, 1.2] },
-      clk: { box: [0.2, 1.38, 0, 0.45] },
-      hp: { dmg: 78, box: [0.2, 1.52, 0.7, 1.7] },
-      hk: { dmg: 86, box: [0.1, 1.45, 0.7, 2.0] },
-      chp: { box: [0, 1.22, 0.5, 2.5] },
-      chk: { box: [0.1, 1.42, 0, 0.5] },
-      jp: { box: [0, 1.3, 0.1, 1.5] },
-      jk: { box: [-0.1, 1.22, 0, 1.3] },
+      hp: { dmg: 78 },
+      hk: { dmg: 86 },
       s1: {
         name: ['Dust of the Finish Line', 'Барианы тоос'],
         tick: (f, p, o, F) => {
@@ -679,7 +656,6 @@ export const CHARS = {
       s2: {
         name: ['Gallop', 'Давхилт'],
         dmg: 36,
-        box: [0, 1.25, 0.3, 1.7],
         multi: 7,
         adv: [11, 32, 0.125],
         hs: 24,
@@ -693,7 +669,6 @@ export const CHARS = {
       s3: {
         name: ['Double Hoof', 'Хос туурай'],
         dmg: 128,
-        box: [-0.1, 1.62, 0.5, 1.8],
         launch: [0.085, 0.095],
         bs: 19,
         kb: 0.11,
@@ -704,7 +679,6 @@ export const CHARS = {
       sup1: {
         name: ['Tümen Ekh', 'Түмэн эх'],
         dmg: 66,
-        box: [0, 1.5, 0.2, 1.9],
         multi: 6,
         adv: [9, 28, 0.17],
         launch: [0.075, 0.062],
@@ -719,7 +693,6 @@ export const CHARS = {
         name: ['Nobody Is Holding On', 'Хэн ч бариагүй'],
         cine: 1,
         dmg: 60,
-        box: [0, 1.75, 0.3, 1.9],
         adv: [6, 11, 0.14],
         bs: 24,
         kb: 0.1,
@@ -796,16 +769,13 @@ export const CHARS = {
     }, // startup, active, total frames
     // the iron is 2.2 m away from the hands: the long blows pass over whoever stands inside them
     moves: {
-      lp: { dmg: 33, hs: 20, box: [0.3, 1.45, 0.95, 1.5] },
-      clp: { dmg: 30, hs: 19, box: [0.3, 1.45, 0.55, 1.1] },
-      lk: { dmg: 42, box: [0.1, 1.12, 0.55, 1.2], kb: 0.06 },
-      clk: { box: [0.1, 1.08, 0, 0.4] },
-      hp: { dmg: 76, box: [0.55, 1.95, 0.9, 1.55] },
-      hk: { dmg: 84, hs: 32, box: [0.4, 1.85, 0.8, 1.6] },
-      chp: { dmg: 68, box: [0.1, 1.2, 0.4, 2.6] },
-      chk: { dmg: 64, box: [0.4, 1.95, 0, 0.45] },
-      jp: { box: [0.1, 1.35, -0.1, 1.25] },
-      jk: { box: [0, 1.15, 0.1, 1.2] },
+      lp: { dmg: 33, hs: 20 },
+      clp: { dmg: 30, hs: 19 },
+      lk: { dmg: 42, kb: 0.06 },
+      hp: { dmg: 76 },
+      hk: { dmg: 84, hs: 32 },
+      chp: { dmg: 68 },
+      chk: { dmg: 64 },
       s1: {
         name: ['The Ground Answers', 'Газар хариулна'],
         d: [
@@ -836,7 +806,6 @@ export const CHARS = {
           'Нэг алхаад ишээ бүтнээр нь хатгана. Хэт ойр байвал онохгүй.',
         ],
         dmg: 114,
-        box: [0.85, 2.35, 0.8, 1.5],
         adv: [13, 16, 0.06],
         hs: 28,
         bs: 17,
@@ -864,7 +833,6 @@ export const CHARS = {
         name: ['Over the Pole', 'Ишээ түшин харайх'],
         d: ['She vaults on the pole, both heels first', 'Ишээ тулж харайгаад хоёр өсгийгөөр буулгана'],
         dmg: 184,
-        box: [0, 1.3, 0.4, 2],
         adv: [9, 20, 0.12],
         launch: [0.095, 0.085],
         bs: 20,
@@ -880,7 +848,6 @@ export const CHARS = {
         d: ['The rope, the sweep, the silence, and the ninth banner', 'Дээс, хадалт, нам гүм, тэгээд ес дэх туг'],
         cine: 1,
         dmg: 60,
-        box: [0.2, 2.4, 0.6, 1.6],
         adv: [8, 11, 0.06],
         bs: 24,
         kb: 0.1,
@@ -962,13 +929,12 @@ export const CHARS = {
       jk: [8, 11, 32],
     }, // startup, active, total frames
     moves: {
-      lp: { dmg: 32, box: [0.1, 1.04, 1.05, 1.6] },
-      clp: { box: [0.1, 1.04, 0.7, 1.2] },
+      lp: { dmg: 32 },
       clk: { dmg: 30 },
-      hp: { dmg: 84, box: [0.1, 1.12, 0.9, 1.65] },
-      hk: { dmg: 88, box: [0.1, 1.14, 0.6, 1.5] },
-      chp: { dmg: 74, box: [0, 1.0, 0.5, 2.35] },
-      chk: { dmg: 72, box: [0.1, 1.28, 0, 0.45] },
+      hp: { dmg: 84, adv: [4, 8, 0.04] },
+      hk: { dmg: 88 },
+      chp: { dmg: 74 },
+      chk: { dmg: 72 },
       throw: {
         // хавсрах: a leg across theirs, and over
         hold: {
@@ -1025,7 +991,6 @@ export const CHARS = {
         name: ['The Elbow Goes First', 'Тохой түрүүлнэ'],
         d: ['One step in, and the point of the elbow', 'Нэг алхам дотогш, тохойн үзүүрээр'],
         dmg: 106,
-        box: [0, 1.0, 0.8, 1.6],
         adv: [5, 11, 0.105],
         launch: [0.055, 0.075],
         bs: 16,
@@ -1041,7 +1006,6 @@ export const CHARS = {
           'Доогуур. Өсгийг нь дэгээдээд, унахад нь дээрээс нь бүх жингээрээ дарна.',
         ],
         dmg: 46,
-        box: [0.1, 1.32, 0, 0.45],
         adv: [7, 12, 0.04],
         low: 1,
         hs: 24,
@@ -1068,7 +1032,6 @@ export const CHARS = {
         name: ['All of Him', 'Бүтэн биеэрээ'],
         d: ['The shoulder, and everything that is behind it', 'Мөр, тэгээд мөрний цаадах бүх жин'],
         dmg: 186,
-        box: [0, 1.25, 0.5, 1.7],
         adv: [6, 13, 0.11],
         launch: [0.1, 0.085],
         bs: 20,
@@ -1084,7 +1047,6 @@ export const CHARS = {
         d: ['Two men lean on each other. Nobody claps.', 'Хоёр хүн бие биеэ түшнэ. Хэн ч алга ташихгүй.'],
         cine: 1,
         dmg: 60,
-        box: [0, 1.4, 0.3, 1.8],
         adv: [6, 11, 0.12],
         bs: 24,
         kb: 0.1,
@@ -1100,7 +1062,6 @@ export const CHARS = {
           'Дайран орж барьж аваад нэг тийш нь хаяна. Тэгээд өргөж аваад нөгөө тийш нь хаяна.',
         ],
         dmg: 70,
-        box: [0, 1.0, 0.4, 1.7],
         adv: [8, 34, 0.105],
         halt: 1,
         bs: 22,
@@ -1185,20 +1146,19 @@ export const CHARS = {
     }, // startup, active, total frames
     // `drain` takes khiimori, but never a third of the bar that is already full; `leave` is how many strands a cut must leave behind
     moves: {
-      lp: { dmg: 32, hs: 19, kb: 0.05, box: [0.1, 1.18, 0.9, 1.55] },
-      clp: { dmg: 30, hs: 19, box: [0.1, 1.18, 0.6, 1.2] },
+      lp: { dmg: 32, hs: 19, kb: 0.05 },
+      clp: { dmg: 30, hs: 19 },
       clk: { dmg: 30, kb: 0.052 },
-      lk: { dmg: 38, box: [0.1, 1.14, 0.3, 1.0] },
+      lk: { dmg: 38 },
       hp: {
         d: ['The hoof, from above, and a little of your khiimori', 'Туурайгаар дээрээс нь, хийморийг чинь ч шимнэ'],
         dmg: 72,
-        box: [0.15, 1.42, 0.7, 1.75],
         drain: 10,
         fx: 'void',
       },
-      hk: { dmg: 82, box: [0.1, 1.36, 0.6, 1.5] },
-      chp: { dmg: 66, box: [0, 1.0, 0.5, 2.45] },
-      chk: { dmg: 62, box: [0.1, 1.3, 0, 0.5] },
+      hk: { dmg: 82 },
+      chp: { dmg: 66 },
+      chk: { dmg: 62 },
       throw: {
         // a hand on the chest, and the feet leave the ground
         hold: {
@@ -1287,7 +1247,6 @@ export const CHARS = {
           'Цоорхойгоо чам руу тулгана. Чамаас хялгас, хийморь авна. Өөрөөс нь ч жаахан амь авдаг.',
         ],
         dmg: 104,
-        box: [0.2, 1.5, 0.5, 1.7],
         adv: [9, 13, 0.05],
         launch: [0.06, 0.08],
         bs: 17,
@@ -1328,7 +1287,6 @@ export const CHARS = {
         d: ['He shows you the hole. Then you see what his shadow is.', 'Цоорхойгоо харуулна. Тэгээд сүүдэр нь юу болохыг чи харна.'],
         cine: 1,
         dmg: 60,
-        box: [0, 1.55, 0.4, 1.9],
         adv: [6, 11, 0.1],
         bs: 24,
         kb: 0.1,
@@ -1410,14 +1368,7 @@ export const CHARS = {
       sup: [40, 46, 136],
     }, // startup, active, total frames
     moves: {
-      lp: { box: [0.1, 1.2, 0.9, 1.7] },
-      clp: { box: [0.1, 1.2, 0.6, 1.3] },
-      hp: { dmg: 84, box: [0.1, 1.4, 0.7, 1.8] },
-      lk: { box: [0.1, 1.15, 0.5, 1.2] },
-      hk: { box: [0.1, 1.25, 0.9, 2] },
-      chp: { box: [0, 1.1, 0.5, 2.7] },
-      chk: { box: [0.1, 1.3, 0, 0.5] },
-      jp: { box: [0, 1.15, 0.1, 1.5] },
+      hp: { dmg: 84 },
       s1: {
         name: ['Three Breaths', 'Гурван амьсгал'],
         dmg: 26,
@@ -1460,7 +1411,6 @@ export const CHARS = {
       s3: {
         name: ['Rending Claws', 'Урах савар'],
         dmg: 66,
-        box: [0.1, 1.45, 0.6, 1.7],
         multi: 11,
         adv: [10, 26, 0.055],
         hs: 26,
@@ -1491,7 +1441,6 @@ export const CHARS = {
         name: ['More', 'Дахиад'],
         cine: 1,
         dmg: 60,
-        box: [0, 1.75, 0.3, 2],
         adv: [8, 13, 0.1],
         bs: 24,
         kb: 0.1,
@@ -1827,9 +1776,9 @@ CHARS.dolgor = {
     jk: [7, 11, 31],
   }, // startup, active, total frames
   moves: {
-    lp: { d: ['The ladle, on the nose', 'Шанагаар хамар дээр нь'] },
+    lp: { d: ['The ladle, on the nose', 'Шанагаар хамар дээр нь'], box: [0.1, 0.95, 1.05, 1.6] },
     clp: { box: [0.1, 1.05, 0.5, 1.1] },
-    lk: { d: ['A boot to the shin', 'Шилбэ рүү нь өшиглөнө'], box: [0.1, 0.95, 0.2, 0.9] },
+    lk: { d: ['A boot to the shin', 'Шилбэ рүү нь өшиглөнө'] },
     hp: {
       d: ['The strands, like a whip', 'Хялгасаар ташуурдана'],
       dmg: 66,
@@ -1839,7 +1788,7 @@ CHARS.dolgor = {
     hk: { d: ['His boots, by the laces', 'Ахынхаа гутлаар, үдээснээс нь бариад'], dmg: 82, box: [0.1, 1.3, 0.6, 1.6] },
     chp: { d: ['The kettle, straight up', 'Данхаар доороос нь дээш'], box: [0, 0.95, 0.5, 2.2], fx: 'tea' },
     chk: { box: [0.1, 1.55, 0, 0.45], fx: 'hair' },
-    jk: { d: ['She sits down on you', 'Дээр чинь суучихна'], box: [-0.1, 0.95, 0.1, 1.2] },
+    jk: { d: ['She sits down on you', 'Дээр чинь суучихна'] },
     s1: {
       name: ['Mind, It Is Hot', 'Халуун шүү, болгоомжтой'],
       d: [
@@ -2202,6 +2151,11 @@ export const T = {
   reA: ['Reach', 'Хүрэх зай'],
   health: ['Health', 'Амь'],
   boxes: ['Hitboxes', 'Цохилтын хүрээ'],
+  bxbody: ['Body', 'Цохигдох бие'],
+  bxlimb: ['Limb held out', 'Сунгасан гар, хөл'],
+  bxhit: ['Blow', 'Цохилт'],
+  bxshot: ['From afar', 'Алсын цохилт'],
+  bxpush: ['Footing', 'Түлхэлцэх зай'],
   dummy: ['Opponent', 'Өрсөлдөгч'],
   dStand: ['stands', 'зогсоно'],
   dBlock: ['blocks', 'хаана'],

@@ -4,6 +4,7 @@ import fs from 'fs';
 import { Fight } from '../js/sim.js';
 import { ORDER, CHARS } from '../js/data.js';
 import { AI } from '../js/ai.js';
+import { reachOf } from '../js/body.js';
 const fr = JSON.parse(fs.readFileSync(new URL('../assets/frames.json', import.meta.url)));
 const PRESS = {
     lp: { lp: 1 },
@@ -48,7 +49,7 @@ function blocked(a, b, m, answer, walk = 0, all = 0, wall = 0) {
   F.clock = 1e9;
   p.meter = o.meter = 300;
   o.hp = o.hp0 = 1e6;
-  const far = Math.max(p.c.w + o.c.w + 0.2, v.box ? v.box[0] + 0.1 : 0); // a hand's breadth between them, or as far as a long weapon needs
+  const far = Math.max(p.c.w + o.c.w + 0.2, (reachOf(p, m, o)?.near ?? 0) + 0.1); // a hand's breadth between them, or as far as a long weapon needs
   o.x = wall ? F.wall : far / 2;
   p.x = o.x - far;
   let last = -1,

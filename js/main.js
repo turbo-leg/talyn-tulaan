@@ -1,7 +1,8 @@
 // Screens, HUD and the main loop.
-import { View } from './view.js';
+import { View, BOXC } from './view.js';
 import { Fight } from './sim.js';
 import { AI } from './ai.js';
+import { reachOf } from './body.js';
 import { Input, promptLabel, keyLabel, padLabel, touchLabel, device } from './input.js';
 import * as settings from './settings.js';
 import * as dev from './dev.js';
@@ -826,6 +827,7 @@ function fight() {
   G.adv = null;
   G.best = [0, 0];
   view.boxes(null, false);
+  boxLegend(false);
   $('#fd').classList.toggle('on', G.mode === 'train');
   $$('.pips').forEach((e) => {
     [...e.children].forEach((q, n) => (q.style.display = n < F.need ? '' : 'none'));
@@ -1403,7 +1405,7 @@ function pause(why) {
               () => {
                 G.boxes = !G.boxes;
                 paused = false;
-                if (!G.boxes) view.boxes(F, false);
+                if (!G.boxes) (view.boxes(F, false), boxLegend(false));
               },
             ],
             [
@@ -1657,8 +1659,8 @@ function info(id, m) {
     v = f.mv(m),
     s = fd?.s,
     a = fd?.a,
-    box = v.box,
-    proj = !box && !v.grab && m !== 'throw';
+    far = reachOf(f, m, f),
+    proj = !far && !v.grab && m !== 'throw';
   if (!fd) return null;
   const big = /^s(\d|up)/.test(m) ? measure(id, m) : null;
   if (s === undefined)
@@ -1673,7 +1675,7 @@ function info(id, m) {
     hit: proj || v.launch || v.grab || m === 'throw' || v.cine ? null : (v.hs ?? 18) - rest,
     blk: proj || v.grab || m === 'throw' ? null : (v.bs ?? 14) - rest,
     dmg: big?.d || (v.dmg ?? (m === 'throw' ? 130 : null)),
-    reach: v.grab || (box ? box[1] : null),
+    reach: v.grab || (far ? far.tip : null),
     multi: v.multi,
   };
 }
@@ -1727,6 +1729,26 @@ function advantage() {
   F.p.forEach((p, i) => p.free && (a.t[i] ||= F.t));
   if (a.t[0] && a.t[1]) a.v = a.t[1] - a.t[0];
 }
+/** training: what the colours of the boxes mean, and where in the move the blow is: before it, the blow itself, after it */
+function boxLegend(on) {
+  const e = $('#bxl'),
+    p = on && F.p[0],
+    fd = p && p.move && p.fd[p.move];
+  if (!on) return void (e.innerHTML && (e.innerHTML = ''));
+  if (e.dataset.l !== t('bxhit') || !e.innerHTML) {
+    e.dataset.l = t('bxhit');
+    e.innerHTML =
+      Object.entries(BOXC)
+        .map(([k, [c]]) => `<span><i style="border-color:${c};background:${c}55"></i>${t('bx' + k)}</span>`)
+        .join('') + '<u><b></b></u>';
+  }
+  const bar = e.lastChild,
+    pc = (f) => ((100 * f) / fd.n).toFixed(1) + '%';
+  bar.classList.toggle('on', fd?.s !== undefined);
+  if (fd?.s === undefined) return;
+  bar.style.background = `linear-gradient(90deg,#8a8f9e ${pc(fd.s)},${BOXC.hit[0]} ${pc(fd.s)} ${pc(fd.s + fd.a)},#4d6a8c ${pc(fd.s + fd.a)})`;
+  bar.firstChild.style.left = pc(Math.min(p.f, fd.n));
+}
 function tick() {
   const me = ai[0] ? ai[0].next() : inp.read(0),
     co = G.coach;
@@ -1742,6 +1764,7 @@ function tick() {
     inputLog(me, G.inputs ?? innerHeight > 520); // on a phone held sideways there is no room unless asked for
     if (F.t % 6 === 1) trainBar([[t('reset'), () => place(F)]], t('options'));
     view.boxes(F, G.boxes);
+    boxLegend(G.boxes);
   }
   view.events(F, onEvent);
   if (fallenL && F.phase === 'ko' && F.pt === 22) lastLine(true);
