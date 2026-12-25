@@ -8,16 +8,16 @@ function skill(lv) {
     pick = (easy, normal, hard) => (lv < 0.6 ? easy + (normal - easy) * lo : Math.max(0, normal + (hard - normal) * hi));
   return {
     delay: Math.round(pick(23, 18, 14)), // frames before it sees what the other fighter does
-    guard: pick(0.36, 0.6, 0.8), // blocks an attack it has seen
+    guard: pick(0.33, 0.6, 0.8), // blocks an attack it has seen
     low: pick(0.5, 0.75, 0.9), // blocks at the right height
-    punish: pick(0.2, 0.48, 0.76), // hits back when the other is left open
+    punish: pick(0.15, 0.48, 0.76), // hits back when the other is left open
     slop: pick(5, 2, 0), // frames it wastes when it does
     combo: pick(0.55, 0.72, 0.88), // goes on after each blow that lands
     air: pick(0.15, 0.42, 0.72), // answers a jump
     tech: pick(0.12, 0.35, 0.6), // escapes a throw
     learn: pick(0.5, 0.75, 1), // how strongly habits change its choices
     trick: pick(0.3, 1, 1), // how well it works out somebody who does one thing over and over; on Easy, hardly
-    idle: pick(32, 11, 5), // longest pause between two ideas
+    idle: pick(36, 11, 5), // longest pause between two ideas
     wind: pick(0.25, 0.6, 1), // use of the strands
     aim: pick(0.35, 0.13, 0), // misjudged distance, metres
   };
@@ -28,7 +28,7 @@ const KNOWS = (k) => ({
   trick: k.trick * 0.6,
   learn: k.learn * 1.3,
   combo: k.combo * 0.9,
-  punish: Math.min(0.9, k.punish * 1.15),
+  punish: Math.min(0.9, k.punish * 0.9),
 });
 // Characters. want: the gap they like to keep; the rest are weights.
 const STYLE = {
@@ -328,6 +328,17 @@ export class AI {
       const a = this.open(F, p, o, z, K, gap, X, go);
       if (a) return a;
     }
+    // ---- a punish has put the other one on the knees: walk in and take the rest
+    if (
+      p.free &&
+      o.crumple &&
+      o.stun > 12 &&
+      this.once('fold', this.key + ':' + p.combo, (0.2 + 0.75 * K.combo) * Math.min(1, 1.6 * this.lv) * (p.id === 'dolgor' ? 0.5 : 1))
+    ) {
+      this.q.length = this.cover = this.wait = 0;
+      this.strung = 0;
+      return gap < this.kit.hp.far - 0.05 ? go(this.lv > 0.5 || this.r() < 0.5 ? 'hp' : 'lk') : X(1);
+    }
     if (this.q.length) {
       const s = this.q[0],
         { n, dir = 0, if: test, ...b } = s;
@@ -582,22 +593,36 @@ export class AI {
           : Math.min(left, 99) + (m && this.share(o.move) > 0.4 ? m.s * (m.shot ? 0.9 : m.ghost ? 0.15 : 0.15 + 0.85 * K.trick) : 0)) -
         K.slop;
     if (t < 4) return null;
+    const slide = Math.abs(p.kv) * 5; // the push of the block is not over yet
     let best = null,
+      walk = 0,
       top = 0;
     for (const k in this.kit) {
       const c = this.kit[k];
       if (o.y > 0.25 && (c.hold || /^(clk|chk|lk)$/.test(k))) continue; // they are off the ground
       if (c.shot || !BTN[k] || k === 'clp' || (COST[k] && (p.meter < COST[k] || k === 'sup' || !this.may(k)))) continue;
-      const extra = gap - c.far,
-        need = c.s + 1 + (extra > 0 ? (c.speed ? extra / c.speed : 99) : 0);
-      if (extra > c.adv - 0.1 || need > t || c.near > gap + 2 * o.c.w) continue;
-      let v = LIGHT.test(k) ? 95 : k === 'hp' ? 190 : k === 'hk' ? 180 : k === 'chp' ? 200 : k === 'chk' ? 100 : c.dmg * 1.1;
+      const extra = gap + slide - c.far,
+        steps = extra > c.adv - 0.1 && this.lv > 0.45 && !COST[k] && !c.speed ? Math.ceil((extra + 0.08) / p.c.walk) : 0, // a step or two closer first
+        need = c.s + 2 + (steps ? steps + 1 : extra > 0 ? (c.speed ? extra / c.speed : 99) : 0);
+      if ((extra > c.adv - 0.1 && !steps) || need > t || c.near > gap + 2 * o.c.w) continue;
+      let v = LIGHT.test(k)
+        ? 95
+        : k === 'hp'
+          ? 175 + 60 * this.lv
+          : k === 'hk'
+            ? 165 + 60 * this.lv
+            : k === 'chp'
+              ? 200
+              : k === 'chk'
+                ? 100
+                : c.dmg * 1.1;
       if (k === 'sup3') v = 330;
       else if (COST[k]) v = p.meter >= 250 ? 150 : 210;
       v *= 0.75 + this.r() * 0.5;
       if (v > top) {
         top = v;
         best = k;
+        walk = steps;
       }
     }
     if (!best) {
@@ -626,6 +651,11 @@ export class AI {
     this.cover = 0;
     this.strung = 0;
     this.wait = 0;
+    if (walk) {
+      const { dir, ...b } = BTN[best];
+      this.plan({ n: walk + 2, dir: 1, if: (g) => g < this.kit[best].far - 0.06 }, { n: 2, dir, ...b });
+      return X(1);
+    }
     return go(best);
   }
 
@@ -664,6 +694,7 @@ export class AI {
     }
     if (!on) {
       // blocked. More pressure, or stop and wait; a careful fighter does not end on something slow
+      if (this.lv < 0.5 && this.r() < 1.8 * (0.5 - this.lv)) return this.r() < 0.6 ? 'chp' : end; // a beginner swings on, wide open
       if (LIGHT.test(m)) return r < 0.42 ? (p.chain < 2 ? (this.r() < 0.5 ? 'clk' : 'lp') : null) : r < 0.55 ? 'hp' : null;
       if (m === 'hp' || m === 'hk') return r < 0.12 ? 'chk' : r < 0.12 + 0.3 * (1 - this.lv) ? 's1' : null;
       return null;

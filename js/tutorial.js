@@ -1,4 +1,4 @@
-// "Learn to fight": grandmother Dolgor teaches the game in thirteen short lessons. Also the short tips of the first few real fights.
+// "Learn to fight": grandmother Dolgor teaches the game in fourteen short lessons. Also the short tips of the first few real fights.
 // A Lesson only knows the simulation, so tests/lessons.mjs can play all of them without a screen.
 import { AI } from './ai.js';
 import { C, Track, chips, load, panel, place, rich, warn } from './coach.js';
@@ -120,7 +120,9 @@ const HP = { reach: 1.4, act: () => ({ hp: 1 }) },
   },
   THROW = { reach: 0.92, act: () => ({ th: 1 }) },
   TWO = { reach: 1.4, act: () => ({ hp: 1 }), more: (F, n) => (F.p[1].move === 'hp' && F.p[1].contact && n % 4 === 0 ? { hk: 1 } : {}) },
-  ARROW = { reach: 9, gap: 24, act: () => ({ sp: 1 }) };
+  ARROW = { reach: 9, gap: 24, act: () => ({ sp: 1 }) },
+  BIG = { reach: 0.95, act: () => ({ y: -1, hp: 1 }) },
+  FALCON = { reach: 1.05, act: () => ({ y: -1, sp: 1 }) };
 
 // ---------- the lessons
 const CLOSER = ['You are too far away. Walk in with {fwd} until you can touch her.', 'Хэт хол байна. {fwd} дараад хүрэхээр ойрт.'];
@@ -439,8 +441,67 @@ export const LESSONS = [
       if (F.p[1].st < 3 && F.p[1].free) F.p[1].st = 5;
     },
   },
+  {
+    t: ['Their mistake is yours', 'Алдааг нь ашигла'],
+    // written after the recordings were made, so she says nothing here: the words are only read
+    own: [
+      'Somebody who has swung and missed is a ger with nobody at home. Walk in. Do not knock.',
+      'Далайгаад алдсан хүн эзэнгүй айлтай адил. Тогшоод яах вэ, шууд л ор.',
+    ],
+    hud: 'str9',
+    st: 3,
+    goals: [
+      {
+        k: ['back', '>', 'hp'],
+        n: 2,
+        g: ['Block the big swing, then strike back', 'Том цохилтыг нь хаагаад, хариуг нь өг'],
+        h: [
+          'Hold {back}. Her fist goes up and she cannot stop it: let go, and press {hp} before it comes down.',
+          '{back} дараад бай. Гар нь дээшээ гарсан хойно зогсож чадахгүй: доошлохоос нь өмнө {hp} дар.',
+        ],
+        early: ['Too early. First let her blow land on your guard.', 'Эрт байна. Эхлээд цохилтыг нь хаалтандаа буулга.'],
+        late: [
+          'Too late, she was ready again. Press {hp} as soon as you have blocked.',
+          'Оройтлоо, тэр бэлэн болчихжээ. Хаангуутаа {hp} дар.',
+        ],
+      },
+      {
+        k: ['lk'],
+        g: ['She calls the falcon: strike first', 'Шонхроо дуудлаа: түрүүлж цохь'],
+        h: [
+          'Stay close. When the third mark lights up she raises her arm: press {lk} at once.',
+          'Ойр зогс. Гурав дахь тэмдэг асахад гараа өргөнө: тэр даруй {lk} дар.',
+        ],
+        early: ['Too early. Wait until she has begun.', 'Эрт байна. Эхлэхийг нь хүлээ.'],
+      },
+    ],
+    foe: (F, s, l) => beat(F, s, l.g === 1 ? FALCON : BIG),
+    on: (e, F, s, l) => {
+      const [p, q] = F.p;
+      if (l.g === 0 && e.type === 'block' && e.o === p && e.p.move === 'chp') {
+        q.stop += 12; // kinder than a real fight: she hangs there a little longer
+        s.open = 1;
+      }
+      if (e.type === 'hit' && e.o === p) l.oops();
+      if ((e.type === 'hit' && e.p === p && e.n === 1) || (e.type === 'grab' && e.p === p)) {
+        if (e.counter === (l.g === 0 ? 'punish' : 'counter')) l.good();
+        else if (e.counter !== 'punish') l.oops(s.open ? l.goal.late : l.goal.early);
+        s.open = 0;
+      }
+    },
+    each: (F, s, l) => {
+      const q = F.p[1];
+      if (s.open && q.free) {
+        s.open = 0;
+        l.oops(l.goal.late);
+      }
+      if (q.st < 3 && q.free) q.st = 5;
+    },
+  },
   { t: ['A friendly fight', 'Нөхөрсөг тулаан'], real: 1 },
 ];
+/** which recorded line belongs to lesson n. -1: none */
+const said = (n) => (LESSONS[n].own ? -1 : LESSONS[n].real ? 12 : n);
 const EASY = ['Take your time. One thing after the other.', 'Яарах хэрэггүй. Нэг нэгээр нь.'];
 
 /** one lesson in progress. Give it the player's input, step the fight, then call after(). */
@@ -553,8 +614,8 @@ export class Lesson {
 const T = {
   head: ['Learn to fight', 'Тулаанд сурах'],
   intro: [
-    'Thirteen short lessons with grandmother Dolgor, about five minutes. Skip or repeat any of them.',
-    'Долгор эмээтэй арван гурван богино хичээл, таван минут орчим. Хүссэнээ алгасаж, давтаж болно.',
+    'Fourteen short lessons with grandmother Dolgor, about five minutes. Skip or repeat any of them.',
+    'Долгор эмээтэй арван дөрвөн богино хичээл, таван минут орчим. Хүссэнээ алгасаж, давтаж болно.',
   ],
   skip: ['Skip', 'Алгасах'],
   good: [
@@ -581,7 +642,7 @@ const T = {
       ['{wi} ride straight through: 2 strands', '{wi} нэвтлээд гарна: 2 хялгас'],
     ],
     [
-      ['Throws, and hitting first', 'Шидэх, түрүүлж цохих'],
+      ['Throws, and punishing a mistake', 'Шидэх, алдааг нь цээрлүүлэх'],
       ['cut a strand from the other banner', 'нөгөө тугаас хялгас таслана'],
     ],
     [
@@ -595,14 +656,15 @@ const T = {
 let l = null,
   wait = 0,
   i = 0,
-  prog = { at: 0, done: [] };
+  prog = { at: 0, done: [], n: 0 };
 const read = () => {
     const v = load('learn', null);
-    prog = { at: Math.max(0, Math.min(LESSONS.length - 1, v?.at | 0)), done: Array.isArray(v?.done) ? v.done : [] };
+    prog = { at: Math.max(0, Math.min(LESSONS.length - 1, v?.at | 0)), done: Array.isArray(v?.done) ? v.done : [], n: LESSONS.length };
+    if (v && !v.n) prog.done = prog.done.map((k) => (k === 12 ? 13 : k)); // saved when there were thirteen: the last one has moved up
     return prog;
   },
   write = () => C.store.set('learn', JSON.stringify(prog)),
-  speak = (n) => C.snd.say('learn_' + (n + 1), 'dolgor', C.tx(LINES[n]), C.lang() ? 'mn' : 'en');
+  speak = (n) => n >= 0 && C.snd.say('learn_' + (n + 1), 'dolgor', C.tx(LINES[n]), C.lang() ? 'mn' : 'en');
 export function startLesson(n) {
   read();
   i = n;
@@ -625,7 +687,7 @@ export function startLesson(n) {
   l = real ? null : new Lesson(C.F, i);
   hud();
   draw();
-  speak(i);
+  speak(said(i));
 }
 /** bars that have not been taught yet stay hidden */
 function hud() {
@@ -676,7 +738,7 @@ function draw() {
     face: C.faces().dolgor,
     n: `${i + 1}/${LESSONS.length}`,
     title: q.t[L],
-    say: l?.calm > 0 ? LINES[15][L] : LINES[i][L],
+    say: l?.calm > 0 ? LINES[15][L] : (q.own || LINES[said(i)])[L],
     hint: l?.calm > 0 ? null : hint,
     goal,
     row,

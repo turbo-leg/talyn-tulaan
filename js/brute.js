@@ -293,7 +293,7 @@ export class Brute {
   /** the ground, the air and the clothes as they were. Between rounds, fights, scenes and menus */
   clear() {
     this.reset();
-    this.view.shake = 0;
+    this.view.shake = this.view.inkK = 0;
     for (const q of this.lots) q.clear();
     this.wraiths.clear();
     this.fx.clear();
