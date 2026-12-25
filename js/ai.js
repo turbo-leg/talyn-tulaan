@@ -166,7 +166,7 @@ export class AI {
   /** the largest share that a single move has: 0 for somebody who mixes, near 1 for somebody with one trick */
   top() {
     let t = 0;
-    for (const m in this.seen) t = Math.max(t, this.share(m));
+    for (const m in this.seen) if (this.share(m) > t) (t = this.share(m)), (this.best = this.foe[m]);
     return t;
   }
   /** somebody who presses buttons without a pause and never guards: 0 to 1. The cure is patience */
@@ -581,7 +581,9 @@ export class AI {
     if (!best) {
       // too far for a blow: close in while there is time
       if (F.proj.some((q) => q.o === o && !q.dead)) return null; // no running into a shot
-      if (t > 16 && gap > 1 && gap < (m?.shot ? 3 : 2.3) && this.once('rush', this.key, K.punish * 0.8)) {
+      const again = m && !m.shot && K.trick * this.share(o.move) > 0.42, // and the next one will be the same: that takes time too
+        time = again ? left + m.s - K.slop : t;
+      if (time > 16 && gap > 1 && gap < (m?.shot ? 3 : 2.3) && this.once('rush', this.key, again ? 0.9 * K.learn : K.punish * 0.8)) {
         this.cover = 0;
         const b = this.r() < 0.5 ? 'lk' : 'hp';
         this.plan({ n: 9, dir: 1 }, { n: 12, dir: 1, if: (g) => g < this.kit[b].far }, { n: 2, ...BTN[b] });
@@ -738,6 +740,30 @@ export class AI {
     this.idle = gap > S.want + 0.6 ? (r < 0.55 ? X(1) : null) : r < 0.18 * S.back ? X(-1) : r > 0.8 ? { y: -1 } : null;
     gap += (this.r() - 0.5) * 2 * K.aim;
     if (this.waits(down, gap)) return {};
+    const one = K.trick * this.top(),
+      tm = this.best;
+    if (one > 0.42 && !down && !tm.shot && !tm.hold && gap < tm.far + tm.adv + 0.3 && this.r() < one + 0.1) {
+      // the same blow again and again: nothing slower than it, in its reach. Guard, hold, or step out and strike when it misses
+      this.wait = 0;
+      const a = this.pick({
+        guard: 1,
+        hold: gap < kit.throw.far ? 0.5 * S.hold * (1 - turtle) : 0,
+        out: wall ? 0.1 : 0.45,
+        in: tm.over || tm.s < 10 ? 0 : gap > 0.9 ? 0.5 * S.press : 0,
+      });
+      if (a === 'hold') return go('throw');
+      if (a === 'out') {
+        this.plan({ n: 1, dash: 1, dir: -1 }, { n: 10 });
+        return {};
+      }
+      if (a === 'in') {
+        const b = this.r() < 0.5 ? 'lk' : 'clk';
+        this.plan({ n: 1, dash: 1, dir: 1 }, { n: 9, dir: 1 }, { n: 6, dir: 1, if: (g) => g < kit[b].far }, { n: 2, ...BTN[b] });
+        return {};
+      }
+      this.cover = 12 + this.r() * 10;
+      return {};
+    }
     const wild = this.wild();
     if (wild > 0 && !down && gap < 1.9 && this.r() < 0.45 * wild) {
       this.wait = 0;

@@ -107,6 +107,7 @@ class Fighter {
       chase: 0,
       lunge: 0,
       lights: 0,
+      knows: [null, 0, 0], // the blow blocked last, how many times in a row, and when
       same: [null, 0], // the light blow that has landed last in this combo, and how many times in a row
       hold: 0,
       counted: 0,
@@ -1002,7 +1003,11 @@ export class Fight {
     if (canBlock) {
       o.set('guard', o.iy < 0 ? 'blockC' : 'block');
       o.f = 4;
-      o.stun = m.bs ?? 14;
+      // the same blow again and again: the guard gets used to it and is free a little sooner each time
+      const id = projectile ? null : A.move,
+        n = id && o.knows[0] === id && this.t - o.knows[2] < 80 ? o.knows[1] + (m.multi ? 0 : 1) : 0;
+      o.knows = [id, n, this.t];
+      o.stun = Math.max(6, (m.bs ?? 14) - 2 * Math.min(3, n));
       o.stop = stop;
       o.kv = dir * (m.kb ?? 0.06) * 0.9;
       if (Math.abs(o.x) > this.wall - 0.1 && !projectile) p.kv = -dir * 0.06;
