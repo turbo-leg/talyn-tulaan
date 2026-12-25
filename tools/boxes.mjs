@@ -35,7 +35,8 @@ const HELD = {
     tomor: /^(tass|paul|aven)$/,
   };
 /** Which limb strikes. Without an entry it is the arm (…p) or the leg (…k) that reaches furthest, with what it holds.
- *  head, body: all of it. Names: aL aR (arms), lL lR (legs), head, neck, torso, pole */
+ *  head, body: all of it. Names: aL aR (arms), lL lR (legs), head, neck, torso, pole,
+ *  point (the pole beyond the hands) */
 const WITH = {
   khuder: { s2: ['head', 'torso', 'uL', 'uR'], sup1: ['aL', 'aR'], sup3: ['aL', 'aR'] },
   nomin: { s2: ['lL', 'lR'], sup3: ['lR'] },
@@ -57,7 +58,7 @@ const WITH = {
     sup1: ['head', 'neck', 'torso', 'aR', 'aL'],
     sup3: ['head', 'neck', 'torso'],
   },
-  suren: { jk: ['lL', 'lR'], sup1: ['lL', 'lR'], sup3: ['pole'], s2: ['pole'] },
+  suren: { jk: ['lL', 'lR'], sup1: ['lL', 'lR'], sup3: ['pole'], s2: ['point'] },
   erkhem: { jp: ['aR', 'torso'], s2: ['aL', 'torso'], s3: ['lR'], sup1: ['aL', 'torso', 'head'], sup: ['aL', 'aR'], sup3: ['aL', 'aR'] },
   zairan: { s3: ['aL'], sup3: ['aL'] },
   mangas: { s3: ['aR', 'aL'], sup3: ['aR', 'aL'] },
@@ -248,6 +249,11 @@ function chain(list) {
 }
 /** the pieces of a striking limb: [boxes that hit, boxes that can be hit] */
 function limb(P, name, id) {
+  if (name === 'point') {
+    // most of the pole, without the hands: it goes past whoever stands inside it
+    const [hit, flesh] = limb(P, 'pole', id);
+    return [hit.sort((p, q) => p[1] - q[1]).slice(1), flesh];
+  }
   const s = name.at(-1),
     held = Object.keys(P).filter((k) => (name === 'pole' ? /^pole\d/ : name[0] === 'a' ? new RegExp(`^w${s}\\d`) : /^$/).test(k)),
     flesh =
@@ -325,7 +331,7 @@ export async function measure(id) {
         wide = m.sup && !m.multi ? SUPER : mv[0] === 'j' ? AIR : REACH;
       for (let f = s; f < s + a; f++) {
         // where it is now, and half a frame ago; an uppercut comes up from below, through whoever stands there
-        const put = (q) => [q[0], q[1] + (who[0] === 'pole' ? TIP : wide[0] + (LONGER[id] || 0)), q[2] - wide[2], q[3] + wide[1]],
+        const put = (q) => [q[0], q[1] + (who[0][0] === 'p' ? TIP : wide[0] + (LONGER[id] || 0)), q[2] - wide[2], q[3] + wide[1]],
           at = (t) => who.flatMap((w) => limb(P(mv, t), w, id)[0]);
         // an uppercut comes up from below, through whoever stands there: its first key is the whole way of the hand
         if (f === s && RISES(id, mv)) first = [f, ...(id === 'salkhi' ? [0, 1, 2] : [0, 1, 2, 3]).flatMap((k) => at(f - k)).map(put)];
@@ -337,7 +343,7 @@ export async function measure(id) {
       M.hit = [...(first ? [first] : []), ...keys(list, m.multi ? 0.6 : 0.15, first ? 3 : 4, 'all')].map(([f, ...b]) => [f, ...tidy(b.map(cm))]);
     }
     // the body, over the whole move
-    const legs = who.filter((w) => w !== 'pole'),
+    const legs = who.filter((w) => w[0] !== 'p'),
       full = [];
     for (let f = 1; f < n; f++) {
       const b = body(P(mv, f), id, f >= s - 2 && f < s + a + 8 && id !== 'salkhi' ? legs : []);

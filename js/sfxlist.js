@@ -59,6 +59,8 @@ export const SFX = {
   bounce: [3, 0.5, F + 'A body bouncing once on hard ground after a fall, dull muffled thump.'],
   skid: [3, 0.7, F + 'A body in heavy clothes sliding through dirt and dry grass, short scrape with grit.'],
   edge: [2, 1.5, F + 'A body slammed into a bank of packed earth that bursts, huge thud, soil and clods raining down.'],
+  counter: [2, 0.6, F + 'Two blades meeting for an instant, one sharp metallic crack with a very short bright ring.'],
+  punish: [2, 1.4, F + 'One enormous war drum struck once with a wooden beam cracking on top of it, deep and final, long low tail.'],
   shrug: [
     3,
     0.6,

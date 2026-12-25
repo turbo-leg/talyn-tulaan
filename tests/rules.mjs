@@ -3,6 +3,8 @@ import fs from 'fs';
 import { Fight } from '../js/sim.js';
 import { AI } from '../js/ai.js';
 import { ORDER } from '../js/data.js';
+import { reachOf } from '../js/body.js';
+import { READ } from '../js/punish.js';
 const fr = JSON.parse(fs.readFileSync(new URL('../assets/frames.json', import.meta.url)));
 let bad = 0;
 const check = (name, ok, note = '') => {
@@ -432,5 +434,158 @@ for (const [n, id, inp] of [
     m = new Set([3, 4, 5, 6, 7, 8].map((s) => open(9, { seed: s }))).size;
   check('openings differ from match to match', n >= 5 && m >= 5, `${n} ${m} of 6`);
   check('the same seed gives the same opponent', open(3) === open(3) && open(9, { seed: 4 }) === open(9, { seed: 4 }));
+}
+// counter and punish (js/punish.js): who is hit in the middle of a blow, who after it
+{
+  /** the second fighter is at frame f of move m, and the first one's blow lands in this very step */
+  const meet = (m, f, w = 'lp', { a = 'tomor', b = 'tomor', side = 1, opt = {}, prep } = {}) => {
+      const F = stage(a, b, 0.75 * side, opt),
+        [p, o] = F.p;
+      p.face = side;
+      o.face = -side;
+      o.st = p.st = 5;
+      if (m) F.start(o, m);
+      const fd = m && o.fd[m];
+      if (m) o.f = typeof f === 'function' ? f(fd) - 1 : f - 1;
+      F.start(p, w);
+      p.f = p.fd[w].s - 1;
+      prep?.(F, p, o);
+      F.freeze = 0;
+      F.step([{}, {}]);
+      const e = F.events.find((e) => (e.type === 'hit' || e.type === 'grab' || e.type === 'cine') && e.p === p);
+      return { F, p, o, e, c: e?.counter, cut: F.events.filter((q) => q.type === 'strand' && q.from === o).reduce((s, q) => s + q.n, 0) };
+    },
+    start = () => 2,
+    swing = (fd) => fd.s + fd.a - 1,
+    after = (fd) => fd.s + fd.a;
+  const wrong = [];
+  for (const b of ORDER)
+    for (const m of ['hp', 'hk', 'chk', 's2', 's3', 'sup1']) {
+      const opt = { b, prep: (F, p, o) => ((o.inv = 0), (o.hitDone = 9), (o.vis = 1), (o.x = p.x + p.c.w + o.c.w + 0.05)) }; // his own blow has touched nothing
+      const c = (f) => ['hp', 'lk'].map((w) => meet(m, f, w, opt)).find((r) => r.e)?.c; // one of the two is at the height where they are
+      if (b + m !== 'tselmegs2' && c(start) !== 'counter')
+        // she is not there to be hit
+        wrong.push(`${b} ${m} start`);
+      if (c(swing) !== 'counter') wrong.push(`${b} ${m} middle`);
+      if (c(after) !== 'punish') wrong.push(`${b} ${m} after`);
+    }
+  check('hit in the start or the middle of a blow: counter. After it: punish', !wrong.length, wrong.join());
+  const none = meet(null),
+    c = meet('hp', start),
+    p = meet('hp', after),
+    dmg = [none, c, p].map((r) => r.e.dmg),
+    stun = [none, c, p].map((r) => r.o.stun),
+    stop = [none, c, p].map((r) => [r.p.stop, r.o.stop].join());
+  check('damage 1, 1.2, 1.25; stun and stop grow', dmg[1] === Math.round(34 * 1.2) && dmg[2] === Math.round(34 * 1.25) && stun[0] < stun[1] && stun[1] < stun[2], [dmg, stun, stop].join(' / ')); // prettier-ignore
+  check(
+    'nobody is a frame ahead because of the longer stop',
+    [none, c, p].every((r) => r.p.stop === r.o.stop),
+  );
+  check('a punish cuts a strand, a light counter does not', !none.cut && !c.cut && p.cut === 1 && p.o.st === 4 && p.p.st === 6);
+  check('a missed throw is punished', meet('throw', after).c === 'punish');
+  check(
+    'landing from a blow in the air is punished, landing from a jump is not',
+    meet(null, 0, 'lp', { prep: (F, p, o) => (o.set('land'), (o.airAct = 1)) }).c === 'punish' &&
+      !meet(null, 0, 'lp', { prep: (F, p, o) => (o.set('land'), (o.airAct = 0)) }).c,
+  );
+  check(
+    'walking and dashing are neither',
+    ['walkF', 'crouch', 'dash'].every((s) => !meet(null, 0, 'lp', { prep: (F, p, o) => o.set(s, s === 'dash' ? 'dashF' : s) }).c),
+  );
+  // holds
+  const t = meet('hk', after, 'throw'),
+    t0 = meet(null, 0, 'throw'),
+    lost = (r) => (play(r.F, 80), r.o.hp0 - r.o.hp);
+  check('a throw can punish too', t.c === 'punish' && !t0.c && lost(t) === Math.round(130 * READ.hold) && lost(t0) === 130);
+  const cine = meet('hk', after, 'sup3', { prep: (F, p) => (p.meter = 0) });
+  check('so can a cinematic super', cine.c === 'punish' && cine.p.state === 'cine');
+  // behind the guard nothing is punished
+  {
+    const F = stage('tomor', 'tomor', 0.75),
+      log = play(F, 90, at(3, { hk: 1 }), () => ({ x: 1 }));
+    check('blocked: neither', log.some((e) => e.type === 'block') && !log.some((e) => e.counter));
+  }
+  // only the first blow of a combo; both sides of the screen alike; a trade is neither
+  {
+    const F = stage('tomor', 'tomor', 0.75);
+    F.start(F.p[1], 'hk');
+    F.p[1].f = F.p[1].fd.hk.s + F.p[1].fd.hk.a;
+    const log = play(F, 90, (t) => (t < 3 ? { lp: 1 } : t > 20 && t < 24 ? { hp: 1 } : {})).filter((e) => e.type === 'hit');
+    check('only the first blow of a combo', log.length === 2 && log[0].counter === 'punish' && !log[1].counter && log[1].n === 2);
+    const sides = [1, -1].map((side) => {
+      const r = meet('hk', after, 'hk', { side });
+      return [r.c, r.e.dmg, r.o.stun, r.o.crumple, (r.o.kv * side).toFixed(4), r.cut].join();
+    });
+    check('both sides of the screen alike', sides[0] === sides[1] && /punish/.test(sides[0]), sides.join(' | '));
+    const G = stage('tomor', 'tomor', 0.8),
+      both = play(G, 40, at(0, { hp: 1 }), at(0, { hp: 1 })).filter((e) => e.type === 'hit');
+    check('a trade is neither', both.length === 2 && both.every((e) => e.trade && !e.counter));
+  }
+  // from afar: a counter at most
+  {
+    const F = stage('nomin', 'tomor', 3);
+    F.start(F.p[1], 'hk');
+    F.p[1].f = 20;
+    F.shoot(F.p[0], 'arrow', { x: F.p[1].x - 0.2, y: 1.2, vx: 0.1, m: { dmg: 40, hs: 20, stop: 5, hit: 'H' } });
+    const e = play(F, 5).find((e) => e.type === 'hit');
+    check('an arrow never punishes', e?.counter === 'counter');
+  }
+  // armour: a light blow is shrugged off while he comes, and hurts as usual once he has missed
+  const come = meet('s2', 5, 'lp', { b: 'khuder' }),
+    gone = meet('s2', after, 'lp', { b: 'khuder' });
+  check('armour holds while he comes, not after he has missed', come.e.armour && !come.c && !gone.e.armour && gone.c === 'punish' && gone.o.state === 'hit'); // prettier-ignore
+  // the knees
+  {
+    const bad = [];
+    for (const b of [...ORDER, 'dolgor']) {
+      const r = meet('hp', after, 'hk', { b, prep: (F, p, o) => (o.x = p.x + p.c.w + o.c.w + 0.05) }),
+        was = r.o.crumple;
+      let n = 0,
+        open = 0,
+        nan = 0;
+      while (r.o.state === 'hit' && n++ < 200) {
+        r.F.step([{}, { x: 1 }]);
+        if (r.o.state === 'hit' && r.o.hurt()?.some((q) => q[3] > r.o.c.h * 0.8)) open++;
+        if (!isFinite(r.o.f) || !fr[b][r.o.clip]) nan++;
+      }
+      const down = r.o.state;
+      play(r.F, 200);
+      if (!was || down !== 'ground' || open < 55 || open > 90 || nan || !r.o.free || r.p.combo || r.o.crumple) bad.push([b, was, down, open, nan, r.o.state].join(' ')); // prettier-ignore
+    }
+    check('a heavy punish: to the knees, open for a second, then down and up again', !bad.length, bad.join(' | '));
+    const high = (m, f) => {
+      const r = meet(m, f, 'chp');
+      let top = 0;
+      for (let i = 0; i < 90; i++) (r.F.step([{}, {}]), (top = Math.max(top, r.o.y)));
+      return top;
+    };
+    const a = high(null),
+      b = high('hk', after);
+    check('a launcher that punishes throws higher', b > a * 1.1 && b < a * 1.35, `${a.toFixed(2)} ${b.toFixed(2)}`);
+    const again = meet('hp', after, 'hk');
+    // hit on the knees by another heavy blow: an ordinary blow, no second crumple
+    play(again.F, 34);
+    again.p.x = again.o.x - 0.75;
+    again.F.start(again.p, 'hk');
+    const hits = play(again.F, 24).filter((e) => e.type === 'hit');
+    check('nobody goes down on the knees twice', hits.length === 1 && hits[0].n === 2 && !hits[0].counter && !again.o.crumple && again.o.state === 'hit'); // prettier-ignore
+  }
+  // every fighter gets a real combo out of it, with buttons
+  {
+    const thin = [];
+    for (const a of ORDER) {
+      const F = stage(a, 'tomor', 0.8, { training: true, verdict: 'punish' });
+      let top = 0;
+      play(F, 240, (t, F) => {
+        const [p, o] = F.p;
+        top = Math.max(top, p.combo);
+        if (t < 3) return { hk: 1 };
+        if (p.free && o.crumple) return Math.abs(p.x - o.x) > reachOf(p, 'hp', o).far - 0.1 ? { x: 1 } : t % 4 < 2 ? { hp: 1 } : {};
+        return p.move === 'hp' && p.contact && t % 4 < 2 ? { hk: 1 } : p.move === 'hk' && p.contact && p.combo > 2 && t % 4 < 2 ? { y: -1, hp: 1 } : {}; // prettier-ignore
+      });
+      if (top < 4) thin.push(a + ' ' + top);
+    }
+    check('from the knees: heavy, heavy, launcher, for everybody', !thin.length, thin.join());
+  }
 }
 process.exit(bad ? 1 : 0);

@@ -8,6 +8,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { toonify } from './toon.js';
 import { Stage } from './stage.js';
+import { People } from './people.js';
 import { FX, Trail } from './fx.js';
 import { extras } from './outcome.js';
 import { Scabbard } from './victory.js';
@@ -468,8 +469,8 @@ export class View {
     this.size();
   }
   async load(onProgress) {
-    const names = [...ORDER, 'dolgor', 'boy', 'khaan', 'props'],
-      total = 54.1e6,
+    const names = [...ORDER, 'dolgor', 'boy', 'khaan', 'props', 'people'],
+      total = 57.1e6,
       got = {};
     const L = new GLTFLoader();
     this.frames = await (await fetch('assets/frames.json')).json();
@@ -509,7 +510,9 @@ export class View {
     );
     this.props = {};
     for (const o of [...this.assets.props.scene.children]) this.props[o.name] = o;
+    this.folk = new People(this.assets.people.scene);
     this.stage = new Stage(this.scene, this.props, this.low);
+    this.stage.folk = this.folk;
     this.fx = new FX(this.scene, this.low);
     this.brute = new Brute(this);
     onProgress(1);
@@ -987,6 +990,11 @@ export class View {
         a.play(own ? own[0] : this.pose ? this.pose(p) : p.clip, own ? own[1] : p.f, bl);
       }
       this.brute.body(a, p); // bounce and skid
+      if (p.spun || a.spin) {
+        // thrown up by a punish: once round on the way
+        a.spin = p.spun && this.amp ? 1 : 0;
+        a.pivot.rotation.y = Math.PI / 2 + a.spin * 6.283 * (1 - (1 - Math.min(1, p.f / 30)) ** 2);
+      }
       const sh = p.state === 'guard' ? 0.016 : a.shiver || 0,
         j =
           p.stop > 0 && !/^(idle|walk|cine|grab)/.test(p.state) && (p.state !== 'attack' || p.c.armour)
@@ -1465,6 +1473,12 @@ export class View {
     }
   }
   // ---- camera
+  /** the picture goes dark behind the fighters for a moment (js/callout.js) */
+  inkAt(x, y, k) {
+    this.inkK = k;
+    this.burst.material.uniforms.c.value.set('#ff6a3a');
+    this.burst.position.set(x, y, -1.4);
+  }
   camera(dt) {
     const asp = this.cam.aspect,
       P = _v1.copy(this.camP),
@@ -1552,6 +1566,11 @@ export class View {
       P.set(Math.sin(t * 0.08) * 2.4, 1.7, 8.4);
       T.set(Math.sin(t * 0.08) * 1.2, 2.3, -4);
       k = 0.03;
+    }
+    if (this.inkK > 0) {
+      if (this.mode !== 'fight' || (this.inkK -= dt * 1.5) <= 0) this.inkK = 0;
+      dim = Math.max(dim, Math.min(0.72, this.inkK * 1.8));
+      br = Math.max(br, this.amp * Math.min(0.24, this.inkK * 0.5));
     }
     const lens = this.mode === 'cut' && this.shot?.at ? this.shot : null; // a directed shot: js/cine.js moves the camera
     if (lens) {

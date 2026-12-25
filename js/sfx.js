@@ -203,6 +203,25 @@ export const SYNTH = {
     S.noise(t, 0.28, 420, 70, 0.5, 0.95 * v, 'bandpass', o);
     grit(S, t + 0.04, 14, 0.6, 0.28 * v, o);
   },
+  // ---- somebody was read (js/callout.js)
+  /** counter: a blade that meets a blade, short and sharp */
+  counter(S, t, v, o) {
+    click(S, t, 0.8 * v, o, 7600);
+    S.noise(t, 0.035, 5200, 2400, 0.9, 0.9 * v, 'bandpass', o);
+    ring(S, t, 0.42, rnd(2050, 2250), 0.17 * v, o, [1, 1.41, 2.27, 3.62]);
+    S.noise(t + 0.045, 0.05, 3300, 1500, 1.6, 0.5 * v, 'bandpass', o);
+    thud(S, t, 0.12, 120, 0.4 * v, o);
+  },
+  /** punish: the great drum of a camp, struck once, and wood that breaks on top of it */
+  punish(S, t, v, o) {
+    click(S, t, 0.7 * v, o, 3000);
+    for (let i = 0; i < 4; i++) S.noise(t + i * i * 0.009, 0.05, rnd(900, 2600), 380, 1.8, (0.95 - i * 0.16) * v, 'bandpass', o);
+    skin(S, t + 0.012, 1.15, 47, 1.15 * v, o);
+    S.tone(t, 0.8, 74, 27, 1.1 * v, 'sine', o, 0.004);
+    S.noise(t + 0.01, 0.42, 420, 60, 0.6, 0.85 * v, 'lowpass', o);
+    skin(S, t + 0.16, 0.7, 52, 0.4 * v, o);
+    ring(S, t, 0.7, 640, 0.09 * v, o, [1, 1.52, 2.44]);
+  },
   // ---- weight: what is felt under a blow, and what the ground, the armour and the air do about it
   sub_l(S, t, v, o) {
     S.tone(t, 0.2, 92, 40, 0.75 * v, 'sine', o);

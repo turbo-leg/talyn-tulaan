@@ -59,6 +59,8 @@ say(2, () => (l) => ({ x: -l.F.p[0].face, y: l.g ? -1 : 0 }), 'Blows from the ai
 say(3, () => { let n = 0; return (l) => (l.g ? {} : n++ % 40 < 3 ? { th: 1 } : { x: 1 }); }, 'turn orange'); // prettier-ignore
 say(5, () => { let n = 0; return () => (n++ % 90 < 3 ? { lp: 1 } : {}); }, 'Too late'); // prettier-ignore
 say(9, () => { let n = 0; return () => (n++ % 200 === 60 ? { wi: 1 } : {}); }, 'Too early'); // prettier-ignore
+say(12, () => (l) => ({ x: -l.F.p[0].face }), 'Too late');
+say(12, () => { let n = 0; return (l) => (Math.abs(l.F.p[0].x - l.F.p[1].x) > 1.1 ? { x: 1 } : n++ % 30 < 3 ? { lk: 1 } : {}); }, 'Too early'); // prettier-ignore
 say(10, () => (l) => ({ x: -l.F.p[0].face }), 'do not block');
 // the friendly fight is friendly: somebody who walks up and presses single, slow buttons wins most of the time
 for (const [name, b] of [
