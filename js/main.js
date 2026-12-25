@@ -99,7 +99,7 @@ init({
 
 function show(id) {
   G.screen = id;
-  if (id !== 'hud') view.brute?.clear(); // nothing of the fight stays behind
+  if (id !== 'hud' && id !== 'win') view.brute?.clear(); // nothing of the fight stays behind
   if (id !== 'win') out.stop();
   cine.bars(id === 'cut');
   if (id !== 'cut') cine.clear();
@@ -551,11 +551,13 @@ const levelAct = (d) => [
   },
   { stay: 1, label: () => `${t('level')}: ${t(['easy', 'normal', 'hard'][G.level])}` },
 ];
-const chName = (i) => (SAGA[i].n ? tx(SAGA[i].n) : L ? `${i + 1}${t('chapter')}` : `${t('chapter')} ${i + 1}`),
-  nine = (n) =>
+const chName = (i) => (SAGA[i].n ? tx(SAGA[i].n) : L ? `${num(i)}${t('chapter')}` : `${t('chapter')} ${num(i)}`),
+  nine = (ch) =>
     `<div class="nine">${SAGA.slice(0, 9)
-      .map((_, i) => `<i class="${i < n ? 'f' : ''}"></i>`)
+      .map((_, i) => `<i class="${i < tied(ch) ? 'f' : ''}"></i>`)
       .join('')}</div>`;
+/** how many of the nine nights are behind you when chapter ch begins */
+const tied = (ch) => (ch > 0 ? parseInt(num(ch), 10) - (typeof num(ch) === 'number' && num(ch) < 10 ? 1 : 0) : 0);
 function newStory() {
   G.S = { me: G.p[0], ch: 0, got: [], met: [], flags: {} };
   save.set(G.S);
@@ -646,7 +648,7 @@ function rules() {
     noWind: f.noWind,
     hp: [(G.carry ?? 1) * (1 + 0.12 * has('curd') + (S.flags.boy === 'no' ? 0.08 : 0)), (f.foeHp ?? 1) * (S.ch < 2 ? 0.9 : 1)],
     dmg: [1 + 0.08 * has('fat'), (f.foeDmg ?? 1) * [0.72, 0.88, 1.06][G.level]],
-    st: [Math.min(9, 4 + 2 * has('hair') + (S.ch === 8 && S.flags.box ? 3 : 0) + (G.half ? 9 : 0)), f.foeSt ?? 4],
+    st: [Math.min(9, 4 + 2 * has('hair') + (num(S.ch) === 9 && S.flags.box ? 3 : 0) + (G.half ? 9 : 0)), f.foeSt ?? 4],
     floor: 3 + has('bone'),
     regen: has('bone') ? 150 : 300,
     meter: Math.min(300, 100 * has('milk') + (S.flags.boy === 'yes' ? 50 : 0)),
@@ -958,10 +960,12 @@ function impact(e, heavy) {
   if (o === 'tomor') snd.play('armor', heavy ? 1 : 0.6, p);
   else if (o === 'mangas') snd.play('hide', heavy ? 0.9 : 0.5, p);
   else if (o === 'tselmeg') snd.play('jingle', heavy ? 0.8 : 0.5, p);
+  if (o === 'zairan' && heavy) snd.play('plates', 0.5, p);
+  if (e.fx === 'void') snd.play('hollow', heavy ? 0.7 : 0.4, p);
   if (heavy && Math.random() < 0.75) snd.play('ow_' + o, 0.8, p, 0.03);
 }
 /** clothes and armour move with the fighter */
-const wear = (p, v) => snd.play({ tomor: 'plates', tselmeg: 'jingle', erkhem: 'silk' }[p.id], v, X(p));
+const wear = (p, v) => snd.play({ tomor: 'plates', tselmeg: 'jingle', erkhem: 'silk', zairan: 'strips' }[p.id], v, X(p));
 const GROUND = {
   naadam: 'step_grass',
   orkhon: 'step_grass',
@@ -972,6 +976,7 @@ const GROUND = {
   home: 'step_grass',
 };
 function step(id, v = 1, pan = 0) {
+  if (id === 'zairan') return snd.play('strips', v * 0.12, pan); // nobody hears him walk
   if (id === 'salkhi') {
     snd.play('hoof', v * 0.5, pan);
     snd.play('hoof', v * 0.35, pan, 0.09);
@@ -1041,7 +1046,7 @@ function onEvent(e) {
       if (e.end) {
         snd.play('slam');
         snd.play(e.fx === 'spirit' ? 'bolt' : 'punch_h');
-        if (e.p.id !== 'erkhem') snd.play('cheer', 0.8, 0, 0.25); // the field goes quiet
+        if (!/^(erkhem|zairan)$/.test(e.p.id)) snd.play('cheer', 0.8, 0, 0.25); // the field goes quiet
       }
       combo(e.p.idx, e.n);
       break;
@@ -1116,6 +1121,22 @@ function onEvent(e) {
     case 'vanish':
       snd.play('vanish', 1, X(e));
       break;
+    case 'hollow':
+      snd.play('hollow', 1.1, X(e));
+      break;
+    case 'into':
+      snd.play('hush', 0.9, X(e));
+      break;
+    case 'outof':
+      snd.play('opens', 0.7, X(e));
+      break;
+    case 'unheard':
+      snd.play('hush', 1.2, X(e));
+      snd.play('stomp', 0.35, X(e), 0.12);
+      break;
+    case 'cost':
+      snd.play('strand', 0.35, X(e));
+      break;
     case 'dash':
       snd.play('cloth', 0.9, X(e));
       if (e.p) {
@@ -1158,6 +1179,7 @@ function onEvent(e) {
       if (e.p.id === 'tselmeg') snd.play('jingle', 1, 0, 0.1);
       if (e.p.id === 'salkhi') snd.play('neigh', 1, 0, 0.12);
       if (e.p.id === 'mangas' && e.lv > 1) snd.play('roar', 0.7, 0, 0.15);
+      if (e.p.id === 'zairan') snd.play('hush', 1, 0, 0.05);
       const s = $('#sup');
       s.className = 'big' + (e.p.idx ? ' r' : '');
       s.style.setProperty('--c', e.p.c.color);
@@ -1183,7 +1205,7 @@ function onEvent(e) {
       announce(t(F.opt.survive ? 'survived' : e.draw ? 'draw' : 'time'), 1200, '', 'low');
       break;
     case 'win':
-      announce(`${tx(e.p.c.name)} ${t('wins')}`, 1500, '', 'low');
+      if (!out.k?.fin) announce(`${tx(e.p.c.name)} ${t('wins')}`, 900, '', 'low');
       break;
   }
 }
@@ -1236,10 +1258,11 @@ function result(w) {
     out.stop();
     return G.coach.over(w);
   }
-  if (G.demo) {
+  const end = () => {
     G.demo = 0;
-    return title();
-  }
+    title();
+  };
+  if (G.demo) return out.finish(w, [['menu', end]]);
   const acts = me
     ? w === 0
       ? [
@@ -1649,7 +1672,8 @@ function tick() {
   view.events(F, onEvent);
   out.tick(F);
   if (F.phase === 'over') roundOver();
-  if (F) {
+  if (F && !out.res) {
+    // a match that has just ended belongs to js/victory.js from this very step
     view.sync(F);
     hud();
   }
@@ -1674,7 +1698,7 @@ function frame(now) {
     view.idleActors(dt);
     if (!document.hidden && !$('#over').classList.contains('on')) tickCut(dt);
   }
-  view.render(dt);
+  if (!out.still) view.render(dt); // behind a poster there is nothing to draw
 }
 texts();
 $('#loadT').textContent = t('loading');

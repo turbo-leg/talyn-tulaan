@@ -297,6 +297,100 @@ export const SYNTH = {
     S.noise(t, 0.26, 2600, 6800, 5, 0.3 * v, 'bandpass', o);
     ring(S, t + 0.16, 0.9, 2350, 0.075 * v, o, [1, 1.5, 2.32, 3.1]);
   },
+  // ---- the last sound of a match: each stands alone in the quiet, so each has an edge, a body and a tail
+  scabbard(S, t, v, o) {
+    // the point finds the mouth
+    S.noise(t, 0.02, 3400, 2200, 3, 0.4 * v, 'bandpass', o);
+    S.tone(t, 0.07, 610, 480, 0.16 * v, 'triangle', o);
+    ring(S, t + 0.004, 0.5, 2740, 0.03 * v, o, [1, 1.49, 2.3]);
+  },
+  slide(S, t, v, o) {
+    // steel going home along lacquered wood: slow, then slower
+    const x = S.x,
+      s = x.createBufferSource(),
+      f = x.createBiquadFilter(),
+      a = x.createGain();
+    s.buffer = S.nb;
+    s.loop = true;
+    f.type = 'bandpass';
+    f.Q.value = 3.5;
+    f.frequency.setValueAtTime(5200, t);
+    f.frequency.exponentialRampToValueAtTime(1900, t + 0.6);
+    a.gain.setValueAtTime(0.0001, t);
+    a.gain.linearRampToValueAtTime(0.2 * v, t + 0.12);
+    a.gain.linearRampToValueAtTime(0.13 * v, t + 0.45);
+    a.gain.exponentialRampToValueAtTime(0.0008, t + 0.62);
+    s.connect(f).connect(a).connect(o);
+    s.start(t, R());
+    s.stop(t + 0.65);
+    ring(S, t + 0.05, 0.6, 3180, 0.014 * v, o, [1, 1.5]);
+  },
+  sheathed(S, t, v, o) {
+    // the click
+    click(S, t, 0.9 * v, o, 6400);
+    S.noise(t + 0.003, 0.03, 2600, 1500, 1.6, 0.8 * v, 'bandpass', o);
+    S.tone(t, 0.06, 1180, 820, 0.3 * v, 'square', o);
+    thud(S, t + 0.004, 0.16, 104, 0.7 * v, o);
+    ring(S, t + 0.006, 2.4, 1870, 0.085 * v, o, [1, 1.502, 2.32, 3.9]);
+    S.tone(t + 0.01, 1.3, 58, 38, 0.5 * v, 'sine', o, 0.01);
+  },
+  stamp(S, t, v, o) {
+    thud(S, t, 0.95, 29, 1.5 * v, o);
+    S.noise(t, 0.06, 1500, 300, 0.7, 1.0 * v, 'bandpass', o);
+    S.noise(t + 0.01, 0.5, 260, 45, 0.6, 1.0 * v, 'lowpass', o);
+    for (let i = 0; i < 5; i++) S.noise(t + 0.05 + i * i * 0.016, 0.04, rnd(600, 2000), 280, 2.2, 0.55 * v, 'bandpass', o);
+    grit(S, t + 0.25, 12, 1.1, 0.24 * v, o);
+  },
+  arrowfall(S, t, v, o) {
+    click(S, t, 0.7 * v, o, 3200);
+    thud(S, t, 0.34, 62, 1.1 * v, o);
+    S.noise(t, 0.06, 1100, 260, 0.8, 0.8 * v, 'bandpass', o);
+    for (let i = 0; i < 11; i++)
+      S.tone(t + 0.015 + i * 0.034, 0.034, 214 - i * 3, 200 - i * 3, 0.2 * v * (1 - i / 11), i % 2 ? 'triangle' : 'sine', o); // the shaft shivers
+  },
+  onebeat(S, t, v, o) {
+    skin(S, t, 1.9, 47, 1.35 * v, o);
+    click(S, t, 0.35 * v, o, 1200);
+    S.noise(t, 0.07, 900, 240, 0.7, 0.7 * v, 'bandpass', o);
+    S.tone(t + 0.05, 2.2, 98, 92, 0.11 * v, 'sine', o, 0.7); // and something hums the note back
+    S.tone(t + 0.05, 2.2, 103.5, 97, 0.09 * v, 'sine', o, 0.9);
+  },
+  wings(S, t, v, o) {
+    [0, 0.13, 0.25, 0.36, 0.47].forEach((d, i) => {
+      S.noise(t + d, 0.1, 480, 1300, 1.1, (0.4 - i * 0.05) * v, 'bandpass', o);
+      S.noise(t + d + 0.05, 0.05, 1900, 900, 1.4, 0.13 * v, 'bandpass', o);
+    });
+  },
+  oneclap(S, t, v, o) {
+    // two big dry palms, once, and the field gives it back
+    click(S, t, 1.0 * v, o, 3600);
+    S.noise(t, 0.05, 1500, 700, 0.9, 1.3 * v, 'bandpass', o);
+    S.noise(t + 0.004, 0.022, 3800, 2600, 1.2, 0.8 * v, 'bandpass', o);
+    thud(S, t, 0.2, 96, 0.8 * v, o);
+    S.noise(t + 0.24, 0.12, 1100, 600, 1.2, 0.14 * v, 'bandpass', o);
+    S.noise(t + 0.43, 0.12, 900, 500, 1.2, 0.07 * v, 'bandpass', o);
+    S.tone(t + 0.01, 1.2, 52, 38, 0.5 * v, 'sine', o, 0.01);
+  },
+  jaws(S, t, v, o) {
+    click(S, t, 1.0 * v, o, 2300);
+    S.noise(t, 0.035, 1300, 620, 2.4, 1.1 * v, 'bandpass', o);
+    S.noise(t + 0.018, 0.03, 2100, 900, 2.2, 0.7 * v, 'bandpass', o); // the other row of teeth
+    thud(S, t, 0.5, 40, 1.2 * v, o);
+    throat(S, t + 0.12, 1.5, 44, 0.24 * v, o, [240, 610, 1400]);
+  },
+  pour(S, t, v, o) {
+    // a thin thread of tea on hard ground, that thins out and ends in drops
+    S.noise(t, 0.62, 2300, 1300, 1.8, 0.4 * v, 'bandpass', o);
+    for (let i = 0; i < 16; i++)
+      S.tone(t + (i / 16) ** 0.8 * 0.75, 0.035, rnd(420, 900), rnd(900, 1700), 0.07 * v * (1 - i / 26), 'sine', o);
+  },
+  lastdrop(S, t, v, o) {
+    // one drop into a full bowl, in a quiet room
+    S.tone(t, 0.05, 620, 1500, 0.34 * v, 'sine', o);
+    S.tone(t + 0.045, 0.22, 1320, 1240, 0.13 * v, 'sine', o);
+    ring(S, t, 1.9, 940, 0.05 * v, o, [1, 2.71, 5.1]);
+    S.tone(t, 1.5, 54, 40, 0.42 * v, 'sine', o, 0.03);
+  },
   falcon(S, t, v, o) {
     for (const [d, f] of [
       [0, 3100],
@@ -589,6 +683,39 @@ export const SYNTH = {
       S.noise(t + i * 0.028 * rnd(0.7, 1.3), 0.09, rnd(2400, 3800), rnd(1500, 2300), 2.4, 0.2 * v * rnd(0.5, 1), 'bandpass', o);
     S.noise(t, 0.2, 1300, 700, 0.8, 0.12 * v, 'bandpass', o);
   },
+  hollow(S, t, v, o) {
+    // a beat on a drum without a skin: the hoop knocks, the bottom drops out of it, and then it breathes in
+    click(S, t, 0.3 * v, o, 1100);
+    [1, 2.3].forEach((m, i) => S.tone(t, 0.09, 96 * m, 82 * m, (0.5 * v) / (1 + i), 'triangle', o));
+    S.tone(t, 0.5, 74, 34, 0.9 * v, 'sine', o);
+    S.noise(t, 0.1, 340, 120, 0.8, 0.6 * v, 'bandpass', o);
+    for (let i = 0; i < 6; i++) S.noise(t + 0.12 + i * 0.07, 0.1, 260 + i * 70, 330 + i * 90, 3, 0.07 * v * (i + 1), 'bandpass', o);
+  },
+  hush(S, t, v, o) {
+    // everything is drawn away, faster and faster, and then there is nothing
+    for (let i = 0; i < 9; i++) S.noise(t + i * 0.06, 0.09, 180 * 1.32 ** i, 230 * 1.32 ** i, 2.4, 0.045 * v * (i + 1), 'bandpass', o);
+    S.tone(t, 0.56, 41, 88, 0.34 * v, 'sine', o);
+    S.tone(t + 0.62, 0.7, 31, 28, 0.6 * v, 'sine', o);
+  },
+  opens(S, t, v, o) {
+    thud(S, t, 0.9, 27, 1.15 * v, o);
+    S.noise(t, 0.34, 300, 60, 0.6, 0.9 * v, 'lowpass', o);
+    throat(S, t + 0.03, 0.55, 44, 0.3 * v, o, [240, 520, 1100]);
+    grit(S, t + 0.05, 9, 0.5, 0.2 * v, o);
+  },
+  strips(S, t, v, o) {
+    for (let i = 0; i < 5; i++)
+      S.noise(t + i * 0.034 * rnd(0.7, 1.3), 0.11, rnd(900, 1700), rnd(500, 900), 1.5, 0.22 * v * rnd(0.5, 1), 'bandpass', o);
+  },
+  hey_zairan(S, t, v, o) {
+    // no voice in it: a breath that was not his to let go
+    S.noise(t, 0.3, 720, 430, 1.6, 0.42 * v, 'bandpass', o);
+    S.noise(t + 0.03, 0.26, 1900, 1200, 2.2, 0.16 * v, 'bandpass', o);
+  },
+  ow_zairan(S, t, v, o) {
+    S.noise(t, 0.12, 1300, 2600, 2, 0.34 * v, 'bandpass', o);
+    S.noise(t + 0.1, 0.16, 620, 380, 1.4, 0.24 * v, 'bandpass', o);
+  },
   hey_erkhem(S, t, v, o) {
     // half a word, through the nose that was broken twice
     throat(S, t, 0.17, 122, 0.44 * v, o, [600, 1010, 2250]);
@@ -617,6 +744,10 @@ export const GAIN = {
   hairwind: 2.6,
   rope: 1.8,
   silk: 3.2,
+  strips: 2.6,
+  hollow: 1.1,
+  hush: 1.3,
+  opens: 0.95,
   plant: 0.85,
   cloth: 3.4,
   bow_draw: 9,
@@ -651,6 +782,13 @@ export const GAIN = {
   horn: 1.3,
   ui_move: 1.4,
   roar: 1.15,
+  scabbard: 3,
+  slide: 3.6,
+  wings: 4.5,
+  pour: 2,
+  stamp: 0.75,
+  onebeat: 0.7,
+  arrowfall: 0.85,
 };
 export const MIX = [
   [/^step_heavy/, 0.55],

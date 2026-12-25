@@ -10,9 +10,11 @@ import { toonify } from './toon.js';
 import { Stage } from './stage.js';
 import { FX, Trail } from './fx.js';
 import { extras } from './outcome.js';
+import { Scabbard } from './victory.js';
 import { Granny } from './dolgor.js';
 import { Keeper } from './suren.js';
 import { Hands } from './erkhem.js';
+import { Hollow } from './zairan.js';
 import { Brute } from './brute.js';
 import { Wear } from './wear.js';
 import { CHARS, ORDER, CINE } from './data.js';
@@ -140,19 +142,27 @@ export class Actor {
     if (id === 'suren') this.seated(false);
     if (id === 'suren') this.kit = new Keeper(this); // her rope, her pole, and what the ground does
     if (id === 'erkhem') this.kit = new Hands(this); // his hands hold whoever he throws
+    if (id === 'tomor') this.scab = new Scabbard(this);
+    if (id === 'zairan') {
+      this.kit = new Hollow(this); // what is in his drum, what comes out of the ground, and his shadow
+      this.seated(false);
+    }
   }
   /** the cloth of a long deel cannot be bent from standing to sitting: he has a second lap, and shows one or the other.
    *  Süren has two: on is 'kneel' for a single knee on the ground, anything else that is true for crossed legs */
   seated(on, no) {
     if (this.lap === on && !no) return;
     this.lap = on;
+    if (this.id === 'zairan') [on, no] = this.kit.lay(on, no);
     const hide = !on
       ? /^lap/
       : this.id === 'khaan'
         ? /^(skirt|lining|wisp|boot|sole|trouser)$/
-        : on === 'kneel'
-          ? /^(skirt|panel|trouser|lapS)$/
-          : /^(skirt|panel|trouser|boot|sole|lapK)$/;
+        : this.id === 'zairan'
+          ? /^(skirt|lining|boot|sole|trouser|t[012w]|bell)$/
+          : on === 'kneel'
+            ? /^(skirt|panel|trouser|lapS)$/
+            : /^(skirt|panel|trouser|boot|sole|lapK)$/;
     this.model.traverse((o) => {
       if (!o.isMesh || o.userData.ink) return;
       const n = o.material.name,
@@ -307,6 +317,7 @@ export class Actor {
       }
     }
     m.updateMatrixWorld(true);
+    this.scab?.step();
   }
   at(k, v = V()) {
     return this.pt[k].getWorldPosition(v);
@@ -393,6 +404,16 @@ const SHOTS = {
     [158, 0.6, 1.1, 2.7, 0.55, 1.0],
     [190, 1.1, 0.95, 2.9, 1.0, 0.95],
   ],
+  // his face, then the hole, close; then far away, because something is standing behind him
+  zairan: [
+    [0, 1.0, 1.2, 3.8, 0.55, 1.2],
+    [18, 0.25, 1.62, 1.75, 0.12, 1.55],
+    [68, 0.9, 0.95, 5.2, 0.6, 1.35],
+    [90, 0.5, 0.75, 7.6, 0.55, 2.0],
+    [148, 1.5, 0.5, 5.4, 0.9, 1.5],
+    [166, 1.9, 0.9, 4.0, 0.9, 0.75],
+    [190, 0.5, 1.35, 3.2, 0.15, 1.4],
+  ],
   mangas: [
     [0, 1.4, 1.2, 4.0, 0.6, 1.4],
     [18, 2.8, 0.7, 2.8, 0.9, 1.6],
@@ -449,7 +470,7 @@ export class View {
   }
   async load(onProgress) {
     const names = [...ORDER, 'dolgor', 'boy', 'khaan', 'props'],
-      total = 45.6e6,
+      total = 54.1e6,
       got = {};
     const L = new GLTFLoader();
     this.frames = await (await fetch('assets/frames.json')).json();
@@ -603,8 +624,8 @@ export class View {
       this.fan.tt = 0;
     }
   }
-  clearProj() {
-    this.brute?.clear();
+  clearProj(ground) {
+    ground ? this.brute.settle() : this.brute?.clear();
     (this.guests || []).forEach((w) => w.g.removeFromParent());
     this.guests = [];
     this.falconPass?.g.removeFromParent();
@@ -960,7 +981,7 @@ export class View {
                   : p.state === 'grab' || p.state === 'thrown' || p.state === 'cine'
                     ? 4
                     : 7;
-      if (/^(salkhi|dolgor|suren|erkhem)$/.test(p.id) && F.phase === 'intro' && F.round === 1 && F.pt < a.fd.intro.n)
+      if (/^(salkhi|dolgor|suren|erkhem|zairan)$/.test(p.id) && F.phase === 'intro' && F.round === 1 && F.pt < a.fd.intro.n)
         a.play('intro', F.pt, 6);
       else {
         const own = this.brute.clip(p);
@@ -1577,7 +1598,7 @@ export class View {
     if (mine?.roll) this.cam.rotateZ(mine.roll);
     if (aim?.roll) this.cam.rotateZ(aim.roll);
     if (lens?.roll) this.cam.rotateZ(lens.roll);
-    this.setLens(lens?.fov || 30, lens?.lift || 0);
+    this.setLens(lens?.fov || aim?.fov || 30, lens?.lift || 0);
     const D = this.dim.material;
     D.opacity += (dim - D.opacity) * 0.25;
     this.dim.visible = D.opacity > 0.01;

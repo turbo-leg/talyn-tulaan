@@ -31,6 +31,7 @@ const FACE = {
   tselmeg: 1.62,
   suren: 1.7,
   erkhem: 1.72,
+  zairan: 1.66,
   mangas: 1.86,
   salkhi: 1.62,
   boy: 1.14,
@@ -7362,6 +7363,11 @@ const ID = (id) => id.replace(/--.*/, '');
 export function scene(id, x) {
   x = { ...x, y: FACE[x.me] || 1.6, k: x.me === 'salkhi' ? 1.35 : x.me === 'mangas' ? 1.2 : 1, oy: FACE[x.op] || 1.6 };
   id = ID(id);
+  // the night at the edge of the waste has no pictures of its own yet: the two of them, as before any other fight
+  if (!SCENES[id] && /^saga_8[yz]_[01z]$/.test(id)) {
+    const by = staged(x, true);
+    return id.endsWith('_0') ? by.arrive : by.speak(id === 'saga_8y_z' ? 0 : 1);
+  }
   return SCENES[id] ? SCENES[id](x) : TALE[id] ? tale(id, x) : [seat(x.n || 0)];
 }
 
@@ -7466,6 +7472,37 @@ const ENTER = {
       ease: 'lin',
       fov: 34,
       fit: null,
+      w: 0.6,
+    },
+  }),
+  // his back, and the drum. Nobody has said anything. Then his head comes round, further than it should
+  zairan: (x, a, d) => ({
+    set: x.stage,
+    cast: { a: { ...a, x: 0, z: 0, yaw: R * d, do: 'intro', tt: 8, rate: 0.62, pf: d, turn: 0, gaze: null } },
+    build(s) {
+      s.sfx('hush', 0.8);
+      s.wind = 0;
+      s.stage.speed = 0.12;
+    },
+    run(s) {
+      // the head snaps round at frame 40 of that clip
+      if (s.a.a.tt >= 36 && !s.hit) {
+        s.hit = 1;
+        s.sfx('hollow', 0.8);
+      }
+    },
+    cam: {
+      p: [
+        [0.35 * d, 1.35, 3.9],
+        [0.1 * d, 1.6, 2.8],
+      ],
+      t: [
+        [0, 1.25, 0],
+        [0, 1.56, 0],
+      ],
+      ease: 'lin',
+      fov: 34,
+      fit: 'a',
       w: 0.6,
     },
   }),

@@ -38,5 +38,9 @@
   "erkhem": {
     "voice_id": "",
     "description": "A Mongolian man of thirty-eight, a champion wrestler. Dark, dry baritone with grit in it, loud without shouting, used to being heard across a field. Proud, blunt, a little mocking, never clowning. Short sentences with a full stop after each one. Studio quality."
+  },
+  "zairan": {
+    "voice_id": "",
+    "description": "A Mongolian man of about sixty, once a teacher. Soft, low, unhurried voice with a little breath in it, close to the microphone, courteous, almost kind. No growl, no whisper, no menace put on: he sounds as if he were calming a child, and there is nobody behind the kindness. Long even pauses. Studio quality."
   }
 }

@@ -129,7 +129,7 @@ const LEFT = {
 /** no ladle in the hand: it lies on the floor, or it is tucked away */
 const DROPPED = { sink: 24, knee: 0, lose: 0 },
   TUCKED = { win: 70 };
-const CALM = { knee: 0.16, sink: 0.3, lose: 0.2, win: 0.35, timeup: 0.4, listen: 0.05 };
+const CALM = { vic: 0.04, knee: 0.16, sink: 0.3, lose: 0.2, win: 0.35, timeup: 0.4, listen: 0.05 };
 
 const STILL = 42, // the frame of The Wind I Kept at which her hands open (js/data.js)
   DARK = { key: ['#c98f6a', 1.0], hemi: ['#6d5a86', '#1c1230', 0.8], lamp: 0.9 };

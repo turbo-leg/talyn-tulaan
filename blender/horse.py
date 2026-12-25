@@ -4,7 +4,7 @@ fl fr hl hr hooves as (forward, left, up) offsets from where they stand; a value
 Xa hoof pitch; j jaw; yaw turns the whole animal."""
 import bpy, math, json, os, numpy as np
 from kit import *
-import outcome
+import outcome, vic
 from moves import R_, Rz, Rx, Ry, W, nrm, fr, slerp, solve_track, life, q_from
 HZ=1.13; HY=.40; CY=-.36
 eul=lambda e:Rz(-e[0])@Rx(e[1])@Ry(-e[2])
@@ -178,7 +178,7 @@ def clips():
     clip('sup3',[(0,{},'l'),(6,X(hp=(-.08,0,-.04),n=(0,-34,0),j=10),'s'),(9,hb,'x'),(16,hb,'l'),(44,{},'s')],44,(9,5))
     ck=[(0,hb,'l'),(12,X(hp=(0,0,-.10),n=(0,40,0)),'s'),(24,X(hp=(.02,0,.04),b=(0,-20,0),n=(0,-40,0),j=14),'o'),(36,X(yaw=196,hp=(0,0,-.06),n=(20,6,0)),'s'),(43,hk_,'x'),(50,hk_,'l'),(62,X(yaw=196,hp=(0,0,-.06),n=(40,-10,0)),'s'),(76,X(yaw=380,hp=(0,0,-.12),n=(0,10,0)),'s'),(88,X(yaw=380,hp=(.05,0,0)),'s'),(124,X(yaw=380,hp=(.05,0,0)),'l'),(134,{**rear,'yaw':380,'b':(0,-60,0)},'s'),(144,{**st2,'yaw':380,'hp':(.06,0,-.16)},'x'),(164,{**st2,'yaw':380,'hp':(.06,0,-.12)},'l'),(190,X(yaw=380),'s')]
     clip('cine',ck,190,extra=lambda f,p:gal(f-88,p,12,.46) if 88<=f<=124 else None)
-    outcome.mare(clip,cr,rear,lie,gait)
+    outcome.mare(clip,cr,rear,lie,gait); vic.mare(clip,cr,rear,gait)
     return C,FD
 
 def spring4(name,out,fd):

@@ -27,7 +27,7 @@ if __name__=='__main__':
         pb(2); check('a gamepad gets gamepad buttons',pg.evaluate("[...document.querySelectorAll('#coach .chip .cap')].map(b=>b.textContent).join(' ')")=='X Y A B',pg.evaluate("[...document.querySelectorAll('#coach .chip .cap')].map(b=>b.textContent).join(' ')"))
         snap(pg,'out/pad.jpg'); pb(8); check('and View skips',head()=='3/13',head()); pg.evaluate("TT.G.auto=1;navigator.getGamepads=()=>[]"); pg.keyboard.press('x'); pg.evaluate("TT.title()")
         # -- every trial of every fighter through the keyboard; then the demonstration of one
-        for c in ('khuder','nomin','tomor','tselmeg','salkhi','erkhem','mangas'):
+        for c in ('khuder','nomin','tomor','tselmeg','salkhi','erkhem','zairan','mangas'):
             pg.evaluate("c=>{B.startTrial(c,0)}",c); n=0; last=None
             for t in range(6000):
                 s=pg.evaluate('''()=>{const F=TT.F;if(document.querySelector('#over').classList.contains('on'))return{end:1};const n=document.querySelector('#coach .n').textContent;

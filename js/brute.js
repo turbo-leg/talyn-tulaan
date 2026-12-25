@@ -6,6 +6,7 @@ import { PAL } from './stage.js';
 import { AT, RAGS, Wear, prepare } from './wear.js';
 import { Wraiths } from './wraith.js';
 import { quiet, settles } from './erkhem.js';
+import { hush, shuts } from './zairan.js';
 const R = Math.random,
   clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)),
   out = (t) => 1 - (1 - clamp(t)) ** 3,
@@ -274,6 +275,22 @@ export class Brute {
     Object.assign(this.k, { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, r: 0, vr: 0 });
     this.frozen = false; // js/outcome.js stops the clock for a last blow
   }
+  /** the fight is over but the place is still in the picture: nothing swings or sinks any more, the broken ground stays */
+  settle() {
+    this.reset();
+    this.line.visible = false;
+    this.st.wave.value.w = this.st.pull.value.y = this.st.sag = this.st.sagged = 0;
+    this.st.hemi.intensity = this.st.hemiI;
+    this.st.key.intensity = this.st.keyI;
+  }
+  /** no slab stands between us and somebody at x */
+  open(x) {
+    for (let i = 0; i < this.slabs.used; i++) {
+      const q = this.slabs.L[i];
+      q.t = q.n;
+      if (q.z > -0.1 && Math.abs(q.x - x) < 2.6) this.slabs.put(q, 0, -50, 0, 0, 0, 0, 0, 0, 0);
+    }
+  }
   /** the ground, the air and the clothes as they were. Between rounds, fights, scenes and menus */
   clear() {
     this.reset();
@@ -535,7 +552,7 @@ export class Brute {
   }
   /** nothing moves now, not even the grass */
   get still() {
-    return this.hold > 0 || (this.frozen && /^(tomor|suren|hush|erkhem)$/.test(this.fin?.id));
+    return this.hold > 0 || (this.frozen && /^(tomor|suren|hush|erkhem|zairan)$/.test(this.fin?.id));
   }
 
   // ---------- events of the fight
@@ -1094,6 +1111,9 @@ export class Brute {
       case 'erkhem':
         quiet(this, f);
         break;
+      case 'zairan':
+        hush(this, f);
+        break;
       case 'mangas':
         this.sagV = 1.6;
         this.say('sag', 1, p.x);
@@ -1220,6 +1240,9 @@ export class Brute {
       case 'erkhem':
         settles(this, f);
         break;
+      case 'zairan':
+        shuts(this, f);
+        break;
       case 'mangas':
         this.crater(x, 1.4, 11);
         this.drain(x, 0.3, f.p, 26);
@@ -1231,9 +1254,18 @@ export class Brute {
   /** how long everything stops for this last blow, on top of the usual, in seconds */
   get stop() {
     return this.fin
-      ? { khuder: 0.12, nomin: 0.14, tomor: 0.34, tselmeg: 0.26, salkhi: 0.08, mangas: 0.24, suren: 0.42, hush: 0.3, erkhem: 0.3 }[
-          this.fin.id
-        ] || 0
+      ? {
+          khuder: 0.12,
+          nomin: 0.14,
+          tomor: 0.34,
+          tselmeg: 0.26,
+          salkhi: 0.08,
+          mangas: 0.24,
+          suren: 0.42,
+          hush: 0.3,
+          erkhem: 0.3,
+          zairan: 0.36,
+        }[this.fin.id] || 0
       : 0;
   }
 
