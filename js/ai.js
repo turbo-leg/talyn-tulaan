@@ -703,7 +703,7 @@ export class AI {
       p.id === 'zairan' &&
       (down ? gap > 0.8 : gap > 2.5) &&
       !F.proj.some((q) => q.o === p) &&
-      this.once('hole', down ? F.t - o.f : this.n >> 5, down ? 0.3 + 0.5 * learn : 0.2)
+      this.once('hole', down ? F.t - o.f : this.n >> 5, down ? 0.95 * learn - 0.05 : 0.27 * learn)
     )
       return go('s1');
     // the longest normal that reaches from here
@@ -756,7 +756,7 @@ export class AI {
         dash: 0.8 * S.dash + 0.5 * shots + behind,
         jump: 0.35 * S.jump * (1 + shots),
         shot: S.zone * (1 - 0.6 * Math.min(1, (this.hab.jump / 5) * learn)),
-        leap: p.id === 'mangas' ? 0.5 : p.id === 'salkhi' ? 0.8 : p.id === 'tselmeg' ? 0.25 : p.id === 'zairan' ? 0.5 : 0,
+        leap: p.id === 'mangas' ? 0.5 : p.id === 'salkhi' ? 0.8 : p.id === 'tselmeg' ? 0.25 : p.id === 'zairan' ? learn - 0.35 : 0,
         wind: p.st >= 5 ? 0.45 * K.wind * (S.press + shots) : 0,
         sup:
           p.meter >= 200 && this.may('sup') && gap < 3.4 && /^(nomin|tselmeg|tomor|salkhi|dolgor|suren|erkhem|zairan)$/.test(p.id)

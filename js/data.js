@@ -1123,7 +1123,7 @@ export const CHARS = {
     style: ['Shaman of the black side', 'Хар зүгийн бөө'],
     color: '#7a2434',
     stage: 'khuvsgul',
-    hp: 1140,
+    hp: 1170,
     w: 0.26,
     h: 1.84,
     walk: 0.029,
