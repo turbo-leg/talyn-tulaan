@@ -99,7 +99,7 @@ init({
 
 function show(id) {
   G.screen = id;
-  if (id !== 'hud') view.brute?.clear(); // nothing of the fight stays behind
+  if (id !== 'hud' && id !== 'win') view.brute?.clear(); // nothing of the fight stays behind
   if (id !== 'win') out.stop();
   cine.bars(id === 'cut');
   if (id !== 'cut') cine.clear();
@@ -1175,7 +1175,7 @@ function onEvent(e) {
       announce(t(F.opt.survive ? 'survived' : e.draw ? 'draw' : 'time'), 1200, '', 'low');
       break;
     case 'win':
-      announce(`${tx(e.p.c.name)} ${t('wins')}`, 1500, '', 'low');
+      if (!out.k?.fin) announce(`${tx(e.p.c.name)} ${t('wins')}`, 900, '', 'low');
       break;
   }
 }
@@ -1228,10 +1228,11 @@ function result(w) {
     out.stop();
     return G.coach.over(w);
   }
-  if (G.demo) {
+  const end = () => {
     G.demo = 0;
-    return title();
-  }
+    title();
+  };
+  if (G.demo) return out.finish(w, [['menu', end]]);
   const acts = me
     ? w === 0
       ? [
@@ -1666,7 +1667,7 @@ function frame(now) {
     view.idleActors(dt);
     if (!document.hidden && !$('#over').classList.contains('on')) tickCut(dt);
   }
-  view.render(dt);
+  if (!out.still) view.render(dt); // behind a poster there is nothing to draw
 }
 texts();
 $('#loadT').textContent = t('loading');

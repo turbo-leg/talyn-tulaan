@@ -273,6 +273,12 @@ export class Brute {
     Object.assign(this.k, { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, r: 0, vr: 0 });
     this.frozen = false; // js/outcome.js stops the clock for a last blow
   }
+  /** the fight is over but the place is still in the picture: nothing swings or sinks any more, the broken ground stays */
+  settle() {
+    this.reset();
+    this.line.visible = false;
+    this.st.wave.value.w = this.st.pull.value.y = this.st.sag = 0;
+  }
   /** the ground, the air and the clothes as they were. Between rounds, fights, scenes and menus */
   clear() {
     this.reset();

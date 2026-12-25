@@ -1,8 +1,9 @@
-// What happens when a round or a match is over: the decisive blow, the winner's performance, the results.
+// What happens when a round or a match is over: the decisive blow, a moment of attitude after a round, the results.
+// The winner of a match gets a move and a poster of their own: js/victory.js.
 import * as THREE from 'three';
 import { toonify } from './toon.js';
+import { Victory, CSS as POSTER } from './victory.js';
 const V = () => new THREE.Vector3(),
-  R = Math.random,
   ease = (t) => ((t = Math.max(0, Math.min(1, t))), t * t * (3 - 2 * t)),
   _a = V(),
   _b = V(),
@@ -328,10 +329,7 @@ const SHOUT = {
 };
 const HEAD = { khuder: 1.6, nomin: 1.55, tomor: 1.62, tselmeg: 1.55, salkhi: 1.75, mangas: 1.95, dolgor: 1.28, suren: 1.68 }, // where the face is when they stand
   WIDE = { khuder: 2.05, nomin: 1.7, tomor: 1.9, tselmeg: 1.7, salkhi: 2.5, mangas: 2.4, dolgor: 1.7, suren: 1.75 }, // room their performance needs
-  TALL = { khuder: 2.15, nomin: 2.15, tomor: 2.35, tselmeg: 2.3, salkhi: 2.5, mangas: 2.75, dolgor: 1.75, suren: 2.45 },
-  HALF = { khuder: 0.55, nomin: 0.5, tomor: 0.5, tselmeg: 0.5, salkhi: 0.95, mangas: 0.75, dolgor: 0.45, suren: 0.55 },
-  DOWN = { khuder: 1.5, nomin: 1.12, tomor: 1.45, tselmeg: 1.05, salkhi: 1.6, mangas: 1.2, dolgor: 0.85, suren: 1.08 }, // where the face is when they have lost
-  WALKS = { khuder: 0.93, salkhi: -0.1 }; // how far the losing clip carries them forward
+  TALL = { khuder: 2.15, nomin: 2.15, tomor: 2.35, tselmeg: 2.3, salkhi: 2.5, mangas: 2.75, dolgor: 1.75, suren: 2.45 };
 /** the last blow, seen the way each of them fights: height of the camera, how close, how far to the side, how tilted, how dark, rays of light */
 const LAST = {
   khuder: [0.34, 1.3, 0.8, 0.1, 0.55, 0.5],
@@ -344,15 +342,15 @@ const LAST = {
 const TAN = Math.tan((15 * Math.PI) / 180);
 const W = {
   untouched: ['Untouched', 'Цэвэр ялалт'],
-  comeback: ['Comeback', 'Эргэлт хийв'],
+  comeback: ['Turned the tide', 'Эргэлт хийв'],
   streak: ['wins in a row', 'дараалсан ялалт'],
   combo: ['Longest combo', 'Хамгийн урт холбоо'],
   dmg: ['Damage', 'Хохирол'],
   cut: ['Strands cut', 'Таслан авсан хялгас'],
   time: ['Time', 'Хугацаа'],
   tip: ['Next time', 'Дараагийн удаа'],
-  skip: ['Any button: skip', 'Дурын товч: алгасах'],
-  skipT: ['Tap: skip', 'Дарж алгасна'],
+  skip: ['Any button', 'Дурын товч'],
+  skipT: ['Tap', 'Дэлгэцэд хүр'],
 };
 /** one piece of advice, taken from what just happened. n is how often */
 const TIPS = [
@@ -437,20 +435,21 @@ const TIPS = [
     ],
   ],
 ];
-const CSS = `#win{cursor:pointer}#win::before,#win::after{content:"";position:absolute;left:0;right:0;height:8vh;background:#0d0710;transition:height .35s}#win::before{top:0}#win::after{bottom:0}#win.done::before,#win.done::after{height:0}
-#win .say{position:absolute;left:50%;bottom:calc(8vh + 16px);transform:translateX(-50%);width:min(860px,92vw);text-align:center}#win .say:empty,#win.done .say,#win.done #winH{display:none}
-#win .say b{display:inline-block;font:italic 900 clamp(22px,4vh,34px)/1 var(--big);background:var(--c);padding:.18em .7em .24em;transform:skewX(-12deg);margin-bottom:8px}#win .say p{margin:0;font-weight:600;font-size:clamp(18px,3.1vh,27px);line-height:1.3;text-wrap:balance;text-shadow:0 2px 0 var(--ink),0 0 14px #000,0 0 5px #000}
-#winH{position:absolute;right:18px;bottom:calc((8vh - 22px)/2);font-size:15px;opacity:.75}
+const CSS =
+  POSTER +
+  `#winH{position:absolute;right:18px;bottom:14px;font-size:15px;font-weight:600;opacity:.85;text-shadow:0 1px 3px #000;display:none}#win.wait #winH{display:block}
 #ann.low{top:auto;bottom:15vh;font-size:clamp(44px,min(10vw,15vh),130px)}
-#over.res.on{background:linear-gradient(90deg,#170e1c00 50%,#170e1c99);place-items:center end;padding:0 max(18px,3vw)}#over.res #sheet{width:clamp(320px,38vw,480px);max-height:94vh;padding:20px 22px}#over.res #sheet h2{font-size:clamp(34px,6.4vh,54px);margin-bottom:8px}#over.res .row{margin-top:12px}
-.res .bdg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.res .bdg b{background:var(--gold);color:var(--ink);font:italic 900 21px/1 var(--big);padding:4px 12px 5px;transform:skewX(-12deg)}
-.res .sts{display:grid;grid-template-columns:auto 1fr auto;gap:2px 12px;align-items:baseline;margin:6px 0 2px;text-align:center}.res .sts>*{border-bottom:1px solid #f8f1e226;padding:3px 0}.res .sts b{font:italic 900 27px/1 var(--big)}.res .sts b.hi{color:var(--gold)}.res .sts span{font-size:15px;font-weight:600}.res .sts>i,.res .sts>b:empty{border:0}.res .sts i{font:800 14px/1.2 var(--txt);font-style:normal;overflow-wrap:anywhere;max-width:7.5em;align-self:end}
-.res .tip{border-left:4px solid var(--door);padding-left:12px;margin:12px 0 0!important}.res .tip b{display:block;color:var(--gold);font-size:15px}.res .q{font-style:italic}
-@media(max-aspect-ratio:1/1){#ann.low{bottom:250px}#over.res.on{background:linear-gradient(#170e1c00 40%,#170e1c99);place-items:end center;padding:0 0 max(10px,env(safe-area-inset-bottom))}#over.res #sheet{width:min(560px,96vw);max-height:62vh;padding:14px 16px}#over.res #sheet h2{font-size:34px}.res .q{display:none}#over.res .btn{flex:1 1 40%;padding:8px 10px}}
-@media(max-height:520px){#over.res #sheet{padding:10px 14px;width:min(400px,46vw)}#over.res #sheet h2{font-size:28px;margin-bottom:4px}.res .q{display:none}.res .sts b{font-size:21px}.res .sts>*{padding:1px 0}.res .bdg b{font-size:17px}.res .tip{font-size:15px;line-height:1.3;margin-top:8px!important}#over.res .btn{padding:6px 12px;min-height:40px}}`;
+#over.res.on{background:none;place-items:end stretch}#over.res #sheet{width:100%;max-width:none;max-height:70vh;margin:0;border-width:3px 0 0;border-radius:0;box-shadow:0 -3px 0 var(--ink);background:#130c12f2;padding:12px 4.6vw max(14px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px clamp(18px,3.4vw,54px);animation:resin .26s cubic-bezier(.2,.9,.3,1) both}@keyframes resin{from{transform:translateY(100%)}}
+#over.res .row{margin:0 0 0 auto;flex:none;gap:8px}#over.res .btn{white-space:nowrap}
+.res .bdg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}.res .bdg b{background:var(--gold);color:var(--ink);font:italic 900 20px/1 var(--big);padding:4px 11px 5px;transform:skewX(-12deg);white-space:nowrap}
+.res .sts{flex:none;display:grid;grid-template-columns:repeat(4,auto);gap:0 clamp(12px,1.8vw,26px);text-align:center;align-items:end}.res .sts span{font-size:14px;font-weight:600;opacity:.85;line-height:1.2}.res .sts b{font:italic 900 27px/1.05 var(--big);white-space:nowrap}.res .sts b i{color:var(--gold)}.res .sts b em{opacity:.45;font-size:.8em;margin:0 .18em}
+.res .why{flex:1 1 200px;max-width:460px;font-size:15px;line-height:1.3}.res .why q{display:block;font-weight:800;font-size:17px;quotes:none}.res .why span{opacity:.9}.res .why span b{color:var(--gold)}
+@media(max-height:520px){#over.res #sheet{padding-block:8px max(8px,env(safe-area-inset-bottom));gap:8px 16px}.res .sts b{font-size:21px}.res .sts span{font-size:12.5px}.res .why{font-size:12.5px;line-height:1.2}.res .why q{font-size:14px}#over.res .btn{padding:6px 12px;min-height:40px}.res .bdg b{font-size:16px}}
+@media(max-width:1000px) and (min-aspect-ratio:1/1){.res .why span{display:none}}
+@media(max-aspect-ratio:1/1){#over.res #sheet{flex-direction:column;align-items:stretch;gap:10px;padding:12px 5vw max(14px,env(safe-area-inset-bottom))}.res .sts{justify-content:space-between}.res .why{flex:none;max-width:none}#over.res .row{margin:0}#over.res .btn{flex:1 1 40%;padding:8px 10px;white-space:normal}}`;
 
 export class Outcome {
-  /** h: view, snd, G, fight(), lang(), t(), tx(), voice(), show(), sheet(), over(), store, touch, level(), humans() */
+  /** h: view, snd, G, fight(), lang(), t(), tx(), voice(), show(), sheet(), over(), store, touch, key(), humans() */
   constructor(h) {
     Object.assign(this, h);
     this.k = this.res = null;
@@ -461,8 +460,10 @@ export class Outcome {
     const s = (this.el = document.createElement('section'));
     s.id = 'win';
     s.className = 'scr';
-    s.innerHTML = '<div class="say"></div><div id="winH"></div>';
+    s.innerHTML = '<div id="winH"></div>';
     document.querySelector('#over').before(s);
+    this.extras = extras;
+    this.vic = new Victory(this);
     this.view.pose = (p) => this.pose(p);
     this.view.mood = (p) => this.mood(p);
     const press = (e) => {
@@ -482,10 +483,16 @@ export class Outcome {
     const r = this.res;
     if (r) {
       if (r.step === 'C') return performance.now() < r.guard;
-      this.skip();
+      if (r.step === 'move') this.go('poster');
+      else r.next = true; // taken at once, or as soon as the poster has been there long enough to be seen
       return true;
     }
-    if (this.k && this.G.screen === 'hud' && this.k.t > 0.6 && !document.querySelector('#over').classList.contains('on')) {
+    if (
+      this.k &&
+      this.G.screen === 'hud' &&
+      this.k.t > (this.k.fin ? 0.9 : 0.6) &&
+      !document.querySelector('#over').classList.contains('on')
+    ) {
       this.leap();
       return true;
     }
@@ -639,15 +646,14 @@ export class Outcome {
       const back = this.low?.[w.idx] === F.round || (k.fin && F.need > 1 && this.first === l.idx); // nearly down, or one round behind
       if (back) this.come[w.idx] = 1;
       k.clip = k.perfect || back ? 'win2' : 'win';
+      if (k.fin) return void (F.phase = 'over'); // js/victory.js has the rest
       this.duck(0.34);
-      this.snd.play('cheer', k.fin ? 1.1 : 0.8);
+      this.snd.play('cheer', 0.8);
       this.view.stage.cheer = 4;
-      if (k.fin) this.party = { id: w.id, t: 0 };
     }
     const a = this.view.actors[w.idx];
     this.beat(a, k.clip, w.f);
-    if (k.fin) this.joy(w.x, 0);
-    if (t - k.w > (k.fin ? w.fd[k.clip].h / 60 + 0.25 : 1.6)) F.phase = 'over';
+    if (t - k.w > 1) F.phase = 'over'; // a round is not a match: a second of attitude, then on
   }
   /** she is on one knee: no blow, no cheering. The camera goes down to where she is and waits */
   aimKnee(F, P, T, asp) {
@@ -664,7 +670,6 @@ export class Outcome {
     this.y = null;
     this.k = null;
     this.low = null;
-    this.party = null;
     this.view.aim = null;
     this.duck(0.34);
   }
@@ -682,7 +687,7 @@ export class Outcome {
     if (this.low?.[w] === F.round || (fin && F.need > 1 && this.first === 1 - w)) this.come[w] = 1;
     F.phase = 'over';
     this.over();
-    if (fin && this.res) this.skip();
+    if (fin && this.res) this.go('poster');
   }
   pose(p) {
     const k = this.k;
@@ -697,104 +702,33 @@ export class Outcome {
     return SHOUT[id]?.[clip]?.some(([a, b]) => f >= a && f <= b);
   }
   beat(a, clip, f) {
-    for (const [n, s, v, fx] of BEATS[a.id]?.[clip] || []) {
-      if (n !== f) continue;
-      const x = a.root.position.x,
-        z = a.root.position.z,
-        X = this.view.fx;
-      this.snd.play(s, v, (x - this.view.camP.x) / 3.2);
-      if (fx === 'quake') {
-        X.quake(x, 0);
-        this.view.shake = Math.max(this.view.shake, 0.08);
-      }
-      if (fx === 'dust') X.puff(x, 0, 9, 0.04);
-      if (fx === 'puff') X.puff(x + 0.3, 0, 3, 0.03, 0.12);
-      if (fx === 'roar') {
-        this.view.shake = Math.max(this.view.shake, 0.14);
-        for (let i = 0; i < 3; i++)
-          X.add.emit({ x, y: 1.9, z: z + 0.3, k: 2, s: 0.3 + i * 0.15, gs: 0.05, life: 18, r: 1, gc: 0.5, b: 0.2, a: 0.6 });
-      }
-      if (fx === 'ring') {
-        const h = a.at('drum', _a);
-        for (const [q, g] of [
-          [0.12, 0.045],
-          [0.08, 0.026],
-        ])
-          X.add.emit({ x: h.x, y: h.y, z: h.z + 0.1, k: 2, s: q, gs: g, life: 20, r: 0.5, gc: 0.85, b: 1, a: 0.8 });
-      }
+    for (const [n, s, v, fx] of BEATS[a.id]?.[clip] || []) if (n === f) this.beatFx(a, s, v, fx);
+  }
+  beatFx(a, s, v, fx) {
+    const x = a.root.position.x,
+      z = a.root.position.z,
+      X = this.view.fx;
+    this.snd.play(s, v, (x - this.view.camP.x) / 3.2);
+    if (fx === 'quake') {
+      X.quake(x, 0);
+      this.view.shake = Math.max(this.view.shake, 0.08);
+    }
+    if (fx === 'dust') X.puff(x, 0, 9, 0.04);
+    if (fx === 'puff') X.puff(x + 0.3, 0, 3, 0.03, 0.12);
+    if (fx === 'roar') {
+      this.view.shake = Math.max(this.view.shake, 0.14);
+      for (let i = 0; i < 3; i++)
+        X.add.emit({ x, y: 1.9, z: z + 0.3, k: 2, s: 0.3 + i * 0.15, gs: 0.05, life: 18, r: 1, gc: 0.5, b: 0.2, a: 0.6 });
+    }
+    if (fx === 'ring') {
+      const h = a.at('drum', _a);
+      for (const [q, g] of [
+        [0.12, 0.045],
+        [0.08, 0.026],
+      ])
+        X.add.emit({ x: h.x, y: h.y, z: h.z + 0.1, k: 2, s: q, gs: g, life: 20, r: 0.5, gc: 0.85, b: 1, a: 0.8 });
     }
   }
-  /** light and small things in the air, in the colour of whoever won */
-  joy(x, z) {
-    const p = this.party;
-    if (!p) return;
-    const X = this.view.fx,
-      st = this.view.stage,
-      c = _col.set(this.CHARS[p.id].color),
-      id = p.id,
-      face = 1;
-    p.t++;
-    st.flash.color.copy(c).lerp(_wh, 0.35);
-    st.flash.position.set(x - 1.2, 2.7, z + 2.3);
-    st.flash.intensity = Math.max(st.flash.intensity, 1.8);
-    if (p.t % 4 === 0) {
-      const hot = id === 'mangas';
-      X.add.emit({
-        x: x + (R() - 0.5) * 5,
-        y: hot ? 0.1 : 0.2 + R() * 2.4,
-        z: z - 1.4 + R() * 2.2,
-        k: 0,
-        vx: 0.006 + R() * 0.012,
-        vy: hot ? 0.02 + R() * 0.02 : 0.004 + R() * 0.008,
-        s: 0.035 + R() * 0.04,
-        life: 80,
-        r: hot ? 1 : c.r + 0.25,
-        gc: hot ? 0.5 : c.g + 0.25,
-        b: hot ? 0.15 : c.b + 0.25,
-        a: 0.75,
-      });
-    }
-    if (id === 'khuder' && p.t % 9 === 0) X.puff(x + (R() - 0.5) * 1.8, 0, 1, 0.03, 0.14);
-    if (id === 'tselmeg' && p.t % 3 === 0) X.aura(x, 0.1, [0.45, 0.8, 1]);
-    if (id === 'suren' && p.t % 26 === 5)
-      this.view.fx.add.emit({
-        x: x - 2.6,
-        y: 0.9 + R() * 1.4,
-        z: z - 0.8,
-        k: 1,
-        vx: 0.05,
-        vy: 0.001,
-        drag: 1,
-        s: 0.022,
-        st: 170,
-        life: 100,
-        r: 0.9,
-        gc: 0.96,
-        b: 1,
-        a: 0.5,
-      }); // a hair on the wind
-    if (id === 'salkhi' && (p.t === 20 || p.t === 38 || p.t === 60))
-      this.view.guest('mount', x - 4.6, z - 2.6 - (p.t % 3), face * 0.13, 80, '#c8f0ff');
-    if (id === 'tselmeg' && (p.t === 70 || p.t === 92)) this.view.guest('wolf', x + 4.6, z - 1.9, -0.12, 80, '#8fdcff');
-    if (id === 'nomin' && p.t % 14 === 0)
-      X.mix.emit({
-        x: x + (R() - 0.5) * 3,
-        y: 2.7,
-        z: z + (R() - 0.5),
-        k: 3,
-        vx: 0.008,
-        vy: -0.011,
-        s: 0.05,
-        life: 120,
-        r: 0.95,
-        gc: 0.9,
-        b: 0.82,
-        a: 0.9,
-        rot: R() * 6,
-        vr: 0.05,
-      });
-  }
-
   // ---- cameras. Distances are worked out from what must fit, so every shape of screen gets the same picture
   far(w, h, asp) {
     return Math.max(h / 2 / TAN, w / 2 / (TAN * asp));
@@ -838,31 +772,16 @@ export class Outcome {
         roll: -w.face * roll * (1 - out) * m,
       };
     }
-    return this.hero(w.id, w.x, 0, w.face, w.f, w.fd[k.clip].h, P, T, asp, k.fin, k);
+    return this.hero(w.id, w.x, w.face, w.f, P, T, asp, k);
   }
-  /** the winner's performance: from below, close, and then all of it */
-  hero(id, x, z, face, f, h, P, T, asp, fin, mem) {
-    const H = HEAD[id],
-      full = this.far(WIDE[id], TALL[id], asp),
-      [c0, c1] = { tselmeg: [0.58, 0.84], salkhi: [0.54, 0.82] }[id] || [0.36, 0.68], // a whole turn and a rearing horse need room
-      shot = !fin ? 0 : f < h * c0 ? 0 : f < h * c1 ? 1 : 2,
-      t = f / 60,
+  /** a second of the winner, from below */
+  hero(id, x, face, f, P, T, asp, mem) {
+    const t = f / 60,
       ox = id === 'salkhi' ? face * 0.25 : 0;
-    if (shot === 0) {
-      P.set(x + ox + face * (1.5 - t * 0.35), 0.42, z + full * 0.97 - t * 0.12);
-      T.set(x + ox, TALL[id] * 0.47, z);
-    } else if (shot === 1) {
-      const big = id === 'nomin' ? 1.25 : 1, // room for the falcon
-        d = this.far(id === 'salkhi' ? 1.5 : 1.25 * big, 1.35 * big, asp),
-        hx = x + (id === 'salkhi' ? face * 0.85 : 0);
-      P.set(hx - face * (0.7 - t * 0.12), H + 0.05, z + d);
-      T.set(hx, H - 0.12, z);
-    } else {
-      P.set(x + ox - face * 0.25, 1.05, z + full * (1.1 - 0.05 * (t - h / 90)));
-      T.set(x + ox, TALL[id] * 0.46, z);
-    }
-    const cut = mem.shot !== shot;
-    mem.shot = shot;
+    P.set(x + ox + face * (1.5 - t * 0.35), 0.42, this.far(WIDE[id] || 2, TALL[id] || 2.3, asp) * 0.97 - t * 0.12);
+    T.set(x + ox, (TALL[id] || 2.3) * 0.47, 0);
+    const cut = !mem.shot;
+    mem.shot = 1;
     return { k: cut ? 1 : 0.2 };
   }
 
@@ -884,229 +803,60 @@ export class Outcome {
     }
     this.k = null;
     this.low = null;
-    view.aim = (P, T, asp) => this.aimRes(P, T, asp);
     view.mode = 'out';
-    view.clearProj();
-    this.party ??= { id: a.id, t: 0 };
+    view.clearProj(true); // the broken ground stays under the one who lies there
     this.show('win');
-    this.el.classList.remove('done');
+    this.el.classList.remove('wait');
     this.el.querySelector('#winH').textContent = this.tx(this.touch ? W.skipT : W.skip);
-    const tall = innerWidth < innerHeight,
-      gap = tall ? 0.1 : 0.25;
-    this.res = {
-      w,
-      acts,
-      a,
-      b,
-      clip,
-      lose: down ? 'lose' : 'timeup',
-      f: Math.max(F.p[w].state === 'win' ? F.p[w].f : a.fd[clip].h, 0),
-      g: down ? -14 : 0,
-      ax: -gap - HALF[a.id] - (tall ? 0 : 0.15),
-      bx: gap + HALF[b.id],
-      az: 0.5,
-      bz: -1.4,
-      step: '',
-      t: 0,
-      acc: 0,
-      cam: '',
-      mourn: hum === 1 && w === 1,
-    };
+    this.res = { w, acts, a, b, step: 'move', t: 0, lost: hum === 1 && w === 1 };
     for (const q of [a, b]) {
-      q.resetDyn = 3;
       q.trail.pts.length = q.trail2.pts.length = 0;
       q.root.visible = true;
       q.hurtT = 0;
     }
-    if (this.res.mourn) this.snd.play('wind', 0.6);
-    else this.snd.play('cheer', 0.9, 0, 0.2);
-    this.go('A');
-    this.pose60();
+    this.snd.hush();
+    this.vic.begin(this.res);
   }
+  /** move, poster, C: the results */
   go(step) {
     const r = this.res;
+    if (step === 'poster' && !r.still) this.vic.jump();
     r.step = step;
-    r.t = 0;
-    r.v = null;
-    r.a.resetDyn = 2;
-    this.snd.hush();
-    this.el.querySelector('.say').innerHTML = '';
-    if (step === 'A') this.speak('win_', r.a.id, this.CHARS[r.a.id].win);
-    if (step === 'B') this.speak('lose_', r.b.id, this.CHARS[r.b.id].lose);
-    if (step === 'C') {
-      this.el.classList.add('done');
-      r.guard = performance.now() + 260;
-      this.sheet(() => this.panel(), r.acts);
-      document.querySelector('#over').classList.add('res');
-      r.c = 0;
-    }
+    r.shown = 0;
+    this.el.classList.toggle('wait', false);
+    if (step !== 'C') return;
+    r.guard = performance.now() + 260;
+    if (this.G.demo) return r.acts[0][1]();
+    this.sheet(() => this.panel(), r.acts);
+    document.querySelector('#over').classList.add('res');
   }
-  speak(id, c, text) {
-    const who = this.voice(c),
-      el = this.el.querySelector('.say'),
-      n = document.createElement('b'),
-      p = document.createElement('p');
-    n.textContent = this.tx(this.CHARS[who].name);
-    n.style.setProperty('--c', this.CHARS[who].color);
-    p.textContent = this.tx(text);
-    el.append(n, document.createElement('br'), p);
-    this.res.v = this.snd.say(id + c, who, this.tx(text), this.lang() ? 'mn' : 'en');
-    this.res.read = Math.max(2.2, this.tx(text).length / 15 + 0.9);
-  }
-  /** everything at once: both in their last pose, the panel up */
-  skip() {
-    const r = this.res;
-    if (!r || r.step === 'C') return;
-    this.snd.hush();
-    r.f = Math.max(r.f, r.a.fd[r.clip].h);
-    r.g = Math.max(r.g, r.b.fd[r.lose].h);
-    r.a.resetDyn = r.b.resetDyn = 3;
-    this.go('C');
-    r.cam = '';
-    this.pose60();
+  /** nothing moves any more, and nothing needs to be drawn */
+  get still() {
+    return !!this.res?.still;
   }
   stop() {
     if (this.k || this.res || this.y) this.calmDown();
     if (!this.res) return;
     this.res = null;
-    this.party = null;
+    this.vic.stop();
+    this.view.brute.clear();
     this.snd.hush();
     document.querySelector('#over').classList.remove('res');
-    this.view.cam.clearViewOffset();
-    this.view.aim = null;
   }
   update(dt) {
     const r = this.res;
     if (!r) return;
-    r.t += dt;
-    r.acc = Math.min(r.acc + dt * 60, 6);
-    while (r.acc >= 1) {
-      r.acc--;
-      r.f++;
-      r.g++;
-      this.pose60();
-    }
+    this.vic.update(dt);
+    if (r.still && r.step === 'move') this.go('poster');
     if (navigator.getGamepads && r.step !== 'C') {
       const on = [...navigator.getGamepads()].some((p) => p?.buttons.some((b) => b.pressed));
-      if (on && r.pad === false) this.skip();
+      if (on && r.pad === false) this.press();
       r.pad = on;
     }
-    if (r.step === 'C') {
-      r.c = Math.min(1, r.c + dt * 2);
-      return;
-    }
-    if (r.v?.t0) {
-      r.v.t0 = 0;
-      r.t = 0;
-    }
-    const len = r.v && r.v.len < 60 ? r.v.len : r.read + 1.5,
-      min = r.step === 'A' ? Math.min(3.4, r.b.fd[r.lose].h / 60 + 0.5) : 1.8;
-    if (r.t > Math.max(min, len)) this.go(r.step === 'A' ? 'B' : 'C');
-  }
-  /** one sixtieth of a second for the two of them */
-  pose60() {
-    const r = this.res,
-      { view } = this,
-      { a, b } = r,
-      m = this.snd.mouth(),
-      talk = m > 0.62 ? 'shout' : m > 0.14 ? 'talk' : null,
-      put = (q, clip, f, x, z, face) => {
-        q.play(clip, Math.max(0, f), 10);
-        q.place(x, 0, face, z);
-        q.pivot.rotation.y = Math.PI / 2;
-        extras(q, clip, Math.max(0, f));
-        q.physics(0.6);
-        q.look.flash.value = 0;
-        q.look.smear.value = 0;
-        q.trail.update();
-        q.trail2.update();
-        this.beat(q, clip, f);
-        q.express(
-          talk && (q === a) === (r.step === 'A') && r.step !== 'C' && !q.boy
-            ? talk
-            : this.shouts(q.id, clip, f > q.fd[clip].h ? q.fd[clip].h + ((f - q.fd[clip].h) % 160) : f)
-              ? 'shout'
-              : clip === 'lose' && f < 64
-                ? 'pain'
-                : q.blink()
-                  ? 'blink'
-                  : null,
-        );
-      };
-    put(a, r.clip, r.f, r.step === 'B' ? r.ax - 1.3 : r.ax, r.az, 1); // out of the way while the other one speaks
-    put(b, r.lose, r.g, r.bx + (r.lose === 'lose' ? WALKS[b.id] || 0 : 0), r.bz, -1);
-    this.boy(a.boy, a, r.ax - 0.35, r.az + 0.75, 1, true, talk && r.step === 'A' ? talk : null);
-    this.boy(b.boy, b, r.bx - 0.75, r.bz + 1.05, -1, false, talk && r.step === 'B' ? talk : null);
-    if (view.fan) {
-      const glad = r.w === 0;
-      this.boy(view.fan, null, glad ? r.ax - 1.15 : r.bx + 0.95, glad ? r.az - 0.7 : r.bz + 0.2, glad ? 1 : -1, glad, null);
-    }
-    if (!r.mourn) view.stage.cheer = Math.max(view.stage.cheer, 1.2);
-    this.joy(r.ax, r.az);
-    view.runGuests();
-    if (view.stage.fires?.length) view.burnFires();
-    view.fx.update();
-  }
-  /** Temüülen: jumps about when his horse has won, sits down in the grass when she has not */
-  boy(b, horse, x, z, face, glad, talk) {
-    if (!b) return;
-    const r = this.res;
-    b.tt = (b.tt || 0) + 1;
-    b.root.visible = true;
-    b.play(glad ? (talk ? 'talk' : r.step === 'A' && horse ? 'idle' : 'cheer') : 'sit', b.tt, 8);
-    b.place(x, 0, face, z);
-    b.pivot.rotation.y = Math.PI / 2 - (glad ? 0.5 : 0.55);
-    b.physics(0.5);
-    b.express(talk || (glad && r.step !== 'A' ? 'shout' : b.blink() ? 'blink' : null));
-    b.look.smear.value = 0;
-    b.trail.update();
-  }
-  aimRes(P, T, asp) {
-    const r = this.res;
-    if (!r) return null;
-    const cut = r.cam !== r.step,
-      cam = this.view.cam,
-      { a, b } = r,
-      vw = innerWidth,
-      vh = innerHeight;
-    if (r.step === 'A') {
-      const e = Math.min(1, r.t / 4),
-        kid = a.boy,
-        y = kid ? 1.2 : HEAD[a.id] - 0.42,
-        d = kid ? this.far(1.9, 1.9, asp) : this.far(asp < 1 ? 1.3 : 2, 1.95, asp),
-        x = r.ax + (kid ? 0.25 : asp < 1 ? 0.12 : a.id === 'nomin' ? 0.3 : 0.55);
-      T.set(x, y, r.az);
-      P.set(x - 0.5 + 0.25 * e, y + 0.12, r.az + d * (1.08 - 0.08 * e));
-    } else if (r.step === 'B') {
-      const e = Math.min(1, r.t / 4),
-        kid = b.boy,
-        x = r.bx + (kid ? -0.35 : r.lose === 'lose' && b.id === 'mangas' ? 0.05 : 0),
-        y = kid ? 0.62 : r.lose === 'lose' ? DOWN[b.id] : HEAD[b.id] - 0.15,
-        d = this.far(kid ? 2.4 : 1.35, kid ? 1.7 : 1.3, asp);
-      T.set(x, y - 0.08, r.bz);
-      P.set(x - 0.75, y - 0.02, r.bz + d * (1.06 - 0.07 * e));
-    } else {
-      // the panel takes a piece of the screen; the two of them get what is left
-      const q = document.querySelector('#sheet').getBoundingClientRect(),
-        side = vw > vh,
-        fw = side ? Math.max(0.3, q.left / vw) : 1,
-        fh = side ? 1 : Math.max(0.3, q.top / vh),
-        e = ease(r.c),
-        l = r.ax - WIDE[a.id] * 0.49 - 0.05,
-        g = r.bx + HALF[b.id] + 0.15,
-        tall = TALL[a.id] + 0.25,
-        d = Math.max((g - l) / 2 / (TAN * asp * fw), tall / 2 / (TAN * fh)) + 0.5;
-      cam.setViewOffset(vw, vh, ((1 - fw) / 2) * vw, ((1 - fh) / 2) * vh, vw, vh);
-      T.set((l + g) / 2, tall * 0.46, 0);
-      P.set((l + g) / 2 - 0.3, 1.15, d * (1.12 - 0.12 * e));
-      if (!cut) {
-        r.cam = 'C';
-        return { k: 0.2 };
-      }
-    }
-    if (cut && r.step !== 'C') cam.clearViewOffset();
-    r.cam = r.step;
-    return { k: cut ? 1 : 0.3 };
+    if (r.step !== 'poster') return;
+    r.shown += dt;
+    if (r.shown > 1.2) this.el.classList.add('wait');
+    if ((r.next && r.shown > 0.45) || (this.G.demo && r.shown > 6)) this.go('C');
   }
   tip() {
     const F = this.fight(),
@@ -1130,18 +880,18 @@ export class Outcome {
   panel() {
     const r = this.res,
       { tx, stat } = this,
-      p = this.fight().p[r.w],
-      hum = this.humans(),
+      p = this.fight().p,
       s = stat[r.w],
       sec = Math.round(this.time / 60),
-      row = (k, x, y) => `<b class="${x > y ? 'hi' : ''}">${x}</b><span>${tx(W[k])}</span><b class="${y > x ? 'hi' : ''}">${y}</b>`,
+      n = (x, y) => (x > y ? `<i>${x}</i>` : x),
+      col = (k, x, y) => `<b>${n(x, y)}<em>:</em>${n(y, x)}</b>`,
       B = [];
     if (s.unt) B.push(tx(W.untouched));
     if (this.come[r.w]) B.push(tx(W.comeback));
     if (this.streak > 1) B.push(`${this.streak} ${tx(W.streak)}`);
-    const nm = this.fight().p.map((q) => tx(q.c.name));
-    return `<h2 class="big">${tx(p.c.name)} ${this.t('wins')}</h2>${B.length ? `<div class="bdg">${B.map((b) => `<b>${b}</b>`).join('')}</div>` : ''}${r.mourn ? '' : `<p class="q">${tx(p.c.win)}</p>`}<div class="sts"><i>${nm[0]}</i><i></i><i>${nm[1]}</i>${row('combo', stat[0].combo, stat[1].combo)}${row('dmg', stat[0].dmg, stat[1].dmg)}${row('cut', stat[0].cut, stat[1].cut)}<b></b><span>${tx(W.time)} <b>${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}</b></span><b></b></div>${hum === 1 && r.w === 1 ? `<p class="tip"><b>${tx(W.tip)}</b>${this.tip()}</p>` : ''}`;
+    const K = ['combo', 'dmg', 'cut'],
+      why = r.lost ? `<q>${tx(p[0].c.lose)}</q><span><b>${tx(W.tip)}.</b> ${this.tip()}</span>` : '',
+      bdg = B.length ? `<div class="bdg">${B.map((b) => `<b>${b}</b>`).join('')}</div>` : '';
+    return `<div class="sts">${K.map((k) => col(k, stat[0][k], stat[1][k])).join('')}<b>${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}</b>${[...K, 'time'].map((k) => `<span>${tx(W[k])}</span>`).join('')}</div>${why || bdg ? `<div class="why">${bdg}${why}</div>` : ''}`;
   }
 }
-const _col = new THREE.Color(),
-  _wh = new THREE.Color('#fff');
