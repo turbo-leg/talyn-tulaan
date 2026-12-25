@@ -8,7 +8,7 @@ function skill(lv) {
     pick = (easy, normal, hard) => (lv < 0.6 ? easy + (normal - easy) * lo : Math.max(0, normal + (hard - normal) * hi));
   return {
     delay: Math.round(pick(23, 18, 14)), // frames before it sees what the other fighter does
-    guard: pick(0.38, 0.6, 0.8), // blocks an attack it has seen
+    guard: pick(0.36, 0.6, 0.8), // blocks an attack it has seen
     low: pick(0.5, 0.75, 0.9), // blocks at the right height
     punish: pick(0.2, 0.48, 0.76), // hits back when the other is left open
     slop: pick(5, 2, 0), // frames it wastes when it does
@@ -17,13 +17,13 @@ function skill(lv) {
     tech: pick(0.12, 0.35, 0.6), // escapes a throw
     learn: pick(0.5, 0.75, 1), // how strongly habits change its choices
     trick: pick(0.3, 1, 1), // how well it works out somebody who does one thing over and over; on Easy, hardly
-    idle: pick(29, 11, 5), // longest pause between two ideas
+    idle: pick(32, 11, 5), // longest pause between two ideas
     wind: pick(0.25, 0.6, 1), // use of the strands
     aim: pick(0.35, 0.13, 0), // misjudged distance, metres
   };
 }
 /** Dolgor: slower to begin anything than others at the same level, quicker to see a habit and to answer it */
-const KNOWS = (k) => ({ idle: k.idle * 1.6 + 9, learn: k.learn * 1.3, combo: k.combo * 0.9, punish: Math.min(0.9, k.punish * 1.15) });
+const KNOWS = (k) => ({ idle: k.idle * 1.6 + 10, learn: k.learn * 1.3, combo: k.combo * 0.9, punish: Math.min(0.9, k.punish * 1.15) });
 // Characters. want: the gap they like to keep; the rest are weights.
 const STYLE = {
   khuder: { want: 0.5, press: 1.5, zone: 0.5, jump: 0.7, hold: 2.4, back: 0.3, dash: 1.1 },
@@ -166,13 +166,19 @@ export class AI {
   /** the largest share that a single move has: 0 for somebody who mixes, near 1 for somebody with one trick */
   top() {
     let t = 0;
-    for (const m in this.seen) if (this.share(m) > t) (t = this.share(m)), (this.best = this.foe[m]);
+    for (const m in this.seen) if (this.share(m) > t) ((t = this.share(m)), (this.best = this.foe[m]));
     return t;
   }
   /** somebody who presses buttons without a pause and never guards: 0 to 1. The cure is patience */
   wild() {
     const { block, open } = this.hab;
-    return this.k.learn * this.k.trick * (this.style === STYLE.dolgor ? .35 : 1) * Math.max(0, Math.min(1, (this.sum - 6) / 3.5)) * Math.max(0, 1 - (4 * block) / (block + open + 0.5));
+    return (
+      this.k.learn *
+      this.k.trick *
+      (this.style === STYLE.dolgor ? 0.35 : 1) *
+      Math.max(0, Math.min(1, (this.sum - 6) / 3.5)) *
+      Math.max(0, 1 - (4 * block) / (block + open + 0.5))
+    );
   }
   /** how much of what the other one does has to be blocked low, and how much standing */
   heights() {
@@ -459,7 +465,8 @@ export class AI {
           return go('s1');
         }
       }
-      if (!this.once('guard', d.key, Math.min(0.97, K.guard + Math.max(0.12 * often, 0.3 * this.wild()) + (COST[d.k] ? 0.2 : 0)))) return null;
+      if (!this.once('guard', d.key, Math.min(0.97, K.guard + Math.max(0.12 * often, 0.3 * this.wild()) + (COST[d.k] ? 0.2 : 0))))
+        return null;
       this.q.length = 0;
       this.cover = Math.max(this.cover, 5);
       return this.block(X, o, z);
@@ -501,7 +508,8 @@ export class AI {
       }
       const a = this.did.s?.[0] === d.key ? this.did.s[1] : null;
       if (a === 'duck') return X(0, { y: -1 });
-      if (!this.once('guard', d.key, a && a !== 'eat' ? K.guard + (1 - K.guard) * 0.5 : Math.min(0.95, K.guard + 0.35 * K.trick * read))) return null;
+      if (!this.once('guard', d.key, a && a !== 'eat' ? K.guard + (1 - K.guard) * 0.5 : Math.min(0.95, K.guard + 0.35 * K.trick * read)))
+        return null;
       this.q.length = 0;
       this.cover = 3;
       return this.block(X, o, z);
@@ -592,7 +600,14 @@ export class AI {
       if (t > 24 && gap > 1.6 && gap < 3.6 && p.st >= 4 && this.once('ride', this.key, K.punish * K.wind * 0.6)) return { wi: 1 };
       return null;
     }
-    if (!this.once('pun', this.key + o.state, Math.min(0.98, K.punish + Math.max((0.15 + 0.25 * K.trick) * this.share(o.move), 0.3 * this.wild())))) return null;
+    if (
+      !this.once(
+        'pun',
+        this.key + o.state,
+        Math.min(0.98, K.punish + Math.max((0.15 + 0.25 * K.trick) * this.share(o.move), 0.3 * this.wild())),
+      )
+    )
+      return null;
     this.q.length = 0;
     this.cover = 0;
     this.strung = 0;
@@ -765,6 +780,7 @@ export class AI {
       return {};
     }
     const wild = this.wild();
+    if (wild > 0 && gap < 2.3 && this.r() < 0.8 * wild) this.idle = X(-1); // no standing about with the hands down
     if (wild > 0 && !down && gap < 1.9 && this.r() < 0.45 * wild) {
       this.wait = 0;
       this.cover = 12 + this.r() * 12;
