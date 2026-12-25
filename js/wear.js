@@ -269,6 +269,8 @@ export class Wear {
       }
     }
     this.sk = Sk;
+    this.warm = 40; // drawn once out of sight, so that nothing has to be built when they really fly
+    for (const f of this.fly) for (const m of f.parts) (m.matrix.makeTranslation(0, -60, 0), (m.matrixWorldNeedsUpdate = m.visible = true));
     for (const f of this.fly)
       if (f.parts.length) {
         f.c.set((f.lo[0] + f.hi[0]) / 2, (f.lo[1] + f.hi[1]) / 2, (f.lo[2] + f.hi[2]) / 2);
@@ -349,6 +351,7 @@ export class Wear {
   }
   /** once for every step of the fight */
   step(wall, floor) {
+    if (this.warm && !--this.warm) for (const f of this.fly) if (!f.on) for (const m of f.parts) m.visible = false;
     for (const f of this.fly) {
       if (!f.on || f.rest) continue;
       const soft = f.kind === 'cloth';

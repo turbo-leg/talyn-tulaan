@@ -215,6 +215,7 @@ export class Brute {
       soft: 0,
       rest: 0,
     }));
+    for (const q of [this.slabs, this.scraps]) for (let i = 0; i < q.n; i++) q.m.setColorAt(i, _c.set('#fff')); // now, or the shader changes with the first one
     this.arrows = new Lot(s, arrowGeo(), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 10, () => ({
       x: 0,
       z: 0,
@@ -242,7 +243,7 @@ export class Brute {
     this.line.frustumCulled = false;
     s.add(this.line);
     this.k = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, r: 0, vr: 0 }; // the kick of the camera: a spring
-    this.warm = 3;
+    this.warm = 40; // steps, or two pictures, whichever comes first
     this.reset();
   }
   // ---------- how much of it the player wants: 1, 0.4 or 0 (js/settings.js)
@@ -1228,10 +1229,34 @@ export class Brute {
     this.st.sag = 0.12 + 0.6 * Math.min(1, this.sagV);
     if (F.t % 9 === 0 && F.phase !== 'intro') this.drain(q.x, 0.1, p, 1);
   }
+  /** everything is drawn once, far below the ground, so that no shader has to be built in the middle of a blow */
+  ready(on) {
+    const w = this.wraiths.L[0],
+      L = this.line,
+      s = this.fx.scar.m;
+    if (!w.on) {
+      w.g.visible = w.more.visible = on;
+      w.g.position.set(0, -50, 0);
+    }
+    if (on || L.position.y < -40) {
+      L.visible = on;
+      L.position.set(0, on ? -50 : 0, 0);
+    }
+    this.fx.warm = on;
+    if (this.fx.scar.life <= 0) {
+      s.visible = on;
+      this.fx.scar.u.a.value = 0;
+    }
+  }
+  /** a picture has been drawn */
+  drawn() {
+    if (this.warm > 1) this.warm = Math.max(1, this.warm > 20 ? 20 : 1);
+    for (const a of this.view.actors) if (a.wear?.warm > 1) a.wear.warm = a.wear.warm > 20 ? 20 : 1;
+  }
   move(F) {
     const { marks, slabs, scraps, arrows } = this,
       warm = this.warm > 0;
-    if (warm) this.warm--;
+    if (warm) this.ready(--this.warm > 0);
     for (let i = 0; i < marks.used; i++) {
       const q = marks.L[i];
       if (q.grow && q.t < q.grow) {

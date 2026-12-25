@@ -571,7 +571,8 @@ export class FX {
       }
       n++;
     }
-    this.rock.visible = n > 0;
+    this.rock.visible = n > 0 || this.warm;
+    if (this.warm) this.rock.count = Math.max(1, n); // drawn once before it is needed (js/brute.js)
     if (!moved) return;
     let i = 0;
     for (const q of this.rocks) {

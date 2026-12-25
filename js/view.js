@@ -1554,6 +1554,7 @@ export class View {
     this.stage.update(still ? 0 : dt, this.camT.x);
     if (this.quality === 2 && this.comp) this.comp.render(dt);
     else this.r.render(this.scene, this.cam);
+    this.brute?.drawn();
     // drop quality if the machine cannot keep up
     if (!this.locked && dt < 0.2) {
       this.slow.push(dt);
