@@ -349,6 +349,106 @@ export const MAKE = {
     }
     return g;
   },
+  /** a man's deel on its hook: the cloth has kept the shape of his shoulders */
+  deel() {
+    const g = new THREE.Group(),
+      cloth = '#5d6b7c',
+      edge = '#9a7a44',
+      prof = [
+        [0.05, 0],
+        [0.1, -0.035],
+        [0.235, -0.09],
+        [0.25, -0.2],
+        [0.225, -0.42],
+        [0.2, -0.58],
+        [0.23, -0.72],
+        [0.285, -1.0],
+        [0.33, -1.24],
+        [0.3, -1.24],
+      ],
+      body = lathe(prof.reverse(), 40),
+      p = body.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      // folds that grow toward the hem, and hardly any depth
+      const x = p.getX(i),
+        z = p.getZ(i),
+        y = p.getY(i),
+        a = Math.atan2(z, x),
+        k = 1 + 0.1 * Math.min(1, Math.max(0, -y - 0.45) * 1.6) * Math.sin(a * 11 + 0.6);
+      p.setXYZ(i, x * k, y, z * k * 0.4);
+    }
+    body.computeVertexNormals();
+    g.add(inked(body, cloth, 0.005));
+    const tube = (q, r, c, sq = 1) =>
+      inked(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(q.map((v) => V(...v))), 16, r, 10).scale(1, 1, sq), c, 0.005);
+    for (const s of [-1, 1]) {
+      g.add(
+        tube(
+          [
+            [s * 0.19, -0.1, 0],
+            [s * 0.3, -0.24, 0.01],
+            [s * 0.345, -0.5, 0.03],
+            [s * 0.35, -0.8, 0.04],
+          ],
+          0.066,
+          cloth,
+          0.8,
+        ),
+        tube(
+          [
+            [s * 0.35, -0.76, 0.036],
+            [s * 0.35, -0.86, 0.04],
+          ],
+          0.076,
+          edge,
+          0.8,
+        ),
+      );
+    }
+    // the flap crosses to his right side, and there is a sash still tied round nobody
+    g.add(
+      tube(
+        [
+          [0.035, -0.02, 0.05],
+          [0.02, -0.16, 0.1],
+          [-0.1, -0.24, 0.1],
+          [-0.2, -0.32, 0.06],
+        ],
+        0.017,
+        edge,
+        0.7,
+      ),
+    );
+    g.add(
+      tube(
+        [
+          [-0.05, -0.01, 0.03],
+          [-0.015, -0.1, 0.09],
+          [0.02, -0.16, 0.1],
+        ],
+        0.015,
+        edge,
+        0.7,
+      ),
+    );
+    const sash = lathe(
+      [
+        [0.2, -0.53],
+        [0.215, -0.55],
+        [0.215, -0.62],
+        [0.2, -0.64],
+      ].reverse(),
+      30,
+    );
+    g.add(inked(sash.scale(1.02, 1, 0.46), '#8a4a2c', 0.004));
+    const hook = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.012, 0.012, 0.16, 8).rotateX(Math.PI / 2).translate(0, 0.03, -0.02),
+        mat('#3a2a24'),
+      ),
+      loop = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.006, 6, 14).translate(0, 0.015, 0.02), mat(edge));
+    g.add(hook, loop);
+    return g;
+  },
   shears() {
     const g = new THREE.Group(),
       steel = '#c4ccd6',
@@ -368,6 +468,74 @@ export const MAKE = {
       b.userData.blade = s;
       g.add(b);
     }
+    return g;
+  },
+  /** her kettle, spout to the right */
+  kettle() {
+    const g = inked(
+        lathe([
+          [0.001, 0],
+          [0.1, 0],
+          [0.125, 0.02],
+          [0.135, 0.07],
+          [0.11, 0.13],
+          [0.06, 0.165],
+          [0.055, 0.18],
+          [0.02, 0.19],
+          [0.018, 0.21],
+          [0.001, 0.215],
+        ]),
+        '#a8623a',
+      ),
+      tube = (p, r, c) => inked(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p.map((q) => V(...q))), 14, r, 8), c, 0.004);
+    g.add(
+      tube(
+        [
+          [0.115, 0.05, 0],
+          [0.17, 0.07, 0],
+          [0.2, 0.12, 0],
+          [0.235, 0.14, 0],
+        ],
+        0.017,
+        '#a8623a',
+      ),
+      tube(
+        [
+          [-0.09, 0.14, 0],
+          [-0.07, 0.24, 0],
+          [0, 0.285, 0],
+          [0.07, 0.24, 0],
+          [0.09, 0.14, 0],
+        ],
+        0.01,
+        '#3a2a24',
+      ),
+    );
+    return g;
+  },
+  /** a small horn bow, held in the middle, with its string */
+  bow() {
+    const g = new THREE.Group(),
+      p = [
+        [0.03, 0.42, 0],
+        [-0.04, 0.34, 0],
+        [0.02, 0.16, 0],
+        [0.05, 0, 0],
+        [0.02, -0.16, 0],
+        [-0.04, -0.34, 0],
+        [0.03, -0.42, 0],
+      ].map((q) => V(...q));
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p), 26, 0.012, 7), mat('#2a1a1c')));
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(V(-0.03, 0.36, 0), V(-0.03, -0.36, 0)), 1, 0.003, 4), mat('#2a1a1c')));
+    return g;
+  },
+  fish(c = '#8aa0b0') {
+    const b = new THREE.SphereGeometry(1, 14, 10).scale(0.15, 0.055, 0.03),
+      g = new THREE.Group(),
+      m = mat(c),
+      t = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.1, 4).rotateZ(-Math.PI / 2).scale(1, 1, 0.25), m);
+    t.position.x = -0.17;
+    g.add(new THREE.Mesh(b, m), t);
     return g;
   },
   candle() {
@@ -574,7 +742,7 @@ export class Cine {
       c.build?.(s);
     }
     const s = this.s;
-    s.c = c;
+    s.now = c;
     s.t = s.u = 0;
     s.dt = 0;
     s.fired = 0;
@@ -618,6 +786,11 @@ export class Cine {
       wind: undefined,
       k: undefined,
     });
+    if (a.id === 'khaan') {
+      // alive is for the one picture of 1206: no light round him, and a shadow on the grass
+      a.look.aura.value = q.alive || a.dark ? 0 : 1;
+      a.model.traverse((o) => o.isMesh && !o.userData.ink && (o.castShadow = !!q.alive));
+    }
     a.mixer.stopAllAction();
     a.prev = a.cur = null;
     a.tt = q.tt ?? 40;
@@ -641,14 +814,16 @@ export class Cine {
     a.look2 = q.gaze ?? null;
     a.expr = undefined;
     a.express(null);
-    a.model.traverse((o) => {
-      if (o.isMesh && !o.userData.ink) {
-        const hid = !!q.without && q.without.test(o.material.name);
-        o.visible = !hid;
-        const ink = o.parent.children.find((k) => k.userData.ink && k.geometry === o.geometry);
-        if (ink) ink.visible = !hid;
-      }
-    });
+    if (a.id === 'khaan') a.seated(/^sit/.test(q.do), q.without);
+    else
+      a.model.traverse((o) => {
+        if (o.isMesh && !o.userData.ink) {
+          const hid = !!q.without && q.without.test(o.material.name);
+          o.visible = !hid;
+          const ink = o.parent.children.find((k) => k.userData.ink && k.geometry === o.geometry);
+          if (ink) ink.visible = !hid;
+        }
+      });
     this.act(a, q.do || 'idle', 1);
     if (q.over && q.id !== 'salkhi') a.poses.push(...[].concat(q.over).map((p) => [p, 1]));
     a.rig = (b, dt) => this.rig(b, dt);
@@ -656,8 +831,10 @@ export class Cine {
   /** start doing something: a clip of the model, or one of the poses above */
   act(a, what, now) {
     a.doing = what;
+    if (a.id === 'khaan' && !now) a.seated(/^sit/.test(what));
+    const own = a.id === 'khaan' && a.fd[what]; // he has clips for sitting and walking, the others have only poses
     if (a.id === 'salkhi') what = { walk: 'walkF', kneel: 'crouch' }[what] || (POSE[what] ? 'idle' : what);
-    if (POSE[what]) {
+    if (POSE[what] && !own) {
       a.show = a.fd.idle ? 'idle' : 'win';
       const p = [what, now ? 1 : 0, 1];
       a.poses = now ? [p] : [...a.poses.filter((q) => q[1] > 0.05).slice(-1), p];
@@ -697,7 +874,7 @@ export class Cine {
   }
   step(dt, U) {
     const s = this.s,
-      c = s.c;
+      c = s.now;
     dt *= s.slow ?? 1;
     s.dt = dt;
     s.t += dt;
@@ -734,6 +911,7 @@ export class Cine {
         a.yaw += s.t < 0.05 ? e : e * Math.min(1, dt * 7);
       }
       a.turn = Math.PI / 2 - a.yaw;
+      if (a.show === 'walk' && a.id === 'khaan') a.tt = a.gone * 68; // frames of his walk to a metre
       if (w.clip) {
         a.tt = a.gone * w.clip;
         a.show = w.show || a.show;
@@ -844,12 +1022,12 @@ export class Cine {
     this.sh = null;
     this.veil(0);
     if (this.s) {
-      this.s.c = {};
+      this.s.now = {};
       this.s.slow = 1;
       this.view.rate = 1;
       for (const a of this.view.actors) {
         if (a.path && !a.path.v) a.path = null;
-        if (a.doing === 'walk') this.act(a, 'stand');
+        if (a.doing === 'walk') this.act(a, a.id === 'khaan' ? 'idle' : 'stand');
         if (a.doing === 'hugwalk') this.act(a, 'hug');
       }
     }

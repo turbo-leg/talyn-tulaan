@@ -1,3 +1,5 @@
+> **On hold.** The text is still changing (three new rivals are coming). Do not record anything yet: the numbers below are out of date and will be corrected when the text is final.
+
 # Recording job: the lines that are still hummed
 
 145 lines are not recorded yet, in English and Mongolian: 290 clips, about 30,800 characters in all.
