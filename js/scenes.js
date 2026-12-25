@@ -2206,7 +2206,7 @@ const SCENES = {
       },
     },
   ],
-  // Good. Now ask the grandmother who carried the lamp that night. (He is only an old man in the last light.)
+  // You fight well, for somebody who is asking the wrong question. (He is only an old man in the last light.)
   saga_3_k0: (x) => {
     const dusk = {
       ...SUNSET,
@@ -3210,7 +3210,7 @@ const SCENES = {
       },
     },
   ],
-  // I raised those nine banners the spring they made me khaan. White, for peace. I have slept in the middle one ever since.
+  // I raised those nine banners the year they made me khaan. White, for peace. I have slept in the middle one ever since.
   // Somebody woke me with a pair of shears.
   saga_6_k0: () => [
     {

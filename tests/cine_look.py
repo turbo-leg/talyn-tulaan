@@ -1,5 +1,5 @@
 # Contact sheets of scenes, one row for each spoken line: python3 cine_look.py <out> <fighter> <en|mn> <960x540> <samples per cut> <line id> ...
-# <pair>_d shows how the two of them arrive before a fight. An id may end in @opponent@stage. Everything runs through the real play() and tickCut(), so the subtitles and the framing are what a player sees.
+# CALM=1 asks for reduced motion, WRAP=6 breaks long rows. <pair>_d shows how the two of them arrive before a fight. An id may end in @opponent@stage. Everything runs through the real play() and tickCut(), so the subtitles and the framing are what a player sees.
 from g1 import *
 from PIL import Image, ImageDraw; import io
 name,me,lang,size,per=sys.argv[1:6]; ids=sys.argv[6:]; w,h=map(int,size.split('x')); per=int(per); tw=min(w,480)
@@ -13,7 +13,7 @@ TO='''U=>{const c=TT.cut,L=c.v?.len||3;while(c.t/L<U-.001&&TT.cut===c&&c.i===0){
 STAGE={'1':('khuder','naadam'),'3':('mangas','naadam'),'6':('tselmeg','khuvsgul'),'8':('nomin','naadam'),'9':('mangas','waste'),'10':('dolgor','home')}
 rows=[]; errs=[]
 with sync_playwright() as p:
-    b,pg=game(p,w,h); pg.on('pageerror',lambda e:errs.append(str(e)))
+    b,pg=game(p,w,h,**({'reduced_motion':'reduce'} if os.environ.get('CALM') else {})); pg.on('pageerror',lambda e:errs.append(str(e)))
     if lang=='mn': pg.evaluate("document.querySelector('#lang').onclick()")
     pg.evaluate('TT.view.fade=0')
     for full in ids:
