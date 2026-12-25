@@ -29,7 +29,8 @@ const LOCK = 1.05, // seconds from the choice to the next step
    land   [clip, first frame]: they arrive in this one, and it goes on into the breathing hold at its end
    lock   [clip, from, to, frames per frame, turn, crown, metres]: the signature move; the last two only where it is much taller than they are
    hear   what is heard when they are looked at, and when they are taken: [sound, loudness]
-   back   they stand the other way round until they are taken: what they hold would cover their name
+   back   they stand the other way round until they are taken, 2: on both sides. What they hold would cover their name
+   other  what they do on the right side instead of land
    hard   how hard they are to play: 0 easy, 1 medium, 2 hard
    tile   the small picture: [clip, frame, turn, metres in sight, up, sideways]
    move   what the two layers of the ground do: [turn, sway, breath, along] for each */
@@ -49,6 +50,7 @@ export const POSE = {
   },
   nomin: {
     back: 1, // the falcon would sit on her name
+    other: ['win2', 40], // and on the right side on the face of the first one
     top: 1.76,
     h: 1.6,
     turn: 30,
@@ -101,7 +103,7 @@ export const POSE = {
     tile: ['idle', 0, 8, 1.15, 0.0, 0.1],
   },
   suren: {
-    back: 1,
+    back: 2,
     top: 1.86,
     h: 1.65,
     turn: 38,
@@ -179,7 +181,7 @@ const s4 = (name, body, ink, seal, floor, text) => ({ name, body, ink, seal, flo
     // text: where the words begin
     tall: {
       border: [0.52, 0.37, 0.25],
-      solo: s4([0.05, 0.235, 0.9, 0.2], [0.52, 0.17, 0.8], -1, [0.83, 0.45, 0.062], 0.53, 0.582),
+      solo: s4([0.05, 0.235, 0.9, 0.2], [0.52, 0.17, 0.8], -1, [0.83, 0.44, 0.062], 0.52, 0.572),
       0: [
         s4([0.05, 0.155, 0.8, 0.085], [0.72, 0.085, 0.43], -1, [0.42, 0.19, 0.045]),
         s4([0.05, 0.175, 0.88, 0.11], [0.75, 0.11, 0.5], 0.47, [0.62, 0.3, 0.045], 0, 0.207),
@@ -856,6 +858,16 @@ export class Select {
     }
     return (this.cast[key] = { a, own, scene, hemi, sun, id });
   }
+  /** on the right half of the screen everything is mirrored */
+  right(S) {
+    return S.i === 1 && !this.tall;
+  }
+  /** how they arrive */
+  arrive(S) {
+    const P = poseOf(S.id),
+      [clip, f] = (this.right(S) && P.other) || P.land;
+    return { clip, f, rate: 1, turn: P.turn };
+  }
   /** one step of a fighter: clip, frame, where they look, side */
   pose(C, clip, f, turn, face, blend = 8) {
     const { a, own } = C;
@@ -939,6 +951,7 @@ export class Select {
       W = 220,
       H = 300,
       rt = new THREE.WebGLRenderTarget(W, H, { depthBuffer: false }),
+      small = new THREE.WebGLRenderTarget(8, 8, { depthBuffer: false }),
       px = new Uint8Array(W * H * 4);
     for (const id of [...ORDER, BONE]) {
       const C = this.actor(id),
@@ -959,6 +972,7 @@ export class Select {
       }
       this.shoot(C, rt, W, H, 0, H * 1.5);
       r.readRenderTargetPixels(rt, 0, 0, W, H, px);
+      this.rehearse(C, small);
       const x = c.getContext('2d'),
         d = x.createImageData(W, H);
       for (let y = 0; y < H; y++)
@@ -973,10 +987,23 @@ export class Select {
       this.pic[id] = c;
     }
     rt.dispose();
+    small.dispose();
     // the flat sheets as well
     r.setRenderTarget(null);
     r.compile(this.flat, this.eye);
+    r.setClearColor(0, 1);
     this.targets(false);
+  }
+  /** what somebody takes in their hand on the way (a falcon, a rope) has shaders of its own: each clip once, on a stamp of 8 x 8 */
+  rehearse(C, small) {
+    if (C.a.bone) return;
+    const P = poseOf(C.id);
+    this.aim(0, 1.2, 4, 1);
+    for (const [clip, f] of [[P.lock[0], P.lock[2]], P.other, P.land].filter(Boolean)) {
+      const to = f + (clip === P.land[0] ? 40 : 0);
+      for (let k = 8; k >= 0; k--) this.pose(C, clip, Math.max(0, to - k), P.turn, 1, 1);
+      this.shoot(C, small, 8, 8, 0, 8);
+    }
   }
   /** the camera: looks at (x, y), `see` metres fit on its height */
   aim(x, y, see, asp, z = 0, low = 5) {
@@ -1013,6 +1040,8 @@ export class Select {
     if (!this.list.includes(G.p[0])) this.keep(0, ORDER[0]);
     if (this.two && !ORDER.includes(G.p[1])) G.p[1] = ORDER[1];
     this.names();
+    if (!this.warm) for (const t of Object.values(view.faces)) view.r.initTexture(t); // they open their mouths here for the first time
+    this.warm = true;
     this.targets(true);
     this.size();
     inp.two = this.both;
@@ -1021,7 +1050,8 @@ export class Select {
     this.k = null;
     this.dwell = 0;
     const [A, B] = this.S;
-    for (const S of this.S) Object.assign(S, { id: null, was: null, t: 9, locked: false, lt: 9, run: null, slot: null, hot: false });
+    for (const S of this.S)
+      Object.assign(S, { id: null, was: null, C: null, swap: false, t: 9, locked: false, lt: 9, run: null, slot: null, hot: false });
     this.build();
     A.locked = this.two && G.turn === 1;
     if (A.locked) A.lt = 9;
@@ -1124,11 +1154,10 @@ export class Select {
     const other = this.S[1 - S.i];
     S.swap = other.id === id && !other.swap; // the same fighter twice: the one who comes second wears the second colour
     S.C = id === NOBODY ? null : other.C && other.C === this.cast[id] ? this.actor(id, true) : this.actor(id);
-    const P = poseOf(id);
     if (S.C && !S.C.a.bone) {
       S.C.a.resetDyn = 3;
       S.C.a.name = null;
-      S.run = { clip: P.land[0], f: P.land[1], rate: 1, turn: P.turn };
+      S.run = this.arrive(S);
       if (S.C.a.boy) S.C.a.boy.resetDyn = 3;
     } else S.run = null;
     this.dress(S, id);
@@ -1213,7 +1242,7 @@ export class Select {
       return this.pick(row[(n + (k === 'right' ? 1 : row.length - 1)) % row.length], T.i, k === 'right' ? 1 : -1);
     }
     if (k === 'ok') {
-      if (this.busy && !this.both) return this.pass();
+      if (this.busy && (!this.both || this.S.every((q) => q.locked))) return this.pass();
       if (S.hot) return $('#opts [data-a=keys]')?.click();
       return this.lock(S.i);
     }
@@ -1263,8 +1292,7 @@ export class Select {
   free(S) {
     S.locked = false;
     S.lt = 9;
-    const P = poseOf(S.id);
-    if (S.C && !S.C.a.bone) S.run = { clip: P.land[0], f: P.land[1], rate: 1, turn: P.turn };
+    if (S.C && !S.C.a.bone) S.run = this.arrive(S);
     E.snd.hush();
     this.draw();
   }
@@ -1393,9 +1421,10 @@ export class Select {
       b.onpointerleave = () => ((this.over = null), clearTimeout(this.dwell));
       b.onclick = () => {
         clearTimeout(this.dwell);
-        if (this.busy && !this.both) this.pass();
-        if (this.fin || this.roll) return;
-        if (this.S[this.who].id === id) this.lock();
+        const late = this.busy && !this.both; // they are still showing themselves: this one is meant for the other side
+        if (late) this.pass();
+        if (!this.on || this.fin || this.roll) return;
+        if (this.S[this.who].id === id && !late) this.lock();
         else this.pick(id);
       };
       this.cells[id] = b;
@@ -1510,7 +1539,7 @@ export class Select {
     }
     if (a === 'go') {
       if (this.fin) this.end();
-      else if (this.busy && !this.both) this.pass();
+      else if (this.busy && (!this.both || this.S.every((q) => q.locked))) this.pass();
       else this.lock();
     }
   }
@@ -1696,11 +1725,21 @@ export class Select {
       // the accent of the move: from here it only breathes
       R.f = R.to + (1 - Math.exp(-(R.f - R.to) / 30)) * 6;
       f = Math.min(f, R.to + 6);
-      if (S.lt >= LOCK && !this.fin) S.run = { clip: P.land[0], f: fd[P.land[0]].h ?? P.land[1], turn: P.turn, slow: 1 };
+      if (S.lt >= LOCK && !this.fin) {
+        const { clip } = this.arrive(S);
+        S.run = { clip, f: fd[clip].h ?? 0, turn: P.turn, slow: 1 };
+      }
     }
     if (P.then && R.clip === P.land[0] && R.f >= fd[R.clip].n - 1) S.run = { clip: P.then, f: 0, turn: P.turn, slow: 1 };
     S.turn = R.f === R.f && S.t < 0.05 ? R.turn : mix(S.turn ?? R.turn, R.turn, 1 - Math.exp(-dt * 14));
-    this.pose(S.C, R.clip, f, S.turn + 2.5 * Math.sin(this.t * 0.45), (S.i ? -1 : 1) * (P.back && !R.lock ? -1 : 1), R.slow ? 14 : 5);
+    this.pose(
+      S.C,
+      R.clip,
+      f,
+      S.turn + 2.5 * Math.sin(this.t * 0.45),
+      this.right(S) ? (P.back === 2 && !R.lock ? 1 : -1) : P.back && !R.lock ? -1 : 1,
+      R.slow ? 14 : 5,
+    );
     const loud = E.snd.said && !E.snd.said.dead && S.locked && S.lt < 4 ? E.snd.mouth() : 0;
     a.express(
       loud > 0.62 ? 'shout' : loud > 0.16 ? 'talk' : S.locked && S.lt < 0.5 && S.id !== 'tomor' ? 'shout' : a.blink() ? 'blink' : null,
@@ -1721,7 +1760,7 @@ export class Select {
     this.aim(0.02 * Math.sin(this.t * 0.3), top - (0.5 - crown) * see, see, W / H);
     const rt = S.rt[S.flip];
     rt.setSize(W, H);
-    this.shoot(C, rt, W, H, S.i, H);
+    this.shoot(C, rt, W, H, this.right(S), H);
     (S.had ??= [])[S.flip] = true;
   }
   /** lays the printed figure on the screen; k 0 to 1: it lands */
