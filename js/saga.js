@@ -48,7 +48,7 @@ export const SAGA = [
     ],
     z: [
       'She let {me} touch her neck. There was a white hair in her mane that was not hers.',
-      'Хүзүүнд нь {me:g} гар хүргэхэд гүү дургүйцсэнгүй. Дэлэнд нь өөрийнх нь биш ганц цагаан хялгас байлаа.',
+      '{me} хүзүүнд нь гар хүргэхэд гүү дургүйцсэнгүй. Дэлэнд нь өөрийнх нь биш ганц цагаан хялгас байлаа.',
     ],
     pick: {
       key: 'boy',
@@ -536,7 +536,7 @@ export const SHADE = {
   a: [
     [
       'This was {me}’s own ground, so nobody came to argue about it. Something else came. It was the shape of the Mangas with nothing inside.',
-      'Энэ нь {me:n} өөрийнх нь нутаг болохоор хэн ч булаацалдаж ирсэнгүй. Харин өөр юм ирэв. Мангасын дүртэй, дотор нь хов хоосон.',
+      '{me:n} өөрийнх нь нутаг болохоор хэн ч булаацалдаж ирсэнгүй. Харин өөр юм ирэв. Мангасын дүртэй, дотор нь хов хоосон.',
     ],
     [
       'It did not say a word. It only held out its hand for the strands, the way a child does for sweets.',
