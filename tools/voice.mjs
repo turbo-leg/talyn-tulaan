@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { allLines } from '../js/story.js';
+import { allLines, DRAFT } from '../js/story.js';
 const here = path.dirname(fileURLToPath(import.meta.url)),
   root = path.join(here, '..'),
   out = path.join(root, 'assets', 'voice'),
@@ -19,7 +19,7 @@ const API = process.env.ELEVENLABS_BASE || 'https://api.elevenlabs.io',
   langs = arg('lang') ? [arg('lang')] : ['en', 'mn'],
   only = arg('who');
 const cast = JSON.parse(fs.readFileSync(castFile)),
-  lines = allLines().filter((l) => !only || l.who === only),
+  lines = allLines().filter((l) => (!only || l.who === only) && !DRAFT.test(l.id)),
   saveCast = () => fs.writeFileSync(castFile, JSON.stringify(cast, null, 2) + '\n');
 const manFile = path.join(out, 'manifest.json'),
   man = fs.existsSync(manFile) ? JSON.parse(fs.readFileSync(manFile)) : {},

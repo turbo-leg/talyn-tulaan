@@ -274,6 +274,8 @@ export function duel(me, op) {
     other = first === me ? op : me;
   return [{ id: k + '_d', who: 'dolgor', text: P.d }, say(first), say(other)];
 }
+/** lines that are still placeholders: tools/voice.mjs does not record them. Take this out when Süren has her real words */
+export const DRAFT = /^((story|end|line|win|lose|mirror)_suren$|[a-z]+-suren_|suren-[a-z]+_)/;
 /** put the fighters' names into a story line */
 const CASE = {
   khuder: ['Хүдэрийн', 'Хүдэрийг', 'Хүдэрт'],

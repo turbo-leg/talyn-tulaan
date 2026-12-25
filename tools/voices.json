@@ -30,5 +30,9 @@
   "boy": {
     "voice_id": "",
     "description": "A cheerful, breathless nine-year-old Mongolian boy, a race jockey, talking fast, always a little out of breath and proud of his horse. Bright, natural, funny. Studio quality."
+  },
+  "suren": {
+    "voice_id": "",
+    "description": "A Mongolian woman of thirty-five who has worked outdoors all her life. Low, level, dry alto voice, exact and controlled, grief held far back, cold when she is angry, never loud. Short sentences, no ornament. Studio quality."
   }
 }
