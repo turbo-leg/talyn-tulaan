@@ -357,6 +357,8 @@ const LAST = {
   tomor: [1.02, 1.32, 0, 0, 0.86, 0],
   tselmeg: [2.5, 1.12, 0.4, -0.13, 0.9, 0],
   salkhi: [0.4, 1.12, -0.9, -0.05, 0.4, 0.6],
+  suren: [0.5, 1.34, -0.35, 0, 0.8, 0],
+  hush: [1.05, 1.42, 0, 0, 0.45, 0], // the night of the ninth pole: nobody wanted this
   mangas: [0.24, 1.4, -0.6, 0.12, 0.88, 0],
   erkhem: [0.5, 1.22, 0.5, 0, 0.72, 0],
 };
@@ -588,13 +590,14 @@ export class Outcome {
     const { snd, view } = this,
       c = document.querySelector('#c');
     const own = this.k.fin2,
-      late = own === 'tomor' ? this.stops() : 0; // his is silent until it is over
-    snd.play('ko', 1.15, 0, late);
-    snd.play('slam', 0.8, 0, late);
-    if (own !== 'erkhem') snd.play('ooh', 0.9, 0, 0.1 + late); // after his, nobody makes a sound
-    this.duck(own === 'tomor' || own === 'erkhem' ? 0 : 0.05);
+      still = /^(tomor|suren|hush|erkhem)$/.test(own),
+      late = still ? this.stops() : 0; // theirs are silent until it is over
+    if (own !== 'hush') snd.play('ko', 1.15, 0, late);
+    if (!/^(suren|hush)$/.test(own)) snd.play('slam', 0.8, 0, late);
+    if (!/^(hush|erkhem)$/.test(own)) snd.play('ooh', 0.9, 0, 0.1 + late); // after his, nobody makes a sound
+    this.duck(still ? 0 : 0.05);
     view.burst.material.uniforms.c.value.set('#ffe9c4');
-    if (this.view.amp < 1 || own === 'tomor') return;
+    if (this.view.amp < 1 || still) return;
     // two impact frames, like the ones an animator draws by hand
     c.style.filter = 'grayscale(1) contrast(5) invert(1)';
     setTimeout(() => (c.style.filter = 'grayscale(1) contrast(4)'), 70);

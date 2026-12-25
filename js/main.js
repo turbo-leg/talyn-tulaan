@@ -437,7 +437,10 @@ const cast = () => ({
   stage: G.stage,
   met: G.S?.met || [],
   boy: G.S?.flags?.boy === 'yes',
+  fallen: fallen(),
 });
+/** the night of the ninth pole: the Mangas lies where it fell, and they fight in front of it */
+const fallen = () => G.mode === 'story' && /^9[st]$/.test(G.C?.id);
 /** a shadow of the Mangas is dark, the real one is not */
 const shade = () => (G.mode === 'story' && G.C?.quiet && G.p[1] === 'mangas' ? '#3a2f5c' : null);
 /** where they meet, how each of them arrives, what they say, and the picture that the fight begins with */
@@ -807,6 +810,7 @@ function fight() {
   });
   tipsStart(!G.coach && !G.demo && G.mode !== 'train' && G.mode !== 'two');
   view.cheerer(G.mode === 'story' && G.S.flags.boy === 'yes');
+  if (fallen()) cine.lay('mangas');
   G.dummy = 0;
   G.best = [0, 0];
   view.boxes(null, false);
