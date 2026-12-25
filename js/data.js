@@ -17,14 +17,14 @@ export const CHARS = {
     stats: [5, 2, 2],
     story: [
       'Khüder has never lost at Naadam, and he has never found out why the crowd went quiet the day his brother did not get up. He wrestles now for the ones who cannot stand.',
-      'Хүдэр наадамд нэг ч удаа өвдөг шороодоогүй. Харин ах нь босож ирээгүй тэр өдөр цугласан олон яагаад чимээгүй болсныг одоо хүртэл мэдэхгүй. Одоо тэр босож чадахгүй хүмүүсийн төлөө барилддаг.',
+      'Хүдэр наадамд нэг ч удаа өвдөг шороодож үзээгүй. Гэвч ах нь босож ирээгүй тэр өдөр олон түмэн яагаад чимээгүй болсныг өнөө хүртэл мэдэхгүй явна. Одоо тэр босож чадахгүй болсон хүний төлөө зодоглодог.',
     ],
-    line: ['Take hold of my jacket. If you can.', 'Зодгоос минь бариад үз. Чадвал шүү.'],
-    win: ['Your knee touched the earth. Get up, and greet it.', 'Өвдөг чинь газар хүрлээ. Босоод газартаа мөргө.'],
-    lose: ['My knee found the earth. It is good earth. Thank you.', 'Өвдөг минь газар хүрлээ. Сайхан газар шүү. Баярлалаа.'],
+    line: ['Take hold of my jacket. If you can.', 'Зодгоос минь барь даа. Барьж чадвал шүү.'],
+    win: ['Your knee touched the earth. Get up, and greet it.', 'Өвдөг чинь шороодлоо. Босоод газар эхдээ мэхий.'],
+    lose: ['My knee found the earth. It is good earth. Thank you.', 'Өвдөг минь шороодлоо. Сайхан шороо байна. Баярлалаа.'],
     end: [
       'Khüder carries the ninth strand home on his shoulders. In the silent field he dances the eagle, slowly, for his brother. Halfway through, the wind joins in.',
-      'Хүдэр ес дэх хялгасыг мөрөн дээрээ үүрч нутагтаа ирэв. Чимээгүй талбайд ахынхаа төлөө аажуухан дэвлээ. Дундуур нь салхи хамт дэвж эхлэв.',
+      'Хүдэр ес дэх хялгасыг мөрлөөд нутагтаа буцжээ. Нам гүм дэвжээнд ахдаа зориулан аажуухан дэвлээ. Дэвээнийх нь дундуур салхи нийлж, хамт дэвж эхлэв.',
     ],
     fd: {
       lp: [5, 3, 17],
@@ -141,14 +141,14 @@ export const CHARS = {
     stats: [3, 5, 4],
     story: [
       'Nomin’s falcon flew into the red waste and came back with a white horsehair in its claws. She is following the line it drew across the sky.',
-      'Номингийн шонхор улаан цөл рүү нисээд сарвуундаа цагаан хялгас атгаж буцаж ирэв. Номин шувууныхаа тэнгэрт татсан зурлагыг даган явна.',
+      'Номингийн шонхор улаан цөл рүү нисэн одоод, савартаа цагаан хялгас атган буцаж ирэв. Шувууныхаа тэнгэрт татсан замыг Номин газраар мөшгөж явна.',
     ],
-    line: ['You are already inside my range.', 'Чи аль хэдийн миний онох зайд орчихсон.'],
-    win: ['Eight arrows left. I only needed the one.', 'Найман сум үлдлээ. Нэг нь л хангалттай байв.'],
-    lose: ['I missed. That happens about once a year.', 'Оносонгүй. Жилд нэг удаа ийм юм болдог.'],
+    line: ['You are already inside my range.', 'Миний сумны тусгалд чи хэдийнээ орчихсон.'],
+    win: ['Eight arrows left. I only needed the one.', 'Найман сум үлдэв. Нэгээс илүүг хэрэглэсэнгүй.'],
+    lose: ['I missed. That happens about once a year.', 'Алдлаа. Жилдээ нэг л алддаг юм.'],
     end: [
       'Her last arrow carries the strand up until nobody can see it. Nomin waits all night with her glove raised. At dawn two falcons land on it.',
-      'Сүүлчийн сум нь хялгасыг нүдэнд үзэгдэхгүй болтол өөд авч одов. Номин бээлийгээ өргөөд шөнөжин хүлээлээ. Үүрээр хоёр шонхор буув.',
+      'Сүүлчийн сум нь хялгасыг дээш авч, нүднээс далд ортол одов. Номин бээлийтэй гараа өргөөд шөнөжин зогслоо. Үүр цайхад гар дээр нь хоёр шонхор суужээ.',
     ],
     fd: {
       lp: [4, 3, 14],
@@ -305,14 +305,14 @@ export const CHARS = {
     stats: [4, 4, 3],
     story: [
       'The kheshig guarded the nine banners. Tömör was on watch the night they were cut. He woke with the shears in his own hand.',
-      'Хишигтэн есөн тугийг сахидаг байв. Тугийг огтолсон шөнө Төмөр манаанд зогсож байлаа. Сэрэхэд нь хайч өөрийнх нь гарт байв.',
+      'Есөн цагаан тугийг хишигтэн сахидаг байжээ. Хялгасыг нь хайчилсан шөнө манаанд Төмөр гарсан байв. Нэг сэрэхэд нь хайч өөрийнх нь гарт байлаа.',
     ],
-    line: ['My watch is not over.', 'Миний манаа дуусаагүй.'],
-    win: ['Stand down. The banner is behind me.', 'Ухар. Туг миний ард байна.'],
-    lose: ['I can stand. A guard stands.', 'Би зогсож чадна. Манаач хүн зогсдог юм.'],
+    line: ['My watch is not over.', 'Манаа минь дуусаагүй.'],
+    win: ['Stand down. The banner is behind me.', 'Ухарна уу. Миний ард туг буй.'],
+    lose: ['I can stand. A guard stands.', 'Би зогсож чадна. Хишигтэн хүн зогсдог ёстой.'],
     end: [
       'Tömör ties the last strand back with his own hands, sits down under the banner, and sleeps for the first time in a year. Nobody wakes him.',
-      'Төмөр сүүлчийн хялгасыг өөрийн гараар эргүүлэн уяад, тугийн дор суужээ. Бүтэн жилийн дараа анх удаа унтлаа. Хэн ч түүнийг сэрээсэнгүй.',
+      'Төмөр сүүлчийн хялгасыг өөрийн гараар буцаан уяад, тугийн дор суув. Бүтэн жил нойр үзээгүй хүн суусан чигтээ нойрсжээ. Түүнийг хэн ч сэрээсэнгүй.',
     ],
     fd: {
       lp: [5, 3, 15],
@@ -447,17 +447,17 @@ export const CHARS = {
     stats: [4, 5, 3],
     story: [
       'The spirits stopped answering Tselmeg’s drum the night the wind dropped. Only one voice still comes through, and it is asking her to open the door.',
-      'Салхи намдсан шөнөөс хойш онгод Цэлмэгийн хэнгэрэгт хариулахаа больжээ. Ганц хоолой л сонсогдох бөгөөд хаалга нээж өгөхийг гуйж байна.',
+      'Салхи намдсан шөнөөс хойш онгод Цэлмэгийн хэнгэрэгт хариулахаа больжээ. Ганц хоолой л ирсээр, хаалгаа тайлж өгөөч хэмээн гуйна.',
     ],
-    line: ['Listen. The sky is holding its breath.', 'Чагна. Тэнгэр амьсгаагаа түгжээд байна.'],
-    win: ['The storm knew your name before I did.', 'Шуурга чиний нэрийг надаас түрүүлж мэдсэн.'],
+    line: ['Listen. The sky is holding its breath.', 'Чагна даа, чагна. Тэнгэр амьсгаа даран хүлээнэ.'],
+    win: ['The storm knew your name before I did.', 'Чиний нэрийг надаас урьд шуурга мэдсэн байна лээ.'],
     lose: [
       'They all went quiet at once. I think they are being polite.',
-      'Онгодууд минь зэрэг чимээгүй болчихлоо. Эелдэг аашилж байгаа байх.',
+      'Онгодууд минь зэрэг дуугаа хураалаа. Ёс гаргаж байгаа бололтой.',
     ],
     end: [
       'She hangs the strand inside her drum and strikes it once. From every valley on the steppe, something strikes back.',
-      'Тэр хялгасыг хэнгэрэгтээ уяад ганц удаа цохив. Талын хөндий бүрээс хариу цохих чимээ сонсогдлоо.',
+      'Цэлмэг хялгасыг хэнгэргийнхээ дотор өлгөөд, ганц удаа цохив. Талын хөндий бүрээс хариу цохих чимээ ирлээ.',
     ],
     fd: {
       lp: [4, 3, 15],
@@ -614,14 +614,14 @@ export const CHARS = {
     },
     story: [
       'Temüülen is nine and has never lost a race, because of Salkhi. The night the wind dropped every herd on the steppe stood still. Salkhi kept running, and she would not say where to.',
-      'Тэмүүлэн есөн настай, Салхины ачаар нэг ч удаа уралдаанд хоцроогүй. Салхи намдсан шөнө талын бүх адуу зогсов. Салхи л зогссонгүй, хаашаа давхиж байгаагаа ч хэлсэнгүй.',
+      'Тэмүүлэн есөн настай. Уралдаанд нэг ч хоцроогүй нь Салхи гүүнийх нь буян юм. Салхи намдсан шөнө талын адуу бүгд зогтусав. Гүү л ганцаар давхисаар, хаашаа гэдгээ ч хэлсэнгүй.',
     ],
-    line: ['Wait, wait, I am not holding on yet!', 'Хүлээгээрэй, би барьж амжаагүй байна!'],
-    win: ['We won! I mean, she won. I was over there.', 'Бид яллаа! Уг нь тэр ялсан юм. Би тэнд байсан.'],
-    lose: ['She is not sad. She is just not looking at you.', 'Тэр гуниглаагүй ээ. Зүгээр л чам руу харахгүй байгаа юм.'],
+    line: ['Wait, wait, I am not holding on yet!', 'Хүлээ, хүлээ, би барьж амжаагүй байна!'],
+    win: ['We won! I mean, she won. I was over there.', 'Бид түрүүллээ! Үгүй ээ, тэр түрүүлсэн. Би тэнд байсан.'],
+    lose: ['She is not sad. She is just not looking at you.', 'Салхи гуниглаагүй ээ. Зүгээр л чам руу харахгүй байгаа юм.'],
     end: [
       'Salkhi runs out onto the steppe with the ninth strand in her mane, and behind her, one after another, the herds begin to move. Temüülen runs after them all, shouting that he won.',
-      'Салхи ес дэх хялгасыг дэлэндээ зүүгээд тал руу давхив. Араас нь адуун сүргүүд нэг нэгээр хөдөлж эхлэв. Тэмүүлэн би түрүүлсэн гэж хашхирсаар бүгдийнх нь араас гүйв.',
+      'Салхи ес дэх хялгасыг дэлэндээ зүүгээд тал руу цахилан одоход, араас нь адуун сүрэг дараа дараагаар хөдлөв. Хамгийн ард Тэмүүлэн «Би түрүүллээ!» гэж орилсоор гүйж явлаа.',
     ],
     moves: {
       lp: { box: [0.3, 1.42, 0.9, 1.7] },
@@ -751,14 +751,14 @@ export const CHARS = {
     stats: [5, 3, 2],
     story: [
       'Three heads, one stomach. The first is hungry, the second is angry, and the third remembers being a man who asked for more.',
-      'Гурван толгой, ганц ходоод. Нэг нь өлсгөлөн, хоёр дахь нь ууртай, гурав дахь нь урьд илүүг хүссэн хүн байснаа санадаг.',
+      'Гурван толгой, ганц гэдэс. Нэг нь үргэлж өлсөнө, нөгөө нь үргэлж уурлана. Гурав дахь нь хүн байгаад илүүг гуйж явснаа санадаг.',
     ],
-    line: ['Your wind horse smells of summer.', 'Чиний хийморь зун үнэртэж байна.'],
-    win: ['Still hungry.', 'Өлссөн хэвээр.'],
-    lose: ['One of us thinks this is funny.', 'Бидний нэг нь үүнд инээгээд байна.'],
+    line: ['Your wind horse smells of summer.', 'Бидэнд чиний хийморь зун үнэртэнэ.'],
+    win: ['Still hungry.', 'Бид цадсангүй.'],
+    lose: ['One of us thinks this is funny.', 'Бидний нэгийнх нь инээд хүрээд байна.'],
     end: [
       'No banner, no wind, no hoofbeats. The Mangas sits in the middle of the steppe and finds that there is nobody left to be feared by.',
-      'Туг ч үгүй, салхи ч үгүй, туурайн чимээ ч үгүй. Мангас талын дунд суугаад өөрөөс нь айх хэн ч үлдээгүйг ойлгов.',
+      'Туг ч үгүй, салхи ч үгүй, туурайн чимээ ч үгүй. Мангас талын дунд суугаад, өөрөөс нь айх амьтан нэг ч үлдээгүйг сая л мэджээ.',
     ],
     fd: {
       lp: [6, 4, 19],
@@ -1080,9 +1080,9 @@ CHARS.dolgor = {
   dash: 0.108,
   stats: [3, 5, 2],
   stand: 'stance', // her clip `idle` is the one on the stool, for the cutscenes
-  line: ['I will tell you how it ends. You get tired. You sleep.', 'Яаж төгсдөгийг нь хэлж өгье. Чи ядарна. Тэгээд унтана.'],
-  win: ['Rest now. When I tell it, I will say that you won.', 'Одоо амар даа. Ярихдаа чамайг ялсан гэж хэлнэ.'],
-  lose: ['All right. All right. The tea is getting cold.', 'За, яах вэ. Боллоо. Цай хөрчихлөө.'],
+  line: ['I will tell you how it ends. You get tired. You sleep.', 'Төгсгөлийг нь хэлчихье дээ. Чи ядарна. Тэгээд унтана.'],
+  win: ['Rest now. When I tell it, I will say that you won.', 'Одоо амар даа. Ярихдаа би чамайг ялсан гэж ярина.'],
+  lose: ['All right. All right. The tea is getting cold.', 'За, за. Яах вэ дээ. Цай хөрөх нь.'],
   fd: {
     lp: [5, 3, 17],
     clp: [5, 3, 17],
@@ -1281,15 +1281,15 @@ export const STAGES = {
 export const PROLOGUE = [
   [
     'Nine white banners stood on the steppe, and the wind in them kept the Mangas asleep under the earth. Every sixty years, when the great cycle closes, the wind drops for one night. This year it did not come back.',
-    'Эрт цагт тал нутагт есөн цагаан туг мандаж, тугийн салхи нь мангасыг газрын гүнд нойрсуулж байв. Жаран жил тутам, их мөчлөг хаагдах шөнө салхи намддаг. Харин энэ жил салхи эргэж ирсэнгүй.',
+    'Эрт урьд цагт уудам талд есөн цагаан туг намирч, тугийн салхи нь мангасыг газрын гүнд нойрсуулдаг байжээ. Жаран жилд нэг удаа, их жаран гүйцэх шөнө салхи намддаг. Харин энэ жил намдсан салхи эргэж ирсэнгүй.',
   ],
   [
     'Someone had cut a strand from every banner. The Mangas woke, and it eats khiimori, the wind horse that carries a person’s luck and courage. Herds stand still. Hearths burn low.',
-    'Хэн нэгэн туг бүрээс нэг хялгас огтолжээ. Мангас сэрж, хүний аз зоригийг тээдэг хийморийг идэж эхлэв. Адуу хөдлөхөө больж, гал голомт бүдгэрлээ.',
+    'Хэн нэгэн туг бүрээс нэг хялгас хайчилжээ. Мангас сэрж, хүний аз зоригийг тээдэг салхин морь буюу хийморийг идэж эхлэв. Адуу мал зогтусаж, гал голомт бөхөх шахлаа.',
   ],
   [
     'So a Naadam is called with no prize. Whoever is left standing takes the ninth strand into the red waste, alone.',
-    'Ингээд бай шагналгүй наадам зарлалаа. Сүүлд үлдсэн нэг нь ес дэх хялгасыг авч, улаан цөл рүү ганцаараа явна.',
+    'Ингээд бай шагналгүй наадам зарлав. Эцэст нь хөл дээрээ үлдсэн нь ес дэх хялгасыг авч, улаан цөлийг зорин ганцаар мордох ёстой.',
   ],
 ];
 export const T = {
