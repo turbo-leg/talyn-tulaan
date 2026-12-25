@@ -1046,8 +1046,7 @@ export class Select {
     this.size();
     inp.two = this.both;
     this.roll = null;
-    this.fin = false;
-    this.k = null;
+    this.sent = false;
     this.dwell = 0;
     const [A, B] = this.S;
     for (const S of this.S)
@@ -1111,7 +1110,7 @@ export class Select {
   /** the places of side i: from the tables SLOT, in heights of the screen */
   place(i) {
     const a = this.asp,
-      even = this.both || (this.S[0].locked && this.S[1].locked) || this.fin,
+      even = this.both || (this.S[0].locked && this.S[1].locked) || this.sent,
       act = !this.two ? 1 : even ? 0.5 : E.G.turn === i ? 1 : 0,
       T = SLOT[this.tall ? 'tall' : 'wide'],
       q = this.two ? T[i][act * 2] : T.solo,
@@ -1230,9 +1229,9 @@ export class Select {
   // ---------- buttons
   /** a direction or a button, from side i if it is known */
   nav(k, i) {
+    if (this.sent) return;
     const S = this.S[i ?? this.who],
       row = this.list;
-    if (this.fin) return k === 'ok' && this.end();
     if (k === 'left' || k === 'right') {
       if (this.busy) this.pass();
       const T = this.S[i ?? this.who],
@@ -1278,8 +1277,7 @@ export class Select {
     if (this.roll) return this.stopRoll();
     if (this.both) {
       const S = i !== undefined && this.S[i].locked ? this.S[i] : this.S.findLast((q) => q.locked);
-      if (!S || this.fin) return this.fin ? ((this.fin = false), this.free(this.S[1])) : E.leave();
-      return this.free(S);
+      return S ? this.free(S) : E.leave();
     }
     if (this.S[G.turn].locked) return this.free(this.S[G.turn]);
     if (!G.turn) return E.leave();
@@ -1304,7 +1302,7 @@ export class Select {
   lock(i = this.who) {
     const S = this.S[i],
       { snd } = E;
-    if (!this.on || S.locked || this.fin) return;
+    if (!this.on || S.locked || this.sent) return;
     if (this.roll) return this.stopRoll();
     if (S.id === BONE) return this.throw(S);
     if (S.id === NOBODY) return;
@@ -1335,15 +1333,10 @@ export class Select {
     this.draw();
   }
   end() {
-    if (!this.on || this.done) return;
-    this.fin = true;
-    this.done = true;
+    if (!this.on || this.sent) return;
+    this.sent = true; // once: from here the next screen has the buttons
     E.G.turn = this.two ? 1 : 0;
-    try {
-      E.done();
-    } finally {
-      this.done = false;
-    }
+    E.done();
   }
 
   // ---------- the ankle bone
@@ -1425,7 +1418,7 @@ export class Select {
         clearTimeout(this.dwell);
         const late = this.busy && !this.both; // they are still showing themselves: this one is meant for the other side
         if (late) this.pass();
-        if (!this.on || this.fin || this.roll) return;
+        if (!this.on || this.sent || this.roll) return;
         if (this.S[this.who].id === id && !late) this.lock();
         else this.pick(id);
       };
@@ -1527,6 +1520,7 @@ export class Select {
     this.dock();
   }
   button(a) {
+    if (this.sent) return;
     const { G, snd, store } = E;
     if (a === 'back') this.back();
     if (a === 'level') {
@@ -1540,8 +1534,7 @@ export class Select {
       E.prefs(() => ((E.inp.two = this.both), this.draw()), 'keys', true);
     }
     if (a === 'go') {
-      if (this.fin) this.end();
-      else if (this.busy && (!this.both || this.S.every((q) => q.locked))) this.pass();
+      if (this.busy && (!this.both || this.S.every((q) => q.locked))) this.pass();
       else this.lock();
     }
   }
@@ -1565,7 +1558,7 @@ export class Select {
       S.t += dt;
       if (!wait && S.locked && S.lt < LOCK && (S.lt += dt) >= LOCK) ready = true;
     }
-    if (ready && !this.fin) {
+    if (ready && !this.sent) {
       if (!this.both || (this.S.every((S) => S.locked) && !this.busy)) this.pass();
       else this.draw();
       if (!this.on) return;
@@ -1728,7 +1721,7 @@ export class Select {
       // the accent of the move: from here it only breathes
       R.f = R.to + (1 - Math.exp(-(R.f - R.to) / 30)) * 6;
       f = Math.min(f, R.to + 6);
-      if (S.lt >= LOCK && !this.fin) {
+      if (S.lt >= LOCK && !this.sent) {
         const { clip } = this.arrive(S);
         S.run = { clip, f: fd[clip].h ?? 0, turn: P.turn, slow: 1 };
       }

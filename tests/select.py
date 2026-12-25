@@ -2,7 +2,7 @@
 #   python3 tests/select.py press            keyboard, mouse, touch, gamepad, two players, the ankle bone, back, every mode, nothing left behind
 #   python3 tests/select.py fit [WxH ...]    every fighter in both languages: the words fit, and no figure stands on them
 #   python3 tests/select.py look <WxH> <en|mn> [ids]   one picture of everybody, chosen and taken
-#   python3 tests/select.py film <id> <id>   contact sheets: one change and one lock-in, a sixtieth at a time
+#   python3 tests/select.py film <id> <id>   contact sheets: one change and one lock-in, a sixtieth at a time; with a third word: the way into the arena
 #   python3 tests/select.py calm             without shake and flashes
 from g1 import *
 from PIL import Image
@@ -60,10 +60,14 @@ def press(p):
     t=E("async()=>{const t=performance.now();TT.nav('ok');while(TT.G.turn===0&&performance.now()-t<4000)await new Promise(requestAnimationFrame);return performance.now()-t}"); s=st(); ok('taken, and the turn passes by itself within 1.2 s',s['t']==1 and s['la'] and s['b']=='nomin' and t<1250,round(t))
     k('ArrowLeft'); k('Escape'); s=st(); ok('back: the first one again',s['t']==0 and not s['la'] and s['b']=='?' and s['a']=='mangas',s); k('Enter'); k('Escape'); ok('back while he shows himself',not st()['la'] and st()['t']==0)
     k('Enter',2); s=st(); ok('a second press skips, and takes nobody',s['t']==1 and not s['lb'],s); k('Escape',2); ok('back out: title',st()['s']=='title')
-    for m,end in (('cpu','cut'),('two','cut'),('train','hud'),('arcade','cut'),('story','cut')):
+    for m,end in (('cpu','arena'),('two','arena'),('train','arena'),('arcade','cut'),('story','cut')):
         go(pg,m,'tomor','suren' if m in('cpu','two','train') else None); k('Enter'); k('Enter')
-        if m in ('cpu','train','two'): ok(m+': still here with one of them ready',st()['s']=='select'); k('Enter'); k('Enter')
-        s=st(); ok(f'{m}: goes on to {end}',s['s']==end and s['p'].startswith('tomor'),s); E("TT.view.r.render=()=>{}"); E("()=>{TT.G.path=null;TT.title()}")
+        if m in ('cpu','train','two'): ok(m+': still here with one of them ready',st()['s']=='select'); k('Enter'); k('Enter'); wait("TT.G.screen!=='select'")
+        s=st(); ok(f'{m}: goes on to {end}',s['s']==end and s['p'].startswith('tomor'),s); 
+        if end=='arena':
+            a=E("[TT.view.actors.map(a=>a.id).join(),TT.view.own===null,TT.sel.on]"); ok(m+': both of them stand there as ordinary actors',a==['tomor,suren',True,False],a); pg.wait_for_timeout(500); k('Escape'); s=st(); ok(m+': and back: both choices kept, the second one is open',s['s']=='select' and s['a']=='tomor' and s['b']=='suren' and s['la'] and not s['lb'] and E('TT.G.turn')==1,s)
+            k('Enter',2); wait("TT.G.screen==='arena'"); pg.wait_for_timeout(500); k('Enter',2); wait("/cut|hud/.test(TT.G.screen)"); ok(m+': on to the fight',st()['s']==('hud' if m=='train' else 'cut'),st()['s'])
+        E("()=>{TT.G.path=null;if(TT.cut){TT.cut.done=null;TT.endCut()}TT.title()}")
     # arena sends us back
     go(pg,'cpu','erkhem','zairan',1); s=st(); ok('back from the next screen: the second one is open',s['la'] and not s['lb'] and s['b']=='zairan',s)
     # mouse
@@ -83,8 +87,8 @@ def press(p):
     ok('gamepad: everybody',got==IDS+['shagai'],got); E("PADS[0].buttons[0].pressed=true"); pg.wait_for_timeout(200); ok('a held button takes once',st()['la'] and st()['s']=='select'); E("PADS[0].buttons[0].pressed=false"); pg.wait_for_timeout(60); btn(0,1); ok('B: back',not st()['la'])
     # two players at once
     go(pg,'two','khuder','nomin'); k('KeyD',2); k('ArrowLeft'); s=st(); ok('two on one keyboard, each their own',s['a']=='tomor' and s['b']=='khuder',s); k('ArrowRight',2); s=st(); m=E("(e=>[e.classList.contains('p1'),e.classList.contains('p2'),getComputedStyle(e.querySelector('.m1')).display,getComputedStyle(e.querySelector('.m2')).display])(document.querySelector('#grid [data-id=tomor]'))"); ok('both on one fighter: two marks, two bodies',m==[True,True,'block','block'] and E("TT.sel.S[0].C!==TT.sel.S[1].C"),m)
-    k('KeyI'); s=st(); ok('the right one is ready first',s['lb'] and not s['la'],s); k('ArrowRight'); ok('now all keys belong to the left one',st()['a']=='tselmeg'); k('KeyR'); wait("TT.G.screen==='cut'"); ok('both ready: on',st()['p']=='tselmeg,tomor',st()['p'])
-    go(pg,'two','khuder','nomin'); btn(0,15); btn(1,14); s=st(); ok('two gamepads',s['a']=='nomin' and s['b']=='khuder',s); btn(1,0); btn(0,0); s=st(); ok('both take',s['la'] and s['lb'] or s['s']=='cut',s); E("navigator.getGamepads=()=>[]")
+    k('KeyI'); s=st(); ok('the right one is ready first',s['lb'] and not s['la'],s); k('ArrowRight'); ok('now all keys belong to the left one',st()['a']=='tselmeg'); k('KeyR'); wait("TT.G.screen==='arena'"); ok('both ready: on',st()['p']=='tselmeg,tomor',st()['p'])
+    go(pg,'two','khuder','nomin'); btn(0,15); btn(1,14); s=st(); ok('two gamepads',s['a']=='nomin' and s['b']=='khuder',s); btn(1,0); btn(0,0); s=st(); ok('both take',s['la'] and s['lb'] or s['s']=='arena',s); E("navigator.getGamepads=()=>[]")
     go(pg,'two','khuder','nomin'); k('KeyS'); ok('down: the button for the keys',E("!!document.querySelector('#opts [data-a=keys].hot')")); k('KeyR'); ok('opens the settings',E("document.querySelector('#over').classList.contains('on')")); k('Escape'); k('Escape'); ok('and we are still here',st()['s']=='select' or st()['s']=='title',st()['s'])
     # the bone
     go(pg,'story','khuder',None); ok('story: the Mangas is not to be had',E("!document.querySelector('#grid [data-id=mangas]')")); lots=set()
@@ -122,5 +126,9 @@ if __name__=='__main__':
                 ims=[]
                 for i in range(n): adv(pg,step/60); pg.wait_for_timeout(30); ims.append(Image.open(io.BytesIO(pg.screenshot(type='jpeg',quality=88))).copy().resize((480,270)))
                 return ims
+            if what=='film' and len(A)>2: # from the second lock-in into the arena
+                go(pg,'cpu',a,c,1); adv(pg,1); pg.evaluate("()=>{TT.sel.lock();TT.sel.t0=0}"); adv(pg,1); ims=[]
+                for i in range(20): pg.evaluate("()=>{TT.view.idleActors(1/60);TT.arenas.update(1/60);TT.view.render(1/60)}"); pg.wait_for_timeout(30); ims.append(Image.open(io.BytesIO(pg.screenshot(type='jpeg',quality=88))).copy().resize((480,270)))
+                grid(ims,4,f'{OUT}sel_to_arena.jpg'); b.close(); print('errors',errs,'BAD',bad); sys.exit(1 if errs else 0)
             grid(reel(16,1),4,f'{OUT}sel_{what}_change_{a}_{c}.jpg'); adv(pg,1); pg.evaluate("TT.sel.lock()"); grid(reel(20,4),4,f'{OUT}sel_{what}_lock_{c}.jpg'); b.close()
     print('errors',errs,'BAD',bad); sys.exit(1 if errs or bad else 0)

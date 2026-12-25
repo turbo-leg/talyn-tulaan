@@ -1985,6 +1985,22 @@ export const STAGES = {
   khuvsgul: { name: ['Khuvsgul night', 'Хөвсгөлийн шөнө'] },
   waste: { name: ['The red waste', 'Улаан цөл'] },
 };
+/** the choice of an arena (js/arena.js): the name, broken where the big letters may break, and one line that makes one want to go there */
+export const ARENA_TEXT = {
+  naadam: {
+    name: ['Naadam|field', 'Наадмын|талбай'],
+    line: ['The whole valley came to see one fall.', 'Нэг нь унахыг олон түмэн хүлээж байна.'],
+  },
+  orkhon: {
+    name: ['Orkhon|valley', 'Орхоны|хөндий'],
+    line: ['Khans pitched their tents here. None stayed.', 'Хаад энд өргөөлсөн. Хэн нь ч үлдээгүй.'],
+  },
+  altai: { name: ['Altai', 'Алтай'], line: ['Nine banners. The snow buries the loser.', 'Есөн туг. Ялагдсаныг цас булна.'] },
+  khuvsgul: { name: ['Khuvsgul', 'Хөвсгөл'], line: ['The ice sings before it breaks.', 'Мөс хагарахын өмнө дуулдаг.'] },
+  waste: { name: ['The red|waste', 'Улаан|цөл'], line: ['Nothing grows here but bones.', 'Энд яснаас өөр юу ч ургадаггүй.'] },
+  home: { name: ['An empty|ger', 'Эзгүй|гэр'], line: ['No one watching. No one to part you.', 'Энд хэн ч харахгүй. Хэн ч салгахгүй.'] },
+  any: { name: ['Cast|the bones', 'Шагай|хая'], line: ['The bones choose. You fight.', 'Шагай сонгоно. Чи тулалдана.'] },
+};
 export const PROLOGUE = [
   [
     'Nine white banners stood on the steppe, and the wind in them kept the Mangas asleep under the earth. Every sixty years, when the great cycle closes, the wind drops for one night. This year it did not come back.',
@@ -2024,6 +2040,9 @@ export const T = {
   markCpu: ['CPU', 'Комп'],
   p2pick: ['Player 2, choose', '2-р тоглогч сонго'],
   stage: ['Stage', 'Газар'],
+  arena: ['Choose your arena', 'Дэвжээ сонго'],
+  enter: ['Step in', 'Дэвжээнд гар'],
+  hour: ['Hour', 'Цаг'],
   fight: ['Fight', 'Тулалд'],
   go: ['Fight!', 'Тулалд!'],
   back: ['Back', 'Буцах'],
