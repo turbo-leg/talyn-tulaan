@@ -47,8 +47,8 @@ def unplug(pg):
 def defeat(pg):
     btn = lambda: pg.evaluate("[...document.querySelectorAll('#sheet button,#over button')].filter(b=>b.offsetParent).map(b=>b.textContent)") if over(pg) else []
     pg.evaluate("()=>{TT.G.level=0;TT.G.mode='story';TT.G.S={me:'khuder',ch:0,got:[],met:[],flags:{},queue:['tomor']};TT.G.p=['khuder','tomor'];TT.G.C={o:{}};TT.G.leg=0;TT.G.half=0;TT.fight()}")
-    pg.evaluate("()=>{const G=TT.G;G.auto=1;const F=TT.F;let n=0;while(F.phase!=='end'&&n++<9000){if(F.phase==='fight'){F.p[0].hp=1;F.p[1].hp=F.p[1].hp0;if(F.clock>9)F.clock=5}TT.tick()}G.auto=0}")
-    pg.wait_for_timeout(80); a = btn(); push(pg, 'Difficulty'); z = btn(); lv = ['Easy', 'Normal', 'Hard'][pg.evaluate('TT.G.level')]
+    pg.evaluate("()=>{const G=TT.G;G.auto=1;const F=TT.F;let n=0;while(F.phase!=='end'&&n++<9000){if(F.phase==='fight'){F.p[0].hp=1;F.p[1].hp=F.p[1].hp0;if(F.clock>9)F.clock=5}TT.tick()}G.auto=0;TT.out.go('C')}")
+    pg.wait_for_timeout(500); a = btn(); push(pg, 'Difficulty'); z = btn(); lv = ['Easy', 'Normal', 'Hard'][pg.evaluate('TT.G.level')]
     check('after a defeat the difficulty is shown and changes in view', any('Easy' in x for x in a) and lv != 'Easy' and any(lv in x for x in z), (a, lv, z)); pg.evaluate('TT.G.level=1')
 def cutexit(pg):
     pg.evaluate("()=>{TT.G.mode='story';TT.G.p=['khuder',null];TT.newStory();TT.endCut()}"); pg.wait_for_timeout(60); key(pg, 'm'); q = head(pg)

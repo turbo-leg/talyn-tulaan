@@ -2111,6 +2111,7 @@ export const T = {
   storyD: ['Choices, strands and a road into the red waste', 'Сонголт, хялгас, улаан цөл рүүх зам'],
   chapter: ['Night', '-р шөнө'],
   cont: ['Continue', 'Үргэлжлүүлэх'],
+  jump: ['Jump to a night', 'Шөнө сонгох'],
   fresh: ['New story', 'Шинээр эхлэх'],
   savedAt: ['You have a story in progress.', 'Танд дуусаагүй түүх байна.'],
   boonT: ['Tie something to your banner', 'Тугтаа нэг юм уя'],
