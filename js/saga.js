@@ -27,10 +27,7 @@ export const SAGA = [
         id: 'e',
         who: 'erkhem',
         not: ['khuder', 'erkhem'],
-        x: [
-          'You put down the wrong man. That title was never his to lose.',
-          'Чи буруу хүнийг унагалаа. Тэр цол анхнаасаа түүнийх биш байсан.',
-        ],
+        x: ['You threw the wrong man. That title never belonged to him.', 'Буруу хүнээ хаячихлаа даа, чи. Цолны эзэн нь тэр биш ээ.'],
       },
       {
         id: 0,
@@ -55,16 +52,16 @@ export const SAGA = [
         {
           who: 'erkhem',
           x: [
-            'Eleven years you have worn a dead man’s title. That day I was next in line. I still am.',
-            'Арван нэгэн жил чи үхсэн хүний цолыг зүүж явна. Тэр өдөр дараагийн ээлж минийх байсан. Одоо ч минийх.',
+            'Eleven years you’ve worn your brother’s title, Khüder. You left me waiting that day. My turn now, isn’t it?',
+            'Арван нэгэн жил ахынхаа цолыг зүүж явлаа даа, Хүдэр ээ. Тэр өдөр би ээлжээ хүлээгээд үлдсэн. Одоо миний ээлж биз дээ?',
           ],
         },
       ],
       z: {
         who: 'erkhem',
         x: [
-          'Softly. You put me down softly. That is just how you did it to him.',
-          'Зөөлөн. Чи намайг зөөлөн тавилаа. Түүнийг ч яг ингэж тавьсан.',
+          'You… caught me as I fell. Just the way you caught your brother.',
+          'Чи чинь… намайг унахад түшээд авлаа шүү дээ. Ахыгаа ч бас яг ингэж түшсэн.',
         ],
       },
     },
@@ -137,7 +134,7 @@ export const SAGA = [
       {
         who: 'khaan',
         as: ['An old man', 'Нэгэн өвгөн'],
-        x: ['You fight well, for somebody who is asking the wrong question.', 'Тулаан чинь сайн байна. Харин асуулт чинь буруу байна.'],
+        x: ['You know which move to make. Let’s see if you know which question to ask.', 'Мэхээ ч олох юм. Одоо асуух үгээ олж үз.'],
       },
       {
         who: 'dolgor',
@@ -246,8 +243,8 @@ export const SAGA = [
       {
         who: 'khaan',
         x: [
-          'I raised those nine banners the year they made me khaan. White, for peace. I have slept in the middle one ever since. Somebody woke me with a pair of shears.',
-          'Намайг хаан өргөмжилсөн жил би энэ есөн тугийг мандуулав. Цагаан нь энх цагийн өнгө бөлгөө. Түүнээс хойш дундахад нь нойрсож байлаа. Нэгэн хүний хайч намайг сэрээв.',
+          'We raised the nine white banners the year they made me khaan. Banners of peace. I slept in the middle one until one night I heard the snip of shears beside my ear.',
+          'Намайг хаанд өргөмжилсөн жил есөн цагаан тугаа мандуулсан юм. Энх цагийн туг даа. Тэр цагаас хойш голын тугандаа нойрсож байтал нэг шөнө чихний дэргэд хайч шархийв.',
         ],
       },
       {
@@ -332,30 +329,30 @@ export const SAGA = [
       {
         who: 'khaan',
         x: [
-          'Eight. I counted my people every night of my life, and I always knew who was standing at the back.',
-          'Найм. Амьд ахуйдаа би шөнө бүр хүмүүсээ тоолдог байв. Хамгийн ард хэн зогсож байгааг ямагт мэддэг байв.',
+          'Eight. I used to count my people every evening. I always knew who was standing at the very back.',
+          'Найм байна. Би орой бүр албат олноо тоолдогсон. Хамгийн ард хэн зогсож байгааг ч андахгүй дээ.',
         ],
       },
       {
         who: 'suren',
         not: 'suren',
         x: [
-          'When it falls, do not sing to it. I am coming behind you, and I have not brought a song.',
-          'Тэр унахад бүү дуул. Би араас чинь явж байна. Надад дуу алга.',
+          'Send for me the moment it falls. Nobody sings until I get there. Is that clear?',
+          'Мангас унамагц над руу хүн явуул. Намайг очтол хэн ч бүү дуул. Ойлгов уу?',
         ],
       },
       {
         who: 'erkhem',
         only: ['khuder', 'erkhem'],
         x: [
-          'Your brother was hurt before he stepped onto that field. He asked me to say nothing. I said nothing.',
-          'Ах чинь талбайд гарахаасаа өмнө бэртсэн байсан. Хэнд ч бүү хэл гэж надаас гуйсан. Би хэлээгүй.',
+          'Your brother was hurt before he stepped onto the field. “Just don’t tell my little brother,” he said. So I didn’t.',
+          'Ах чинь дэвжээнд гарахаасаа өмнө бэртчихсэн байсан юм. «Дүүд минь л битгий хэлээрэй» гэсэн. Би ч хэлээгүй.',
         ],
       },
       {
         who: 'khuder',
         only: ['khuder', 'erkhem'],
-        x: ['Then the two of us have been carrying him.', 'Тэгвэл бид хоёр түүнийг хамт үүрч явжээ.'],
+        x: ['So you’ve spent eleven years stuck on that day, too.', 'Чи ч бас арван нэгэн жил тэр өдрөөс салж чадаагүй юм байна шүү дээ.'],
       },
     ],
   },
@@ -379,16 +376,16 @@ export const SAGA = [
       {
         who: 'zairan',
         x: [
-          'You would put such a horse to sleep, {me}? And not one of you has thought of riding it.',
-          'Ийм хүлгийг унтуулах гэж үү, {me}? Унаад үзье гэж та нарын нэг нь ч бодсонгүй.',
+          '{me}, you came to put a fine mount like this to sleep? Didn’t one of you think of riding it, even once?',
+          '{me}, та нар ийм сайхан хүлгийг унтуулах гэж ирээ юу? Ганц удаа ч болов унаад үзье гэж хэн нь ч бодоогүй хэрэг үү?',
         ],
       },
     ],
     z: {
       who: 'zairan',
       x: [
-        'It was looking at you the whole time. Out of me. Go on. It is expecting you now.',
-        'Тэр чамайг турш нь харж байсан. Миний дотроос. Яв даа. Одоо чамайг хүлээж байгаа.',
+        'I wasn’t the one staring at you all that time. Only the eyes were mine.',
+        'Түрүүнээс хойш чамайг ширтээд байсан чинь би биш ээ. Нүд нь л минийх.',
       ],
     },
     k: [
@@ -396,8 +393,8 @@ export const SAGA = [
         who: 'tselmeg',
         only: ['tselmeg'],
         x: [
-          'You told me that I was a door. You never told me that a door can close.',
-          'Та намайг хаалга гэж хэлсэн. Хаалга хаагддаг гэдгийг хэлээгүй.',
+          'You taught me I was a door, teacher. When I close it, I decide who stays on which side.',
+          '«Чи бол үүд» гэж та надад заасан, багш аа. Үүдээ хаахдаа хэнийг аль талд нь үлдээхээ би өөрөө мэднэ.',
         ],
       },
       {
@@ -422,16 +419,16 @@ export const SAGA = [
         {
           who: 'tselmeg',
           x: [
-            'You told me that I was a door. You never told me that a door can close.',
-            'Та намайг хаалга гэж хэлсэн. Хаалга хаагддаг гэдгийг хэлээгүй.',
+            'You taught me I was a door, teacher. When I close it, I decide who stays on which side.',
+            '«Чи бол үүд» гэж та надад заасан, багш аа. Үүдээ хаахдаа хэнийг аль талд нь үлдээхээ би өөрөө мэднэ.',
           ],
         },
       ],
       z: {
         who: 'zairan',
         x: [
-          'You always listened better than I did. Stay by the drum. If it is not I who comes back, close it.',
-          'Чи үргэлж надаас дээр сонсдог байсан. Хэнгэргийн минь дэргэд бай. Буцаж ирсэн нь би биш байвал хаа.',
+          'A voice is easy to imitate, my pupil. Look closely when I come back. If it isn’t me, keep the door shut.',
+          'Хүний дууг дуурайх амархан шүү, шавь минь. Намайг буцаад ирэхэд сайтар ажиглаарай. Би л биш байвал үүдээ бүү тайлаарай.',
         ],
       },
     },
@@ -463,8 +460,8 @@ export const SAGA = [
       {
         who: 'khaan',
         x: [
-          'Now tie the strands back. The wind returns, and he sleeps. That is what the banners are for.',
-          'Одоо хялгасыг буцаан уя. Салхи эргэж ирнэ, тэр эргэж нойрсоно. Туг гэдэг үүний тулд буй.',
+          'Tie the strands back now. When the wind rises, he’ll drift off. That’s why we raised the nine banners.',
+          'Одоо хялгасыг нь буцааж уя. Салхи босоод ирэхээр аяндаа нойрсоно. Есөн тугаа бид үүний л тулд мандуулсан юм.',
         ],
       },
       {
@@ -503,23 +500,23 @@ export const SAGA = [
       {
         who: 'suren',
         x: [
-          'So it was you. For eight hundred years we have combed those banners, mother and daughter. You cut them to string a fiddle.',
-          'Та байжээ. Найман зуун жил эхээс охинд өвлөн, бид тэр тугийг самнаж ирсэн. Та хуурын чавхдас болгох гэж хайчилжээ.',
+          'Look me in the eye and tell me. Did you cut the nine banners my family guarded for eight hundred years to string one fiddle?',
+          'Та нүд рүү минь эгц хараад хэл дээ. Манайхны найман зуун жил сахисан есөн тугийг ганц хуурын чавхдас хийх гэж хайчилсан юм уу?',
         ],
       },
       {
         who: 'suren',
         x: [
-          'Step away from him, {me}. What sleeps wakes up. Who will you send out here in sixty years?',
-          'Урдаас нь холд, {me}. Унтсан юм сэрдэг. Жаран жилийн дараа энд хэнийг явуулах вэ?',
+          'Stand aside, {me}. He’ll wake again in sixty years. Whose child will you send here then?',
+          '{me}, зам тавь. Жаран жилийн дараа дахиад сэрнэ. Тэр цагт хэний хүүхдийг ийш нь явуулах юм бэ?',
         ],
       },
     ],
     z: {
       who: 'suren',
       x: [
-        'Then you watch over him. If he wakes again, let it be your name they say, and not mine. I have carried it long enough.',
-        'Тэгвэл чи сахи. Дахин сэрвэл миний биш, чиний нэрийг хэлэг. Би хангалттай удаан үүрлээ.',
+        'Then as of today the watch is yours. Next time he wakes, don’t call my name.',
+        'Тэгвэл өнөөдрөөс чи өөрөө сахи. Дахиж сэрэхэд нь миний нэрийг дуудах хэрэггүй.',
       ],
     },
     k: [
@@ -543,17 +540,14 @@ export const SAGA = [
         ],
         {
           who: 'khuder',
-          x: [
-            'You are right, sister. Nearly all of it. But his mother might be watching.',
-            'Чиний зөв, эгч минь. Бараг бүгд зөв. Гэхдээ эх нь харж байж мэднэ.',
-          ],
+          x: ['You’re right, sister. But… what if his mother’s watching?', 'Таны зөв л дөө, эгч ээ. Гэхдээ… ээж нь харж байвал яах юм бэ?'],
         },
       ],
       z: {
         who: 'suren',
         x: [
-          'I do not forgive it. But I have looked at him too long. Now I know the colour of his eyes.',
-          'Би уучлаагүй. Гэвч хэтэрхий удаан харчихлаа. Одоо би нүднийх нь өнгийг мэддэг болчихлоо.',
+          'Don’t mistake this for a pardon. I shouldn’t have looked into his eyes… Now I even know the colour.',
+          'Өршөөсөн гэж бүү бод. Нүд рүү нь л хардаггүй байж… Одоо бүр ямар өнгөтэйг нь мэдчихлээ.',
         ],
       },
     },
@@ -574,12 +568,12 @@ export const SAGA = [
       'Есөн хялгас бүгд түүнд байна. Чамд өгсөн бэлэг бүрээ ч буцааж авлаа.',
     ],
     a: [
-      { who: 'khaan', x: ['She has stopped telling it. Then I will.', 'Тэр ярихаа больжээ. Тэгвэл би залгаж өгүүлье.'] },
+      { who: 'khaan', x: ['Ask me what happened that night. I was there.', 'Тэр шөнө юу болсныг надаас асуу. Би тэнд байсан юм.'] },
       {
         who: 'khaan',
         x: [
-          'She took all nine strands home, tied them round her own wrists, and put the kettle on for two. When {me} came to the door, the wind was inside.',
-          'Тэр есөн хялгасыг гэртээ аваачиж, хоёр бугуйдаа уяад, хоёр хүний цай чанажээ. {me} үүдэнд нь ирэхэд салхи гэр дотор нь байлаа.',
+          'She’d wound the nine strands around her wrists and put on tea for two. When {me} reached the door, the air outside was still. The wind was inside the ger.',
+          'Есөн хялгасыг хоёр бугуйдаа ороож уячихаад хоёр хүний цай чанаж суусан даа. {me} үүдэнд нь ирэхэд гадаа салхигүй. Гэр дотор нь л салхилж байлаа.',
         ],
       },
       {
@@ -612,8 +606,8 @@ export const TURN = [
   {
     who: 'khaan',
     x: [
-      'I had a brother called Bekhter. I was a boy with a bow, and I was angry about a fish. I would have given back half the world to hear him at the door.',
-      'Надад Бэгтэр гэдэг ах байсан. Би нумтай балчир хүү байж, нэг загаснаас болж уурласан билээ. Үүдээр орж ирэх чимээг нь сонсохын тулд би дэлхийн хагасыг буцаан өгөхсөн.',
+      'I had a brother named Bekhter. I was angry with him over one fish. And I had a bow in my hand… I’d give half the lands I conquered to see him walk through that door.',
+      'Бэгтэр гэж ах надад байсан юм. Ганц загаснаас болж би ахдаа уурласан. Гарт минь нум байсан даа… Ах минь одоо энэ үүдээр ороод ирдэгсэн бол эзэлсэн газрынхаа талыг ч өгөх байлаа.',
     ],
   },
 ];
@@ -658,8 +652,8 @@ export const ENDS = {
     {
       who: 'khaan',
       x: [
-        'She let go of the last strand herself. People forget that part. The wind went out through the roof ring and took the smoke with it.',
-        'Сүүлчийн хялгасыг тэр өөрийн гараар тавьсан юм. Хүмүүс үүнийг мартдаг. Салхи тооноор гарч, утааг нь дагуулан одов.',
+        'Nobody took that last strand from her. She opened her hand. Only then did the wind carry the smoke out through the roof ring.',
+        'Сүүлчийн хялгасыг хэн ч булааж аваагүй. Өөрөө атгаа сулласан юм. Тэгэхэд л салхи утааг дагуулаад тооноор гарсан даа.',
       ],
     },
     {
@@ -673,8 +667,8 @@ export const ENDS = {
       who: 'suren',
       not: 'suren',
       x: [
-        'I tied the ninth one myself, and pulled the knot tight. I did not do it for her.',
-        'Ес дэхийг нь би өөрөө уяж, зангилааг нь чангалсан. Түүний төлөө биш шүү.',
+        'I tied the ninth strand myself. I did my duty. Don’t mistake that for forgiveness.',
+        'Ес дэх хялгасыг би өөрөө уясан. Үүргээ биелүүлсэн юм. Уучилсан гэж битгий бодоорой.',
       ],
     },
   ],
@@ -721,8 +715,8 @@ export const ENDS = {
       who: 'suren',
       not: 'suren',
       x: [
-        'I had eight hundred years of things to say to him. He was an old man with bare feet. I held the door.',
-        'Түүнд хэлэх найман зуун жилийн үг надад байсан. Гэтэл хөл нүцгэн нэг өвгөн зогсож байв. Би хаалгыг нь барьж өглөө.',
+        'I went to recite eight hundred years of grievances, one by one. There stood an old man in bare feet. You can’t keep an elder waiting at the door. I lifted the flap for him.',
+        'Найман зуун жилийн гомдлоо нэг бүрчлэн хэлнэ гэж очсон юм. Тэгтэл үүдэнд хөл нүцгэн өвгөн зогсож байлаа. Ахмад хүнийг үүдэнд зогсоогоод байлтай биш. Үүдийг нь сөхөөд өгсөн.',
       ],
     },
   ],
@@ -731,8 +725,8 @@ export const ENDS = {
 export const LAST_WORD = {
   who: 'khaan',
   x: [
-    'The banner is not mine. It never was. Look how many horses are in it.',
-    'Туг минийх биш. Хэзээ ч минийх байсангүй. Дотор нь хэдэн айлын морь байгааг харагтун.',
+    'People keep calling this my banner. Look closely at the strands. How many families’ horses do you think they came from?',
+    'Энэ тугийг минийх гээд байх юм. Хялгасыг нь нэг сайн хар даа. Хэчнээн айлын адуунаас авсан бол?',
   ],
 };
 /** tied to your banner after a win: pick one of three */
@@ -743,51 +737,6 @@ export const BOONS = {
   milk: { t: ['Milk offering', 'Цацал'], d: ['Begin with a full part of khiimori', 'Хийморийн нэг хэсэг дүүрэн эхэлнэ'] },
   bone: { t: ['Ankle bone', 'Шагай'], d: ['Strands grow back twice as fast', 'Хялгас хоёр дахин хурдан ургана'] },
   silk: { t: ['Blue khadag', 'Хөх хадаг'], d: ['The first wind cancel of a combo is free', 'Холбоо цохилтын анхны салхи үнэгүй'] },
-};
-export const MORE_PAIRS = {
-  'khuder-salkhi': {
-    d: [
-      'Khüder has lifted bigger things than a horse. None of them had ever looked at him like that.',
-      'Хүдэр мориноос том юм ч өргөж л явсан. Тэдний нэг нь ч түүнийг ингэж ширтэж байсангүй.',
-    ],
-    khuder: ['Come, then. I have stopped a running horse before.', 'За, ир. Давхиж яваа морийг би урьд нь зогсоож байсан.'],
-    boy: ['Not this one!', 'Энэ морийг бол үгүй!'],
-  },
-  'nomin-salkhi': {
-    d: [
-      'Two fast things met that evening. The grass between them did not know which way to lie.',
-      'Тэр орой хоёр хурдан юм таарчээ. Дундах өвс нь аль тийшээ налахаа мэдэхгүй байлаа.',
-    ],
-    nomin: [
-      'I aim two lengths ahead and let go. It has always been enough.',
-      'Би хоёр биеийн урдуур онилоод тавьдаг. Одоо болтол алдаагүй.',
-    ],
-    boy: ['Then aim at five! She is only trotting!', 'Тэгвэл тавын урдуур онил! Тэр одоохондоо хатирч байна!'],
-  },
-  'tomor-salkhi': {
-    d: ['He used to have a horse. He did not say so. She knew.', 'Төмөр урьд нь морьтой явсан. Энэ тухайгаа хэлээгүй. Гүү бол мэдсэн.'],
-    tomor: ['Stand, horse. I will not say it twice.', 'Зогс, хүлэг минь. Би хоёр хэлдэггүй.'],
-    boy: ['She did not hear it once!', 'Тэр нэгийг нь ч сонсоогүй!'],
-  },
-  'tselmeg-salkhi': {
-    d: [
-      'A shaman’s drum is called a horse, because it takes her where she is going. That night it met a real one.',
-      'Удганы хэнгэргийг морь гэдэг. Явах газарт нь хүргэдэг болохоор тэгж нэрлэжээ. Тэр шөнө хэнгэрэг жинхэнэ морьтой учрав.',
-    ],
-    tselmeg: ['She hears them too. Look at her ears.', 'Тэр ч бас сонсож байна. Чихийг нь хар.'],
-    boy: ['She says that they are the ones who should run!', 'Зугтах ёстой нь тэд гэнэ ээ!'],
-  },
-  'salkhi-mangas': {
-    d: [
-      'It had eaten the luck out of a thousand horses. This one ran straight at it.',
-      'Мангас мянган морины хийморийг залгисан байв. Энэ нэг нь өөдөөс нь шууд давхиад орлоо.',
-    ],
-    boy: ['Do not stop, Salkhi! Whatever it says, do not stop!', 'Бүү зогс, Салхи! Юу ч гэж хэлсэн бүү зогс!'],
-    mangas: ['The one that runs. Run. You will taste of wind.', 'Давхидаг нь. Давхи. Салхи амтагдана.'],
-  },
-};
-export const MORE_MIRROR = {
-  boy: ['That is not Salkhi! Salkhi would have bitten me by now!', 'Тэр Салхи биш! Салхи байсан бол намайг хазчихсан байгаа!'],
 };
 
 /** the night that would have been a fight with yourself: a shadow of the Mangas comes instead */

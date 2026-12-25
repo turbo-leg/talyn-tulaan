@@ -1104,44 +1104,6 @@ export function zairanMeets({ AWAY, R, L, HEAD, door, held }) {
             cam: cam([-0.45, 1.2, 1.7], [-0.38, 1.22, 1.45], [0, 1.56, 0], 32, [0, 1.56, 0.05], 0.34),
           }),
         ]),
-      // Shoot, my girl. It will come out behind you.
-      zairan: (x, m) =>
-        flip(m, [
-          low(x),
-          at(x, {
-            at: 0.48,
-            cast: { o: { id: 'nomin', x: 0, z: 0, ...aims(m, 0.75, 1.6), do: 's1', tt: 14, rate: 0.0001, talks: false } },
-            build(s) {
-              still(s);
-              s.nock = nock(s, 'o');
-              s.hole = DARK.hole(s.g);
-              s.hole.visible = true;
-              s.hole.position.set(-0.74 * m, 1.8, -0.55);
-              s.hole.rotation.y = 0.5 * m;
-              s.r = s.prop('arrow', 0, 0, 1);
-              s.sfx('hollow', 0.8);
-            },
-            run(s) {
-              s.nock();
-              const k = span(s.u, 0.0, 0.3),
-                u = s.hole.material.uniforms;
-              u.k.value = k;
-              u.w.value = 0.6;
-              u.t.value = s.life;
-              s.hole.scale.setScalar(1.05);
-              // its head, and then a hand's breadth of the shaft. It stops there
-              const a = _p.set(-0.74 * m, 1.8, -0.55),
-                b = _h
-                  .set(-0.02 * m, 1.6, -0.02)
-                  .sub(a)
-                  .normalize();
-              s.r.quaternion.setFromUnitVectors(_t.set(0, 0, 1), b);
-              s.r.position.copy(a).addScaledVector(b, -0.42 + 0.44 * span(s.u, 0.34, 0.6));
-              s.r.visible = s.u > 0.34;
-            },
-            cam: cam([0.35, 1.35, 2.7], [0.28, 1.4, 2.35], [-0.2, 1.6, 0], 34, [-0.2, 1.58, -0.1], 0.66),
-          }),
-        ]),
     },
     // A guard, and an open door. One of them had to go.
     'tomor-zairan': {
@@ -1170,24 +1132,6 @@ export function zairanMeets({ AWAY, R, L, HEAD, door, held }) {
             cast: { o: { id: 'tomor', x: 0, z: 0, yaw: 0.65, do: 'idle', tt: 30, rate: 0.3, gaze: [2.2, 1.66, 1.8], talks: true } },
             build: (s) => (still(s), s.sfx('sheath', 0.6)),
             cam: cam([0.8, 0.5, 3.1], [0.7, 0.52, 2.8], [0.05, 1.3, 0], 36, [0.05, 1.38, 0], 0.72),
-          }),
-        ]),
-      // You are guarding a door with no wall round it.
-      zairan: (x, m) =>
-        flip(m, [
-          low(x),
-          at(x, {
-            at: 0.42,
-            cast: {
-              o: { id: 'tomor', x: -1.15, z: 0.35, yaw: 0.7, do: 'idle', tt: 30, rate: 0.3, gaze: [2.2, 1.6, 1.9], talks: false },
-              // round the side, where nobody stopped him
-              z: { ...Z, x: 1.25, z: -1.15, yaw: -0.5, do: 'stand', tt: 30, rate: 0.3, gaze: 'o', talks: true },
-            },
-            build(s) {
-              still(s);
-              door(s, { z: -0.7, sky: '#050308', ground: '#0a0509' });
-            },
-            cam: cam([1.2, 0.75, 5.0], [0.1, 0.72, 5.0], [0.05, 1.02, -0.4], 36, [0.05, 1.1, -0.4], 1.95, { far: 13 }),
           }),
         ]),
     },
@@ -1409,65 +1353,6 @@ export function zairanMeets({ AWAY, R, L, HEAD, door, held }) {
             cast: { z: { ...Z, x: 0, z: -0.6, yaw: -0.2, do: 'stand', tt: 30, rate: 0.2, gaze: [-0.6, 1.6, 4] } },
             build: (s) => (still(s), s.sfx('hush', 0.6)),
             cam: cam([-0.25, 0.4, 3.6], [-0.22, 0.42, 3.4], [0, 1.15, -0.4], 36, [0, 1.25, -0.4], 0.75),
-          }),
-        ]),
-      // You have a wrist, like anybody.
-      erkhem: (x, m) =>
-        flip(m, [
-          at(x, {
-            cast: { o: { id: 'erkhem', x: 0, z: 0, yaw: 0.5, do: 'stand', gaze: [1.6, 0.95, 1.4], talks: true } },
-            build: still,
-            cam: cam([0.55, 1.2, 2.3], [0.46, 1.24, 2.0], [0, 1.5, 0], 32, 'o', 0.46),
-          }),
-          at(x, {
-            at: 0.56,
-            cast: { z: { ...Z, x: 0, z: 0, yaw: -0.5, do: 'stand', tt: 30, rate: 0.0001 } },
-            build: still,
-            cam: {
-              p: (k, o, s) => (
-                s.a.z.at('handR', o),
-                o.set((o.x - 0.35) * 1, o.y + 0.02, o.z + 1.25 - 0.15 * k),
-                (o.x = m > 0 ? o.x : -o.x - 0.7),
-                o
-              ),
-              t: (k, o, s) => (s.a.z.at('handR', o), (o.y += 0.02), (o.x *= m), o),
-              ease: 'lin',
-              fov: 32,
-              w: 0.32,
-            },
-          }),
-        ]),
-      // Take it. Then ask who is holding whom.
-      zairan: (x, m) =>
-        flip(m, [
-          low(x, { over: gives }),
-          at(x, {
-            // he has taken it. And something that stands behind him has opened its arms
-            at: 0.42,
-            cast: {
-              o: { id: 'erkhem', x: -0.52, z: 0, yaw: R - 0.45, do: 'stand', gaze: 'z', mood: 'rest', talks: false },
-              z: { ...Z, x: 0.55, z: 0, yaw: L + 0.45, do: 'stand', tt: 30, rate: 0.2, gaze: 'o', over: gives, talks: true },
-            },
-            build(s) {
-              still(s);
-              s.over(
-                'o',
-                touch(m > 0 ? 'R' : 'L', (o) => s.a.z.at('handR', o).add(_z.set(-0.07 * m, 0.03, 0.03))),
-                1,
-                1,
-              );
-              s.sfx('caught', 0.8);
-            },
-            on: [
-              [0.3, (s) => s.sfx('hush', 0.8)],
-              [0.62, (s) => s.gaze('o', [-0.9 * m, 1.8, 0.6])],
-            ],
-            run: (s) =>
-              ask(s, {
-                shade: 0,
-                wall: { x: -1.15 * m, y: 1.68, z: -1.2, k: 0.74, n: 1, arms: span(s.u, 0.25, 0.7), a: 0.94 * span(s.u, 0.16, 0.5) },
-              }),
-            cam: cam([0.1, 0.6, 5.2], [0.0, 0.62, 4.9], [-0.1, 1.5, 0], 36, [-0.05, 1.45, 0], 1.25),
           }),
         ]),
     },
