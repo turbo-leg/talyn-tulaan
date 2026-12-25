@@ -10,12 +10,13 @@ import { toonify } from './toon.js';
 import { Stage } from './stage.js';
 import { FX, Trail } from './fx.js';
 import { extras } from './outcome.js';
+import { Granny } from './dolgor.js';
 import { CHARS, ORDER, CINE } from './data.js';
 const V = () => new THREE.Vector3(),
   Q = () => new THREE.Quaternion(),
   M4 = () => new THREE.Matrix4(),
   UP = new THREE.Vector3(0, 1, 0);
-const LOOP = { idle: 1, walkF: 1, walkB: 1, talk: 1, sip: 1, gallop: 1, ride: 1, sit: 1, cheer: 1, hang: 1, plead: 1 },
+const LOOP = { idle: 1, walkF: 1, walkB: 1, talk: 1, sip: 1, gallop: 1, ride: 1, sit: 1, cheer: 1, hang: 1, plead: 1, stance: 1, knee: 1 },
   SOFT = {
     braid: [0.1, 0.1, 0.5],
     sash: [0.1, 0.12, 0.5],
@@ -308,6 +309,14 @@ const SHOTS = {
     [126, 4.6, 0.7, 4.2, 2.6, 1.0],
     [158, 3.6, 1.0, 4.4, 2.3, 1.1],
   ],
+  // from the side, then back: the wall behind them is the picture
+  dolgor: [
+    [0, 0.9, 1.1, 3.4, 0.6, 1.0],
+    [28, 0.35, 1.2, 2.5, 0.1, 1.15],
+    [48, 0.7, 1.15, 6.0, 0.7, 1.45],
+    [158, 0.6, 1.1, 2.7, 0.55, 1.0],
+    [190, 1.1, 0.95, 2.9, 1.0, 0.95],
+  ],
   mangas: [
     [0, 1.4, 1.2, 4.0, 0.6, 1.4],
     [18, 2.8, 0.7, 2.8, 0.9, 1.6],
@@ -436,6 +445,8 @@ export class View {
     this.actors = list.map((q) => q && new Actor(this, q.id, q.tint)).filter(Boolean);
     this.fan?.dispose();
     this.fan = null;
+    const gran = this.actors.findIndex((a) => a.c.stand); // js/dolgor.js dresses her for a fight
+    this.kit = gran < 0 ? null : new Granny(this.actors[gran], this.actors[1 - gran]);
     this.clearProj();
     for (const a of this.actors)
       if (a.id === 'salkhi') {
@@ -574,6 +585,7 @@ export class View {
     const fx = this.fx,
       st = this.stage;
     for (const e of F.events) {
+      this.kit?.event(e);
       switch (e.type) {
         case 'hit':
           fx.hit(e.x, e.y, e.dir, e.fx, e.heavy, e.big);
@@ -791,6 +803,7 @@ export class View {
     }
   }
   spawn(q) {
+    if (this.kit?.spawn(q)) return;
     const fx = this.fx,
       st = this.stage;
     if (q.kind === 'bolt') {
@@ -854,6 +867,7 @@ export class View {
   }
   sync(F) {
     this.F = F;
+    this.kit?.step(F);
     for (const p of F.p) {
       const a = this.actors[p.idx],
         bl =
@@ -868,7 +882,7 @@ export class View {
                   : p.state === 'grab' || p.state === 'thrown' || p.state === 'cine'
                     ? 4
                     : 7;
-      if (p.id === 'salkhi' && F.phase === 'intro' && F.round === 1) a.play('intro', F.pt, 6);
+      if (/^(salkhi|dolgor)$/.test(p.id) && F.phase === 'intro' && F.round === 1 && F.pt < a.fd.intro.n) a.play('intro', F.pt, 6);
       else a.play(this.pose ? this.pose(p) : p.clip, p.f, bl);
       const j = p.stop > 0 && (p.state === 'hit' || p.state === 'launch' || p.state === 'guard') ? (p.stop % 2 ? 0.028 : -0.028) : 0;
       a.place(p.x + j, p.y, p.face, 0);
@@ -915,7 +929,13 @@ export class View {
         m = p.move && p.mv(p.move),
         strong = m && (m.heavy || blade);
       if (live && blade) a.trail.push(a.at('blade0', _v1), a.at('blade1', _v2));
-      else if ((live && strong && !/s1|s3|sup/.test(p.move)) || (live && p.id === 'mangas' && p.move === 's3')) {
+      else if (p.id === 'dolgor') {
+        // the strands draw their own lines
+        if (live && /^(hk|chp)$/.test(p.move)) {
+          a.at('tip', _v2);
+          a.trail.push(a.at('handL', _v1), _v2);
+        } else a.trail.fade();
+      } else if ((live && strong && !/s1|s3|sup/.test(p.move)) || (live && p.id === 'mangas' && p.move === 's3')) {
         const k =
           /k$/.test(p.move) || (p.id === 'nomin' && p.move === 's2')
             ? 'footR'
@@ -969,6 +989,7 @@ export class View {
       const t = q.t;
       g.position.set(q.x, q.y, q.z || 0);
       const d = g.scale.x;
+      this.kit?.fly(q, g);
       if (q.kind === 'arrow') {
         g.rotation.z = 0;
         this.fx.add.emit({
@@ -1330,7 +1351,8 @@ export class View {
         mid = (a.x + b.x) / 2,
         d = Math.abs(a.x - b.x),
         z = Math.max(6.1, need(Math.max(d / 2 + 1.15, asp < 1 ? 1.75 : 2.5))),
-        cx = Math.max(-3.4, Math.min(3.4, mid)),
+        edge = F.wall - 2,
+        cx = Math.max(-edge, Math.min(edge, mid)),
         hy = Math.max(a.y, b.y);
       const up = Math.max(0, hy - 0.35) + (b.c.h > 2 || a.c.h > 2 ? 0.14 : 0);
       P.set(cx, 1.32 + up * 0.4 + (z - 6) * 0.05, z + up * 0.7);
@@ -1368,10 +1390,12 @@ export class View {
           w = asp < 1 ? 1 / asp : 1;
         P.set(cp.cx + cp.face * (q[1] - (q[1] - q[4]) * t), q[2], q[3] * w * (1 - t * 0.5));
         T.set(cp.cx + cp.face * q[4], q[5], 0);
+        if (this.kit?.lens(cp.f, P, T, asp)) i = 9;
         k = this.cineShot === i ? 0.5 : 1;
         this.cineShot = i;
-        dim = 0.5;
-        br = 0.55;
+        const play = cp.id === 'dolgor'; // she shows something on the wall: leave it in sight
+        dim = play ? 0 : 0.5;
+        br = play ? 0 : 0.55;
         this.burst.position.set(T.x, T.y, -1.4);
       }
     } else if (this.mode === 'title') {

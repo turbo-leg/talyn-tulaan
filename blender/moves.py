@@ -3,7 +3,7 @@ Axes for targets: F forward (toward the opponent), S character's left, U up. Han
 feet in leg lengths from the ground under the hips. Angles are (yaw toward camera, lean forward, roll) in degrees.
 Every clip runs at 60 fps, so clip frames ARE the game's frame data (exported to assets/frames.json)."""
 import bpy, math, json, os, numpy as np
-import outcome
+import outcome, dolgor
 R_=np.radians
 def Rz(a): c,s=math.cos(R_(a)),math.sin(R_(a)); return np.array([[c,-s,0],[s,c,0],[0,0,1.]])
 def Rx(a): c,s=math.cos(R_(a)),math.sin(R_(a)); return np.array([[1.,0,0],[0,c,-s],[0,s,c]])
@@ -49,11 +49,11 @@ def solve_track(base,keys,n,extra=None):
 # ---- weight: a pass over every finished clip. The chest trails the hips, the head trails the chest, the hands and weapon trail both,
 # then each settles past its mark and back. The hit frames themselves are left exactly as posed, so fight timing and reach do not change.
 SPRING=dict(c=(.62,.62,13),n=(.50,.52,15),lh=(.66,.55,.11),rh=(.66,.55,.11),wR=(.60,.50,.28),wL=(.60,.50,.20))
-RIGID={'grab','throwHit','thrown','throw','s3grab'}; SOFT_ONLY={'cine','launch','ground','getup','lose','timeup'}
+RIGID={'grab','throwHit','thrown','throw','s3grab'}; SOFT_ONLY={'cine','launch','ground','getup','lose','timeup','sink'}
 def life(name,clip,out,fd,big=False):
     n=len(out)-1
     if clip in RIGID or n<10: return out
-    loop=clip in('idle','walkF','walkB'); amt=.55 if clip in SOFT_ONLY else 1
+    loop=clip in('idle','walkF','walkB','stance','knee'); amt=.55 if clip in SOFT_ONLY else 1
     src=(out[:-1]*2+out) if loop else out; N=len(src); w=np.ones(N)
     if fd and 's' in fd:
         s0,a0=fd['s'],fd['a']; last=s0+min(a0,8)
@@ -129,7 +129,7 @@ class Rig:
 def clips(name):
     st=dict(BASE); st.update(STANCE[name]); C={}; FD={}
     big=name in('khuder','mangas'); X=lambda **k:k
-    def clip(n,keys,total,fd=None,extra=None,h=None): C[n]=(keys,total,extra); FD[n]=dict(n=total,**({'s':fd[0],'a':fd[1]} if fd else {}),**({'h':h} if h else {}))
+    def clip(n,keys,total,fd=None,extra=None,h=None): C[n]=(keys,total,extra,dict(st)); FD[n]=dict(n=total,**({'s':fd[0],'a':fd[1]} if fd else {}),**({'h':h} if h else {}))
     br={'khuder':1.2,'mangas':1.6}.get(name,1)
     def breathe(f,p,T=80):
         a=math.sin(f/T*2*math.pi); b=math.sin(f/T*2*math.pi-.9); p['hp'][2]+=.012*a*br; p['c'][1]+=1.6*b*br; p['lh'][2]+=.018*b; p['rh'][2]+=.02*a; p['c'][0]+=1.5*b
@@ -152,8 +152,7 @@ def clips(name):
         G1=X(rh=(.62,-.34,-.12),re=(-.2,-1,-.5),c=(8,12,0),n=(-4,2,2)); G2=X(rh=(.50,-.46,.12),re=(-.2,-1,-.4),c=(20,5,0),n=(6,-3,-2)); G3=X(rh=(.70,-.05,-.30),c=(2,16,0),n=(-6,8,3))
         clip('talk',[(0,{},'l'),(26,G1,'s'),(48,G1,'l'),(72,G2,'s'),(96,G2,'l'),(124,G3,'s'),(146,G3,'l'),(180,{},'s')],180,extra=nod)
         clip('sip',[(0,{},'l'),(30,X(lh=(.42,-.22,.20),le=(-.1,.6,-1),c=(12,4,0),n=(2,-2,0)),'s'),(60,X(lh=(.40,-.22,.24),le=(-.1,.6,-1),c=(12,0,0),n=(2,-12,0)),'s'),(84,X(lh=(.40,-.22,.24),le=(-.1,.6,-1),c=(12,0,0),n=(2,-12,0)),'l'),(120,{},'s')],120,extra=breathe)
-        clip('win',[(0,{},'l'),(20,X(c=(12,-4,0),n=(2,-14,4),rh=(.45,.0,-.35)),'s'),(100,{},'s')],100,extra=lambda f,p:p['c'].__setitem__(1,p['c'][1]+2.2*math.sin(f*.9)*(1 if f<70 else 0)))
-        return st,C,FD
+        st=dict(BASE); st.update(dolgor.STAND)      # seated clips above are for the cutscenes; from here on she stands and fights
     if name=='boy':
         fid=lambda f,p:(breathe(f,p,40),p['hp'].__setitem__(1,.02*math.sin(f/160*4*math.pi)),p['n'].__setitem__(0,p['n'][0]+16*math.sin(f/160*2*math.pi)),p['h'].__setitem__(2,2*math.sin(f/160*4*math.pi)))
         clip('idle',[(0,{},'l'),(160,{},'l')],160,extra=fid)
@@ -172,12 +171,12 @@ def clips(name):
             p['hp'][2]+=.05*abs(math.sin(t))-.05; p['c'][1]+=14; p['c'][0]+=10*math.cos(t)
         clip('walkF',[(0,X(le=(-1,.5,-.2),re=(-1,-.5,-.2)),'l'),(20,X(le=(-1,.5,-.2),re=(-1,-.5,-.2)),'l')],20,extra=run); C['walkB']=C['walkF']; FD['walkB']=FD['walkF']; C['win']=C['cheer']; FD['win']=FD['cheer']
         return st,C,FD
-    s_=.30 if not big else .34; lf,rf=st['lf'],st['rf']
+    s_=.34 if big else .20 if name=='dolgor' else .30; lf,rf=st['lf'],st['rf']
     def walk(dr):
         def ex(f,p):
             t=f/36*2*math.pi*dr
             for k,ph,b in(('l',0,lf),('r',math.pi,rf)): a=t+ph; p[k+'f'][0]=b[0]*.55+s_*.8*math.cos(a); p[k+'f'][2]=max(0,-math.sin(a))*.13
-            sway,bob,twist,lean,arm=dict(khuder=(.055,.026,9,6,.10),nomin=(.012,.020,6,5,.05),tomor=(.012,.012,3,2,.02),tselmeg=(.030,.010,8,0,.06),mangas=(.075,.036,12,8,.14)).get(name,(0,.018,5,3,.04))
+            sway,bob,twist,lean,arm=dict(khuder=(.055,.026,9,6,.10),nomin=(.012,.020,6,5,.05),tomor=(.012,.012,3,2,.02),tselmeg=(.030,.010,8,0,.06),mangas=(.075,.036,12,8,.14),dolgor=(.022,.012,5,2,.02)).get(name,(0,.018,5,3,.04))
             p['hp'][1]+=sway*math.sin(t); p['hp'][2]+=bob*math.cos(2*t)-bob*.5; p['h'][2]+=sway*70*math.sin(t); p['c'][2]-=sway*85*math.sin(t-.35); p['c'][0]+=twist*math.cos(t-.25); p['h'][0]-=twist*.8*math.cos(t); p['c'][1]+=lean*dr+2.2*math.cos(2*t-.6)
             p['n'][0]-=twist*.7*math.cos(t-.25); p['n'][2]+=sway*60*math.sin(t-.8); p['lh'][0]+=arm*math.cos(t+.5); p['rh'][0]-=arm*math.cos(t+.5); p['lh'][2]+=arm*.4*math.sin(2*t); p['rh'][2]+=arm*.4*math.sin(2*t+.8)
             for k,ph in(('l',0),('r',math.pi)): u=t+ph; p[k+'fr'][1]+=(26*max(0,-math.sin(u+.55))-12*max(0,math.cos(u))*(1 if math.sin(u)<.2 else 0))*(1 if dr>0 else .6)
@@ -313,11 +312,12 @@ def clips(name):
         hd=X(hp=(0,0,-.06),h=(40,2,0),c=(42,2,0),n=(14,-8,0),rh=(.97,.12,.40),re=(0,-.8,-.6),lh=(.1,.75,-.2),lf=(.36,.16,0),rf=(-.36,-.18,0))
         clip('cine',[(0,gr,'l'),(18,hd,'s'),(48,{**hd,'c':(46,-6,0),'n':(16,-20,0)},'s'),(60,{**hd,'c':(40,14,0),'n':(14,6,0),'hp':(.04,0,-.12)},'s'),(118,{**hd,'c':(38,18,0),'n':(14,10,0),'hp':(.05,0,-.14)},'l'),(130,{**hd,'c':(60,-4,0),'rh':(.1,-.6,.7),'n':(0,-10,0)},'s'),(138,X(hp=(.14,0,-.2),h=(-10,16,0),c=(-46,34,0),n=(0,8,0),rh=(.8,.3,-.35),lh=(-.2,.7,.1),lf=(.54,.14,0)),'x'),(156,X(hp=(.14,0,-.2),h=(-10,16,0),c=(-46,34,0),n=(0,8,0),rh=(.8,.3,-.35),lh=(-.2,.7,.1),lf=(.54,.14,0)),'l'),(188,{},'s')],188)
     outcome.people(name,st,lie,clip,breathe)
+    if name=='dolgor': dolgor.fight(clip,st,lie)
     return st,C,FD
 
 def animate(c):
     r=Rig(c); st,C,FD=clips(c.name)
-    for n,(keys,total,extra) in C.items(): r.bake(n,life(c.name,n,solve_track(st,keys,total,extra),FD[n],c.name in('khuder','mangas')),2 if FD[n].get('s') is None else 1)
+    for n,(keys,total,extra,base) in C.items(): r.bake(n,life(c.name,n,solve_track(base,keys,total,extra),FD[n],c.name in('khuder','mangas')),2 if FD[n].get('s') is None else 1)
     c.rig.animation_data.action=bpy.data.actions['idle']; bpy.context.scene.frame_end=160
     f=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','assets','frames.json'); d=json.load(open(f)) if os.path.exists(f) else {}
     J=c.J; AD=(J['E']-J['S'])/np.linalg.norm(J['E']-J['S']); g=J['W']+AD*.07; mR=np.array((-1,1,1.)); up=-AD*mR; gr=g*mR

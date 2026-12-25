@@ -245,6 +245,9 @@ const RGB = {
   fire: [1, 0.45, 0.12],
   slash: [0.85, 0.95, 1],
   dust: [1, 0.8, 0.5],
+  tea: [1, 0.86, 0.66],
+  hair: [1, 0.97, 0.88],
+  song: [0.8, 0.9, 1],
 };
 export class FX {
   constructor(scene, low) {
