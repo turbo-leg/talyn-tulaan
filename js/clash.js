@@ -9,26 +9,26 @@ const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)),
   _v = new THREE.Vector3();
 /** when things happen, in seconds: the stroke, the halves meet, the opening is made ready behind the picture, and at the latest nothing is left */
 const AT = { slide: 0.06, hit: 0.2, done: 1.02, last: 1.4 };
-/** how each of them stands: clip and frame, how far turned to us, what the picture looks at (height, metres to be seen), the way the camera leans */
+/** how each of them stands: how far turned to us, how many metres are seen, the face; the head is put where the picture wants it */
 const POSE = {
-  khuder: { clip: 'idle', f: 40, turn: 48, y: 1.42, h: 1.25, face: 'shout' },
-  nomin: { clip: 'idle', f: 40, turn: 42, y: 1.34, h: 1.1 },
-  tomor: { clip: 'idle', f: 40, turn: 46, y: 1.4, h: 1.15 },
-  tselmeg: { clip: 'idle', f: 40, turn: 46, y: 1.48, h: 1.25 },
-  salkhi: { clip: 'idle', f: 40, turn: 40, y: 1.62, h: 1.75 },
-  suren: { clip: 'idle', f: 40, turn: 46, y: 1.44, h: 1.2 },
-  erkhem: { clip: 'idle', f: 40, turn: 46, y: 1.42, h: 1.2 },
-  zairan: { clip: 'idle', f: 40, turn: 46, y: 1.46, h: 1.2 },
-  mangas: { clip: 'idle', f: 40, turn: 52, y: 1.75, h: 1.75, face: 'shout' },
+  khuder: { turn: 50, h: 1.4, face: 'shout' },
+  nomin: { turn: 50, h: 1.2 },
+  tomor: { turn: 50, h: 1.3 },
+  tselmeg: { turn: 50, h: 1.45, y: 0.3 },
+  salkhi: { turn: 46, h: 1.75, y: 0.24 },
+  suren: { turn: 50, h: 1.3 },
+  erkhem: { turn: 50, h: 1.35 },
+  zairan: { turn: 50, h: 1.4, y: 0.3 },
+  mangas: { turn: 58, h: 2.0, y: 0.34, face: 'shout' },
 };
-const far = (a, b) => Math.hypot(a.r - b.r, a.g - b.g, a.b - b.b);
+const far = (a, b) => Math.hypot(...[1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16) - parseInt(b.slice(i, i + 2), 16)));
 function palettes(ids) {
   const P = ids.map((id) => {
     const c = new THREE.Color(CHARS[id].color),
       hx = (k) => '#' + c.clone().multiplyScalar(k).getHexString();
     return VIC[id]?.pal || { A: hx(0.8), A2: hx(0.6), B: '#17110f', C: hx(0.35), P: '#fbf1da' };
   });
-  if (far(new THREE.Color(P[0].A), new THREE.Color(P[1].A)) < 0.16) {
+  if (far(P[0].A, P[1].A) < 62) {
     // two of one colour: the second one is printed the other way round
     const { A, C } = P[1];
     P[1] = { ...P[1], A: C, C: A, A2: '#' + new THREE.Color(C).multiplyScalar(0.68).getHexString() };
@@ -153,7 +153,12 @@ export class Clash {
       0.85,
     );
     yield;
-    this.letters(Math.min(w * (tall ? 0.62 : 1), h * (tall ? 0.36 : 0.58)), z, (L[0][0] + L[1][0]) / 2, (L[0][1] + L[1][1]) / 2);
+    this.letters(
+      Math.min(w * (tall ? 0.62 : 1), h * (tall ? 0.3 : 0.46)),
+      z,
+      (L[0][0] + L[1][0]) / 2 - (tall ? 0 : w * 0.006),
+      h * (tall ? 0.5 : 0.56),
+    );
   }
   /** one half without anybody in it: flat colour, horns, and strokes that all run to the middle */
   *ground(c, p, i, tall) {
@@ -173,10 +178,10 @@ export class Clash {
     yield;
     for (let k = 0; k < 15; k++) {
       const a = tall ? (i ? 0.12 : -0.12) * Math.PI + (i ? 1 : -1) * (k / 14) * Math.PI * 0.76 : (i ? 0 : Math.PI) + (k / 14 - 0.5) * 2.5,
-        s = 0.5 + r() * 0.14,
-        l = Math.hypot(W, H) * 1.05,
+        s = 0.36 + r() * 0.16,
+        l = Math.hypot(W, H) * 0.86,
         at = (t) => [cx + Math.cos(a) * l * t, cy + Math.sin(a) * l * t];
-      brush(x, [at(1), at(0.78), at(s)], u * (2 + r() * 5), k % 4 === 1 ? p.C : k % 2 ? p.B : p.A2, r, 0.75, 16);
+      brush(x, [at(1), at(0.7), at(s)], u * (2 + r() * 5), k % 4 === 1 ? p.C : k % 2 ? p.B : p.A2, r, 0.75, 16);
       if (k % 5 === 4) yield;
     }
     // ink at the foot, for the name
@@ -207,13 +212,13 @@ export class Clash {
   /** the fighter, cut out of the world and printed, looking at the other one; they are lit from where they will clash */
   figure(a, c, p, i, tall) {
     const { view } = this.E,
-      q = { clip: 'idle', f: 40, turn: 45, y: 1.4, h: 1.2, ...POSE[a.id] },
+      q = { clip: 'idle', f: 40, turn: 50, y: 0.42, h: 1.3, ...POSE[a.id] },
       { cam, scene } = view,
       asp = c.width / c.height,
       was = { fov: cam.fov, asp: cam.aspect, see: a.root.visible };
     a.play(q.clip, q.f, 1);
     a.place(0, 0, 1, 0);
-    const turn = (i ? 180 - q.turn : q.turn) * RAD;
+    const turn = (i ? 158 - q.turn : q.turn - 6) * RAD; // a stance opens to the right: from the left side it has to be turned further to us
     a.pivot.rotation.y = Math.PI / 2 - turn;
     a.resetDyn = 3;
     if (a.boy) view.rider(a, null, null);
@@ -221,25 +226,28 @@ export class Clash {
     const kept = [a, a.boy].filter(Boolean).map((b) => [b, b.look.flash.value]);
     for (const [b] of kept) ((b.look.flash.value = 0), b.express(q.face ?? null));
     a.root.visible = true;
-    const h = q.h * (tall ? 1.02 : 1.24),
-      tan = Math.tan(15 * RAD),
+    const tan = Math.tan(15 * RAD),
+      h = q.h * (tall ? 1.05 : 1.25),
       d = h / 2 / tan;
+    a.root.updateMatrixWorld(true);
+    const head = a.bones.head.getWorldPosition(new THREE.Vector3());
     cam.clearViewOffset();
     cam.fov = 30;
     cam.aspect = asp;
     cam.updateProjectionMatrix();
-    const sx = (tall ? (i ? 0.1 : -0.1) : i ? 0.02 : -0.02) * h * asp;
-    cam.position.set(sx * -1, q.y - h * 0.2, d);
-    cam.lookAt(_v.set(-sx, q.y - h * (tall ? 0.02 : 0.1), 0));
+    // where the head is in the picture, from -1 to 1
+    const x = head.x - (tall ? (i ? 0.34 : -0.34) : i ? 0.04 : -0.04) * (h / 2) * asp,
+      y = head.y - (tall ? (i ? 0.02 : 0.3) : q.y) * (h / 2);
+    cam.position.set(x, y - h * 0.12, head.z + d);
+    cam.lookAt(_v.set(x, y, head.z));
     cam.rotateZ((i ? -4 : 4) * RAD);
     cam.updateMatrixWorld();
-    scene.updateMatrixWorld();
     const L = VIC[a.id]?.look || {},
       s = i ? -1 : 1;
     Object.assign(this.poster, { fig: c, W: c.width, H: c.height });
     this.poster.shoot([[[a.root, ...(a.boy ? [a.boy.root] : []), ...(a.kit?.in ? [a.kit.in] : [])], {}]], {
       ...{ ink: p.B, rim: p.P, line: p.B, hemiI: 0.5, front: 1.8, keyI: 3.6, ...L },
-      ...{ light: [0.75 * s, 0.5], rimW: 0.01, lineW: 0.007, at: _v.set(0, q.y, 0).clone() },
+      ...{ light: [0.75 * s, 0.5], rimW: 0.01, lineW: 0.007, at: head.clone() },
     });
     for (const [b, v] of kept) ((b.look.flash.value = v), b.express(null));
     a.resetDyn = 4;
@@ -256,7 +264,7 @@ export class Clash {
       W = c.width,
       H = c.height,
       q = fit(x, text, W * (tall ? 0.62 : 0.62), H * (tall ? 0.15 : 0.15)),
-      X = i ? W * (tall ? 0.96 : 0.965) - q.w : W * (tall ? 0.04 : 0.035),
+      X = i ? W * 0.925 - q.w : W * 0.05,
       Y = tall ? (i ? H * 0.95 : H * 0.2) : H * 0.955 - q.d;
     x.save();
     x.setTransform(1, 0, 0, 1, X, Y);
@@ -400,8 +408,9 @@ export class Clash {
       h.style.filter = this.hit && d < 0.045 && this.E.view.amp > 0.5 ? 'invert(1)' : '';
     });
     const m = clamp(t / 0.09);
-    mid.style.transform = `rotate(${this.ang}rad) scaleX(${(m * (1 - out)).toFixed(3)}) scaleY(${(1 + 0.6 * (1 - clamp(d / 0.12)) * +this.hit).toFixed(3)})`;
-    mid.style.transformOrigin = this.gone ? '100% 50%' : '0 50%';
+    const long = m * (1 - out), // it comes from one end and leaves by the other
+      off = (this.gone ? 50 : -50) * (1 - long);
+    mid.style.transform = `rotate(${this.ang}rad) translateX(${off.toFixed(2)}%) scale(${long.toFixed(3)},${(1 + 0.6 * (1 - clamp(d / 0.12)) * +this.hit).toFixed(3)})`;
     const v = clamp(d / 0.07);
     vs.style.visibility = this.hit && !this.gone ? 'visible' : 'hidden';
     vs.style.transform = `rotate(${(-0.05 - (1 - v) * 0.1).toFixed(3)}rad) scale(${(1.9 - 0.9 * v + d * 0.035).toFixed(3)})`;

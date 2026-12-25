@@ -1037,7 +1037,8 @@ export function update(dt) {
   }
 }
 /** nothing stays behind: neither the camera nor the ink. js/main.js calls it whenever another screen comes */
-export function close() {
+export function close(next) {
+  if (clash.on && next !== 'cut') clash.stop();
   if (!S) return;
   settle();
   S = null;

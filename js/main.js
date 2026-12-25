@@ -115,7 +115,7 @@ function show(id) {
   G.screen = id;
   if (id !== 'hud' && id !== 'win') view.brute?.clear(); // nothing of the fight stays behind
   if (id !== 'win') out.stop();
-  if (id !== 'arena') arenas.close();
+  if (id !== 'arena') arenas.close(id);
   cine.bars(id === 'cut');
   if (id !== 'cut') cine.clear();
   dev.line(null);
