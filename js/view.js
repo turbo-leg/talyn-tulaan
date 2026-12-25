@@ -96,6 +96,7 @@ export class Actor {
       // a spirit: light at the edges, no shadow, and no wind moves him unless a scene says so
       this.look.aura.value = 1;
       this.model.traverse((o) => o.isMesh && (o.castShadow = false));
+      this.seated(false);
     }
     this.chains = [];
     for (const b of Object.values(this.bones))
@@ -127,6 +128,19 @@ export class Actor {
     this.spd = 0.2;
     this.resetDyn = 4;
     this.face = 1;
+  }
+  /** the cloth of a long deel cannot be bent from standing to sitting: he has a second lap, and shows one or the other */
+  seated(on, no) {
+    if (this.lap === on && !no) return;
+    this.lap = on;
+    this.model.traverse((o) => {
+      if (!o.isMesh || o.userData.ink) return;
+      const n = o.material.name,
+        v = !(on ? /^(skirt|lining|wisp|boot|sole|trouser)$/ : /^lap/).test(n) && !no?.test(n);
+      o.visible = v;
+      const ink = o.parent.children.find((k) => k.userData.ink && k.geometry === o.geometry);
+      if (ink) ink.visible = v;
+    });
   }
   dispose() {
     this.boy?.dispose();

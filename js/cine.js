@@ -714,15 +714,16 @@ export class Cine {
     a.look2 = q.gaze ?? null;
     a.expr = undefined;
     a.express(null);
-    const no = q.without || (a.id === 'khaan' && /^sit/.test(q.do) && /^(boot|sole|trouser)$/); // sitting, his legs are under the deel
-    a.model.traverse((o) => {
-      if (o.isMesh && !o.userData.ink) {
-        const hid = !!no && no.test(o.material.name);
-        o.visible = !hid;
-        const ink = o.parent.children.find((k) => k.userData.ink && k.geometry === o.geometry);
-        if (ink) ink.visible = !hid;
-      }
-    });
+    if (a.id === 'khaan') a.seated(/^sit/.test(q.do), q.without);
+    else
+      a.model.traverse((o) => {
+        if (o.isMesh && !o.userData.ink) {
+          const hid = !!q.without && q.without.test(o.material.name);
+          o.visible = !hid;
+          const ink = o.parent.children.find((k) => k.userData.ink && k.geometry === o.geometry);
+          if (ink) ink.visible = !hid;
+        }
+      });
     this.act(a, q.do || 'idle', 1);
     if (q.over && q.id !== 'salkhi') a.poses.push(...[].concat(q.over).map((p) => [p, 1]));
     a.rig = (b, dt) => this.rig(b, dt);
@@ -730,6 +731,7 @@ export class Cine {
   /** start doing something: a clip of the model, or one of the poses above */
   act(a, what, now) {
     a.doing = what;
+    if (a.id === 'khaan' && !now) a.seated(/^sit/.test(what));
     const own = a.id === 'khaan' && a.fd[what]; // he has clips for sitting and walking, the others have only poses
     if (a.id === 'salkhi') what = { walk: 'walkF', kneel: 'crouch' }[what] || (POSE[what] ? 'idle' : what);
     if (POSE[what] && !own) {

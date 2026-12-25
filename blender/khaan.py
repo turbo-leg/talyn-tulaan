@@ -20,6 +20,7 @@ def wide(J,z0,z1,amt=.9,knee=0):
         return {'hips':1-t,'thigh_L':t*l*(1-s),'thigh_R':t*(1-l)*(1-s),'shin_L':t*l*s,'shin_R':t*(1-l)*s}
     return w
 
+AWAY=3.   # metres: where the lap is made
 def khaan():
     c=Char('khaan'); skeleton(c,leg=.985,sw=.205,hip=.1,arm=1.0,torso=1.0,head=1.02); J=c.J;z=J['z'];M=1.08;h=J['head']
     skin='#bd8a62'; ln='#7d4d35'; gr='#8b8782'; f=Face('khaan_face',skin); f.blush('#a8543c',.32); f.B(0,.02,.056,.036,'#8d8277',.55)
@@ -97,13 +98,40 @@ def khaan():
         P=[q+A(0,0,.02),q+d*.045-A(0,0,.055),q+d*.075-A(0,0,.115)]; b=dyn(c,f'hem{i}',sh,P)
         for j in(-1,0,1):
             e=np.array((math.cos(t),math.sin(t),0))*j*.022; ln_=1-.22*abs(j)-.1*(i%3); G=[P[0]+e,P[0]*(1-ln_*.5)+P[1]*ln_*.5+e*1.1,P[0]+(P[1]-P[0])*ln_+e*1.5,P[0]+(P[2]-P[0])*ln_+e*1.2]; c.part('wisp',tube(curve(G,7),lambda t:.0062*(1-t)**.7+.0008,5),'wisp',b,p=4,ao=False)
+    # sitting he has another lap: the same cloth, spread over crossed knees and lying on the ground. It is made AWAY from the body so that the
+    # shading of one does not darken the other; clean() brings it back. The game shows either this or the standing skirt (js/view.js, seated).
+    g=.759; q=AWAY; e=lambda c_,r:ell((c_[0],c_[1]+q,c_[2]),r); kp=lambda a_,b_,ra,rb:cap((a_[0],a_[1]+q,a_[2]),(b_[0],b_[1]+q,b_[2]),ra,rb)
+    Lp=S().add(e((0,.015,g+.13),(.195,.180,.185))).add(e((0,-.20,g+.045),(.285,.235,.085)),.07)
+    Lp.mir(lambda s:kp((s*.10,-.02,.895),(s*.300,-.355,.862),.088,.078),.05).mir(lambda s:kp((s*.29,-.37,.850),(s*.05,-.445,.822),.074,.070),.05)
+    Lp.add(e((0,-.175,g+.004),(.455,.405,.032)),.055)
+    for i in range(26):        # the edge of the cloth lies in waves
+        t=i/26*2*math.pi; r_=1+.035*math.sin(t*5+1)+.02*math.sin(t*9); Lp.add(e((math.sin(t)*.435*r_,-.175-math.cos(t)*.385*r_,g+.004),(.075,.075,.014+.010*(i%2))),.03)
+    Lp.keep(plane((0,0,-1),-g),.003)
+    x0,x1,y0_,y1_=-.56,.56,-.70+q,.42+q; U_=lambda x,y:((x-x0)/(x1-x0),(y+q-y0_)/(y1_-y0_)); p=Paint('khaan_lap',1024,1024,wh)
+    for i in range(9):
+        for j in range(9): p.ulzii((i+.5*(j%2))/8.5,(j+.3)/8.5,.075,1,pale,5)
+    rg=lambda k_,n_=140:[U_(math.sin(t)*.515*k_*(1+.035*math.sin(t*5+1)),-.175-math.cos(t)*.462*k_*(1+.035*math.sin(t*5+1))) for t in np.linspace(0,2*math.pi,n_)]
+    p.line(rg(.925),52,bl); p.line(rg(.868),6,gold); p.line(rg(1.03),42,'#d9cdb9')
+    for i in range(54):
+        t0=i/54*2*math.pi; dt=2*math.pi/54; P=[]
+        for a_,b_ in[(0,0),(0,1),(.8,1),(.8,.3),(.4,.3),(.4,.65)]:
+            t=t0+a_*dt; k_=(.899+.052*b_)*(1+.035*math.sin(t*5+1)); P.append(U_(math.sin(t)*.515*k_,-.175-math.cos(t)*.462*k_))
+        p.line(P,3.5,'#c9d3de')
+    for w,cc in((22,dk),(17,bl),(4,gold)): p.line(p.smooth([U_(-.02,.0),U_(-.05,-.2),U_(-.09,-.36),U_(-.11,-.505)]),w,cc)
+    c.mat('lap',tex=p.save()); c.part('lap',sculpt(Lp,(-.58,-.70+q,g-.02),(.58,.42+q,g+.36),.0078),'lap',[],weights=lambda co:{'hips':np.ones(len(co))},uv=lambda V,N:(np.stack([(V[:,0]-x0)/(x1-x0),(V[:,1]-y0_)/(y1_-y0_)],1),False),tris=4200,smooth=1)
+    c.mat('lapwisp',hexc('#f3f6fb'),outline=0)
+    for i in range(16):
+        t=(i+.5)/16*2*math.pi+.1*math.sin(i*3.); d=np.array((math.sin(t),-math.cos(t),0)); o_=np.array((math.sin(t)*.485,-.175-math.cos(t)*.435+q,g+.010)); n_=np.array((math.cos(t),math.sin(t),0))
+        for j in(-1,0,1): L_=.075+.03*math.sin(i*2.3+j); c.part('wisp',tube(curve([o_-d*.03+n_*j*.014,o_+d*L_*.5+n_*j*.024+A(0,0,.004),o_+d*L_+n_*(j*.036+.02*math.sin(i*1.7))-A(0,0,.004)],6),lambda t:.0052*(1-t)**.7+.0008,5),'lapwisp',[],weights=lambda co:{'hips':np.ones(len(co))},ao=False)
     import bmesh       # close the seams of the lofts, or the outline shows a line down his back
     for ob in c.parts:
         if ob.name in('skirt','sash','collar','lining'): bm=bmesh.new(); bm.from_mesh(ob.data); bmesh.ops.remove_doubles(bm,verts=bm.verts[:],dist=2e-5); bm.to_mesh(ob.data); bm.free()
     return c
 
-def clean(name='khaan'):
-    """drawn fold lines look like dirt on white felt: keep a third of them"""
+def clean(c,name='khaan'):
+    """the lap goes back to its place; drawn fold lines look like dirt on white felt: keep a third of them"""
+    me=c.body.data; lap={i for i,m in enumerate(me.materials) if m.name.startswith('lap')}; mv={v for p in me.polygons if p.material_index in lap for v in p.vertices}
+    for v in mv: me.vertices[v].co.y-=AWAY
     from PIL import Image
     f=os.path.join(TEX,name+'_mask.png'); r,g,b=Image.open(f).convert('RGB').split(); Image.merge('RGB',(r,g.point(lambda v:int(v*.34)),b)).save(f)
 
