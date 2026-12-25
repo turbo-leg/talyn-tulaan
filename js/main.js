@@ -292,16 +292,25 @@ function play(shots, done) {
   $('#cutM').textContent = t('menu');
   $('#cutH').textContent = t(touch ? 'hintT' : 'hint');
   cut = { shots, i: -1, done, wait: 0 };
+  ahead(0);
   cine.begin(shots);
   view.mode = 'cut';
   nextShot();
 }
+/** the voices of the next lines are fetched while this one is still speaking */
+const ahead = (i) =>
+  cut &&
+  snd.soon(
+    cut.shots.slice(i, i + 4).flatMap((s) => (s.say ? [s.say.id] : [])),
+    L ? 'mn' : 'en',
+  );
 function nextShot() {
   const c = cut;
   if (!c || c.busy) return;
   snd.hush();
   if (++c.i >= c.shots.length) return endCut(true);
   const s = c.shots[c.i];
+  ahead(c.i);
   const go = () => {
     if (cut !== c) return;
     cine.shot(s);
@@ -843,6 +852,10 @@ function fight() {
   acc = 0;
   paused = false;
   lastLine(false);
+  snd.soon(
+    G.p.flatMap((id) => ['lose_' + id, 'win_' + id]),
+    L ? 'mn' : 'en',
+  );
   out.begin();
   show('hud');
   dev.fight(G.mode === 'story');

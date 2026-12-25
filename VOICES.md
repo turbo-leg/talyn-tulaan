@@ -1,4 +1,4 @@
-> **Two parts.** Part 1, the characters, is ready: the owner sent their final lines on 25 December 2026. Part 2, Dolgor, is on hold until the owner says that her text is final. Do not record her before that.
+> **Part 1, the characters and the shouts, is recorded** (25 December 2026). What is left is part 2, Dolgor. It is on hold until the owner says that her text is final. Do not record her before that.
 
 # Recording job: every line that is not recorded yet
 

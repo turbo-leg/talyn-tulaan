@@ -48,6 +48,17 @@ const TUNES = {
     bass: ['A2', 'A2', 'A2', 'E3', 'G3', 'G3', 'A2', 'A2'],
   },
 };
+/** shouts were recorded at very different loudness: bring the loud part of each to the same level, without letting the top break */
+const even = (d, top) => {
+  let e = 0;
+  const w = 2205;
+  for (let i = 0; i + w <= d.length; i += 735) {
+    let q = 0;
+    for (let j = i; j < i + w; j += 3) q += d[j] * d[j];
+    e = Math.max(e, q / (w / 3));
+  }
+  return Math.min(0.22 / (Math.sqrt(e) || 0.22), 1.1 / (top || 1), 16);
+};
 export class Sound {
   constructor() {
     this.on = true;
@@ -211,7 +222,7 @@ export class Sound {
       let m = 0;
       const d = b.getChannelData(0);
       for (let i = 0; i < d.length; i += 3) m = Math.max(m, Math.abs(d[i]));
-      b.level = Math.min(3, 0.8 / (m || 0.8));
+      b.level = /^(hey|ow)_/.test(f) ? even(d, m) : Math.min(3, 0.8 / (m || 0.8));
       this.sb[f] = b;
     } catch {
       delete this.sb[f];
@@ -296,9 +307,23 @@ export class Sound {
     } catch {}
     this.hasVoice = Object.keys(this.vm).length > 0;
   }
-  async clip(key) {
-    this.vc ??= {};
-    if (this.vc[key]) return this.vc[key];
+  /** have these lines ready, so that nobody waits for a voice. ids in the order in which they will be heard */
+  soon(ids, lang) {
+    if (!this.x || !this.on || !this.vm) return;
+    for (const id of ids) if (this.vm[`${lang}/${id}`]) this.clip(`${lang}/${id}`).catch(() => {});
+  }
+  /** a recording, decoded. The last forty are kept */
+  clip(key) {
+    this.vc ??= new Map();
+    const had = this.vc.get(key),
+      p = had || this.fetchClip(key);
+    this.vc.delete(key);
+    this.vc.set(key, p);
+    if (!had) p.catch(() => this.vc.delete(key));
+    if (this.vc.size > 40) this.vc.delete(this.vc.keys().next().value);
+    return p;
+  }
+  async fetchClip(key) {
     const r = await fetch('assets/voice/' + this.vm[key]);
     const b = await this.x.decodeAudioData(await r.arrayBuffer()),
       d = b.getChannelData(0);
@@ -312,7 +337,7 @@ export class Sound {
       }
     }
     b.level = Math.min(1.9, Math.max(0.8, 0.19 / (Math.sqrt(e / (n || 1)) || 0.19)));
-    return (this.vc[key] = b);
+    return b;
   }
   /** how open the speaker's mouth is right now, 0 to 1, read from the recording (or from the hum) */
   mouth() {
