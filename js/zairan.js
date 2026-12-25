@@ -45,7 +45,7 @@ const SHADOW = `varying vec2 u;uniform float t,n,a,arms,up;${NOISE}
 float head(vec2 p,vec2 c,float s,float tilt){p-=c;p=mat2(cos(tilt),sin(tilt),-sin(tilt),cos(tilt))*p;p/=s;float d=length(p*vec2(1.15,1.))-.115;for(int i=0;i<2;i++){float g=i==0?1.:-1.;d=min(d,cap(p,vec2(g*.07,.07),vec2(g*.17,.21),.030,.018));d=min(d,cap(p,vec2(g*.17,.21),vec2(g*.13,.34),.018,.002));}d=min(d,cap(p,vec2(.0,-.06),vec2(.02,-.17),.075,.05));return d*s;}
 void main(){vec2 p=vec2(u.x*1.5,(u.y+1.)*.75);float w=sin(t*1.3)*.02;p.x+=(p.y*p.y)*.05*sin(t*.7);
 float robe=max(abs(p.x)-mix(.30,.13,smoothstep(.0,.92,p.y))-.02*sin(p.x*40.)*step(p.y,.1),p.y-.95);robe=min(robe,cap(p,vec2(-.20,.90),vec2(.20,.90),.075,.075));float d=robe;
-d=min(d,head(p,vec2(w,1.13),1.,w*3.));if(n>.01){float o=.31*n,y=1.13-.16*n;d=min(d,head(p,vec2(-o,y+w),1.*(.4+.6*n),.42*n+w*4.));d=min(d,head(p,vec2(o,y-w),1.*(.4+.6*n),-.42*n+w*3.));d=min(d,min(cap(p,vec2(-.1,.92),vec2(-o,y-.12),.07,.05),cap(p,vec2(.1,.92),vec2(o,y-.12),.07,.05)));}
+d=min(d,head(p,vec2(w,1.13),mix(1.+.5*n,1.,up),w*3.));if(n>.01){float o=mix(.60,.31,up)*n,y=1.13-mix(.16,.16,up)*n;d=min(d,head(p,vec2(-o,y+w),mix(1.55,1.,up)*(.4+.6*n),.42*n+w*4.));d=min(d,head(p,vec2(o,y-w),mix(1.55,1.,up)*(.4+.6*n),-.42*n+w*3.));d=min(d,min(cap(p,vec2(-.1,.92),vec2(-o,y-.12),.07,.05),cap(p,vec2(.1,.92),vec2(o,y-.12),.07,.05)));}
 for(int i=0;i<2;i++){float g=i==0?1.:-1.;vec2 s=vec2(g*.22,.90),e=mix(vec2(g*.30,.58),vec2(g*(.60+.05*sin(t+g)),1.12+.06*g),arms),k=mix(vec2(g*.27,.34),vec2(g*(1.02+.03*sin(t*1.7)),.70+.10*sin(t*.9+g)),arms),h=mix(vec2(g*.27,.30),vec2(g*1.14,.30+.10*sin(t*.9+g)),arms);d=min(d,min(cap(p,s,e,.052,.036),min(cap(p,e,k,.036,.028),cap(p,k,h,.028,.030))));
 for(int j=0;j<4;j++){float q=(float(j)-1.5);vec2 f0=h+vec2(q*.022,-.02),f1=f0+vec2(q*.05,-.13)*mix(.35,1.,arms);d=min(d,cap(p,f0,f1,.014,.002));}}
 float soft=mix(.045,.012,up);d+=(n1(p*13.+vec2(0.,-t*1.6))-.5)*mix(.012,.030,up);float in_=smoothstep(soft,-soft,d);float e=up*smoothstep(.07,.0,abs(d))*(1.-in_);float foot=smoothstep(.0,.06,p.y);
@@ -91,7 +91,7 @@ export class Hollow {
       return { g, arm, on: 0, t: 0, q: null };
     });
     this.big = mesh(s, 1.9, 3.4, ARM, { t: 0, g: 0, f: 0, sd: 0.6, a: 1, lit: 0 }, 8);
-    this.low = mesh(s, 5.2, 3.3, SHADOW, { t: 0, n: 0, a: 0, arms: 0, up: 0 }, 2); // on the ground
+    this.low = mesh(s, 2.7, 1.75, SHADOW, { t: 0, n: 0, a: 0, arms: 0, up: 0 }, 2); // on the ground
     this.low.rotation.x = -Math.PI / 2;
     this.high = mesh(s, 6.4, 4.9, SHADOW, { t: 0, n: 1, a: 0, arms: 1, up: 1 }, 7); // standing, in front of the light of a super
     const play = a.play.bind(a),
@@ -428,13 +428,13 @@ export class Hollow {
     if (L.visible) {
       // it lies beside him, on the side away from the other one, where it can be seen
       const d = vic ? 1 : -a.face,
-        q = 0.9;
+        q = 1.44; // almost straight to the side: the ground is seen from so low that nothing else would be readable
       L.rotation.z = -d * q;
-      L.position.set(x + d * Math.sin(q) * 1.6, 0.018, z - Math.cos(q) * 1.6);
+      L.position.set(x + d * Math.sin(q) * 0.86, 0.018, z - Math.cos(q) * 0.86);
       L.u.t.value = this.t;
       L.u.n.value = this.three;
       L.u.arms.value = this.three * (sup ? 1 : 0.55 + 0.25 * Math.sin(this.t * 0.8));
-      L.u.a.value = 0.74 * this.flat * (1 - 0.6 * Math.min(1, a.root.position.y));
+      L.u.a.value = 0.82 * this.flat * (1 - 0.6 * Math.min(1, a.root.position.y));
     }
     // and behind him, as tall as a hill, while it uses him
     const k = !p ? 0 : c === 'cine' ? hill(f, 72, 100, 160, 186) : p.move === 'sup' ? hill(f, 4, 22, 74, 96) : p.move === 'sup3' ? 0 : 0;

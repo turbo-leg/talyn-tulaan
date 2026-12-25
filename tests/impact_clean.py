@@ -30,7 +30,7 @@ def rules(pg,errs):
         nonlocal bad; bad+=not ok; print('ok  ' if ok else 'FAIL',name,note,flush=True)
     # the picture never changes the fight: the same two computers, once with everything drawn and once with nothing
     r=J('''async()=>{const {Fight}=await import('./js/sim.js'),{AI}=await import('./js/ai.js'),out=[];
-      for(const [a,b] of [['khuder','tomor'],['tselmeg','nomin'],['salkhi','mangas'],['suren','khuder'],['erkhem','khuder']]){const run=(F,step)=>{const h=[];const A=[new AI(0,F,.7),new AI(1,F,.7)];A[0].seed=5;A[1].seed=9;for(let i=0;i<2600&&F.phase!=='over'&&F.phase!=='ko';i++){step(F,[A[0].next(),A[1].next()]);h.push(F.p.map(p=>[p.x.toFixed(5),p.y.toFixed(5),p.hp,p.state,p.f].join()).join('|'))}return h};
+      for(const [a,b] of [['khuder','tomor'],['tselmeg','nomin'],['salkhi','mangas'],['suren','khuder'],['erkhem','khuder'],['zairan','suren'],['tomor','zairan']]){const run=(F,step)=>{const h=[];const A=[new AI(0,F,.7),new AI(1,F,.7)];A[0].seed=5;A[1].seed=9;for(let i=0;i<2600&&F.phase!=='over'&&F.phase!=='ko';i++){step(F,[A[0].next(),A[1].next()]);h.push(F.p.map(p=>[p.x.toFixed(5),p.y.toFixed(5),p.hp,p.state,p.f].join()).join('|'))}return h};
        const opt={seed:1234,need:1},plain=run(new Fight(a,b,TT.view.frames,opt),(F,i)=>F.step(i));
        TT.G.mode='two';TT.G.p=[a,b];TT.G.stage='naadam';TT.fight();const F=new Fight(a,b,TT.view.frames,opt);const seen=run(F,(F,i)=>{F.step(i);TT.view.events(F,()=>{});TT.view.sync(F);TT.view.camera(1/60)});
        out.push([a,b,plain.length,plain.length===seen.length&&plain.every((v,i)=>v===seen[i])])}return out}''')

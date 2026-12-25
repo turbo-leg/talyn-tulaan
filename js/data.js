@@ -1315,7 +1315,7 @@ export const CHARS = {
       sup: {
         name: ['It Is Wearing Him', 'Түүнийг өмсөв'],
         d: [
-          'He hangs from nothing, and hands come up under you, one after another. Walk, and they follow. Crouch, stand, block: it is all the same to them.',
+          'He hangs from nothing, and hands come up under you, one after another. Walk, and they follow. Block them, standing or crouching.',
           'Юунаас ч юм дүүжигнэнэ. Доороос чинь гар дараа дараагаар гарч ирнэ. Явбал дагана. Зогссон ч, суусан ч хааж болно.',
         ],
         tick: (f, p, o, F) => {
