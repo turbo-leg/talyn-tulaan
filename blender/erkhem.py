@@ -135,8 +135,8 @@ def erkhem():
             ob=pl[i]; i+=1; an=s*t
             for vv in ob.data.vertices: x,y,zz=vv.co; vv.co=(x*math.cos(an)-y*math.sin(an)+math.sin(an)*(bx+.016),x*math.sin(an)+y*math.cos(an)+.002-math.cos(an)*(by+.016),zz+zm)
     # ---- the white trousers: wide, gathered into the boots, worked with thread at the knee
-    kn=J['K']; hj=J['HJ']; an_=J['AN']; p=Paint('erkhem_bansal',2048,2048,'#eee6d6'); x0,x1=-.36,.36; zz0,zz1=.36,z(.06); U=lambda x,zz:((x-x0)/(x1-x0),(zz-zz0)/(zz1-zz0))
-    for _ in range(700): x,y=rng.random(2); p.line([(x,y),(x+.004*(rng.random()-.5),y+.02*rng.random())],2,('#ddd2bd','#f8f3e8')[_%2],.6)
+    kn=J['K']; hj=J['HJ']; an_=J['AN']; p=Paint('erkhem_bansal',2048,2048,'#c9bea9'); x0,x1=-.36,.36; zz0,zz1=.36,z(.06); U=lambda x,zz:((x-x0)/(x1-x0),(zz-zz0)/(zz1-zz0))
+    for _ in range(700): x,y=rng.random(2); p.line([(x,y),(x+.004*(rng.random()-.5),y+.02*rng.random())],2,('#b8ab93','#d8cfbc')[_%2],.6)
     for s in(1,-1):
         for cc,wd in(('#1d3468',46),('#c8262f',22),('#e0a83c',8)): p.line(p.smooth([U(s*.168,.735),U(s*.120,.655),U(s*.060,.560)]),wd,cc,.95) if 0 else None
         cx=s*.150; u_,v_=U(cx,.600); p.ugalz(u_,v_,.085,1.0*(zz1-zz0)/(x1-x0),'#1d3468',20); p.ugalz(u_,v_-.012,.085,1.0*(zz1-zz0)/(x1-x0),'#1d3468',20,-1); u_,v_=U(cx,.595); p.ulzii(u_,v_,.046,(zz1-zz0)/(x1-x0),'#c8262f',14)
@@ -155,7 +155,7 @@ def erkhem():
     # ---- the boots: heavy, turned up at the toe, straps of brass
     bt=Paint('erkhem_boot',1024,1024,'#2b1c18'); bt.rect(0,.90,1,.1,'#7a2a22'); bt.meander(0,1,.915,.060,12,gold,6); bt.rect(0,.880,1,.014,gold)
     for i in range(4): bt.ugalz(.125+i*.25,.66,.12,.46,'#c8262f',11); bt.ugalz(.125+i*.25,.60,.10,.46,gold,7,-1)
-    bt.rect(0,0,1,.17,'#452519'); bt.rect(0,.17,1,.016,gold); bt.rect(0,.40,1,.012,gold)
+    bt.rect(0,0,1,.205,'#452519'); bt.rect(0,.205,1,.016,gold); bt.rect(0,.40,1,.012,gold)
     boots(c,bt.save(),top=.455,k=1.17,flare=.018,m=1.12,up=.066)
     import bmesh       # close the seams of the lofts, or the outline shows a line down the back
     for ob in c.parts:
@@ -312,10 +312,10 @@ def people(clip,lie,breathe):
     perf('lose',[(0,lie,'l'),(12,{**lie,'c':(24,-80,0),'n':(44,-50,8),'lh':(.0,.6,-.05),'rh':(-.25,-.7,-.16)},'s'),(28,X(hp=(-.04,0,U0+.015),h=(36,-36,0),c=(48,-10,4),n=(22,14,0),rh=(-.46,-.46,-.62),re=(-.6,-.6,.5),lh=(.34,.18,-.38),lf=(.60,.12,0),lfr=(4,-4),rf=(.56,-.18,.0),rfr=(40,-4),wLk=0,wRk=0),'s'),(44,kn(hp=(.05,0,-.63),c=(56,34,0),n=(16,34,0),rh=(.14,-.40,-.80),rf=(-.04,-.20,.07),rfr=(40,46)),'s'),(60,kn(),'s'),
         (76,kn(c=(48,4,0),n=(18,-8,0),rh=(.34,-.36,.02),re=(-.4,-1,.2)),'s'),(83,kn(hp=(.04,0,-.52),c=(44,36,0),n=(18,34,0),rh=(.40,-.30,-.88)),'i'),(104,kn(hp=(.04,0,-.52),c=(44,34,0),n=(18,34,0),rh=(.40,-.30,-.88)),'l'),(134,kn(c=(50,12,0),n=(50,4,0),rh=(.30,-.26,-.70),lh=(.42,.02,-.42)),'s')],144)
     # vic, the pose that the picture stops on (js/outcome.js): the strap at the left wrist, tight, with his teeth; his back to whoever is lying there; and one clap. THE ACCENT IS FRAME 112
-    bite=X(hp=(-.01,0,-.03),h=(48,0,0),c=(52,6,0),n=(30,16,-10),lh=(-.13,-.37,.27),le=(1,.35,-.15),rh=(.12,.10,-.62),re=(-.4,-1,0),lf=(.24,.05,0),rf=(-.24,-.06,0),lfr=(20,0),rfr=(66,0),wLk=0,wRk=0)
+    bite=X(hp=(-.01,0,-.03),h=(48,0,0),c=(52,6,0),n=(30,16,-10),lh=(-.06,-.30,.11),le=(1,.45,-.35),rh=(.12,.10,-.62),re=(-.4,-1,0),lf=(.24,.05,0),rf=(-.24,-.06,0),lfr=(20,0),rfr=(66,0),wLk=0,wRk=0)
     away=lambda a,**k:rotd({**X(hp=(0,0,-.015),h=(0,0,0),c=(0,-3,0),n=(0,2,0),lh=(.22,.24,-.80),rh=(.22,-.24,-.80),le=(-.4,1,0),re=(-.4,-1,0),lf=(.05,.11,0),rf=(-.05,-.11,0),lfr=(-14,0),rfr=(16,0),wLk=0,wRk=0),**k},a)
     palms=lambda w:X(lh=(.56,-.20+w,-.04),rh=(.56,.20-w,-.04),le=(-.1,1,-.3),re=(-.1,-1,-.3),wL=(.3,0,1),wR=(.3,0,1),wLk=1,wRk=1)
     def steps(f,p):       # two short steps round, one foot at a time
         for k,a,b in(('l',62,76),('r',74,90)): p[k+'f'][2]+=.075*math.sin(math.pi*float(np.clip((f-a)/(b-a),0,1)))
-    clip('vic',[(0,{},'l'),(20,bite,'s'),(30,bite,'l'),(38,{**bite,'n':(40,-4,-16),'lh':(-.03,-.40,.22),'c':(55,1,0)},'x'),(46,{**bite,'n':(40,-4,-16),'lh':(-.03,-.40,.22),'c':(55,1,0)},'l'),(60,X(hp=(0,0,-.02),h=(50,0,0),c=(56,0,0),n=(16,12,0),lh=(.20,.16,-.84),rh=(.10,-.22,-.86),lf=(.16,.08,0),rf=(-.16,-.10,0),lfr=(24,0),rfr=(70,0),wLk=0,wRk=0),'s'),
+    clip('vic',[(0,{},'l'),(20,bite,'s'),(30,bite,'l'),(38,{**bite,'n':(40,-4,-16),'lh':(.05,-.32,.05),'c':(55,1,0)},'x'),(46,{**bite,'n':(40,-4,-16),'lh':(.05,-.32,.05),'c':(55,1,0)},'l'),(60,X(hp=(0,0,-.02),h=(50,0,0),c=(56,0,0),n=(16,12,0),lh=(.20,.16,-.84),rh=(.10,-.22,-.86),lf=(.16,.08,0),rf=(-.16,-.10,0),lfr=(24,0),rfr=(70,0),wLk=0,wRk=0),'s'),
         (76,away(94),'s'),(90,away(128),'s'),(104,away(128,**palms(.52),hp=(0,0,-.03),c=(0,-7,0),n=(0,-4,0)),'s'),(107,away(128,**palms(.52),hp=(0,0,-.03),c=(0,-7,0),n=(0,-4,0)),'l'),(112,away(128,**palms(0),hp=(0,0,-.05),c=(0,5,0),n=(0,10,0)),'i'),(126,away(128,**palms(.02),hp=(0,0,-.05),c=(0,5,0),n=(0,10,0)),'l'),(150,away(128,**palms(.30),hp=(0,0,-.03),c=(0,-2,0),n=(0,-3,0)),'s')],150,extra=steps)

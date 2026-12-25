@@ -117,7 +117,6 @@ export class Hands {
       this.ground(e.x, e.big ? 0.5 : 0.35);
       if (this.view.F?.phase === 'fight') this.view.duck?.(0.34); // and the music comes back
     }
-    if (e.type === 'cineHit' && e.end) this.ground(e.x, 0.8);
   }
   /** weight: the dust goes out along the ground, low, on both sides, and nothing flies */
   ground(x, k) {
