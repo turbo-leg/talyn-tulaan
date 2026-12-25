@@ -626,6 +626,21 @@ export class Fight {
   gain(p, n) {
     p.meter = Math.min(MAXM, p.meter + n * GAIN);
   }
+  /** khiimori is taken out of the other one's bar, and half of it arrives. A third that is already full cannot be touched */
+  drain(p, o, n) {
+    n = Math.min(n, o.meter % 100);
+    if (n <= 0) return;
+    o.meter -= n;
+    p.meter = Math.min(MAXM, p.meter + n / 2);
+    this.ev('drain', { p, o, n });
+  }
+  /** a move that has to be paid for with health. It never takes the last of it */
+  costs(p, n) {
+    n = Math.min(n, p.hp - 1);
+    if (n <= 0 || this.phase !== 'fight') return;
+    p.hp -= n;
+    this.ev('cost', { p, n, x: p.x });
+  }
   endCombo(o) {
     if (o.combo > 1) this.ev('comboEnd', { p: o, n: o.combo, dmg: o.comboDmg });
     o.combo = 0;
@@ -1040,7 +1055,8 @@ export class Fight {
     o.move = null;
     o.face = -dir;
     const airborne = D.air || o.y > 0;
-    if (m.cut) this.strand(p, m.cut, o);
+    if (m.cut) this.strand(p, m.leave === undefined ? m.cut : Math.max(0, Math.min(m.cut, o.st - m.leave)), o);
+    if (m.drain) this.drain(p, o, m.drain);
     if (o.hp <= 0 && this.opt.kneel && o.idx === 1 && o.y <= 0) {
       o.set('hit', 'hitL');
       o.stun = 26;

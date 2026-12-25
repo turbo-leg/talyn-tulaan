@@ -954,10 +954,12 @@ function impact(e, heavy) {
   if (o === 'tomor') snd.play('armor', heavy ? 1 : 0.6, p);
   else if (o === 'mangas') snd.play('hide', heavy ? 0.9 : 0.5, p);
   else if (o === 'tselmeg') snd.play('jingle', heavy ? 0.8 : 0.5, p);
+  if (o === 'zairan' && heavy) snd.play('plates', 0.5, p);
+  if (e.fx === 'void') snd.play('hollow', heavy ? 0.7 : 0.4, p);
   if (heavy && Math.random() < 0.75) snd.play('ow_' + o, 0.8, p, 0.03);
 }
 /** clothes and armour move with the fighter */
-const wear = (p, v) => snd.play({ tomor: 'plates', tselmeg: 'jingle', erkhem: 'silk' }[p.id], v, X(p));
+const wear = (p, v) => snd.play({ tomor: 'plates', tselmeg: 'jingle', erkhem: 'silk', zairan: 'strips' }[p.id], v, X(p));
 const GROUND = {
   naadam: 'step_grass',
   orkhon: 'step_grass',
@@ -968,6 +970,7 @@ const GROUND = {
   home: 'step_grass',
 };
 function step(id, v = 1, pan = 0) {
+  if (id === 'zairan') return snd.play('strips', v * 0.12, pan); // nobody hears him walk
   if (id === 'salkhi') {
     snd.play('hoof', v * 0.5, pan);
     snd.play('hoof', v * 0.35, pan, 0.09);
@@ -1037,7 +1040,7 @@ function onEvent(e) {
       if (e.end) {
         snd.play('slam');
         snd.play(e.fx === 'spirit' ? 'bolt' : 'punch_h');
-        if (e.p.id !== 'erkhem') snd.play('cheer', 0.8, 0, 0.25); // the field goes quiet
+        if (!/^(erkhem|zairan)$/.test(e.p.id)) snd.play('cheer', 0.8, 0, 0.25); // the field goes quiet
       }
       combo(e.p.idx, e.n);
       break;
@@ -1112,6 +1115,22 @@ function onEvent(e) {
     case 'vanish':
       snd.play('vanish', 1, X(e));
       break;
+    case 'hollow':
+      snd.play('hollow', 1.1, X(e));
+      break;
+    case 'into':
+      snd.play('hush', 0.9, X(e));
+      break;
+    case 'outof':
+      snd.play('opens', 0.7, X(e));
+      break;
+    case 'unheard':
+      snd.play('hush', 1.2, X(e));
+      snd.play('stomp', 0.35, X(e), 0.12);
+      break;
+    case 'cost':
+      snd.play('strand', 0.35, X(e));
+      break;
     case 'dash':
       snd.play('cloth', 0.9, X(e));
       if (e.p) {
@@ -1154,6 +1173,7 @@ function onEvent(e) {
       if (e.p.id === 'tselmeg') snd.play('jingle', 1, 0, 0.1);
       if (e.p.id === 'salkhi') snd.play('neigh', 1, 0, 0.12);
       if (e.p.id === 'mangas' && e.lv > 1) snd.play('roar', 0.7, 0, 0.15);
+      if (e.p.id === 'zairan') snd.play('hush', 1, 0, 0.05);
       const s = $('#sup');
       s.className = 'big' + (e.p.idx ? ' r' : '');
       s.style.setProperty('--c', e.p.c.color);

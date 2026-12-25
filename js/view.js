@@ -13,6 +13,7 @@ import { extras } from './outcome.js';
 import { Granny } from './dolgor.js';
 import { Keeper } from './suren.js';
 import { Hands } from './erkhem.js';
+import { Hollow } from './zairan.js';
 import { Brute } from './brute.js';
 import { Wear } from './wear.js';
 import { CHARS, ORDER, CINE } from './data.js';
@@ -139,6 +140,10 @@ export class Actor {
     this.face = 1;
     if (id === 'suren') this.kit = new Keeper(this); // her rope, her pole, and what the ground does
     if (id === 'erkhem') this.kit = new Hands(this); // his hands hold whoever he throws
+    if (id === 'zairan') {
+      this.kit = new Hollow(this); // what is in his drum, what comes out of the ground, and his shadow
+      this.seated(false);
+    }
   }
   /** the cloth of a long deel cannot be bent from standing to sitting: he has a second lap, and shows one or the other */
   seated(on, no) {
@@ -147,7 +152,7 @@ export class Actor {
     this.model.traverse((o) => {
       if (!o.isMesh || o.userData.ink) return;
       const n = o.material.name,
-        v = !(on ? /^(skirt|lining|wisp|boot|sole|trouser)$/ : /^lap/).test(n) && !no?.test(n);
+        v = !(on ? /^(skirt|lining|wisp|boot|sole|trouser|t[012w]|bell)$/ : /^lap/).test(n) && !no?.test(n);
       o.visible = v;
       const ink = o.parent.children.find((k) => k.userData.ink && k.geometry === o.geometry);
       if (ink) ink.visible = v;
@@ -383,6 +388,16 @@ const SHOTS = {
     [48, 0.7, 1.15, 6.0, 0.7, 1.45],
     [158, 0.6, 1.1, 2.7, 0.55, 1.0],
     [190, 1.1, 0.95, 2.9, 1.0, 0.95],
+  ],
+  // his face, then the hole, close; then far away, because something is standing behind him
+  zairan: [
+    [0, 1.0, 1.2, 3.8, 0.55, 1.2],
+    [18, 0.25, 1.62, 1.75, 0.12, 1.55],
+    [68, 0.9, 0.95, 5.2, 0.6, 1.35],
+    [90, 0.5, 0.75, 7.6, 0.55, 2.0],
+    [148, 1.5, 0.5, 5.4, 0.9, 1.5],
+    [166, 1.9, 0.9, 4.0, 0.9, 0.75],
+    [190, 0.5, 1.35, 3.2, 0.15, 1.4],
   ],
   mangas: [
     [0, 1.4, 1.2, 4.0, 0.6, 1.4],
@@ -950,7 +965,7 @@ export class View {
                   : p.state === 'grab' || p.state === 'thrown' || p.state === 'cine'
                     ? 4
                     : 7;
-      if (/^(salkhi|dolgor|suren|erkhem)$/.test(p.id) && F.phase === 'intro' && F.round === 1 && F.pt < a.fd.intro.n)
+      if (/^(salkhi|dolgor|suren|erkhem|zairan)$/.test(p.id) && F.phase === 'intro' && F.round === 1 && F.pt < a.fd.intro.n)
         a.play('intro', F.pt, 6);
       else a.play(this.pose ? this.pose(p) : p.clip, p.f, bl);
       this.brute.body(a, p); // bounce and skid

@@ -310,6 +310,52 @@ Object.assign(PAIRS, {
   },
 });
 MIRROR.erkhem = ['You wait. I wait. One of us will not get up.', 'Чи хүлээ. Би хүлээе. Нэг нь босохгүй.'];
+/** Zairan, who taught Tselmeg and never closed his own door, against everybody. draft: all of it (see DRAFT below) */
+Object.assign(PAIRS, {
+  'khuder-zairan': {
+    d: ['There was somebody standing behind Khüder. Zairan bowed to him first.', 'Хүдэрийн ард нэг хүн зогсож байв. Зайран эхлээд түүнтэй мэндэлсэн.'], // draft
+    khuder: ['Look at me, old man. Not past me.', 'Над руу хар, өвгөөн. Цаашаа биш.'], // draft
+    zairan: ['He says that you were gentle. He says that it did not help.', 'Чамайг зөөлөн тавьсан гэж байна. Нэмэр болоогүй гэж байна.'], // draft
+  },
+  'nomin-zairan': {
+    d: ['She looked for his eyes. There was nothing to aim at.', 'Номин түүний нүдийг хайв. Онилох юм алга байлаа.'], // draft
+    nomin: ['I do not need your eyes. I need your throat.', 'Нүд чинь хэрэггүй. Надад хоолой чинь л хэрэгтэй.'], // draft
+    zairan: ['Shoot, my girl. It will come out behind you.', 'Харва, охин минь. Сум чинь ард чинь гарч ирнэ.'], // draft
+  },
+  'tomor-zairan': {
+    d: ['A guard, and an open door. One of them had to go.', 'Нэг нь харуул. Нөгөө нь онгорхой хаалга. Нэг нь явах ёстой байлаа.'], // draft
+    tomor: ['This is as far as you come.', 'Чи үүнээс цааш явахгүй.'], // draft
+    zairan: ['You are guarding a door with no wall round it.', 'Чи ханагүй хаалга манаж байна.'], // draft
+  },
+  'tselmeg-zairan': {
+    d: ['He had taught her to listen. He had not taught her to stop.', 'Тэр Цэлмэгт сонсохыг заасан. Болихыг заагаагүй.'], // draft
+    tselmeg: ['Close it, teacher. While you still can.', 'Хаачих, багш аа. Чадаж байгаа дээрээ.'], // draft
+    zairan: ['Nobody is standing at it any more. Come in and see.', 'Тэнд хүн байхаа больсон. Орж ирээд хар.'], // draft
+  },
+  'salkhi-zairan': {
+    d: ['That mare is not afraid of the dark. She was afraid of him.', 'Тэр гүү харанхуйгаас айдаггүй. Харин түүнээс айсан.'], // draft
+    boy: ['Do not look at him, Salkhi! Just run!', 'Салхи, түүн рүү бүү хар! Зүгээр гүй!'], // draft
+    zairan: ['She can see it. So will you, when you are tired enough.', 'Гүү чинь харж байна. Ядрахаараа чи ч бас харна.'], // draft
+  },
+  'suren-zairan': {
+    d: ['Her family had kept a thing in the ground. He had given it a house.', 'Сүрэнгийн удам нэг юмыг газарт хорьсон. Зайран түүнд гэр өгчээ.'], // draft
+    suren: ['What is standing in you goes back into the ground.', 'Чиний дотор зогсож байгаа юмыг би газарт буцаана.'], // draft
+    zairan: ['Then dig, keeper. It goes down a long way.', 'Тэгвэл ух, сахигч аа. Гүн шүү.'], // draft
+  },
+  'erkhem-zairan': {
+    d: ['He waited with open hands. Nothing came that a hand can hold.', 'Эрхэм гараа тосоод хүлээв. Гарт баригдах юм ирсэнгүй.'], // draft
+    erkhem: ['You have a wrist, like anybody.', 'Чамд ч бас бугуй бий.'], // draft
+    zairan: ['Take it. Then ask who is holding whom.', 'Барь. Тэгээд хэн нь хэнийг барьж байгааг хар.'], // draft
+  },
+  'zairan-mangas': {
+    d: ['Everybody else had come to end it. He had brought a saddle.', 'Бусад нь дуусгах гэж ирсэн. Зайран эмээл авчирчээ.'], // draft
+    zairan: ['Bow your heads. All three.', 'Толгойгоо бөхий. Гурвууланг нь.'], // draft
+    mangas: ['You are empty. We shall fit.', 'Чи хоосон юм байна. Бид багтана.'], // draft
+  },
+});
+MIRROR.zairan = ['So you are what was left of me.', 'Надаас үлдсэн юм нь чи байх нь.']; // draft
+/** lines that are still placeholders: tools/voice.mjs does not record them. Take this out when Zairan has his real words */
+export const DRAFT = /^((story|end|line|win|lose|mirror)_zairan$|[a-z]+-zairan_|zairan-[a-z]+_)/;
 /** Salkhi does not talk; the boy talks for her */
 export const voice = (c) => CHARS[c].voice || c;
 const pairKey = (a, b) => [a, b].sort((x, y) => ORDER.indexOf(x) - ORDER.indexOf(y)).join('-');
@@ -337,6 +383,7 @@ const CASE = {
   salkhi: ['Салхины', 'Салхийг', 'Салхинд'],
   suren: ['Сүрэнгийн', 'Сүрэнг', 'Сүрэнд'],
   erkhem: ['Эрхэмийн', 'Эрхэмийг', 'Эрхэмд'],
+  zairan: ['Зайрангийн', 'Зайранг', 'Зайранд'],
   mangas: ['Мангасын', 'Мангасыг', 'Мангаст'],
 };
 export const fill = (x, me) =>

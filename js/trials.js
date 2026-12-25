@@ -60,6 +60,14 @@ export const TRIALS = {
     { n: ['Ride the wind', 'Салхи унах'], s: 'lk hp hk wind lp hp 2hp ' + AIR },
     { n: ['The field goes quiet', 'Талбай нам гүм'], s: 'lk hp hk wind lk hp hk sup3' },
   ],
+  zairan: [
+    { n: ['Say how much', 'Хэдийг өгөхөө хэл'], s: 'lp hp s3' },
+    { n: ['The hoof first', 'Эхлээд туурай'], s: 'lk hp hk s3' },
+    { n: ['Nothing under your feet', 'Хөл дор чинь юу ч алга'], s: 'lk hp 2hp ' + AIR },
+    { n: ['Do you hear it?', 'Сонсож байна уу?'], s: 'lp hp hk sup1' },
+    { n: ['Ride the wind', 'Салхи унах'], s: 'lk hp hk wind lp hp 2hp ' + AIR },
+    { n: ['Look through it', 'Нүхээр нь хар'], s: 'lk hp hk wind lk hp hk sup3' },
+  ],
   mangas: [
     { n: ['A small bite', 'Жаахан хазах'], s: 'hp s3' },
     { n: ['Dinner is hot', 'Хоол халуун байна'], s: 'lk hp hk s1' },
