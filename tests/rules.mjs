@@ -207,7 +207,71 @@ for (const [n, id, inp] of [
       return t % 10 < 3 ? { lp: 1 } : { x: 1 };
     });
   }
-  check('light punch alone makes a short combo', top > 1 && top <= 7, top);
+  check('light punch alone makes a short combo', top > 1 && top <= 5, top);
+}
+// a guard gets used to the same blow, for everybody alike, and forgets it when another one comes
+{
+  const wrong = [];
+  for (const id of ORDER)
+    for (const other of ['clk', 'lk']) {
+      const F = stage(id, 'tomor', 0.8),
+        [p, o] = F.p,
+        stun = [];
+      for (const m of ['clk', 'clk', 'clk', 'clk', other, 'clk']) {
+        o.set('idle');
+        F.hit(p, Object.assign(o, { ix: 1, iy: -1, stop: 0 }), p.mv(m), 0, 1, 1, false, {
+          A: { state: 'attack', move: m, f: 6, air: false },
+          D: { state: 'idle', free: true },
+        });
+        stun.push(o.stun);
+      }
+      const b = p.mv('clk').bs,
+        want = [b, b - 2, b - 4, b - 6, other === 'clk' ? b - 6 : p.mv('lk').bs, other === 'clk' ? b - 6 : b];
+      if (stun.some((v, i) => v !== Math.max(6, want[i]))) wrong.push(id + ' ' + stun);
+    }
+  check('the guard gets used to the same blow, up to six frames', !wrong.length, wrong.join(' | '));
+}
+// Nomin's falcon strikes once and flies on: no second one until it is gone, and none at all if she is hit in time
+{
+  const F = stage('nomin', 'tomor', 2.4),
+    log = play(
+      F,
+      260,
+      (t) => (t % 6 < 3 ? { y: -1, sp: 1 } : { y: -1 }),
+      () => ({ x: 1 }),
+    ),
+    sent = log.filter((e) => e.type === 'shoot').map((e) => e.t),
+    met = log.filter((e) => e.type === 'block').length;
+  check('one falcon at a time', sent.length >= 3 && sent.every((t, i) => !i || t - sent[i - 1] >= 60) && met <= sent.length, sent.join());
+  const G = stage('nomin', 'tomor', 0.75);
+  play(G, 27, at(0, { y: -1, sp: 1 }, 2));
+  const up = G.proj.length;
+  G.p[0].set('hit', 'hitH');
+  G.p[0].stun = 20;
+  play(G, 2);
+  check('the falcon turns away when she is hit', up === 1 && G.proj.length === 0, `${up} ${G.proj.length}`);
+}
+// the computer learns: whoever only kicks low is blocked low before the round is half over
+{
+  const low = [0, 0],
+    all = [0, 0];
+  for (const id of ORDER)
+    for (let s = 1; s <= 3; s++) {
+      const F = new Fight(id, 'tomor', fr, { seed: s * 977 }),
+        B = new AI(1, F, 0.6);
+      let n = 0;
+      while (F.phase !== 'ko' && n++ < 1500) {
+        F.step([F.phase === 'fight' ? { y: -1, ...(F.t % 10 < 3 ? { lk: 1 } : {}) } : {}, B.next()]);
+        for (const e of F.events)
+          if (e.p === F.p[0] && (e.type === 'block' || (e.type === 'hit' && e.n === 1))) {
+            const i = F.pt < 300 ? 0 : 1;
+            all[i]++;
+            if (e.type === 'block') low[i]++;
+          }
+      }
+    }
+  const share = low.map((v, i) => Math.round((100 * v) / Math.max(1, all[i])));
+  check('low kicks over and over are blocked low', share[1] >= 60, `${share[0]}% in the first five seconds, ${share[1]}% after`);
 }
 // open hands (Erkhem): they take a blow from the hand, the foot or a jump, at any moment of the window, and nothing else
 {

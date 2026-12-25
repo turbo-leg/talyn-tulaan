@@ -8,7 +8,7 @@ function skill(lv) {
     pick = (easy, normal, hard) => (lv < 0.6 ? easy + (normal - easy) * lo : Math.max(0, normal + (hard - normal) * hi));
   return {
     delay: Math.round(pick(23, 18, 14)), // frames before it sees what the other fighter does
-    guard: pick(0.38, 0.6, 0.8), // blocks an attack it has seen
+    guard: pick(0.36, 0.6, 0.8), // blocks an attack it has seen
     low: pick(0.5, 0.75, 0.9), // blocks at the right height
     punish: pick(0.2, 0.48, 0.76), // hits back when the other is left open
     slop: pick(5, 2, 0), // frames it wastes when it does
@@ -16,13 +16,20 @@ function skill(lv) {
     air: pick(0.15, 0.42, 0.72), // answers a jump
     tech: pick(0.12, 0.35, 0.6), // escapes a throw
     learn: pick(0.5, 0.75, 1), // how strongly habits change its choices
-    idle: pick(29, 11, 5), // longest pause between two ideas
+    trick: pick(0.3, 1, 1), // how well it works out somebody who does one thing over and over; on Easy, hardly
+    idle: pick(32, 11, 5), // longest pause between two ideas
     wind: pick(0.25, 0.6, 1), // use of the strands
     aim: pick(0.35, 0.13, 0), // misjudged distance, metres
   };
 }
 /** Dolgor: slower to begin anything than others at the same level, quicker to see a habit and to answer it */
-const KNOWS = (k) => ({ idle: k.idle * 1.6 + 4, learn: k.learn * 1.3, combo: k.combo * 0.9, punish: Math.min(0.9, k.punish * 1.15) });
+const KNOWS = (k) => ({
+  idle: k.idle * 1.6 + 9,
+  trick: k.trick * 0.6,
+  learn: k.learn * 1.3,
+  combo: k.combo * 0.9,
+  punish: Math.min(0.9, k.punish * 1.15),
+});
 // Characters. want: the gap they like to keep; the rest are weights.
 const STYLE = {
   khuder: { want: 0.5, press: 1.5, zone: 0.5, jump: 0.7, hold: 2.4, back: 0.3, dash: 1.1 },
@@ -81,10 +88,13 @@ function kitOf(p) {
           adv: { tselmegs2: 9, mangass2: 2.2 }[p.id + k] || adv || 0, // how far it carries
           speed: { tselmegs2: 9, mangass2: 0.5 }[p.id + k] || m.adv?.[2] || 0,
           shot,
+          hot: /^(fire|spirit)$/.test(m.fx || ''), // open hands cannot take it
+          ghost: p.id + k === 'tselmegs2', // nothing touches her at the start of it, and she ends up behind you
+          drop: p.id + k === 'nomins3', // it comes down from above, where the other one stood
           near: m.box?.[0] || 0, // a long weapon misses whoever stands inside it
           hold: !!m.grab || k === 'throw',
           low: m.low,
-          over: m.over,
+          over: m.over || p.id + k === 'nomins3',
           dmg: k === 'throw' ? 130 : (m.dmg || 60) * (m.multi ? 2 : 1) + (m.hold && m.box ? 110 : 0),
           safe: (m.bs ?? 14) - (n - s), // frames ahead after a block
         },
@@ -159,6 +169,33 @@ export class AI {
   /** share of move m in what the other fighter did lately, once there is enough to go by */
   share(m) {
     return this.sum < 2.2 ? 0 : ((this.seen[m] || 0) / this.sum) * this.k.learn;
+  }
+
+  /** the largest share that a single move has: 0 for somebody who mixes, near 1 for somebody with one trick */
+  top() {
+    let t = 0;
+    for (const m in this.seen) if (this.share(m) > t) ((t = this.share(m)), (this.best = this.foe[m]));
+    return t;
+  }
+  /** somebody who presses buttons without a pause and never guards: 0 to 1. The cure is patience */
+  wild() {
+    const { block, open } = this.hab;
+    return (
+      this.k.learn *
+      this.k.trick *
+      (this.style === STYLE.dolgor ? 0.35 : 1) *
+      Math.max(0, Math.min(1, (this.sum - 6) / 3.5)) *
+      Math.max(0, 1 - (4 * block) / (block + open + 0.5))
+    );
+  }
+  /** how much of what the other one does has to be blocked low, and how much standing */
+  heights() {
+    let low = 0,
+      over = 0;
+    for (const m in this.seen)
+      if (this.foe[m]?.low) low += this.share(m);
+      else if (this.foe[m]?.over) over += this.share(m);
+    return [low, over];
   }
 
   holds() {
@@ -294,7 +331,7 @@ export class AI {
     if (this.q.length) {
       const s = this.q[0],
         { n, dir = 0, if: test, ...b } = s;
-      if (test && p.free && !test(gap)) {
+      if (test && (p.free || p.state === 'dash') && !test(gap)) {
         // walk until the condition holds, then carry on
         if (--s.n <= 0) this.q.length = 0;
         return X(dir);
@@ -310,7 +347,7 @@ export class AI {
       // reeling: hold back so that the next blow meets a guard, or forget to
       this.wait = 0;
       this.strung = 0;
-      if (p.stop > 0 || p.stun > 8 || !this.once('reel', this.took, K.guard)) return {};
+      if (p.stop > 0 || p.stun > 8 || !this.once('reel', this.took, Math.min(0.95, K.guard + 0.35 * K.trick * this.top()))) return {};
       this.cover = 7;
       return this.block(X, o, z);
     }
@@ -355,10 +392,14 @@ export class AI {
       shot = this.F.proj.find((q) => q.o === o && (q.m.over || q.m.low)),
       over = z.jump || (m && this.foe[m]?.over) || shot?.m.over,
       low = (m && this.foe[m]?.low) || shot?.m.low;
-    const key = this.strung + ':' + (over ? 1 : 0) + (low ? 1 : 0);
+    // a new guess after every blow, whether it was blocked or not: one wrong guess must not last for the rest of the round
+    const key = this.strung + ':' + this.took + ':' + (over ? 1 : 0) + (low ? 1 : 0);
     if (!this.did.h || this.did.h[0] !== key) {
-      const right = this.r() < this.k.low;
-      this.did.h = [key, over ? !right : low ? right : this.r() < 0.3 + 0.5 * this.lv];
+      const [lows, overs] = this.heights(),
+        T = this.k.trick,
+        habit = over ? overs : lows,
+        right = this.r() < Math.min(0.97, this.k.low + 0.35 * T * habit);
+      this.did.h = [key, over ? !right : low ? right : this.r() < Math.min(0.97, 0.3 + 0.5 * this.lv + T * (0.7 * lows - 0.5 * overs))];
     }
     return X(-1, { y: this.did.h[1] ? -1 : 0 });
   }
@@ -367,12 +408,12 @@ export class AI {
   danger(F, p, o, z, gap) {
     if (this.lm && o.state === 'attack' && this.foe[o.move]) {
       const m = this.foe[o.move],
-        seen = z.key === this.key || (o.f > 5 && this.share(o.move) > 0.4); // what it expects, it sees sooner
+        seen = z.key === this.key || o.f > Math.max(5, this.k.delay * (1 - 1.8 * this.share(o.move))); // what it expects, it sees sooner
       if (seen && !m.shot && o.f < m.s + m.a && gap < m.far + m.adv + p.c.w + 0.35) return { t: 'hit', key: this.key, m, k: o.move };
       if (seen && m.shot && o.f < m.s + 1) return { t: 'shot', key: this.key, m, k: o.move, eta: 99 };
     }
     for (const q of F.proj) {
-      if (q.o !== o || q.dead) continue;
+      if (q.o !== o || q.dead || q.gap > 99) continue; // the falcon, once it has struck, only flies on
       if (q.kind === 'mark') {
         if (Math.abs(q.x - p.x) < 0.75) return { t: 'shot', key: 'q' + q.id, eta: 6, drop: 1 };
         continue;
@@ -425,14 +466,15 @@ export class AI {
         if ((p.id === 'nomin' || p.id === 'tomor') && gap < 1) return go('s2');
       }
       // open hands, if there is time to open them and the blow is one that hands can take
-      if (this.kit.s1.catch && !d.m.low && !d.m.hold) {
+      if (this.kit.s1.catch && !d.m.low && !d.m.hold && !d.m.ghost && !d.m.hot) {
         const left = d.m.s - o.f;
         if (left > 4 && left < 21 && this.once('hands', d.key, K.punish * (0.35 + 0.8 * often))) {
           this.q.length = 0;
           return go('s1');
         }
       }
-      if (!this.once('guard', d.key, Math.min(0.97, K.guard + 0.12 * often + (COST[d.k] ? 0.2 : 0)))) return null;
+      if (!this.once('guard', d.key, Math.min(0.97, K.guard + Math.max(0.12 * often, 0.3 * this.wild()) + (COST[d.k] ? 0.2 : 0))))
+        return null;
       this.q.length = 0;
       this.cover = Math.max(this.cover, 5);
       return this.block(X, o, z);
@@ -474,13 +516,25 @@ export class AI {
       }
       const a = this.did.s?.[0] === d.key ? this.did.s[1] : null;
       if (a === 'duck') return X(0, { y: -1 });
-      if (!this.once('guard', d.key, a && a !== 'eat' ? K.guard + (1 - K.guard) * 0.5 : K.guard)) return null;
+      if (!this.once('guard', d.key, a && a !== 'eat' ? K.guard + (1 - K.guard) * 0.5 : Math.min(0.95, K.guard + 0.35 * K.trick * read)))
+        return null;
       this.q.length = 0;
       this.cover = 3;
       return this.block(X, o, z);
     }
     // the shot has not left the hand yet: stop it with something quick, or be ready for it
     const time = d.m.s - o.f;
+    if (d.m.drop && read > 0.4 && gap > 1.2) {
+      // it always falls where the other one stands: be there first, or ride through it, or wait for it with the guard up
+      const hit = this.open(F, p, o, z, K, gap, X, go); // whoever strikes her in time never meets the falcon
+      if (hit) return hit;
+      if (time > (gap < 2.3 ? 4 : 9) && this.once('first', d.key, K.learn * K.trick)) {
+        this.plan({ n: 10, dir: 1 }, { n: 8, dir: 1, if: (g) => g < this.kit.lk.far }, { n: 2, ...BTN.lk });
+        return X(1, { dash: 1 });
+      }
+      if (time > 1) return X(-1); // not let go and pulled back again: that would be a dash away from her
+      if (p.st >= 2 && gap < 2.8 && this.once('under', d.key, K.wind * K.trick)) return { wi: 1 };
+    }
     // knows it by heart: jump in as it leaves the hand
     if (
       read > 0.4 &&
@@ -522,7 +576,11 @@ export class AI {
     if (before === 0) return null; // still swinging
     // someone who repeats one move will be open during the next one too
     const early = m && m.shot && before > 0,
-      t = (early ? before : Math.min(left, 99) + (m && this.share(o.move) > 0.4 ? m.s * (m.shot ? 0.9 : 0.4) : 0)) - K.slop;
+      t =
+        (early
+          ? before + (m.drop ? 16 : 0)
+          : Math.min(left, 99) + (m && this.share(o.move) > 0.4 ? m.s * (m.shot ? 0.9 : m.ghost ? 0.15 : 0.15 + 0.85 * K.trick) : 0)) -
+        K.slop;
     if (t < 4) return null;
     let best = null,
       top = 0;
@@ -545,7 +603,9 @@ export class AI {
     if (!best) {
       // too far for a blow: close in while there is time
       if (F.proj.some((q) => q.o === o && !q.dead)) return null; // no running into a shot
-      if (t > 16 && gap > 1 && gap < (m?.shot ? 3 : 2.3) && this.once('rush', this.key, K.punish * 0.8)) {
+      const again = m && !m.shot && K.trick * this.share(o.move) > 0.42, // and the next one will be the same: that takes time too
+        time = again ? left + m.s - K.slop : t;
+      if (time > 16 && gap > 1 && gap < (m?.shot ? 3 : 2.3) && this.once('rush', this.key, again ? 0.9 * K.learn : K.punish * 0.8)) {
         this.cover = 0;
         const b = this.r() < 0.5 ? 'lk' : 'hp';
         this.plan({ n: 9, dir: 1 }, { n: 12, dir: 1, if: (g) => g < this.kit[b].far }, { n: 2, ...BTN[b] });
@@ -554,7 +614,14 @@ export class AI {
       if (t > 24 && gap > 1.6 && gap < 3.6 && p.st >= 4 && this.once('ride', this.key, K.punish * K.wind * 0.6)) return { wi: 1 };
       return null;
     }
-    if (!this.once('pun', this.key + o.state, Math.min(0.98, K.punish + 0.15 * this.share(o.move)))) return null;
+    if (
+      !this.once(
+        'pun',
+        this.key + o.state,
+        Math.min(0.98, K.punish + Math.max((0.15 + 0.25 * K.trick) * this.share(o.move), 0.3 * this.wild())),
+      )
+    )
+      return null;
     this.q.length = 0;
     this.cover = 0;
     this.strung = 0;
@@ -648,9 +715,9 @@ export class AI {
     this.strung = 0;
     if (this.kit.s1.catch && this.r() < 0.55 && this.share('clk') < 0.3) return go('s1');
     const m = { khuder: 's2', mangas: 's3', nomin: 's2', tomor: 's2', tselmeg: 's2', dolgor: 's3' }[p.id];
-    if (m && this.r() < 0.6 && gap < this.kit[m].far + this.kit[m].adv) return go(m);
+    if (m && this.r() < (p.id === 'dolgor' && jabs > 0.65 ? 0.1 : 0.6) && gap < this.kit[m].far + this.kit[m].adv) return go(m);
     if (Math.abs(p.x) > this.F.wall - 1.2 && this.r() < 0.6) return null;
-    this.plan({ n: 20 }, { n: 2, ...BTN[this.far(p, gap + 1)] });
+    this.plan({ n: 20, dir: -1 }, { n: 2, ...BTN[this.far(p, gap + 1)] });
     return X(-1, { dash: 1 });
   }
   /** something that reaches further than the quick blows of the other */
@@ -663,12 +730,16 @@ export class AI {
     return c.length ? c[(this.r() * c.length) | 0] : 's1';
   }
 
-  /** Dolgor has heard this one before: somebody with a single trick gets a raised ladle and what comes after it */
+  /** Somebody with a single trick that leaves him open: let him do it, into the guard, and then take what is offered.
+   *  Dolgor has heard this one before: she is quicker to see it */
   waits(down, gap) {
-    if (gap > 2.2) return false;
+    const she = this.style === STYLE.dolgor;
     let top = 0;
-    for (const k of ['s1', 's2', 's3']) if (!this.foe[k].shot && !this.foe[k].hold) top = Math.max(top, this.share(k));
-    if (top < 0.36 || this.r() > 0.35 + top) return false;
+    for (const k of she ? ['s1', 's2', 's3'] : ['s1', 's2', 's3', 'hp', 'hk', 'chp', 'chk']) {
+      const m = this.foe[k];
+      if (!m.shot && !m.hold && m.safe < -4 && gap < Math.max(she ? 2.2 : 0, m.far + m.adv + 0.5)) top = Math.max(top, this.share(k));
+    }
+    if (top < (she ? 0.36 : 0.42) || this.r() > (she ? 0.35 : 0.2) + top || this.r() > this.k.trick) return false;
     this.wait = 0;
     this.cover = down ? 26 : 16;
     return true;
@@ -697,7 +768,40 @@ export class AI {
     this.wait = Math.round(K.idle * this.r());
     this.idle = gap > S.want + 0.6 ? (r < 0.55 ? X(1) : null) : r < 0.18 * S.back ? X(-1) : r > 0.8 ? { y: -1 } : null;
     gap += (this.r() - 0.5) * 2 * K.aim;
-    if (p.id === 'dolgor' && this.waits(down, gap)) return {};
+    if (this.waits(down, gap)) return {};
+    const one = K.trick * this.top(),
+      tm = this.best;
+    if (one > 0.42 && !down && !tm.shot && !tm.hold && gap < tm.far + tm.adv + 0.3 && this.r() < one + 0.1) {
+      // the same blow again and again: nothing slower than it, in its reach. Guard, hold, or step out and strike when it misses
+      this.wait = 0;
+      const a = this.pick({
+        guard: 1,
+        hands: kit.s1.catch && !tm.low && !tm.hot && !tm.ghost ? 2 : 0, // open hands were made for this
+        hold: gap < kit.throw.far ? 0.5 * S.hold * (1 - turtle) : 0,
+        out: wall ? 0.1 : 0.45,
+        in: tm.over || tm.s < 10 ? 0 : gap > 0.9 ? 0.5 * S.press : 0,
+      });
+      if (a === 'hold') return go('throw');
+      if (a === 'hands') return go('s1');
+      if (a === 'out') {
+        this.plan({ n: 1, dash: 1, dir: -1 }, { n: 26, dir: -1 });
+        return {};
+      }
+      if (a === 'in') {
+        const b = this.r() < 0.5 ? 'lk' : 'clk';
+        this.plan({ n: 1, dash: 1, dir: 1 }, { n: 9, dir: 1 }, { n: 6, dir: 1, if: (g) => g < kit[b].far }, { n: 2, ...BTN[b] });
+        return {};
+      }
+      this.cover = 12 + this.r() * 10;
+      return {};
+    }
+    const wild = this.wild();
+    if (wild > 0 && gap < 2.3 && this.r() < 0.8 * wild) this.idle = X(-1); // no standing about with the hands down
+    if (wild > 0 && !down && gap < 1.9 && this.r() < 0.45 * wild) {
+      this.wait = 0;
+      this.cover = 12 + this.r() * 12;
+      return {};
+    }
     // somebody is getting up, or is far away: a hole for them to stand in
     if (
       p.id === 'zairan' &&
@@ -811,10 +915,10 @@ export class AI {
     if (gap > 1.0) {
       const w = {
         poke: 1.1 + 0.9 * jabs + 0.9 * holds,
-        step: 0.9 * S.press + 0.5 * turtle,
-        dash: 0.55 * S.dash + 0.4 * turtle,
+        step: (0.9 * S.press + 0.5 * turtle) * (holds > 0.45 ? 0.4 : 1),
+        dash: (0.55 * S.dash + 0.4 * turtle) * (holds > 0.45 ? 0.3 : 1), // not into somebody's arms
         special: p.id === 'nomin' || p.id === 'tselmeg' ? 0.9 : 0.55,
-        jump: 0.4 * S.jump + 1.4 * holds,
+        jump: 0.4 * S.jump * (1 - 0.8 * wild) + 1.4 * holds,
         away: 0.35 * S.back * (wall ? 0.2 : 1) + (gap < 1.5 ? 2 : 0) * holds * (wall ? 0.2 : 1),
         guard: (0.5 * K.guard + 0.4 * learn * jabs) * (1 - 0.8 * holds),
         grab: p.id === 'khuder' && gap < 1.1 ? 0.9 + turtle : 0,
@@ -915,7 +1019,7 @@ export class AI {
       special: 0.25 + (p.id === 'tomor' || p.id === 'nomin' ? 0.35 * jabs * (1 - turtle) : 0),
       guard: (0.9 * K.guard * (1 + jabs) + 0.25 * learn) * (1 - 0.8 * holds),
       away: (0.45 * S.back + 2 * holds) * (wall ? 0.25 : 1),
-      jump: 0.15 * S.jump + 1.5 * holds + (wall ? 0.3 : 0),
+      jump: (0.15 * S.jump + (wall ? 0.3 : 0)) * (1 - 0.8 * wild) + 1.5 * holds,
       rest: 1.8 * (1 - learn),
     };
     switch (this.pick(w)) {
