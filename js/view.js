@@ -997,7 +997,7 @@ export class View {
       a.place(p.x + j + a.ox, p.y + a.oy, p.face, 0);
       a.root.visible = p.vis > 0;
       extras(a, a.name, p.f);
-      a.physics(this.stage.id === 'altai' ? -0.8 : 0.5);
+      a.physics((this.stage.id === 'altai' ? -0.8 : 0.5) * this.stage.air);
       a.flash = Math.max(0, (a.flash || 0) - 1);
       a.look.flash.value = a.flash > 0 ? Math.min(0.22, a.flash * 0.06) : a.hard || 0;
       {
@@ -1439,6 +1439,7 @@ export class View {
     return g;
   }
   burnFires() {
+    if (this.stage.cold) return;
     for (const [x, z] of this.stage.fires) {
       const h = Math.random();
       this.fx.add.emit({
@@ -1634,7 +1635,7 @@ export class View {
       a.pivot.rotation.y = Math.PI / 2 - (a.turn || 0);
       extras(a, nm, a.tt);
       a.rig?.(a, dt);
-      a.physics(a.wind ?? (a.id === 'khaan' ? 0 : (this.breeze ?? 0.9)));
+      a.physics(a.wind ?? (a.id === 'khaan' ? 0 : (this.breeze ?? 0.9 * this.stage.air)));
       {
         const sp = this.speaker,
           me = sp && sp.who === a.id && (a.talks ?? (this.actors.length < 2 || this.actors.indexOf(a) === (sp.side ?? 0))),
@@ -1649,7 +1650,7 @@ export class View {
       a.trail.pts.length = 0;
       a.trail.update();
     }
-    if (this.stage.fires?.length && !this.stage.cold) this.burnFires();
+    if (this.stage.fires?.length) this.burnFires();
     this.fx.update();
   }
   render(dt) {
