@@ -84,3 +84,7 @@ Open `blender/shade.py`. `height()` has one short block per kind of surface: how
 
 `blender/moves.py` also writes `assets/frames.json`, which holds the timing of each attack.
 `pack.mjs` writes each model twice into `assets/`: a `.glb` for other tools and a `.json` twin that the game loads.
+
+## Developer mode
+
+Settings, Game, Developer mode. In the story every line then shows its id and the other language (C copies it, the left arrow goes back one line), fights are skipped or get a skip button (F2), and Story in the main menu lets you jump to any night or ending with any hero. Code: `js/dev.js`, test: `tests/dev.py`.
