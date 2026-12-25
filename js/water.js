@@ -4,18 +4,23 @@ import * as THREE from 'three';
 const NOISE = `vec2 h22(vec2 p){p=vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3)));return fract(sin(p)*43758.5453);}
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}`;
-/** where the river runs, [x, z, half its width]: out of the hills on the right, behind two of the gers, and past us on the left */
+/** where the river runs, [x, z, half its width]: out of the hills on the left, round behind the camp, and back in front of it: horses and gers stand in its bend */
 const RUN = [
-  [44, -21, 2.6],
-  [26, -18.6, 2.2],
-  [13, -16.8, 1.5],
-  [5, -14.7, 1.25],
-  [-3, -14.4, 1.35],
-  [-10.5, -13.6, 1.5],
-  [-15.2, -10, 1.8],
-  [-16.4, -4, 2.2],
-  [-19, 3, 2.6],
-  [-26, 10, 3.2],
+  [-44, -20.5, 2.6],
+  [-26, -18.4, 2.1],
+  [-14, -15.6, 1.6],
+  [-4, -14.8, 1.35],
+  [5, -16.4, 1.3],
+  [11.2, -16.2, 1.5],
+  [14.8, -13.8, 1.5],
+  [15.8, -11, 1.45],
+  [13.8, -8.3, 1.3],
+  [9.6, -6.9, 1.1],
+  [3.4, -6.7, 1.0],
+  [-3, -6.2, 0.95],
+  [-9, -5.5, 1.0],
+  [-16, -4.6, 1.5],
+  [-27, -1, 2.4],
 ];
 const COMMON = 'varying vec3 w;uniform vec3 a,b,c,sc,sun,fog;uniform vec2 far;uniform vec4 k;uniform float t;';
 const make = (extra, body) =>
@@ -62,8 +67,8 @@ function bend() {
   return { geo, p };
 }
 /** the river: a drawn bank, two bands of sky in it, light where the sun is, and ripples that go with the stream */
-const RIVER = `float e=abs(u.y),n=vn(vec2(u.x*2.+t*.55,u.y*2.6)),m=vn(vec2(u.x*5.+t*.9,u.y*7.+3.));e+=(n-.5)*.16;
-vec3 q=mix(c,mix(b,a,.35),smoothstep(.05,.34,up+(n-.5)*.1));q=mix(q,q*1.18+.03,step(.62,m)*.7);q=mix(q,q*.72,smoothstep(.72,.78,e)*(1.-smoothstep(.86,.9,e)));
+const RIVER = `float e=abs(u.y),n=vn(vec2(u.x*1.3-t*.4,u.y*2.6)),m=vn(vec2(u.x*1.9-t*.7,u.y*6.+3.));e+=(n-.5)*.12;
+vec3 q=mix(mix(b,c,.25),mix(b,a,.62),smoothstep(.02,.26,up+(n-.5)*.12));q=mix(q,mix(q,c,.5),step(.66,m)*.6);q=mix(q,q*.72,smoothstep(.72,.78,e)*(1.-smoothstep(.86,.9,e)));
 vec2 s=normalize(sun.xz),y=normalize(v.xz);q=mix(q,sc,smoothstep(.93,1.,dot(s,y))*step(.44,m)*.85);q=mix(q,vec3(1.)*max(c.r,.45)*vec3(.95,.98,1.),step(.9,e)*.55);float o=1.-smoothstep(.97,1.,e);`,
   /** the ice: plates with white edges, thin cracks in them, snow blown over it, and the sky upside down */
   ICE = `vec2 p=w.xz*vec2(.34,.5)+vec2(vn(w.xz*.7),vn(w.zx*.6+7.))*.42;vec2 i=floor(p),f=fract(p);float A=9.,B=9.;vec2 id;

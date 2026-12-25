@@ -65,37 +65,37 @@ const FLY = {
   naadam: {
     sec: 15,
     p: [
-      [-6.6, 0.7, 5.2],
-      [-2.4, 1.5, 8.6],
-      [4.2, 3.2, 10.8],
+      [5.4, 0.6, 7.6],
+      [3.4, 1.4, 9.4],
+      [-2.4, 3.3, 11.2],
     ],
     t: [
-      [0.6, 2.4, -5],
-      [0, 2.1, -5],
-      [-0.4, 1.9, -5],
+      [0, 2.6, -5],
+      [0, 2.2, -5],
+      [0, 1.9, -5],
     ],
     fov: 38,
   },
   orkhon: {
     sec: 17,
     p: [
-      [-9.5, 5.4, 8.5],
-      [-4.5, 4.4, 11],
-      [4.5, 2.6, 10.8],
+      [-8.2, 6.4, 9.4],
+      [-6.2, 5.0, 11],
+      [-1.5, 2.6, 12],
     ],
     t: [
-      [-1.4, 1.5, -8],
-      [-0.6, 1.6, -7],
-      [0, 2.0, -6],
+      [2.4, 0.9, -7],
+      [1.8, 1.4, -7],
+      [0.6, 2.0, -7],
     ],
     fov: 40,
   },
   altai: {
     sec: 15,
     p: [
-      [5.0, 0.5, 6.6],
-      [1.0, 1.1, 8.8],
-      [-4.4, 2.4, 9.8],
+      [5.0, 0.5, 7.6],
+      [1.6, 1.1, 9.6],
+      [-4.2, 2.6, 10.6],
     ],
     t: [
       [-0.6, 2.6, -5],
@@ -135,16 +135,16 @@ const FLY = {
   home: {
     sec: 14,
     p: [
-      [-2.4, 0.4, 5.0],
-      [-0.2, 0.7, 6.2],
-      [2.2, 1.5, 6.6],
+      [-2.6, 0.4, 6.4],
+      [-0.4, 0.7, 7.2],
+      [2.4, 1.6, 7.4],
     ],
     t: [
-      [0, 2.0, -2],
       [0, 1.75, -2],
-      [0, 1.35, -2],
+      [0, 1.6, -2],
+      [0, 1.25, -2],
     ],
-    fov: 46,
+    fov: 42,
   },
 };
 /** what is heard when a place is there */
@@ -416,7 +416,14 @@ function medal(x, s, place, hour) {
           [s * (0.17 + i * 0.18), s * 0.18],
         );
     else if (P.sun[3] < 0.01)
-      for (const q of [0.3, 0.55, 0.78]) line(x, '#f6f3ea', s * 0.05, [s * q, s * 0.2], [s * q - s * 0.06, s * 0.44]);
+      for (const [f, g] of [
+        [0.28, 0.24],
+        [0.5, 0.4],
+        [0.7, 0.2],
+        [0.76, 0.5],
+        [0.3, 0.56],
+      ])
+        disc(x, s * f, s * g, s * 0.045, '#f6f3ea');
     else if (night && P.stars >= 1) moon(x, c, y, s * 0.17, col, b);
     else {
       disc(x, c, y, s * 0.17, col);
@@ -454,8 +461,8 @@ function moon(x, px, py, q, col, back) {
 // ---------- the name
 const LEAN = -0.085;
 const ORNAMENT = {
-  naadam: (x, u, c) => [0, 1, 2].forEach((i) => (x.save(), x.translate(i * u * 11, -i * u * 1.5), trident(x, u * 17, c), x.restore())),
-  orkhon: (x, u, c) => (x.translate(u * 6, u * -5), cloud(x, u * 11, u * 1.1, c)),
+  naadam: (x, u, c) => (x.translate(u * 9, u * 2), trident(x, u * 30, c)),
+  orkhon: (x, u, c) => (x.translate(u * 6, u * -5), cloud(x, u * 10, u * 1.5, c)),
   altai: (x, u, c) => {
     for (let i = 0; i < 9; i++)
       poly(x, c, [i * u * 3.6, 0], [i * u * 3.6 + u * 1.1, 0], [i * u * 3.6 + u * 1.1, -u * 14], [i * u * 3.6, -u * 15.5]);
@@ -472,7 +479,7 @@ const ORNAMENT = {
   waste: (x, u, c) => {
     for (let i = 0; i < 4; i++) {
       x.strokeStyle = c;
-      x.lineWidth = u * 1.6;
+      x.lineWidth = u * 2.2;
       x.lineCap = 'round';
       x.beginPath();
       x.moveTo(i * u * 8, 0);
@@ -526,10 +533,7 @@ function plate(cv, W, H, text, c, id) {
   );
   x.save();
   x.translate(wide + u * 1, mid + u * 14);
-  x.scale(1.5, 1.5);
-  x.beginPath();
-  x.rect(-W, -H, W + (end - wide) / 1.5, H * 2);
-  x.clip();
+  x.scale(1.35, 1.35);
   ORNAMENT[id](x, u, c.C);
   x.restore();
   brush(
