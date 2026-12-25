@@ -210,10 +210,9 @@ export function strands(x, w, h, lean, col, r, n = 9) {
 }
 /** what answers her drum when it answers in earnest: h tall, standing on (0, 0). Antlers, a long neck, more legs than it should have.
     look 0: it stands and does not care; 1: it has turned its head, and has eyes */
-export function beast(x, h, seed, col, eye, look) {
+export function beast(x, h, seed, col, eye, look, d) {
   const r = rng(seed * 7919 + 13),
     n = 5 + Math.floor(r() * 4),
-    d = r() < 0.5 ? 1 : -1,
     line = (w0, w1, ...p) => {
       // a limb: a thin wedge through the points
       const L = [],
@@ -243,7 +242,7 @@ export function beast(x, h, seed, col, eye, look) {
       a = o * bw * 0.95,
       kn = a + o * h * 0.06 + (r() - 0.5) * h * 0.09,
       f = a + o * h * 0.1 + (r() - 0.5) * h * 0.05;
-    line(h * 0.034, h * 0.009, [a, by], [kn, by * (0.5 + r() * 0.14)], [kn + (f - kn) * 0.6, by * 0.24], [f, 0]);
+    line(h * 0.034, h * 0.009, [a * 0.9, by - h * 0.06], [kn, by * (0.5 + r() * 0.14)], [kn + (f - kn) * 0.6, by * 0.24], [f, 0]);
   }
   // neck and head
   const nx = d * bw * (1.15 + r() * 0.35),

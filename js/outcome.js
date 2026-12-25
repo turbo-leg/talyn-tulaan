@@ -147,7 +147,7 @@ function thing(a, names, size) {
 }
 const local = (a, k, v) => a.root.worldToLocal(a.at(k, v));
 /** Nomin's falcon: comes down to her glove at frame 66 and stays there */
-function falcon(a, f, up = 0) {
+function falcon(a, f, up = 0, from = 1) {
   const x = (a.ex ??= { g: thing(a, ['falcon_body', 'falcon_wingL', 'falcon_wingR'], 1.05) }),
     g = x.g,
     h = local(a, 'handR', _a),
@@ -155,7 +155,7 @@ function falcon(a, f, up = 0) {
     fold = ease((f - 74) / 16) * (1 - 0.8 * up);
   g.visible = f > 26;
   h.y += 0.17;
-  g.position.set(h.x + (1 - t) * 3.4, h.y + (1 - t) ** 1.6 * 2.3 + Math.sin(t * Math.PI) * 0.12, h.z - (1 - t) * 1.6);
+  g.position.set(h.x + (1 - t) * 3.4 * from, h.y + (1 - t) ** 1.6 * 2.3 + Math.sin(t * Math.PI) * 0.12, h.z - (1 - t) * 1.6);
   const away = f > 170 ? Math.sin((f - 170) * 0.039) * 0.35 : 0;
   g.rotation.set(-0.15 - 0.62 * ease((f - 52) / 14) + 0.06 * Math.sin(f * 0.08), -1.2 + 2.25 * ease((f - 58) / 30) + away, 0, 'YXZ');
   const flap = Math.sin(f * 0.62) * 0.75 * (1 - fold);
@@ -193,7 +193,7 @@ export function extras(a, clip, f) {
   }
   if (a.id === 'mangas') heads(a, clip, f);
   if (a.id === 'nomin' && clip === 'win') falcon(a, f);
-  if (a.id === 'nomin' && clip === 'vic') falcon(a, f - 38, ease((f - 134) / 5));
+  if (a.id === 'nomin' && clip === 'vic') falcon(a, f - 38, ease((f - 134) / 5), -1);
   if (a.id === 'nomin' && clip === 'lose') arrow(a, f);
 }
 

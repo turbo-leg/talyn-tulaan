@@ -279,6 +279,14 @@ export class Brute {
     this.line.visible = false;
     this.st.wave.value.w = this.st.pull.value.y = this.st.sag = 0;
   }
+    /** no slab stands between us and somebody at x */
+  open(x) {
+    for (let i = 0; i < this.slabs.used; i++) {
+      const q = this.slabs.L[i];
+      q.t = q.n;
+      if (q.z > -0.1 && Math.abs(q.x - x) < 2.6) this.slabs.put(q, 0, -50, 0, 0, 0, 0, 0, 0, 0);
+    }
+  }
   /** the ground, the air and the clothes as they were. Between rounds, fights, scenes and menus */
   clear() {
     this.reset();

@@ -65,8 +65,8 @@ export const VIC = {
       [58, { T: [0, 1.25, 0], A: -16, E: -8, w: 2.6, h: 2.1, fov: 40 }, { A: -9, h: 2.0 }],
       [
         96,
-        { T: [0, 1.12, 0], A: 5, E: -22, w: 2.1, h: 2.0, fov: 58, sx: 0.09, roll: -4, tall: { w: 1.9, ty: 0.03 } },
-        { h: 1.85, roll: -7 },
+        { T: [0, 1.24, 0], A: 5, E: -21, w: 2.1, h: 1.95, fov: 58, sx: 0.09, roll: -4, tall: { w: 1.9, ty: 0.03 } },
+        { h: 1.75, roll: -7 },
         'in',
       ],
     ],
@@ -86,7 +86,7 @@ export const VIC = {
     },
     keep: (v) => [v.view.fx.rock],
     look: { ink: '#170c10', rim: '#ffe9c0', light: [0.75, 0.65], rimW: 0.011, hemiI: 0.45, front: 1.8, keyI: 3.6 },
-    pal: { A: '#c92a26', A2: '#a81d1e', B: '#170c10', C: '#1f62b4', P: '#fbf1da' },
+    pal: { A: '#c92a26', A2: '#a81d1e', B: '#170c10', C: '#1f62b4', P: '#fbf1da', T: '#eda53f' },
     draw: khuderBack,
     fore: khuderFore,
   },
@@ -94,13 +94,13 @@ export const VIC = {
     at: 140,
     turn: 22,
     go: (f) => [-0.55 + 0.55 * Math.min(1, f / 32), 0],
-    foe: [-1.7, 0.75],
+    foe: [-1.3, -0.3],
     wind: 1.1,
     shots: [
       [0, { T: [-0.1, 1.05, 0], A: 20, E: -3, w: 2.1, h: 2.3 }, { A: 12, h: 2.05 }],
       [48, { T: [0.02, 1.75, 0], A: -28, E: -16, w: 1.5, h: 1.6 }, { T: [0.02, 1.85, 0], h: 1.5 }],
       [76, { T: [0.12, 1.4, 0], A: 26, E: 1, w: 1.7, h: 1.6 }, { A: 18, h: 1.5 }],
-      [118, { T: [0.06, 1.16, 0], A: 4, E: -5, w: 1.7, h: 1.8, sx: 0.18, roll: -2, tall: { w: 1.45, ty: 0.02 } }, { h: 1.62, roll: -4 }],
+      [118, { T: [0.02, 1.06, 0], A: 4, E: -5, w: 1.8, h: 2.05, sx: 0.18, roll: -2, tall: { w: 1.5, ty: 0.02 } }, { h: 1.86, roll: -4 }],
     ],
     beats: [
       [6, 'step_grass', 0.7],
@@ -115,10 +115,10 @@ export const VIC = {
     end: [['arrowfall', 1.2]],
     live: fallingArrow,
     halt: (v) => v.view.fx.puff(v.shaft.position.x, 0, 7, 0.04, 0.12),
-    keep: (v) => [v.shaft],
+
     gone: (v) => (v.shaft.removeFromParent(), (v.shaft = null)),
-    look: { ink: '#0c1a30', rim: '#fff6dc', light: [-0.6, 0.7], rimW: 0.01, hemiI: 0.5, front: 2, keyI: 3.6 },
-    pal: { A: '#1295b4', A2: '#0c7d9b', B: '#0c1a30', C: '#ee7d23', P: '#fbf3df' },
+    look: { ink: '#0c1a30', rim: '#fff6dc', light: [-0.6, 0.7], rimW: 0.01, hemiI: 0.5, front: 2, keyI: 3.6, foe: 0 },
+    pal: { A: '#1295b4', A2: '#0c7d9b', B: '#0c1a30', C: '#ee7d23', P: '#fbf3df', T: '#ee9a4b' },
     draw: nominBack,
     fore: nominFore,
   },
@@ -130,7 +130,7 @@ export const VIC = {
     shots: [
       [0, { T: [0, 1.25, 0], A: 8, E: -5, w: 2.0, h: 2.5 }, { h: 2.2, A: 4 }],
       [48, { T: [0, 1.8, 0], A: -8, E: -12, w: 3.0, h: 3.3, fov: 42 }, { h: 3.0, T: [0, 1.7, 0] }],
-      [92, { T: [0.02, 1.3, 0], A: 2, E: -8, w: 1.7, h: 1.9, fov: 34, sx: 0.18, roll: 2, tall: { w: 1.4 } }, { h: 1.78, roll: 3 }],
+      [92, { T: [0.02, 1.3, 0], A: 2, E: -8, w: 1.7, h: 2.1, fov: 34, sx: 0.23, roll: 2, tall: { w: 1.4 } }, { h: 1.86, roll: 3 }],
     ],
     dim: (f) => 0.88 * ease((f - 6) / 40),
     beats: [
@@ -143,7 +143,7 @@ export const VIC = {
     live: shadows,
     gone: (v) => (v.crowd?.forEach((m) => (m.removeFromParent(), m.material.map.dispose(), m.material.dispose())), (v.crowd = null)),
     look: { ink: '#100824', rim: '#c9f1ff', light: [-0.5, 0.75], rimW: 0.01, hemiI: 0.5, front: 1.8, keyI: 3.5, key: '#e6e0ff' },
-    pal: { A: '#6335c4', A2: '#4f27a3', B: '#100824', C: '#35b8dc', P: '#f4efe4' },
+    pal: { A: '#6335c4', A2: '#4f27a3', B: '#100824', C: '#35b8dc', P: '#f4efe4', T: '#8fd8ee' },
     draw: tselmegBack,
     fore: tselmegFore,
   },
@@ -412,25 +412,20 @@ function* khuderBack(k) {
       const a = -0.95 + i * 0.2,
         l = u * (tall ? 40 : 98) * (1 - 0.055 * i),
         p = (t, b) => [cx + d * (u * 7 + Math.cos(a + b) * l * t), cy + u * 4 + Math.sin(a + b) * l * t];
-      brush(x, [p(0.1, -0.1), p(0.5, -0.03), p(1, 0.12)], u * (tall ? 4 : 7.6), d < 0 && !tall ? '#3a1216' : pal.A2, r, 0.45);
+      brush(x, [p(0.1, -0.1), p(0.5, -0.03), p(1, 0.12)], u * (tall ? 4 : 7.6), d < 0 && !tall ? '#43151a' : '#8d1518', r, 0.45);
       if (i % 3 === 2) yield;
     }
-  title(k);
-}
-function khuderFore(k) {
-  const { f: x, W, H, u, r, pal, tall } = k;
   // the ground, open
-  const cx = W * (tall ? 0.5 : 0.59),
-    cy = tall ? H * 0.665 : H * 1.02;
+  const gy = tall ? H * 0.665 : H * 1.0;
   for (let i = 0; i < 13; i++) {
     const a = Math.PI + (i / 12) * Math.PI,
       l = u * (tall ? 26 : 62) * (0.45 + r() * 0.55),
-      P = [[cx + Math.cos(a) * u * 3, cy]];
+      P = [[cx + Math.cos(a) * u * 3, gy]];
     for (let j = 1; j < 6; j++) {
       const g = a + (r() - 0.5) * 0.5;
       P.push([P[j - 1][0] + (Math.cos(g) * l) / 5, P[j - 1][1] + (Math.sin(g) * l * 0.34) / 5]);
     }
-    x.strokeStyle = tall ? pal.P : pal.B;
+    x.strokeStyle = pal.B;
     x.lineJoin = 'miter';
     for (let j = 1; j < P.length; j++) {
       x.lineWidth = u * 1.5 * (1 - j / 6.2);
@@ -440,6 +435,11 @@ function khuderFore(k) {
       x.stroke();
     }
   }
+  title(k);
+}
+function khuderFore(k) {
+  const { f: x, W, H, u, r, pal, tall } = k;
+  const cx = W * (tall ? 0.5 : 0.59);
   for (let i = 0; i < 16; i++) {
     const a = r() * 6.28,
       q = u * (0.7 + r() ** 3 * 4.5),
@@ -456,7 +456,7 @@ function khuderFore(k) {
 }
 function* nominBack(k) {
   const { x, W, H, u, r, pal, tall } = k;
-  halves(k, pal.A, pal.B, 0.44, 0.44 - 0.13 * (H / W) * 4);
+  halves(k, pal.A, pal.B, 0.47, 0.33);
   // where it fell from
   const X = W * (tall ? 0.5 : 0.74);
   inCut(
@@ -530,41 +530,35 @@ function nominFore(k) {
 function* tselmegBack(k) {
   const { x, W, H, u, r, pal, tall } = k;
   halves(k, pal.A, pal.B, 0.46, 0.3);
-  const cx = W * (tall ? 0.5 : 0.7);
-  disc(x, cx, H * (tall ? 0.2 : 0.3), u * (tall ? 19 : 36), '#cfe9f5');
-  disc(x, cx, H * (tall ? 0.2 : 0.3), u * (tall ? 17.6 : 33.6), '#f3f0e2');
+  const cx = W * (tall ? 0.5 : 0.73);
+  disc(x, cx, H * (tall ? 0.2 : 0.3), u * (tall ? 19 : 36), '#7f5ad8');
+  disc(x, cx, H * (tall ? 0.2 : 0.3), u * (tall ? 17.6 : 33.6), '#9a7be8');
   yield;
-  // they stand behind her and look at us
+  // they stand behind her and look at us: place, height, seed, which way they stand
   const L = tall
     ? [
-        [0.13, 0.66, 0.5, 3],
-        [0.88, 0.64, 0.56, 8],
-        [0.4, 0.62, 0.4, 5],
+        [0.16, 0.66, 0.5, 3, 1],
+        [0.9, 0.64, 0.56, 8, -1],
+        [0.42, 0.62, 0.4, 5, -1],
       ]
     : [
-        [0.49, 1.06, 1.0, 3],
-        [0.95, 1.04, 1.06, 8],
-        [0.62, 1.0, 0.72, 5],
-        [0.83, 1.02, 0.8, 12],
+        [0.37, 1.05, 1.2, 3, 1],
+        [1.05, 1.05, 0.82, 8, -1],
+        [0.72, 1.0, 0.66, 5, -1],
       ];
-  for (const [a, b, s, seed] of L) {
-    set(x, W * a, H * b, 0, (x) => beast(x, H * s, seed, pal.B, '#eaffff', 1));
+  if (!tall) set(x, W * 0.2, H * 1.05, 0, (x) => beast(x, H * 1.06, 21, '#1f1246', '#8fe6ff', 1, -1));
+  for (const [a, b, s, seed, d] of L) {
+    set(x, W * a, H * b, 0, (x) => beast(x, H * s, seed, pal.B, '#eaffff', 1, d));
     yield;
   }
-  if (!tall)
-    for (const [a, s, seed] of [
-      [0.06, 0.8, 21],
-      [0.27, 0.92, 9],
-    ])
-      set(x, W * a, H * 1.05, 0, (x) => beast(x, H * s, seed, '#1d1140', '#8fe6ff', 1));
   yield;
-  title(k, { wide: { y: 0.63 } });
+  title(k, { wide: { w: 0.65 } });
 }
 function tselmegFore(k) {
   const { f: x, W, H, u, r, pal, tall } = k;
-  // nine strands from above
-  set(x, W * (tall ? 0.5 : 0.9), -u * 2, 0, (x) => strands(x, W * (tall ? 1.05 : 0.24), u * (tall ? 12 : 34), -0.22, pal.B, r));
-  if (tall) edge(k, pal.C, 4);
+  if (!tall) return;
+  set(x, W * 0.5, -u * 2, 0, (x) => strands(x, W * 1.05, u * 12, -0.22, pal.B, r)); // nine strands from above
+  edge(k, pal.C, 4);
 }
 function* salkhiBack(k) {
   const { x, W, H, u, r, pal, tall } = k;
@@ -745,10 +739,10 @@ function shadows(v, f) {
   const { view, r, q } = v;
   if (!v.crowd) {
     v.crowd = [
-      [-2.1, 4.1, 3],
-      [-0.75, 3.3, 5],
-      [0.95, 3.7, 12],
-      [2.4, 4.4, 8],
+      [-2.0, 3.1, 3],
+      [-0.75, 2.7, 5],
+      [1.15, 2.9, 12],
+      [2.3, 3.4, 8],
     ].map(([x, h, seed], i) => {
       const c = document.createElement('canvas'),
         g = c.getContext('2d');
@@ -756,7 +750,7 @@ function shadows(v, f) {
       c.height = 384;
       for (const k of [0, 1]) {
         g.setTransform(1, 0, 0, 1, 128 + k * 256, 380);
-        beast(g, 350, seed, '#05030f', '#dff8ff', k);
+        beast(g, 350, seed, '#05030f', '#dff8ff', k, i % 2 ? 1 : -1);
       }
       const t = new THREE.CanvasTexture(c);
       t.colorSpace = THREE.SRGBColorSpace;
@@ -924,7 +918,7 @@ export const CSS = `#win{cursor:pointer;overflow:hidden}
 .vp.i2{background:#0b0709}.vp.i2 canvas{filter:brightness(0) invert(1)}
 .vt{position:absolute;display:none;left:4.6vw;bottom:calc(var(--low) + 3vh);width:min(38vw,680px);color:var(--vp);--low:104px;translate:0 calc(-1*var(--up,0px));transition:translate .26s cubic-bezier(.2,.9,.3,1)}.vt.on{display:block}
 .vt b{display:block;font:800 clamp(14px,2.3vh,19px)/1.2 var(--txt);letter-spacing:.02em;color:var(--va);margin-bottom:.35em}
-.vt p{margin:0;font-weight:800;font-size:clamp(17px,4vh,38px);line-height:1.2;text-wrap:balance}.vt small{display:block;font-size:clamp(13px,2vh,17px);font-weight:600;margin-top:.3em;opacity:.85}
+.vt p{margin:0;font-weight:800;font-size:clamp(17px,4vh,38px);line-height:1.2;text-wrap:balance}.vt p.short{font-size:clamp(20px,5.2vh,50px);line-height:1.08}.vt small{display:block;font-size:clamp(13px,2vh,17px);font-weight:600;margin-top:.3em;opacity:.85}
 .vt .mk{display:flex;gap:8px;margin-bottom:.8em}.vt .mk:empty{display:none}.vt .mk i{font:italic 900 clamp(18px,3vh,26px)/1 var(--big);background:var(--vc);color:var(--vp);padding:.2em .55em .26em;transform:rotate(-3deg)}
 @media(max-height:520px){.vt{--low:70px;width:36vw}}
 @media(max-aspect-ratio:1/1){.vt{--low:0px;left:5vw;width:88vw}.vp canvas:nth-child(3){translate:0 calc(-1*var(--up,0px));transition:translate .26s cubic-bezier(.2,.9,.3,1)}}`;
@@ -964,6 +958,7 @@ export class Victory {
     if (Math.abs(r.x - r.bx) < 1) r.bx = r.x + q.foe[0]; // against the wall there is no room behind the winner: the fallen one is moved
     r.down = l.dead;
     view.aim = (P, T, asp) => this.aim(P, T, asp);
+    view.brute.open(r.x);
     this.poster.ready();
     this.jobs = this.paint();
     this.hush(q.at / 60);
@@ -1170,7 +1165,7 @@ export class Victory {
     if (o.stat[r.w].unt) mk.push(o.tx(W.untouched));
     if (o.come[r.w]) mk.push(o.tx(W.comeback));
     const h = this.o.el.style;
-    h.setProperty('--va', p.A);
+    h.setProperty('--va', p.T || p.A);
     h.setProperty('--vb', p.B);
     h.setProperty('--vc', p.C);
     h.setProperty('--vp', p.P);
@@ -1179,6 +1174,7 @@ export class Victory {
     for (const q of mk) m.append(Object.assign(document.createElement('i'), { textContent: q }));
     b.textContent = o.tx(C.title);
     t.textContent = o.tx(C.win);
+    t.className = t.textContent.length < 44 ? 'short' : '';
     if (who !== id) s.textContent = o.tx(o.CHARS[who].name);
     else s.remove();
   }
