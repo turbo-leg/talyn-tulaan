@@ -223,6 +223,7 @@ export class Brute {
       a: 0,
       b: 0,
     }));
+    this.lots = [this.marks, this.slabs, this.scraps, this.arrows];
     this.wraiths = new Wraiths(view);
     // the one clean line of a guardsman, across the whole picture
     this.line = new THREE.Mesh(
@@ -276,7 +277,7 @@ export class Brute {
   clear() {
     this.reset();
     this.view.shake = 0;
-    for (const q of [this.marks, this.slabs, this.scraps, this.arrows]) q.clear();
+    for (const q of this.lots) q.clear();
     this.wraiths.clear();
     this.fx.clear();
     this.line.visible = false;
@@ -1323,7 +1324,7 @@ export class Brute {
       }
     }
     for (const a of this.view.actors) a.wear?.step(F.wall, this.rug ? 0.014 : 0);
-    for (const q of [marks, slabs, scraps, arrows]) q.draw(warm);
+    for (const q of this.lots) q.draw(warm);
     const L = this.line;
     if (L.visible) {
       L.userData.k *= 0.8;
