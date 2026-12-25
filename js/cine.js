@@ -942,6 +942,11 @@ export class Cine {
       if (a.show === 'walk' && a.id === 'suren') a.tt = a.gone * 61.5;
       if (a.show === 'walk' && a.id === 'erkhem') a.tt = a.gone * 62;
       if (a.show === 'walk' && a.id === 'zairan') a.tt = a.gone * 81;
+      if (a.id === 'salkhi' && w.v && d > 0 && /^(gallop|trot)$/.test(a.show)) {
+        // her hooves do not slide: 2.52 m to a stride of the gallop, 2 m to one of the trot, and nobody gallops slower than 3.6 m/s
+        if (d / dt < 3.6) a.show = 'trot';
+        a.tt = a.gone * (a.show === 'trot' ? 21 : 9.524);
+      }
       if (w.clip) {
         a.tt = a.gone * w.clip;
         a.show = w.show || a.show;

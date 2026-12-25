@@ -30,7 +30,7 @@ Plain ES modules, no build step. three.js 0.187 comes from an importmap in `inde
 `ARENAS` in `js/places.js` lists the places one can choose, with their hours in the order of the day; `HOURS` and `PLAIN` name the hours, `ARENA_TEXT` in `js/data.js` has the big name (a `|` where it may break) and the one line, and `KIT` says what a place has only as an arena: the river of the Orkhon, the ice of Khuvsgul (`js/water.js`), the nine poles of the Altai. The story never gets these. A new arena also needs an entry in `INK` (its flat colours), `FLY` (the flight of the camera), `CALL` (its sound), `PICTURE` (its tile) and `ORNAMENT` in `js/arena.js`. A new fighter gets a pose for the VS in `POSE` in `js/clash.js`; without one they stand in `idle`.
 
 ## Models
-`blender/build.py <name>` (Python with `bpy`) builds a `.blend` and `glb_raw/<name>.glb`; `node blender/pack.mjs <root> <name>` packs it into `assets/<name>.json`, which is what the game loads. Animations are written as key poses in `blender/moves.py` and `blender/horse.py`. `assets/frames.json` holds clip lengths.
+`blender/build.py <name>` (Python with `bpy`) builds a `.blend` and `glb_raw/<name>.glb`; `node blender/pack.mjs <root> <name>` packs it into `assets/<name>.json`, which is what the game loads. Animations are written as key poses in `blender/moves.py` and `blender/horse.py`; the gaits of the horse and their footfalls are in `blender/stride.py`. `assets/frames.json` holds clip lengths.
 
 ## The victory of a new fighter
 The winner of a match makes one move, and on its accent the picture freezes into a poster. A new fighter needs one clip and one table entry:

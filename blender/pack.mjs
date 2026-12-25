@@ -35,7 +35,7 @@ for (const f of fs.readdirSync(root + '/glb_raw')) {
     prune(),
     dedup(),
     weld(),
-    resample({ tolerance: 2e-4 }),
+    resample({ tolerance: f === 'salkhi.glb' ? 8e-4 : 2e-4 }),
     quantize({ pattern: /^(NORMAL|TEXCOORD|JOINTS|WEIGHTS|COLOR)/, quantizeNormal: 8, quantizeTexcoord: 12 }),
     textureCompress({ encoder: sharp, targetFormat: 'webp', quality: 88, resize: f === 'props.glb' ? [1024, 1024] : [1536, 1536] }),
     prune(),

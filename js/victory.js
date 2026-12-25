@@ -161,7 +161,7 @@ export const VIC = {
   salkhi: {
     at: 138,
     turn: 0,
-    act: (f) => (f < 60 ? ['gallop', f] : f < 90 ? ['vic', 0] : ['vic', f - 90]),
+    act: (f) => (f < 60 ? ['gallop', f < 16 ? 0.038 * f * f : 9.7 + 1.25 * (f - 16)] : f < 90 ? ['vic', 0] : ['vic', f - 90]),
     go: (f) =>
       f < 60
         ? [0.4 + 0.004 * f * f, -0.3]
@@ -176,7 +176,7 @@ export const VIC = {
       [98, { T: [0.1, 1.42, 0], A: 4, E: -14, w: 2.5, h: 2.5, fov: 42, sx: 0.15, roll: 2, tall: { w: 2 } }, { h: 2.2, roll: 4 }],
     ],
     beats: [
-      ...[2, 10, 18, 26, 34].map((f) => [f, 'hoof', 0.9, f < 20 ? 'puff' : '']),
+      ...[1, 10, 14, 18, 27, 30, 34, 38, 47, 50].map((f) => [f, 'hoof', 0.8, /^(1|14|27)$/.test(f) ? 'puff' : '']), // as each hoof lands
       [62, 'wind', 0.9],
       [90, 'trample', 0.9, 'dust'],
       [112, 'cloth', 0.6],

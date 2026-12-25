@@ -245,13 +245,13 @@ class Char:
         s.body=body; s.rig=ao; print(s.name,'tris',sum(len(q.vertices)-2 for q in body.data.polygons),'verts',len(body.data.vertices)); return s
     def export(s,out):
         import shade
-        export_glb(out); shade.toon(s)      # the game file first, then the look you see in Blender's viewport
+        export_glb(out,step=getattr(s,'step',2)); shade.toon(s)      # the game file first, then the look you see in Blender's viewport
         bpy.context.scene.render.engine='BLENDER_EEVEE'
         l=bpy.data.objects.new('Sun',bpy.data.lights.new('Sun','SUN')); l.data.energy=3; l.rotation_euler=(math.radians(50),0,math.radians(35)); bpy.context.collection.objects.link(l)
         bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(os.path.join(HERE,s.name+'.blend')),compress=True)
-def export_glb(out,anim=True):
+def export_glb(out,anim=True,step=2):
     bpy.ops.export_scene.gltf(filepath=os.path.abspath(out),export_format='GLB',export_animations=anim,export_animation_mode='ACTIONS',
-        export_force_sampling=True,export_frame_step=2,export_anim_slide_to_zero=True,export_optimize_animation_size=True,export_def_bones=False,export_frame_range=False,
+        export_force_sampling=True,export_frame_step=step,export_anim_slide_to_zero=True,export_optimize_animation_size=True,export_def_bones=False,export_frame_range=False,
         export_vertex_color='ACTIVE',export_active_vertex_color_when_no_material=True,export_extras=True,export_yup=True,export_skins=True,export_morph=False)
 
 # ---------- painting ----------
