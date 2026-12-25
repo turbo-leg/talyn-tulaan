@@ -1517,6 +1517,13 @@ export class View {
       const up = Math.max(0, hy - 0.35) + (b.c.h > 2 || a.c.h > 2 ? 0.14 : 0);
       P.set(cx, 1.32 + up * 0.4 + (z - 6) * 0.05, z + up * 0.7);
       T.set(cx, 1.08 + up * 0.42 + (asp < 1 ? 0.25 : 0), 0);
+      const sky = F.p.find((p) => p.state === 'grab' && p.gm?.me);
+      if (sky && sky.y + 0.8 > T.y) {
+        // a hold high in the air: go up with them, and come down with them faster
+        P.y = T.y = sky.y + 0.8;
+        P.z += 0.35;
+        k = sky.f > sky.gm.me.at(-2)[0] ? 0.3 : 0.18;
+      }
       if (F.phase !== 'intro') this.matched = 0;
       if (F.phase === 'intro' && !this.matched) {
         const t = Math.min(1, F.pt / 90),

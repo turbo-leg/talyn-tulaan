@@ -717,6 +717,7 @@ export class Fight {
     this.fly(p, o);
     if (p.state === 'jump' && p.stop <= 0) this.airChain(p, o);
     if (p.state === 'jump' && !p.airAct && p.y > 0.25 && this.phase === 'fight') {
+      if (this.snatch(p)) return;
       const k = this.has(p, 'hk') || this.has(p, 'lk'),
         h = this.has(p, 'hp') || this.has(p, 'lp');
       if (k || h) {
@@ -732,10 +733,22 @@ export class Fight {
       }
     }
   }
+  /** a hold in the air, for whoever has one (`ag` in data.js). It ends whatever was going on up there */
+  snatch(p) {
+    if (!p.c.moves.ag || !(this.has(p, 'th') || (this.has(p, 'lp', 3) && this.has(p, 'lk', 3)))) return false;
+    this.use(p, ...BTN);
+    p.airAct = 1;
+    p.airN = 9;
+    p.move = p.clip = 'ag';
+    p.f = p.hitDone = p.contact = 0;
+    this.ev('swing', { p, m: 'ag', heavy: 1 });
+    return true;
+  }
   // in the air: punch, punch, kick, and a kick ends it
   airChain(p, o) {
     if (!p.airAct || !p.contact || p.f - p.contact > 15) return;
     if (this.wantWind(p) && this.pay(p, o)) return;
+    if (p.move === 'jp' && this.snatch(p)) return;
     const k = this.has(p, 'hk') || this.has(p, 'lk'),
       h = this.has(p, 'hp') || this.has(p, 'lp');
     if (!(k || h) || p.airN >= 4 || p.move === 'jk') return;
@@ -769,8 +782,10 @@ export class Fight {
       p.y = 0;
       p.vy = 0;
       p.vx = 0;
+      const missed = p.move === 'ag';
       p.move = null;
       p.set('land');
+      if (missed) p.f = -9; // he reached for somebody who was not there
       p.face = o.x >= p.x ? 1 : -1;
       this.ev('land', { p });
     }
@@ -844,6 +859,13 @@ export class Fight {
       c = { p, o, m, A: look(p), D: look(o) };
     if (!m.grab && p.move !== 'throw' && !strikes(p, p.move)) return null;
     if (p.f < fd.s || p.f >= fd.s + fd.a) return null;
+    if (m.air) {
+      // out of the air: only somebody who is off the ground as well, falling or jumping
+      const ok = /^(launch|jump)$/.test(o.state) && o.y > 0.12 && o.inv <= 0 && !o.dead;
+      if (p.hitDone || !ok || Math.abs(o.x - p.x) >= m.grab || (o.x - p.x) * p.face < -0.25 || Math.abs(o.y - p.y) >= m.air) return null;
+      c.hold = 2;
+      return c;
+    }
     if (p.move === 'throw' || m.grab) {
       const r = m.grab ? m.grab : 0.62 + p.c.w + o.c.w,
         ok = o.free || o.state === 'attack' || o.state === 'dash' || o.state === 'listen';
@@ -876,6 +898,7 @@ export class Fight {
     p.hitDone = 1;
     const v = this.verdict(p, o, c.D) === 'punish' ? 'punish' : null,
       more = v ? READ.hold : 1;
+    if (m.air) return this.seize(p, o, m.hold, more * (p.combo ? Math.max(m.least, p.scale) : 1), 'air', v);
     if (!m.grab && p.c.moves.throw?.hold) return this.seize(p, o, p.c.moves.throw.hold, more, undefined, v);
     p.set('grab', m.grab ? 'grab' : 'throwHit');
     p.gm = m.grab ? m : { dmg: 130 };
@@ -916,6 +939,7 @@ export class Fight {
     p.cx = Math.max(-this.wall + (H.back || 0), Math.min(this.wall - (H.back || 0), p.x));
     p.cd = Math.abs(o.x - p.x);
     p.ch = o.y;
+    p.ph = p.y;
     o.move = null;
     o.kv = o.vx = o.vy = o.lunge = 0;
     o.vis = 1;
@@ -931,14 +955,21 @@ export class Fight {
       f = p.f,
       V = H.vic;
     p.x += (p.cx - p.x) * 0.2;
-    if (p.clip === 'throwHit' && f <= ESCAPE.after && this.escapes(o, f - 1)) return this.tech(p, o);
+    if ((p.clip === 'throwHit' || (H.me && !p.combo)) && f <= ESCAPE.after && this.escapes(o, f - 1 + (H.me ? H.stop : 0)))
+      return this.tech(p, o);
+    if (H.me) {
+      // both are in the air: his own way up and down, from wherever he was
+      const [f0, , h0] = H.me.at(-2),
+        n = (f - f0) / (H.me.at(-1)[0] - f0);
+      p.y = f <= f0 ? p.ph + along(H.me, f)[1] : n < 1 ? (p.ph + h0) * (1 - n * n) : 0;
+    }
     if (H.turn?.includes(f)) p.face = -p.face;
     const last = V.path.at(-1)[0];
     if (f <= last) {
-      const L = V.path[0][1] === null ? [[0, p.cd, p.ch], ...V.path.slice(1)] : V.path,
+      const L = V.path[0][1] === null ? [[0, p.cd, H.me ? p.ch - p.ph : p.ch], ...V.path.slice(1)] : V.path,
         [x, y] = along(L, f);
       o.x = Math.max(-this.wall, Math.min(this.wall, p.x + p.cf * x));
-      o.y = y;
+      o.y = H.me ? Math.max(0, p.y + y) : y;
       while (o.cc < V.clips.length - 1 && V.clips[o.cc + 1][0] <= f) {
         o.cc++;
         o.clip = V.clips[o.cc][1];
@@ -973,6 +1004,24 @@ export class Fight {
     return this.t - th <= n || (Math.abs(lp - lk) <= 2 && this.t - Math.max(lp, lk) <= n);
   }
   tech(p, o) {
+    if (p.y > 0.2 && o.y > 0.2) {
+      // let go in the air: both drift apart and can still do something on the way down
+      for (const [a, b] of [
+        [p, o],
+        [o, p],
+      ]) {
+        a.set('jump');
+        a.f = 20;
+        a.move = null;
+        a.prejump = a.airAct = a.airN = a.stop = 0;
+        a.vy = 0.045;
+        a.vx = (Math.sign(a.x - b.x) || -a.face) * 0.06;
+        a.kv = 0;
+        a.buf = {};
+        a.press = {};
+      }
+      return this.ev('tech', { x: (p.x + o.x) / 2, y: (p.y + o.y) / 2 + 1, p, o });
+    }
     for (const [a, b] of [
       [p, o],
       [o, p],

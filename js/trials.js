@@ -7,7 +7,7 @@ export const TRIALS = {
   khuder: [
     { n: ['Through the door', 'Хаалгаар орох'], s: 'lp hp s2' },
     { n: ['The ground jumps', 'Газар үсрэв'], s: 'lk hp hk s1' },
-    { n: ['Up on the shoulder', 'Мөрөн дээр'], s: 'lp lk hp 2hp ' + AIR },
+    { n: ['Up on the shoulder', 'Мөрөн дээр'], s: 'lp lk hp 2hp jump ap ag' },
     { n: ['Ram, then lion', 'Хуц, дараа нь арслан'], s: 'hp hk s2 sup1' },
     { n: ['Ride the wind', 'Салхи унах'], s: 'lk hp hk wind lp hp 2hp ' + AIR },
     { n: ['Mother sees everything', 'Ээж бүгдийг харна'], s: 'lk hp s2 wind hp hk s2 sup3' },

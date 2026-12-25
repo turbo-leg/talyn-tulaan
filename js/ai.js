@@ -74,7 +74,7 @@ const KITS = {};
  *  other's edge, like `gap` in next() */
 function kitOf(p, o) {
   return (KITS[p.id + ' ' + o.id] ??= Object.fromEntries(
-    [...Object.keys(BTN), 'jp', 'jk'].map((k) => {
+    [...Object.keys(BTN), 'jp', 'jk', ...(p.c.moves.ag ? ['ag'] : [])].map((k) => {
       const m = p.mv(k),
         { s = LEAVES[p.id + k] ?? 0, a = 0, n = 30 } = p.fd[k] || {},
         adv = m.adv && (Math.min(m.adv[1], s + a) - m.adv[0]) * m.adv[2],
@@ -87,7 +87,7 @@ function kitOf(p, o) {
           s,
           a,
           n,
-          far: k === 'throw' ? 0.6 + p.c.w : m.catch ? -9 : m.grab ? m.grab - 0.3 : shot ? 9 : r.far - o.c.w,
+          far: k === 'throw' ? 0.6 + p.c.w : m.catch || m.air ? -9 : m.grab ? m.grab - 0.3 : shot ? 9 : r.far - o.c.w,
           air: r ? r.air - o.c.w : 0, // the same against somebody off the ground
           high: r?.high, // it goes over somebody who crouches
           catch: m.catch, // open hands: only a throw, a low blow or patience is any good
@@ -291,7 +291,7 @@ export class AI {
   think(F, p, o, z, K, gap, X, go) {
     // ---- held: a chance to break free, once, a little late
     if (p.state === 'thrown') {
-      if (o.state !== 'grab' || o.clip !== 'throwHit') return {};
+      if (o.state !== 'grab' || !(o.clip === 'throwHit' || (o.gm?.me && !o.combo))) return {};
       if (!this.esc) this.esc = this.r() < K.tech + 0.25 * this.share('throw') ? 3 + ((this.r() * 9) | 0) : -1;
       return this.esc > 0 && --this.esc === 1 ? { th: 1 } : {};
     }
@@ -685,6 +685,7 @@ export class AI {
     if (m === 'wind') return { wi: 1 };
     if (m === 'ap') return X(0, { hp: 1 });
     if (m === 'ak') return X(0, { hk: 1 });
+    if (m === 'ag') return X(0, { th: 1 });
     if (p.state === 'jump') return null;
     return go(m);
   }
@@ -697,7 +698,7 @@ export class AI {
     if (p.state === 'jump') {
       if (!on) return null;
       if (o.state !== 'launch') return null; // a jump-in: carry on from the ground
-      return r < K.combo ? (p.airN >= 3 ? 'ak' : 'ap') : null;
+      return r < K.combo ? (p.airN >= 3 ? 'ak' : p.airN >= 2 && p.c.moves.ag && this.r() < 0.45 ? 'ag' : 'ap') : null;
     }
     if (!on) {
       // blocked. More pressure, or stop and wait; a careful fighter does not end on something slow
@@ -736,7 +737,7 @@ export class AI {
       const near = Math.abs(o.x - p.x) < 1.25 && Math.abs(o.y - p.y) < 0.9;
       if (!p.airAct && near && p.y > 0.27) {
         this.chase = 0;
-        return X(0, { hp: 1 });
+        return X(0, p.c.moves.ag && this.r() < 0.2 ? { th: 1 } : { hp: 1 });
       }
       if (this.chase) return X(1);
     }

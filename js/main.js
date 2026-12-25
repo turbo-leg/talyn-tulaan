@@ -1502,7 +1502,24 @@ function moves(id, back) {
         .split(' ')
         .map((w) => w.replace(/[UIJKLOHP]/, (c) => btn(say[c])))
         .join('</kbd> <kbd>');
-  const LIST = ['lp', 'lk', 'hp', 'hk', 'clp', 'clk', 'chp', 'chk', 's1', 's2', 's3', 'sup1', 'sup', 'sup3', 'throw'],
+  const LIST = [
+      'lp',
+      'lk',
+      'hp',
+      'hk',
+      'clp',
+      'clk',
+      'chp',
+      'chk',
+      's1',
+      's2',
+      's3',
+      ...(CHARS[id].moves.ag ? ['ag'] : []),
+      'sup1',
+      'sup',
+      'sup3',
+      'throw',
+    ],
     nm = (m) =>
       CHARS[id].moves[m]?.name ? tx(CHARS[id].moves[m].name) : m === 'throw' ? t('th') : (m[0] === 'c' ? '↓ ' : '') + t(m.slice(-2));
   const table = () =>
@@ -1515,7 +1532,7 @@ function moves(id, back) {
   sheet(
     () => {
       const m = CHARS[id].moves;
-      return `<h2 class="big">${t('how')}</h2><div class="tabs">${ORDER.map((c) => `<button data-c="${c}" class="${c === id ? 'hot' : ''}" aria-label="${CHARS[c].name[0]}"><img src="${faces[c]}" alt=""></button>`).join('')}</div><h3>${tx(CHARS[id].name)}</h3><div class="mv">${key(tx(m.s1.name), `${btn('sp')}</kbd> ${t('or')} <kbd>↓ ↘ → + ${btn('lp')}`)}${key(tx(m.s2.name), `→ + ${btn('sp')}</kbd> ${t('or')} <kbd>→ ↓ ↘ + ${btn('lp')}`)}${key(tx(m.s3.name), `${D} + ${btn('sp')}</kbd> ${t('or')} <kbd>↓ ↙ ← + ${btn('lp')}`)}${key(`${tx(m.sup1.name)} (${t('su')}, ${t('lv')} 1)`, btn('su'))}${key(`${tx(m.sup.name)} (${t('su')}, ${t('lv')} 2)`, `→ + ${btn('su')}`)}${key(`${tx(m.sup3.name)} (${t('su')}, ${t('lv')} 3)`, `↓ + ${btn('su')}`)}</div><p style="margin-top:10px">${t('bars').replaceAll('{su}', btn('su'))}</p><h3>${t('strands')}</h3><p>${t('windT')}</p><h3>${t('reads')}</h3><p>${t('readsT')}</p><h3>${t('routes')}</h3><div class="mv">${ROUTES.map((q) => key(tx(q.n), combo(q.alt?.[id]?.[0] || q.k))).join('')}</div><h3>${t('frames')}: ${tx(CHARS[id].name)}, ${CHARS[id].hp} ${t('health').toLowerCase()}</h3><p>${t('fdT')}</p>${table()}
+      return `<h2 class="big">${t('how')}</h2><div class="tabs">${ORDER.map((c) => `<button data-c="${c}" class="${c === id ? 'hot' : ''}" aria-label="${CHARS[c].name[0]}"><img src="${faces[c]}" alt=""></button>`).join('')}</div><h3>${tx(CHARS[id].name)}</h3><div class="mv">${key(tx(m.s1.name), `${btn('sp')}</kbd> ${t('or')} <kbd>↓ ↘ → + ${btn('lp')}`)}${key(tx(m.s2.name), `→ + ${btn('sp')}</kbd> ${t('or')} <kbd>→ ↓ ↘ + ${btn('lp')}`)}${key(tx(m.s3.name), `${D} + ${btn('sp')}</kbd> ${t('or')} <kbd>↓ ↙ ← + ${btn('lp')}`)}${m.ag ? key(tx(m.ag.name), `↑ + ${btn('th')}`) : ''}${key(`${tx(m.sup1.name)} (${t('su')}, ${t('lv')} 1)`, btn('su'))}${key(`${tx(m.sup.name)} (${t('su')}, ${t('lv')} 2)`, `→ + ${btn('su')}`)}${key(`${tx(m.sup3.name)} (${t('su')}, ${t('lv')} 3)`, `↓ + ${btn('su')}`)}</div><p style="margin-top:10px">${t('bars').replaceAll('{su}', btn('su'))}</p><h3>${t('strands')}</h3><p>${t('windT')}</p><h3>${t('reads')}</h3><p>${t('readsT')}</p><h3>${t('routes')}</h3><div class="mv">${ROUTES.map((q) => key(tx(q.n), combo(q.alt?.[id]?.[0] || q.k))).join('')}</div><h3>${t('frames')}: ${tx(CHARS[id].name)}, ${CHARS[id].hp} ${t('health').toLowerCase()}</h3><p>${t('fdT')}</p>${table()}
     ${device() === 'touch' ? `<h3>${t('touchB')}</h3>${keyT(touchLabel)}` : ''}<h3>${t('alone')}</h3>${keyT((a) => keyLabel(0, a, false))}${settings.arrowsToo() ? `<p style="margin-top:10px">${t('solo')}</p>` : ''}<h3>${t('two')}: ${t('pl1')}</h3>${keyT((a) => keyLabel(0, a, true))}<h3>${t('two')}: ${t('pl2')}</h3>${keyT((a) => keyLabel(1, a, true))}<h3>${t('gamepad')}</h3>${keyT(padLabel)}<p style="margin-top:14px">${t('block')}</p><p>${t('tips')} ${t('dashT')}</p>`;
     },
     [

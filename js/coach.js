@@ -59,6 +59,7 @@ export const STEP = {
   jump: { ev: 'jump', k: ['up'], i: { x: 1, y: 1 } },
   ap: { m: 'jp', k: ['hp'], i: { hp: 1 } },
   ak: { m: 'jk', k: ['hk'], i: { hk: 1 } },
+  ag: { m: 'ag', k: ['th'], i: { th: 1 } },
 };
 /** the hands of the computer: plays combo steps with real button presses, each held for three frames */
 export class Hands {
@@ -111,7 +112,7 @@ export class Track {
         else this.pend = null;
       } else if (e.type === want().ev && !e.raw) land();
       else if (this.i && e.type === 'wind') return this.fail('wrong', 'wind');
-      else if ((e.type === 'hit' || e.type === 'cine') && this.pend) land();
+      else if ((e.type === 'hit' || e.type === 'cine' || (e.type === 'grab' && this.pend === 'ag')) && this.pend) land();
       else if (e.type === 'block' && this.i) return this.fail('late');
     }
     if (this.i && !this.done && p.combo === 0) this.fail(this.pend ? 'miss' : 'late');
