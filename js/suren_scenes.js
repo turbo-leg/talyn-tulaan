@@ -23,7 +23,7 @@ const palms = () => ({ aL: [-40, 0, -14], fL: [0, -34, 0], hL: [0, 0, 40], aR: [
   aside = () => ({ aL: [-14, 0, 2], fL: [0, -10, 0], hL: [0, 0, 0] }),
   give = () => ({ aL: [-64, 0, -40], fL: [0, -18, 0], hL: [0, 0, 26], sp: [3, 0, 0] });
 /** the same picture seen from the other side: she may stand left or right */
-const flip = (m, cuts) => {
+export const flip = (m, cuts) => {
   if (m > 0) return cuts;
   const v3 = (p) => (typeof p === 'function' ? (k, o, s) => ((o = p(k, o, s)), (o.x = -o.x), o) : [-p[0], p[1], p[2]]),
     way = (p) => (typeof p === 'function' ? v3(p) : typeof p[0] === 'number' ? v3(p) : p.map(v3)),
@@ -1157,47 +1157,46 @@ export function surenMeets({ STANDS, AWAY, R, L, NIGHT, FACE, HEAD, flow, knock,
       d: (x, m) => [
         ...flip(m, [
           {
+            // from the ground, where the last one is lying. He straightens up, and looks at the next
             set: x.stage,
             hide: ['falcon', 'fans'],
             cast: {
-              o: { id: 'khuder', x: -0.1, z: -0.1, yaw: 0.25, do: 'stand', gaze: 'b', talks: false },
-              b: { id: 'boy', x: 0.02, z: 0.38, y: 0.62, yaw: 0.3, do: 'idle', gaze: [0.8, 1.2, 3], talks: false },
+              o: { id: 'khuder', x: -0.1, z: -0.4, yaw: 0.5, do: 'kneel', gaze: [1.2, 0.2, -1.2], talks: false },
+              b: {
+                id: 'tomor',
+                x: 1.15,
+                z: -1.5,
+                yaw: L,
+                do: 'ground',
+                tt: 58,
+                rate: 0.001,
+                mood: 'blink',
+                without: /^blade$/,
+                talks: false,
+              },
             },
-            build(s) {
-              s.k = 0;
-              s.over(
-                'o',
-                () => ({
-                  aL: [-46, 0, -32 - 6 * s.k],
-                  fL: [0, -30, 0],
-                  aR: [-46, 0, 32 + 6 * s.k],
-                  fR: [0, 30, 0],
-                  sp: [6 + 22 * s.k, 0, 0],
-                  ch: [4 + 10 * s.k, 0, 0],
-                }),
-                1,
-                1,
-              );
-            },
-            run(s) {
-              s.k = span(s.u, 0.1, 0.72);
-              s.a.b.py = 0.62 * (1 - s.k);
-              if (s.k > 0.98 && !s.hit) ((s.hit = 1), s.sfx('step_grass', 0.5));
-            },
+            build: (s) => s.sfx('wind', 0.35),
+            on: [
+              [0.3, (s) => s.act('o', 'stand')],
+              [0.55, (s) => s.gaze('o', [2.4, 1.6, 2.2])],
+            ],
             cam: {
               p: [
-                [0.9, 1.1, 5.0],
-                [0.7, 1.15, 4.6],
+                [0.75, 0.32, 3.7],
+                [0.65, 0.36, 3.4],
               ],
-              t: [0, 1.12, 0],
+              t: [
+                [0.0, 0.85, -0.3],
+                [0.02, 1.12, -0.3],
+              ],
               ease: 'lin',
-              fov: 34,
-              fit: [0, 1.2, 0.1],
-              w: 0.85,
+              fov: 38,
+              fit: [0, 1.15, -0.2],
+              w: 0.95,
             },
           },
         ]),
-        arrive(x, m, 0.5),
+        arrive(x, m, 0.58), // hers is not a gentle way to put a thing down
       ],
       // Put the pole down, sister. I have only hands.
       khuder: (x, m) =>
@@ -1209,8 +1208,8 @@ export function surenMeets({ STANDS, AWAY, R, L, NIGHT, FACE, HEAD, flow, knock,
             { x: 0.72, z: 0.95, yaw: AWAY + 0.75 },
             {
               p: [
-                [1.05, 1.6, 3.4],
-                [0.8, 1.58, 3.0],
+                [1.0, 1.05, 4.2],
+                [0.8, 1.08, 3.9],
               ],
               t: [
                 [-0.3, 1.42, -0.3],
@@ -1578,10 +1577,10 @@ export function surenMeets({ STANDS, AWAY, R, L, NIGHT, FACE, HEAD, flow, knock,
             },
             cam: {
               p: [
-                [0.5, 1.25, 5.6],
-                [0.3, 1.3, 5.0],
+                [0.6, 0.4, 5.4],
+                [0.4, 0.42, 5.0],
               ],
-              t: [0, 1.4, 0],
+              t: [0, 1.35, 0],
               ease: 'lin',
               fov: 34,
               fit: [0, 1.5, 0],
@@ -1591,60 +1590,60 @@ export function surenMeets({ STANDS, AWAY, R, L, NIGHT, FACE, HEAD, flow, knock,
           },
         ]),
       ],
-      // She likes you! She never likes anybody!
+      // Salkhi does not like that stick!
       boy: (x, m) =>
         flip(m, [
           {
             set: x.stage,
             hide: ['falcon', 'pony', 'fans'],
             cast: {
-              o: { id: 'salkhi', x: -0.9, z: -0.1, yaw: R - 0.45, do: 'idle', tt: 40, talks: true },
-              s: { ...S, x: 0.95, z: 0.35, yaw: L + 0.1, do: 'stand', gaze: [-0.2, 1.7, 0.1] },
+              o: { id: 'salkhi', x: -1.15, z: -0.3, yaw: R - 0.35, do: 'idle', tt: 40, talks: true },
+              s: { ...S, x: 1.75, z: 0.45, yaw: L, do: 'idle', tt: 30, gaze: 'o' },
             },
-            on: [[0.3, (s) => s.sfx('neigh', 0.35)]],
+            run(s) {
+              // up on her hind legs, away from the iron
+              if (s.u > 0.3 && !s.up)
+                ((s.up = 1), s.act('o', 'win'), (s.a.o.tt = 26), (s.a.o.rate = 1.2), s.sfx('neigh', 0.9), s.sfx('horse', 0.6));
+            },
             cam: {
               p: [
-                [1.0, 1.95, 3.9],
-                [0.6, 1.95, 3.4],
+                [0.95, 0.45, 5.4],
+                [0.8, 0.5, 5.2],
               ],
               t: [
-                [-0.45, 1.75, 0],
-                [-0.5, 1.8, 0],
+                [0.0, 1.45, 0],
+                [-0.05, 1.65, 0],
               ],
-              fov: 36,
-              hand: 0.3,
-              fit: ['o', 's'],
-              w: 1.25,
+              ease: 'out',
+              fov: 38,
+              hand: 0.5,
+              fit: [-0.2, 1.6, 0],
+              w: 1.5,
             },
           },
         ]),
-      // I need one hair from her mane. She may say no.
+      // Good. Nothing that runs has ever liked it.
       suren: (x, m) =>
         flip(m, [
           {
+            // along the iron, up to her eyes. She has not moved
             set: x.stage,
             hide: ['falcon', 'pony', 'fans'],
-            cast: {
-              o: { id: 'salkhi', x: -1.05, z: -0.35, yaw: R - 0.2, do: 'idle', tt: 80, talks: false },
-              s: { ...S, x: 0.72, z: 0.25, yaw: -0.95, do: 'stand', gaze: [-0.35, 1.65, 0.1], talks: true },
-            },
-            on: [
-              [0.25, (s) => s.over('s', give)],
-              // the hand stops, and waits for an answer
-              [0.62, (s) => s.gaze('s', [-0.25, 1.85, 0])],
-            ],
+            cast: { s: { ...S, x: 0.85, z: -0.4, yaw: L + 0.55, do: 'idle', tt: 60, gaze: [-1.4, 1.75, 1.4], talks: true } },
             cam: {
               p: [
-                [-0.55, 1.6, 3.3],
-                [-0.3, 1.6, 2.8],
+                [-0.75, 1.02, 2.3],
+                [-0.5, 1.1, 2.0],
               ],
               t: [
-                [0.3, 1.5, 0],
-                [0.36, 1.52, 0],
+                [0.45, 1.35, -0.3],
+                [0.55, 1.45, -0.35],
               ],
-              fov: 34,
-              fit: [0.4, 1.58, 0.1],
-              w: 0.72,
+              ease: 'push',
+              fov: [36, 31],
+              hand: 0.15,
+              fit: [0.55, 1.48, -0.3],
+              w: 0.6,
             },
           },
         ]),
@@ -1817,7 +1816,7 @@ export function surenMeets({ STANDS, AWAY, R, L, NIGHT, FACE, HEAD, flow, knock,
           },
         ]),
     },
-    // There is only one ninth banner. (And there stand two bare poles.)
+    // There is only one ninth banner. Let go of it. (And there stand two bare poles, iron against iron.)
     mirror: {
       suren: (x, m) =>
         flip(m, [
@@ -1825,16 +1824,40 @@ export function surenMeets({ STANDS, AWAY, R, L, NIGHT, FACE, HEAD, flow, knock,
             set: x.stage,
             hide: ['falcon', 'fans'],
             cast: {
-              o: { id: 'suren', x: -0.75, z: 0, yaw: R - 0.4, do: 'stand', gaze: 's', talks: false },
-              s: { id: 'suren', tint: x.tint, x: 0.75, z: 0, yaw: L + 0.4, do: 'stand', gaze: 'o', talks: true },
+              o: { id: 'suren', x: -1.3, z: -0.05, yaw: R, do: 'idle', tt: 20, gaze: 's', talks: false },
+              s: { id: 'suren', tint: x.tint, x: 1.3, z: 0.1, yaw: L, do: 'idle', tt: 100, gaze: 'o', talks: true },
+            },
+            build: (s) => s.sfx('wind', 0.3),
+            cam: {
+              p: [
+                [0.15, 0.55, 4.4],
+                [0.05, 0.6, 4.0],
+              ],
+              t: [0.02, 1.25, 0],
+              ease: 'lin',
+              fov: 36,
+              fit: [0.02, 1.3, 0],
+              w: 1.65,
+            },
+          },
+          {
+            // one sudden step nearer
+            at: 0.55,
+            set: x.stage,
+            hide: ['falcon', 'fans'],
+            cast: {
+              s: { id: 'suren', tint: x.tint, x: 0.5, z: -0.2, yaw: L + 0.6, do: 'idle', tt: 100, gaze: [-1.2, 1.65, 1.5], talks: true },
             },
             cam: {
-              p: (k, o) => o.set(0.1, 1.85 - 0.3 * span(k, 0.15, 0.65), 3.7 - 0.3 * k),
-              t: (k, o) => o.set(0.02, 1.8 - 0.42 * span(k, 0.15, 0.65), 0),
+              p: [
+                [-0.55, 1.3, 1.95],
+                [-0.5, 1.32, 1.8],
+              ],
+              t: [0.3, 1.52, -0.2],
               ease: 'lin',
-              fov: 34,
-              fit: (s) => [0.02, 1.8 - 0.35 * span(s.u, 0.15, 0.65), 0],
-              w: 1.05,
+              fov: 30,
+              fit: [0.3, 1.56, -0.15],
+              w: 0.42,
             },
           },
         ]),

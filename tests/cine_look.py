@@ -6,7 +6,7 @@ name,me,lang,size,per=sys.argv[1:6]; ids=sys.argv[6:]; w,h=map(int,size.split('x
 JS='''async([id,me,op,stage,mn])=>{const S=await import('./js/story.js'),C=await import('./js/scenes.js');const T=TT,G=T.G;
  G.p=[me,op];G.stage=stage;G.mode='story';G.S={me,met:['khuder','salkhi','nomin','tomor','tselmeg'].filter(c=>c!==me),got:[],flags:{boy:'yes'},ch:0};
  const L=S.allLines(),q=L.find(l=>l.id===id)||L.find(l=>l.id===id+'--'+me)||{id,who:'dolgor',en:'',mn:''};
- const x={me,op,tint:op==='mangas'&&stage!=='waste'?'#3a2f5c':null,stage,met:G.S.met,boy:true,n:1},w=/(-[a-z]+|^mirror)_([a-z]+)$/.exec(id)?.[2],cuts=w==='d'?C.staged(x).arrive:w?C.staged(x).speak(S.voice(op)===w?1:0):C.scene(id,x);
+ const x={me,op,tint:op==='mangas'&&stage!=='waste'?'#3a2f5c':null,stage,met:G.S.met,boy:true,n:1},w=/(-[a-z]+|^mirror)_([a-z]+)$/.exec(id)?.[2],cuts=w==='d'?C.staged(x).arrive:w?C.staged(x).speak(S.voice(op)===w?1:0):/^line_/.test(id)?(me===op&&C.staged(x).speak(1),C.staged(x).speak(0)):C.scene(id,x);
  T.view.stage.set(stage);const as=/saga_3_k0/.test(id)?['An old man','Нэгэн өвгөн']:null;
  T.play([{say:{id:q.id,who:q.who,text:[q.en,q.mn],as,side:S.voice(op)===q.who?1:0},cuts},{dur:9,cuts}],()=>{});return cuts.map(c=>c.at||0)}'''
 TO='''U=>{const c=TT.cut,L=c.v?.len||3;while(c.t/L<U-.001&&TT.cut===c&&c.i===0){const d=Math.min(1/24,Math.max(.002,(U-c.t/L)*L));TT.tickCut(d);TT.view.idleActors(d);TT.view.camera(d);TT.view.stage.update(d,0)}TT.view.render(1/60);return [TT.view.actors.map(a=>a.id).join(),TT.view.r.info.render.triangles]}'''
