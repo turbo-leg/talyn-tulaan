@@ -107,6 +107,7 @@ class Fighter {
       chase: 0,
       lunge: 0,
       lights: 0,
+      same: [null, 0], // the light blow that has landed last in this combo, and how many times in a row
       hold: 0,
       counted: 0,
     });
@@ -648,6 +649,7 @@ export class Fight {
     o.scale = 1;
     o.winds = 0;
     o.lights = 0;
+    o.same = [null, 0];
     this.other(o).juggle = 0;
   }
 
@@ -1089,8 +1091,11 @@ export class Fight {
     if (m.hold && !projectile && this.phase === 'fight') return this.seize(p, o, m.hold, sc, 'hook'); // it has the leg, and now all of him
     o.set('hit', o.iy < 0 && o.clip.match(/crouch|C$/) ? 'hitC' : m.hit === 'L' ? 'hitL' : 'hitH');
     if (RANK[A.move] === 1) p.lights++;
-    // long combos hold for less and less time, and a string of light blows soon stops holding at all
-    o.stun = Math.max(8, (m.hs ?? 18) + (counter ? 5 : 0) - Math.floor(Math.max(0, p.combo - 9) / 2) - 3 * Math.max(0, p.lights - 4));
+    p.same = p.same[0] === A.move ? [A.move, p.same[1] + 1] : [A.move, 1];
+    // long combos hold for less and less time, and a string of light blows soon stops holding at all;
+    // sooner still when it is the same one over and over
+    const tired = 3 * Math.max(0, p.lights - 4) + (RANK[A.move] === 1 ? 4 * Math.max(0, p.same[1] - 2) : 0);
+    o.stun = Math.max(8, (m.hs ?? 18) + (counter ? 5 : 0) - Math.floor(Math.max(0, p.combo - 9) / 2) - tired);
     o.kv = dir * (m.kb ?? 0.06);
     if (m.pull) o.kv = -dir * 0.14 * Math.max(0, Math.abs(o.x - p.x) - p.c.w - o.c.w - 0.35); // hauled in, to arm's length
   }
