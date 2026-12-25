@@ -22,7 +22,7 @@ function skill(lv) {
   };
 }
 /** Dolgor: slower to begin anything than others at the same level, quicker to see a habit and to answer it */
-const KNOWS = (k) => ({ idle: k.idle * 1.6 + 4, learn: k.learn * 1.3, combo: k.combo * 0.9, punish: Math.min(0.9, k.punish * 1.15) });
+const KNOWS = (k) => ({ idle: k.idle * 1.6 + 9, learn: k.learn * 1.3, combo: k.combo * 0.9, punish: Math.min(0.9, k.punish * 1.15) });
 // Characters. want: the gap they like to keep; the rest are weights.
 const STYLE = {
   khuder: { want: 0.5, press: 1.5, zone: 0.5, jump: 0.7, hold: 2.4, back: 0.3, dash: 1.1 },
@@ -167,6 +167,11 @@ export class AI {
     let t = 0;
     for (const m in this.seen) t = Math.max(t, this.share(m));
     return t;
+  }
+  /** somebody who presses buttons without a pause and never guards: 0 to 1. The cure is patience */
+  wild() {
+    const { block, open } = this.hab;
+    return this.k.learn * (this.style === STYLE.dolgor ? .35 : 1) * Math.max(0, Math.min(1, (this.sum - 6) / 3.5)) * Math.max(0, 1 - (4 * block) / (block + open + 0.5));
   }
   /** how much of what the other one does has to be blocked low, and how much standing */
   heights() {
@@ -387,7 +392,7 @@ export class AI {
   danger(F, p, o, z, gap) {
     if (this.lm && o.state === 'attack' && this.foe[o.move]) {
       const m = this.foe[o.move],
-        seen = z.key === this.key || (o.f > 5 && this.share(o.move) > 0.4); // what it expects, it sees sooner
+        seen = z.key === this.key || o.f > Math.max(5, this.k.delay * (1 - 1.8 * this.share(o.move))); // what it expects, it sees sooner
       if (seen && !m.shot && o.f < m.s + m.a && gap < m.far + m.adv + p.c.w + 0.35) return { t: 'hit', key: this.key, m, k: o.move };
       if (seen && m.shot && o.f < m.s + 1) return { t: 'shot', key: this.key, m, k: o.move, eta: 99 };
     }
@@ -452,7 +457,7 @@ export class AI {
           return go('s1');
         }
       }
-      if (!this.once('guard', d.key, Math.min(0.97, K.guard + 0.12 * often + (COST[d.k] ? 0.2 : 0)))) return null;
+      if (!this.once('guard', d.key, Math.min(0.97, K.guard + Math.max(0.12 * often, 0.3 * this.wild()) + (COST[d.k] ? 0.2 : 0)))) return null;
       this.q.length = 0;
       this.cover = Math.max(this.cover, 5);
       return this.block(X, o, z);
@@ -581,7 +586,7 @@ export class AI {
       if (t > 24 && gap > 1.6 && gap < 3.6 && p.st >= 4 && this.once('ride', this.key, K.punish * K.wind * 0.6)) return { wi: 1 };
       return null;
     }
-    if (!this.once('pun', this.key + o.state, Math.min(0.98, K.punish + 0.4 * this.share(o.move)))) return null;
+    if (!this.once('pun', this.key + o.state, Math.min(0.98, K.punish + Math.max(0.4 * this.share(o.move), 0.3 * this.wild())))) return null;
     this.q.length = 0;
     this.cover = 0;
     this.strung = 0;
@@ -675,7 +680,7 @@ export class AI {
     this.strung = 0;
     if (this.kit.s1.catch && this.r() < 0.55 && this.share('clk') < 0.3) return go('s1');
     const m = { khuder: 's2', mangas: 's3', nomin: 's2', tomor: 's2', tselmeg: 's2', dolgor: 's3' }[p.id];
-    if (m && this.r() < 0.6 && gap < this.kit[m].far + this.kit[m].adv) return go(m);
+    if (m && this.r() < (p.id === 'dolgor' && jabs > 0.65 ? 0.1 : 0.6) && gap < this.kit[m].far + this.kit[m].adv) return go(m);
     if (Math.abs(p.x) > this.F.wall - 1.2 && this.r() < 0.6) return null;
     this.plan({ n: 20 }, { n: 2, ...BTN[this.far(p, gap + 1)] });
     return X(-1, { dash: 1 });
@@ -729,6 +734,12 @@ export class AI {
     this.idle = gap > S.want + 0.6 ? (r < 0.55 ? X(1) : null) : r < 0.18 * S.back ? X(-1) : r > 0.8 ? { y: -1 } : null;
     gap += (this.r() - 0.5) * 2 * K.aim;
     if (this.waits(down, gap)) return {};
+    const wild = this.wild();
+    if (wild > 0 && !down && gap < 1.9 && this.r() < 0.45 * wild) {
+      this.wait = 0;
+      this.cover = 12 + this.r() * 12;
+      return {};
+    }
     // somebody is getting up, or is far away: a hole for them to stand in
     if (
       p.id === 'zairan' &&
@@ -845,7 +856,7 @@ export class AI {
         step: 0.9 * S.press + 0.5 * turtle,
         dash: 0.55 * S.dash + 0.4 * turtle,
         special: p.id === 'nomin' || p.id === 'tselmeg' ? 0.9 : 0.55,
-        jump: 0.4 * S.jump + 1.4 * holds,
+        jump: 0.4 * S.jump * (1 - 0.8 * wild) + 1.4 * holds,
         away: 0.35 * S.back * (wall ? 0.2 : 1) + (gap < 1.5 ? 2 : 0) * holds * (wall ? 0.2 : 1),
         guard: (0.5 * K.guard + 0.4 * learn * jabs) * (1 - 0.8 * holds),
         grab: p.id === 'khuder' && gap < 1.1 ? 0.9 + turtle : 0,
@@ -946,7 +957,7 @@ export class AI {
       special: 0.25 + (p.id === 'tomor' || p.id === 'nomin' ? 0.35 * jabs * (1 - turtle) : 0),
       guard: (0.9 * K.guard * (1 + jabs) + 0.25 * learn) * (1 - 0.8 * holds),
       away: (0.45 * S.back + 2 * holds) * (wall ? 0.25 : 1),
-      jump: 0.15 * S.jump + 1.5 * holds + (wall ? 0.3 : 0),
+      jump: (0.15 * S.jump + (wall ? 0.3 : 0)) * (1 - 0.8 * wild) + 1.5 * holds,
       rest: 1.8 * (1 - learn),
     };
     switch (this.pick(w)) {
