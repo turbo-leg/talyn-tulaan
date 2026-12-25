@@ -510,7 +510,7 @@ export const CHARS = {
           if (f === 10) {
             const s = Math.sign(o.x - p.x) || 1;
             let nx = o.x + s * 0.95;
-            if (Math.abs(nx) > WALLX) nx = o.x - s * 0.95;
+            if (Math.abs(nx) > F.wall - 0.1) nx = o.x - s * 0.95;
             p.x = nx;
             p.face = Math.sign(o.x - p.x) || 1;
           }
@@ -1063,9 +1063,211 @@ CINE.salkhi = {
     [144, 170],
   ],
 };
-const WALLX = 5.3;
 CHARS.boy = { name: ['Temüülen', 'Тэмүүлэн'], color: '#2f86d8', h: 1.22, walk: 0.05 };
-CHARS.dolgor = { name: ['Grandmother Dolgor', 'Долгор эмээ'], color: '#c9566f', h: 1.4 };
+/** She tells the story, and at the end of it she fights. Nobody can pick her: she is not in ORDER. d: what a move is, in words */
+CHARS.dolgor = {
+  name: ['Grandmother Dolgor', 'Долгор эмээ'],
+  title: ['The one who tells it', 'Үлгэрийг ярьдаг хүн'],
+  style: ['Ladle, shears, nine strands', 'Шанага, хайч, есөн хялгас'],
+  color: '#c9566f',
+  stage: 'home',
+  boss: 1,
+  hp: 1000,
+  w: 0.25,
+  h: 1.4,
+  walk: 0.022,
+  jump: 0.04,
+  dash: 0.108,
+  stats: [3, 5, 2],
+  stand: 'stance', // her clip `idle` is the one on the stool, for the cutscenes
+  line: ['I will tell you how it ends. You get tired. You sleep.', 'Яаж төгсдөгийг нь хэлж өгье. Чи ядарна. Тэгээд унтана.'],
+  win: ['Rest now. When I tell it, I will say that you won.', 'Одоо амар даа. Ярихдаа чамайг ялсан гэж хэлнэ.'],
+  lose: ['All right. All right. The tea is getting cold.', 'За, яах вэ. Боллоо. Цай хөрчихлөө.'],
+  fd: {
+    lp: [5, 3, 17],
+    clp: [5, 3, 17],
+    lk: [6, 3, 19],
+    clk: [6, 3, 18],
+    hp: [11, 5, 33],
+    hk: [13, 4, 37],
+    chp: [8, 6, 37],
+    chk: [10, 5, 35],
+    jp: [6, 9, 30],
+    jk: [7, 11, 31],
+  }, // startup, active, total frames
+  moves: {
+    lp: { d: ['The ladle, on the nose', 'Шанагаар хамар дээр нь'] },
+    clp: { box: [0.1, 1.05, 0.5, 1.1] },
+    lk: { d: ['A boot to the shin', 'Шилбэ рүү нь өшиглөнө'], box: [0.1, 0.95, 0.2, 0.9] },
+    hp: {
+      d: ['The strands, like a whip', 'Хялгасаар ташуурдана'],
+      dmg: 66,
+      box: [0.2, 1.75, 0.75, 1.5],
+      fx: 'hair',
+    },
+    hk: { d: ['His boots, by the laces', 'Ахынхаа гутлаар, үдээснээс нь бариад'], dmg: 82, box: [0.1, 1.3, 0.6, 1.6] },
+    chp: { d: ['The kettle, straight up', 'Данхаар доороос нь дээш'], box: [0, 0.95, 0.5, 2.2], fx: 'tea' },
+    chk: { box: [0.1, 1.55, 0, 0.45], fx: 'hair' },
+    jk: { d: ['She sits down on you', 'Дээр чинь суучихна'], box: [-0.1, 0.95, 0.1, 1.2] },
+    s1: {
+      name: ['Mind, It Is Hot', 'Халуун шүү, болгоомжтой'],
+      d: [
+        'A ladle of boiling tea. It leaves a puddle: do not stand in it.',
+        'Буцалсан цай шанагаар цацна. Шалбааг нь үлдэнэ, дээр нь бүү зогс.',
+      ],
+      tick: (f, p, o, F) => {
+        if (f === 16)
+          F.shoot(p, 'tea', {
+            solo: 's1',
+            x: p.x + p.face * 0.75,
+            y: 1.5,
+            vx: p.face * Math.max(0.03, Math.min(0.092, (near(o, p) - 0.75) / 37)),
+            vy: 0.05,
+            w: 0.2,
+            h: 0.2,
+            life: 60,
+            m: { dmg: 60, hs: 24, bs: 15, kb: 0.05, stop: 7, hit: 'H', fx: 'tea' },
+            think: (q, F) => {
+              q.vy -= 0.0045;
+              if (q.y > 0.14) return;
+              q.dead = true;
+              F.shoot(q.o, 'puddle', {
+                solo: 's1',
+                x: q.x,
+                y: 0.08,
+                w: 0.4,
+                h: 0.12,
+                life: 66,
+                m: { dmg: 26, hs: 20, bs: 12, kb: 0.07, stop: 5, hit: 'L', low: 1, fx: 'tea' },
+              });
+            },
+          });
+      },
+    },
+    s2: {
+      name: ['Come Here, Child', 'Наашаа ир, хүү минь'],
+      d: ['All nine strands go out, and you come back with them', 'Есөн хялгас гарч, чамайг дагуулаад буцна'],
+      dmg: 48,
+      box: [0.3, 2.5, 0.5, 1.45],
+      hs: 32,
+      bs: 14,
+      kb: 0.03,
+      pull: 1,
+      stop: 9,
+      hit: 'H',
+      heavy: 1,
+      fx: 'hair',
+    },
+    s3: {
+      name: ['The Shears of That Night', 'Тэр шөнийн хайч'],
+      d: ['Cuts one strand from your banner', 'Тугнаас чинь нэг хялгас таслана'],
+      dmg: 78,
+      box: [0, 1.12, 0.6, 1.6],
+      adv: [5, 9, 0.07],
+      hs: 25,
+      bs: 14,
+      kb: 0.08,
+      stop: 10,
+      hit: 'H',
+      heavy: 1,
+      cut: 1,
+      fx: 'slash',
+    },
+    sup1: {
+      name: ['Khuus, Khuus, Khuus', 'Хөөс, хөөс, хөөс'],
+      d: ['The song that puts camels to sleep. It is slow. Jump over it.', 'Ботго авахуулдаг дуу. Удаан явна. Дээгүүр нь үсэр.'],
+      tick: (f, p, o, F) => {
+        if (f === 24) {
+          F.ev('song', { p, x: p.x });
+          F.shoot(p, 'song', {
+            x: p.x + p.face * 0.6,
+            y: 0.58,
+            vx: p.face * 0.056,
+            w: 0.38,
+            h: 0.58,
+            life: 84,
+            hits: 4,
+            every: 12,
+            m: { dmg: 46, hs: 36, bs: 16, kb: 0.03, stop: 4, hit: 'L', sup: 1, fx: 'song' },
+          });
+        }
+      },
+    },
+    sup: {
+      name: ['The Wind I Kept', 'Гэртээ хорьсон салхи'],
+      d: ['She opens her hands, and it all goes round at once', 'Гараа нээхэд салхи бүхэлдээ нэг дор эргэлдэнэ'],
+      tick: (f, p, o, F) => {
+        if (f >= 44 && f <= 92 && (f - 44) % 8 === 0) {
+          const i = (f - 44) / 8;
+          F.shoot(p, 'gale', {
+            x: p.x - p.face * 0.5,
+            y: 0.95,
+            vx: p.face * 0.21,
+            w: 0.55,
+            h: 1,
+            n: i,
+            life: 46,
+            m: {
+              dmg: i === 6 ? 104 : 38,
+              hs: 30,
+              bs: 18,
+              kb: 0.07,
+              stop: 3,
+              hit: i % 2 ? 'H' : 'L',
+              sup: 1,
+              big: i === 6,
+              fx: 'song',
+              ...(i === 6 ? { launch: [0.09, 0.11] } : {}),
+            },
+          });
+        }
+      },
+    },
+    sup3: {
+      name: ['How It Ends', 'Яаж төгсдөг вэ гэхээр'],
+      d: ['She stops the fight and tells you the rest', 'Тулааныг зогсоогоод үлдсэнийг нь ярьж өгнө'],
+      cine: 1,
+      dmg: 60,
+      box: [0, 1.7, 0.3, 1.6],
+      adv: [6, 11, 0.06],
+      bs: 24,
+      kb: 0.1,
+      stop: 10,
+      heavy: 1,
+      sup: 1,
+      fx: 'hair',
+    },
+  },
+};
+/** you sit still, she talks, the wall shows it (js/dolgor.js), and then the ladle */
+CINE.dolgor = {
+  reach: 1.6,
+  fx: 'hair',
+  me: [
+    [0, 0, 0],
+    [170, 0, 0],
+    [190, 0.42, 0],
+    [240, 0.42, 0],
+  ],
+  vic: [
+    [0, 1.2, 0],
+    [20, 1.3, 0],
+    [201, 1.3, 0],
+    [214, 1.5, 0.12],
+    [224, 1.65, 0, 'i'],
+  ],
+  clips: [
+    [0, 'hitL'],
+    [18, 'crouch', 6, 0.5, 60],
+    [201, 'launch', 6],
+  ],
+  dmg: [
+    [1, 40],
+    [92, 60],
+    [140, 60],
+    [200, 250],
+  ],
+};
 /** Chinggis Khaan speaks in the story only: nobody plays or fights him */
 CHARS.khaan = { name: ['Chinggis Khaan', 'Чингис хаан'], color: '#d9b45b', h: 1.8 };
 export const ORDER = ['khuder', 'nomin', 'tomor', 'tselmeg', 'salkhi', 'mangas'];
@@ -1208,6 +1410,8 @@ export const T = {
   choose: ['What do you do?', 'Та яах вэ?'],
   yours: ['On your banner', 'Тугт чинь'],
   nothing: ['nothing yet', 'одоохондоо юу ч алга'],
+  giftsB: ['The banner remembers you', 'Туг чамайг санаж байна'],
+  nine9: ['All nine strands', 'Есөн хялгас бүгд'],
   bankEnd: ['Tell it again', 'Дахин ярих'],
   strands: ['Strands', 'Хялгас'],
   wind: ['Wind', 'Салхи'],

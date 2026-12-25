@@ -417,6 +417,41 @@ export const SYNTH = {
     });
     S.noise(t + 0.9, 0.35, 900, 400, 1, 0.25 * v, 'bandpass', o);
   },
+  step_rug(S, t, v, o) {
+    S.noise(t, 0.06, 420, 180, 0.8, 0.5 * v, 'lowpass', o);
+    thud(S, t, 0.05, 70, 0.3 * v, o);
+  },
+  splash(S, t, v, o) {
+    S.noise(t, 0.22, 900, 3200, 1.2, 0.5 * v, 'bandpass', o);
+    for (let i = 0; i < 6; i++) S.tone(t + 0.05 + R() * 0.2, 0.04, rnd(700, 1500), rnd(1500, 2600), 0.05 * v, 'sine', o);
+  },
+  hiss(S, t, v, o) {
+    S.noise(t, 0.1, 1400, 500, 0.8, 0.6 * v, 'bandpass', o);
+    S.noise(t + 0.04, 0.6, 6800, 4200, 0.7, 0.25 * v, 'highpass', o);
+  },
+  sip(S, t, v, o) {
+    S.noise(t, 0.32, 1500, 3600, 5, 0.5 * v, 'bandpass', o);
+    S.tone(t + 0.36, 0.05, 420, 260, 0.12 * v, 'sine', o);
+  },
+  knock(S, t, v, o) {
+    [0, 0.34, 0.68].forEach((d) => {
+      thud(S, t + d, 0.09, 150, 0.7 * v, o);
+      S.noise(t + d, 0.03, 900, 400, 1.6, 0.5 * v, 'bandpass', o);
+    });
+  },
+  khuus(S, t, v, o) {
+    // one low hummed note with a breath in front of it
+    S.noise(t, 0.12, 900, 500, 0.7, 0.18 * v, 'bandpass', o);
+    [196, 392, 588].forEach((f, i) => S.tone(t + 0.06, 0.62, f * 1.03, f * 0.97, (0.2 * v) / (1 + i * 1.6), i ? 'sine' : 'triangle', o));
+  },
+  hey_dolgor(S, t, v, o) {
+    throat(S, t, 0.16, 262, 0.34 * v, o, [640, 1250, 2700]);
+    S.noise(t, 0.1, 1900, 1200, 0.9, 0.22 * v, 'bandpass', o);
+  },
+  ow_dolgor(S, t, v, o) {
+    throat(S, t, 0.24, 230, 0.3 * v, o, [430, 820, 2300]);
+    S.noise(t + 0.12, 0.14, 1100, 600, 0.8, 0.12 * v, 'bandpass', o);
+  },
   ui_move(S, t, v, o) {
     S.noise(t, 0.018, 2300, 1500, 5, 0.5 * v, 'bandpass', o);
     S.tone(t, 0.035, 720, 640, 0.1 * v, 'triangle', o);

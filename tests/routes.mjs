@@ -67,7 +67,7 @@ export function route(me, op, seq, { mash = 0 } = {}) {
   }
   return { i, mx, d, hits: seq.filter((x) => x !== 'jump' && x !== 'wind').length };
 }
-for (const r of ROUTES) {
+for (const r of process.argv[1].endsWith('routes.mjs') ? ROUTES : []) {
   console.log(r.k);
   for (const me of ORDER)
     console.log(

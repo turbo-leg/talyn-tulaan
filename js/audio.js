@@ -164,7 +164,7 @@ export class Sound {
   }
   /** play an effect. v loudness, pan -1 to 1, late seconds */
   play(k, v = 1, pan = 0, late = 0) {
-    if (!this.x || !this.on || !k) return;
+    if (!this.x || !this.on || !k || (this.alone && /^(cheer|ooh)$/.test(k))) return;
     const x = this.x,
       t = x.currentTime + 0.002 + late;
     let o = this.fxb;

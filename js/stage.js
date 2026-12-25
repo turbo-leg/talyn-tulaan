@@ -1,12 +1,14 @@
 // Stages: sky, mountains, ground, grass, weather, and the Blender-made props, all driven by one palette per place.
 import * as THREE from 'three';
 import { toonify, toonUniforms } from './toon.js';
+import { GER, room } from './ger.js';
 const C = (h) => new THREE.Color(h),
   rnd = (s) => {
     let x = s;
     return () => (x = (x * 16807) % 2147483647) / 2147483647;
   };
 export const PAL = {
+  ger: GER, // the same home as the next line, made wide enough to fight in
   home: { home: 1, fog: ['#1c1210', 30, 80], key: ['#ffd2a0', 1.15], hemi: ['#d8a98a', '#3a2440', 0.95], sun: [0.3], rim: '#ff9a48' },
   naadam: {
     sky: ['#2f7fd0', '#7fc0ea', '#f6e7c4'],
@@ -145,6 +147,11 @@ export class Stage {
       R = rnd(id.length * 7919 + 13);
     this.keyOff = new THREE.Vector3(P.sun[0] < 0 ? -3.2 : 3.2, 7.5, 6);
     this.u = { mt: [] };
+    this.live = null;
+    if (P.room) {
+      room(this);
+      return this.look(null);
+    }
     if (P.home) {
       this.fans = [];
       this.sway = [];
@@ -549,6 +556,7 @@ export class Stage {
     this.flash.intensity *= Math.pow(0.0008, dt);
     this.hearth.intensity = this.lampI && this.lampI * (1 + (Math.sin(t * 9) + Math.sin(t * 23)) / 6);
     this.cheer = Math.max(0, this.cheer - dt);
+    this.live?.(t, dt);
     if (this.fans?.length && this.fr++ % 2 === 1) {
       const o = _o,
         c = Math.min(1, this.cheer * 1.5);

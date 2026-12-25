@@ -431,8 +431,8 @@ const drink = () => ({
 });
 /** nine strands pressed to her heart */
 const clasp = () => ({ aL: [-44, 0, -34], fL: [0, -98, 0], aR: [-44, 0, 34], fR: [0, 98, 0], nk: [10, 0, 0], hd: [6, 0, 0] });
-/** on one knee, with the clip she has for it if there is one */
-const KNEEL = (s, k = 'd') => s.a[k].fd.knee && s.cine.act(s.a[k], 'knee', 1);
+/** on one knee, as she went down in the fight */
+const KNEEL = (s, k = 'd') => s.cine.act(s.a[k], 'knee', 1);
 const HOME_NIGHT = { ...DARK_GER, key: ['#ffb066', 0.55], hemi: ['#8a6484', '#1e142a', 0.95], lamp: 3.2, lampAt: [0.05, 0.75, 0.3] };
 /** everybody she told the story about, except {me}: the ones who were met */
 const others = (x) => ['khuder', 'nomin', 'tomor', 'tselmeg', 'salkhi'].filter((c) => c !== x.me);
