@@ -32,6 +32,9 @@ Plain ES modules, no build step. three.js 0.187 comes from an importmap in `inde
 ## Models
 `blender/build.py <name>` (Python with `bpy`) builds a `.blend` and `glb_raw/<name>.glb`; `node blender/pack.mjs <root> <name>` packs it into `assets/<name>.json`, which is what the game loads. Animations are written as key poses in `blender/moves.py` and `blender/horse.py`; the gaits of the horse and their footfalls are in `blender/stride.py`. `assets/frames.json` holds clip lengths.
 
+## The ordinary people
+Ten people stand and sit behind the fights and in the story: `fan0` broad herder, `fan1` young woman, `fan2` grandmother, `fan3` old man, `fan4` young man, `fan5` girl, `fan6` small boy, `fan7` mother with a baby, `fan8` man with a khadag, `fan9` tall herder with a bowl. `blender/people.py` makes them (one row in `CAST` each; `python blender/people.py`, then `node blender/pack.mjs . people`), `js/people.js` moves them. They have no clips: a pose in `POSES` says where the two hands are, and the arms follow. In a scene, `s.prop('fan3', x, z, size, turn, { pose, sit, look, quiet, joy, dye })` or `people(s, list, o)`; `look` is a point or somebody in the cast. The crowd shouts with `stage.cheer` and feels `stage.jolt`. Check with `tests/people.py`: `cast`, `poses <id>`, `crowd <WxH>`, `cost`, `rules`.
+
 ## The victory of a new fighter
 The winner of a match makes one move, and on its accent the picture freezes into a poster. A new fighter needs one clip and one table entry:
 1. A clip `vic` in Blender, 1.6 to 3.2 seconds, in `blender/vic.py` or in the fighter's own module. The pose on the accent is the picture, so give it a clear outline. Let the clip run on 10 to 20 frames after the accent: cloth and hair must still be moving there.

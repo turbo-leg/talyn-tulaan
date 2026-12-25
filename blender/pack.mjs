@@ -31,14 +31,24 @@ for (const f of fs.readdirSync(root + '/glb_raw')) {
     const k = m.getExtras().kind;
     if (k && k !== 'none') m.setEmissiveFactor([0, 0, 0]).setEmissiveTexture(null);
   } // Blender's viewport look exports as a glow; the game has its own shader
+  const people = f === 'people.glb'; // small on purpose: whole-number corners, and a second UV map that says which bone a corner follows
   await d.transform(
-    prune(),
+    prune({ keepAttributes: people }),
     dedup(),
     weld(),
     resample({ tolerance: f === 'salkhi.glb' ? 8e-4 : 2e-4 }),
-    quantize({ pattern: /^(NORMAL|TEXCOORD|JOINTS|WEIGHTS|COLOR)/, quantizeNormal: 8, quantizeTexcoord: 12 }),
-    textureCompress({ encoder: sharp, targetFormat: 'webp', quality: 88, resize: f === 'props.glb' ? [1024, 1024] : [1536, 1536] }),
-    prune(),
+    quantize({
+      pattern: people ? /^(POSITION|NORMAL|TEXCOORD|COLOR)/ : /^(NORMAL|TEXCOORD|JOINTS|WEIGHTS|COLOR)/,
+      quantizeNormal: 8,
+      quantizeTexcoord: people ? 14 : 12,
+    }),
+    textureCompress({
+      encoder: sharp,
+      targetFormat: 'webp',
+      quality: people ? 82 : 88,
+      resize: people ? [2048, 3072] : f === 'props.glb' ? [1024, 1024] : [1536, 1536],
+    }),
+    prune({ keepAttributes: people }),
   );
   await io.write(`${root}/assets/${f}`, d); // the game loads the .json twin: same bytes as text, so any web host will serve it
   fs.writeFileSync(

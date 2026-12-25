@@ -8,7 +8,22 @@ export const toonUniforms = {
   rimDir: { value: new THREE.Vector3(-0.5, 0.55, -0.65).normalize() },
   shadowTint: { value: new THREE.Color('#5a4a9a') },
 };
-const KIND = { cloth: 0, skin: 1, metal: 2, plate: 2, hair: 3, fur: 4, leather: 5, horn: 5, wood: 5, hide: 6, rope: 0, none: 7, coat: 8 },
+const KIND = {
+    cloth: 0,
+    skin: 1,
+    metal: 2,
+    plate: 2,
+    hair: 3,
+    fur: 4,
+    leather: 5,
+    horn: 5,
+    wood: 5,
+    hide: 6,
+    rope: 0,
+    none: 7,
+    coat: 8,
+    people: 9,
+  },
   FOLD = { cloth: 1.55, skin: 1, metal: 0.55, plate: 0.9, hair: 1, fur: 1, leather: 0.9, horn: 1, wood: 1, hide: 1.15, rope: 1, coat: 1 };
 // Smear: vertices on the trailing side of a fast move are pulled back to where the body was a moment ago, like a drawn smear frame.
 const SMEAR_V = `
@@ -128,6 +143,12 @@ export function toonMaterial(src, local, smear) {
           outgoingLight += (base * .7 + .25) * (smoothstep(.90, .94, nh) * .22 + smoothstep(.965, .98, nh) * .28) + base * mask.b * .35;
         #elif KIND == 8 // horse coat: a satin sheen that runs along the muscle
           outgoingLight += base * (smoothstep(.74, .86, nh) * .30 + smoothstep(.93, .955, nh) * .42) + base * vec3(.30, .06, -.04) * smoothstep(-.12, .1, nl) * smoothstep(.42, .16, nl);
+        #elif KIND == 9 // the people of js/people.js: one material for everything, and the green of a corner says what it is
+          if (vColor.g < .125) outgoingLight += base * (smoothstep(.80, .90, nh) * .12 + smoothstep(.945, .965, nh) * .14) + (base * .7 + .08) * smoothstep(.55, .95, fr) * .20;
+          else if (vColor.g < .375) outgoingLight += base * vec3(.24, -.02, -.07) * smoothstep(-.12, .10, nl) * smoothstep(.42, .16, nl) + smoothstep(.965, .978, nh) * .05;
+          else if (vColor.g < .625) { float band = N.y * .8 + N.z * .35; outgoingLight += (base * 1.2 + vec3(.06, .055, .08)) * smoothstep(.62, .70, band) * smoothstep(.90, .80, band) * smoothstep(-.1, .3, nl); }
+          else if (vColor.g < .875) outgoingLight += base * smoothstep(.35, .9, fr) * .40;
+          else outgoingLight += (base * .6 + .4) * (smoothstep(.86, .90, nh) * .35 + smoothstep(.95, .97, nh) * .6);
         #elif KIND == 6 // the Mangas: cracked hide, cold wet light on every ridge
           outgoingLight += vec3(.42, .34, .62) * (smoothstep(.86, .92, nh) * .20 + smoothstep(.955, .97, nh) * .30) + vec3(.55, .14, .04) * smoothstep(.05, -.25, nl) * .10;
         #endif

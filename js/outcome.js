@@ -467,6 +467,14 @@ const TIPS = [
     ],
   ],
   [
+    'punished',
+    2,
+    (n) => [
+      `${n} times you were hit after your own blow had missed or been blocked. Swing the slow ones only when they will land.`,
+      `Цохилт чинь алдсан, хаагдсаны дараа ${n} удаа цээрлүүлсэн. Удаан цохилтыг гарцаагүй онох үедээ л гарга.`,
+    ],
+  ],
+  [
     'counter',
     3,
     (n) => [
@@ -596,6 +604,7 @@ export class Outcome {
       low: 0,
       over: 0,
       counter: 0,
+      punished: 0,
       shot: 0,
       winds: 0,
       sups: 0,
@@ -620,7 +629,7 @@ export class Outcome {
         if (m?.low) v.low++;
         else if (m?.over) v.over++;
         else if (Math.abs(e.p.x - e.o.x) > 2.2) v.shot++;
-        if (e.counter) v.counter++;
+        if (e.counter) e.counter === 'punish' ? v.punished++ : v.counter++;
       }
     }
     if (e.type === 'slam' && e.dmg && v) e.big ? v.grabbed++ : v.thrown++;
