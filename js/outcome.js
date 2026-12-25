@@ -519,8 +519,9 @@ export class Outcome {
     }
     return false;
   }
-  nav(k) {
-    return !!this.res && (this.res.step !== 'C' ? k !== 'esc' && this.press() : performance.now() < this.res.guard);
+  /** a gamepad in the menus: during the move and the poster its buttons are read in update(), and a stick that is still held says nothing */
+  nav() {
+    return !!this.res && (this.res.step !== 'C' || performance.now() < this.res.guard);
   }
 
   // ---- what happened, for the numbers and the advice
@@ -809,11 +810,8 @@ export class Outcome {
   // ---- the results
   /** w: who won (0 or 1). acts: the buttons, as sheet() takes them */
   finish(w, acts) {
-    const F = this.fight(),
-      { view, G } = this,
+    const { view, G } = this,
       [a, b] = [view.actors[w], view.actors[1 - w]],
-      clip = this.k?.clip || (this.stat[w].unt || this.come[w] ? 'win2' : 'win'),
-      down = F.p[1 - w].dead,
       hum = this.humans();
     if (hum === 1) {
       this.streak = w === 0 ? +this.store.get('streak', 0) + 1 : 0;
@@ -844,13 +842,13 @@ export class Outcome {
     if (step === 'poster' && !r.still) this.vic.jump();
     r.step = step;
     r.shown = 0;
-    this.el.classList.toggle('wait', false);
+    this.el.classList.remove('wait');
     if (step !== 'C') return;
     r.guard = performance.now() + 260;
     if (this.G.demo) return r.acts[0][1]();
     this.sheet(() => this.panel(), r.acts);
     document.querySelector('#over').classList.add('res');
-    this.vic.lift(document.querySelector('#sheet').offsetHeight);
+    this.vic.lift();
   }
   /** nothing moves any more, and nothing needs to be drawn */
   get still() {
@@ -871,9 +869,12 @@ export class Outcome {
     this.vic.update(dt);
     if (r.still && r.step === 'move') this.go('poster');
     if (navigator.getGamepads && r.step !== 'C') {
-      const on = [...navigator.getGamepads()].some((p) => p?.buttons.some((b) => b.pressed));
-      if (on && r.pad === false) this.press();
-      r.pad = on;
+      // only a button that was up a moment ago: not one still held down from the fight
+      const down = [...navigator.getGamepads()]
+        .flatMap((p) => (p ? p.buttons.map((b, i) => b.pressed && p.index * 32 + i + 1) : []))
+        .filter(Boolean);
+      if (r.pads && down.some((b) => !r.pads.includes(b))) this.press();
+      r.pads = down;
     }
     if (r.step !== 'poster') return;
     r.shown += dt;

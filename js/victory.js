@@ -82,7 +82,7 @@ export const VIC = {
       B.crater(v.r.x, 1.7, 16);
       B.clods(v.r.x, 40, 0, 1.7, 1.6);
       for (let i = 0; i < 9; i++) v.view.fx.stones(); // the stones are in the air when time stops
-      v.still(9);
+      v.hang(9);
     },
     keep: (v) => [v.view.fx.rock],
     look: { ink: '#170c10', rim: '#ffe9c0', light: [0.75, 0.65], rimW: 0.011, hemiI: 0.45, front: 1.8, keyI: 3.6 },
@@ -247,7 +247,7 @@ export const VIC = {
   },
 };
 const BASE = {
-  clip: 'win',
+  at: 0,
   turn: 0,
   wind: 0.7,
   foe: [-2, -1.6],
@@ -982,19 +982,22 @@ export class Victory {
     let late;
     addEventListener('resize', () => {
       clearTimeout(late);
-      late = setTimeout(() => this.r?.still && this.print(), 120);
+      late = setTimeout(() => {
+        if (!this.r?.still) return;
+        this.print();
+        if (this.r.step === 'C') this.lift();
+      }, 120);
     });
   }
   /** r: the Outcome's results, with the actors a and b */
   begin(r) {
     const { view } = this,
-      e = VIC[r.a.id],
-      own = e && r.a.fd[e.clip || 'vic'],
-      q = (this.q = { ...BASE, ...(own ? e : { ...e, clip: 'win', shots: BASE.shots, at: undefined }) });
+      e = VIC[r.a.id] || {},
+      fd = r.a.fd,
+      q = (this.q = { ...BASE, ...e, clip: e.clip || 'vic' });
+    if (!fd[q.clip]) Object.assign(q, { clip: 'win', shots: BASE.shots, at: 0, act: null, live: null }); // no clip of their own yet
+    q.at ||= fd[q.clip].h ?? fd[q.clip].n - 1;
     this.r = r;
-    q.clip ||= 'vic';
-    q.at ??= r.a.fd[q.clip].h ?? r.a.fd[q.clip].n - 1;
-    if (own && !e.clip) q.clip = 'vic';
     Object.assign(r, { f: -1, still: false, acc: 0, t: 0, shot: null });
     const F = this.o.fight(),
       l = F.p[1 - r.w],
@@ -1021,16 +1024,17 @@ export class Victory {
     m.setTargetAtTime(0, t + Math.max(0, s - 0.9), 0.16);
     a.setTargetAtTime(0.02, t + Math.max(0, s - 1.1), 0.25);
   }
-  loud() {
+  /** and comes back: slowly behind the poster, at once when the player goes on */
+  loud(now) {
     const { snd } = this.o,
       t = snd.x?.currentTime;
     if (t === undefined) return;
     for (const [g, v] of [
-      [snd.mus.gain, 0.26],
+      [snd.mus.gain, now ? 0.34 : 0.24],
       [snd.amb.gain, 0.8],
     ]) {
       g.cancelScheduledValues(t);
-      g.setTargetAtTime(v, t + 0.9, 0.7);
+      g.setTargetAtTime(v, now ? t : t + 0.9, now ? 0.1 : 0.7);
     }
   }
   /** one sixtieth of a second */
@@ -1056,7 +1060,19 @@ export class Victory {
     b.physics(0.5);
     b.look.flash.value = b.look.smear.value = 0;
     b.express(r.down ? 'pain' : null);
+    for (const [c, glad] of [
+      [view.fan, r.w === 0],
+      [b.boy, false],
+    ])
+      if (c) {
+        c.play(glad ? 'cheer' : 'sit', (c.tt = (c.tt || 0) + 1), 8);
+        c.physics(0.5);
+        c.express(glad ? 'shout' : null);
+      }
+
     q.live?.(this, f);
+    this.o.beat(a, q.clip, f);
+
     for (const [n, s, v, fx] of q.beats) if (n === f) this.o.beatFx(a, s, v, fx);
     view.runGuests();
     if (view.stage.fires?.length) view.burnFires();
@@ -1109,7 +1125,7 @@ export class Victory {
     }
     r.t += dt;
     const el = this.poster.el,
-      kind = r.calm ? '' : r.t < 0.034 ? 'i1' : r.t < 0.067 ? 'i2' : 'k';
+      kind = r.calm ? '' : r.t < 0.02 ? 'i1' : r.t < 0.045 ? 'i2' : 'k';
     if (r.calm) el.style.opacity = ease(r.t / 0.6);
     if (r.kind !== kind) {
       r.kind = kind;
@@ -1119,7 +1135,11 @@ export class Victory {
       r.read = 1;
       this.say.classList.add('on');
     }
-    if (!r.spoke && r.t > 0.75) {
+    if (!r.cheer && r.t > 0.7) {
+      r.cheer = 1;
+      if (!r.lost) this.o.snd.play('cheer', 0.6);
+    }
+    if (!r.spoke && r.t > 1) {
       r.spoke = 1;
       const o = this.o,
         id = r.a.id;
@@ -1147,6 +1167,7 @@ export class Victory {
     if (this.jobs) while (!this.jobs.next().done);
     this.jobs = null;
     this.print(true);
+    if (r.calm) this.view.render(1e-6); // the poster grows out of the living picture
     this.poster.el.style.opacity = r.calm ? 0 : '';
     this.poster.el.className = 'vp on' + (r.calm ? '' : ' i1');
     this.words();
@@ -1164,7 +1185,7 @@ export class Victory {
     st.hemi.intensity = st.hemiI * k;
   }
   /** a few steps in which only things in the air move: they hang there when time stops */
-  still(n) {
+  hang(n) {
     while (n--) this.view.fx.update();
   }
   *paint() {
@@ -1224,9 +1245,10 @@ export class Victory {
     if (who !== id) s.textContent = o.tx(o.CHARS[who].name);
     else s.remove();
   }
-  /** the results are h pixels high: the words make room for them */
-  lift(h) {
-    const b = this.say.getBoundingClientRect().bottom;
+  /** the results have come up from below: the words make room for them */
+  lift() {
+    const h = document.querySelector('#sheet').offsetHeight,
+      b = this.say.getBoundingClientRect().bottom;
     this.o.el.style.setProperty('--up', Math.max(0, Math.round(b - (innerHeight - h - 14))) + 'px');
   }
   stop() {
@@ -1240,6 +1262,6 @@ export class Victory {
     this.say.className = 'vt';
     this.say.textContent = '';
     this.poster.clear();
-    this.loud();
+    this.loud(true);
   }
 }
