@@ -2,7 +2,7 @@
 // 1. the players of S, against everybody. 2. every single move of every fighter, repeated, standing still and walking in.
 // node tests/strategies.mjs [rounds per pair] [one strategy, "moves", or "clk,lp" for some moves only] [one level]
 // Below 4 rounds the moves are only sampled: one round against three of the nine. `node tests/strategies.mjs 12 moves Normal` is the
-// real measurement (about ten minutes), and it also lists the opponents who are beaten too easily.
+// real measurement (about three minutes), and it also lists the opponents who are beaten too easily.
 import fs from 'fs';
 import { Fight } from '../js/sim.js';
 import { AI } from '../js/ai.js';

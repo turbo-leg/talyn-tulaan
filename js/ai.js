@@ -776,11 +776,13 @@ export class AI {
       this.wait = 0;
       const a = this.pick({
         guard: 1,
+        hands: kit.s1.catch && !tm.low && !tm.hot && !tm.ghost ? 2 : 0, // open hands were made for this
         hold: gap < kit.throw.far ? 0.5 * S.hold * (1 - turtle) : 0,
         out: wall ? 0.1 : 0.45,
         in: tm.over || tm.s < 10 ? 0 : gap > 0.9 ? 0.5 * S.press : 0,
       });
       if (a === 'hold') return go('throw');
+      if (a === 'hands') return go('s1');
       if (a === 'out') {
         this.plan({ n: 1, dash: 1, dir: -1 }, { n: 26, dir: -1 });
         return {};
