@@ -21,12 +21,12 @@ if __name__=='__main__':
             lang,size=(A+['en','1280x720'][len(A):])[:2]; W,H=map(int,size.split('x')); ids=A[2:] or IDS; br,pg=game(p,W,H); pg.on('pageerror',lambda e:errs.append(str(e))); pg.evaluate(JS); ims=[]
             if lang=='mn': pg.evaluate("document.querySelector('#lang').onclick()")
             for i,a in enumerate(ids):
-                begin(pg,a,FOE.get(a,'nomin'),PLACE[a],i%2); print(a,'poster in %d ms'%poster(pg)); im=grab(pg); im.save(f'{OUT}vic_{a}_{lang}_{size}.jpg',quality=92); ims.append(im)
+                begin(pg,a,FOE.get(a,'nomin'),PLACE[a],i%2,',perfect:1' if i in(1,2) else ''); print(a,'poster in %d ms'%poster(pg)); im=grab(pg); im.save(f'{OUT}vic_{a}_{lang}_{size}.jpg',quality=92); ims.append(im)
                 box=pg.evaluate("()=>{const q=document.querySelector('.vt'),r=[...q.children].map(e=>e.getBoundingClientRect()),b=q.getBoundingClientRect();return [b.left>=0,b.top>=0,b.right<=innerWidth,b.bottom<=innerHeight+1,q.scrollWidth<=q.clientWidth+1]}")
                 if not all(box): bad.append((a,box))
                 pg.evaluate("TT.out.go('C')"); pg.wait_for_timeout(420); ims.append(grab(pg))
-                r=pg.evaluate("()=>{const s=document.querySelector('#sheet').getBoundingClientRect(),v=document.querySelector('.vt').getBoundingClientRect(),q=document.querySelector('#sheet');return [v.bottom<=s.top+1,s.bottom<=innerHeight+1,q.scrollWidth<=q.clientWidth+1,q.scrollHeight<=q.clientHeight+1,s.height]}")
-                if not all(r[:4]): bad.append((a,'strip',r))
+                r=pg.evaluate("()=>{const s=document.querySelector('#sheet').getBoundingClientRect(),v=document.querySelector('.vt').getBoundingClientRect(),q=document.querySelector('#sheet');return [v.bottom<=s.top+1,s.bottom<=innerHeight+1,q.scrollWidth<=q.clientWidth+1,q.scrollHeight<=q.clientHeight+1,s.height,Math.min(999,document.querySelector('.res .why')?.offsetWidth??999)]}")
+                if not all(r[:4]) or r[5]<150 or r[4]>.36*H: bad.append((a,'strip',r))
                 leave(pg)
             k=.5 if W>H else .6; ims=[i.resize((int(W*k),int(H*k))) for i in ims]; grid(ims,4 if W>H else 8,f'{OUT}vic_posters_{lang}_{size}.jpg')
         if what=='move':
@@ -39,10 +39,10 @@ if __name__=='__main__':
             print(cls); bad+=[c for c in cls if 'i1' in c or 'i2' in c or ' k' in c]; grid(ims,4,OUT+'vic_calm.jpg')
         if what=='press':
             br,pg=game(p,480,270); pg.on('pageerror',lambda e:errs.append(str(e))); pg.evaluate(JS); st=lambda:pg.evaluate("[TT.G.screen,TT.out.res?.step||'',!!TT.out.res?.still,document.querySelector('#over').classList.contains('on')]"); ck=lambda n,ok:(print('ok  ' if ok else 'BAD ',n,st()),ok or bad.append(n))
-            left=lambda:pg.evaluate("()=>{const V=TT.view;TT.title();return [V.scene.children.length,V.cam.fov,[...document.querySelectorAll('.vp canvas')].map(c=>c.width).join(),document.querySelector('.vp').className,document.querySelector('.vt').textContent,TT.out.el.style.getPropertyValue('--up'),V.r.getContext().canvas.width,V.brute.lots.map(l=>l.used).join(),V.aim]}")
+            left=lambda:pg.evaluate("()=>{const V=TT.view;TT.title();V.camera(1/60);return [V.scene.children.length,V.cam.fov,[...document.querySelectorAll('.vp canvas')].map(c=>c.width).join(),document.querySelector('.vp').className,document.querySelector('.vt').textContent,TT.out.el.style.getPropertyValue('--up'),V.r.getContext().canvas.width,V.brute.lots.map(l=>l.used).join(),V.aim]}")
             pg.evaluate("TT.title()"); clean=left(); real="()=>{TT.G.auto=0}"; stop="()=>{TT.G.auto=1}"
             for a in IDS:
-                begin(pg,a,FOE.get(a,'nomin'),PLACE[a]); poster(pg); pg.evaluate("TT.out.go('C')"); l=left(); ck('nothing left after '+a,l==clean) or print('   ',l,clean)
+                begin(pg,a,FOE.get(a,'nomin'),PLACE[a]); poster(pg); pg.evaluate("TT.out.go('C')"); l=left(); ck('nothing left after '+a,l==clean); l==clean or print('   ',l,clean)
             begin(pg,'tomor','nomin','naadam'); pg.evaluate(real); ck('the move runs',st()[1]=='move')
             pg.evaluate("dispatchEvent(new KeyboardEvent('keydown',{code:'KeyU',repeat:true}))"); ck('a held key does nothing',st()[1]=='move')
             pg.keyboard.press('KeyU'); ck('one press: poster',st()[1]=='poster'); pg.wait_for_timeout(700); ck('it stays',st()[1]=='poster'); pg.keyboard.press('KeyU'); pg.wait_for_timeout(350); ck('second press: results',st()[1:]==['C',True,True])

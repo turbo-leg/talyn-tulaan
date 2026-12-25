@@ -35,7 +35,7 @@ export const VIC = {
       [52, { T: [-0.2, 1.36, 0], A: -22, E: 3, w: 1.35, h: 1.2 }, { T: [-0.12, 1.26, 0], A: -14, h: 1.08 }],
       [
         104,
-        { T: [0.05, 1.0, 0], A: 2, E: -9, w: 1.7, h: 1.75, fov: 36, sx: 0.2, roll: 2, tall: { w: 1.25, ty: 0.07 } },
+        { T: [0.05, 1.0, 0], A: 2, E: -9, w: 1.7, h: 1.75, fov: 36, sx: 0.2, roll: 2, tall: { w: 1.25, ty: -0.015 } },
         { h: 1.62, roll: 5, tall: { w: 1.1 } },
       ],
     ],
@@ -81,8 +81,15 @@ export const VIC = {
       const B = v.view.brute;
       B.crater(v.r.x, 1.7, 16);
       B.clods(v.r.x, 40, 0, 1.7, 1.6);
+      const no = () => {
+        // none of them flies through the words
+        for (const q of v.view.fx.rocks) if (q.life > 0 && _a.set(q.x, q.y, q.z).project(v.view.cam).x < 0.05 && _a.y < -0.1) q.life = 0;
+      };
       for (let i = 0; i < 9; i++) v.view.fx.stones(); // the stones are in the air when time stops
+      no();
       v.hang(9);
+      no();
+      v.view.fx.stones();
     },
     keep: (v) => [v.view.fx.rock],
     look: { ink: '#170c10', rim: '#ffe9c0', light: [0.75, 0.65], rimW: 0.011, hemiI: 0.45, front: 1.8, keyI: 3.6 },
@@ -245,7 +252,7 @@ export const VIC = {
       [54, { T: [0.15, 0.98, 0], A: -8, E: -5, w: 2.4, h: 2.3 }, { h: 2.15, A: -2 }],
       [
         92,
-        { T: [0, 1.15, 0], A: -6, E: -10, w: 1.7, h: 1.85, fov: 36, sx: 0.2, roll: 2, tall: { w: 1.3, ty: 0.03 } },
+        { T: [0, 1.12, 0], A: -8, E: 0, w: 1.7, h: 1.8, fov: 36, sx: 0.2, roll: 2, tall: { w: 1.3, ty: 0.0 } },
         { h: 1.62, roll: 4, tall: { w: 1.15 } },
         'in',
       ],
@@ -329,15 +336,20 @@ const inCut = (k, fn, out) => {
 /** the name: huge, slanted, behind the figure; printed twice, a little out of place, as on cheap paper */
 function title(k, o = {}) {
   const { W, H, tall, pal, r } = k,
-    N = tall ? { x: 0.04, y: 0.265, w: 0.92, h: 0.2, ...o.tall } : { x: 0.045, y: 0.61, w: 0.86, h: 0.47, ...o.wide },
+    N = tall
+      ? { x: 0.04, y: 0.265, w: 0.92, h: 0.2, ...o.tall }
+      : { x: 0.045, y: innerHeight < 520 ? 0.57 : 0.61, w: 0.86, h: 0.47, ...o.wide },
     c = document.createElement('canvas'),
     x = c.getContext('2d');
   c.width = W;
   c.height = H;
-  const q = fit(x, k.name, N.w * W, N.h * H);
+  let q = fit(x, k.name, N.w * W, N.h * H);
+  // a last letter that would disappear behind the figure (from hide[0] to hide[1]) is brought out in front of it
+  const last = N.x + q.w / W;
+  if (!tall && o.hide && last > o.hide[0] && last < o.hide[1]) q = fit(x, k.name, (o.hide[0] - N.x) * W, N.h * H);
   const put = (dx, dy, col) => {
     x.setTransform(1, 0, 0, 1, 0, 0);
-    x.translate(N.x * W + dx, N.y * H + dy);
+    x.translate(N.x * W + dx, N.y * H - q.d * 0.8 + dy);
     x.rotate(lean(k));
     word(x, k.name, q.size, col);
   };
@@ -370,7 +382,7 @@ function title(k, o = {}) {
   }
 }
 /** where the line of light goes: height at the part q of the width */
-const cutLine = (k, q) => k.H * (k.tall ? 0.2 : 0.425) + (q - 0.5) * k.W * lean(k);
+const cutLine = (k, q) => k.H * (k.tall ? 0.178 : 0.425) + (q - 0.5) * k.W * lean(k);
 function* tomorBack(k) {
   const { x, W, H, u, r, pal, tall } = k;
   halves(k, pal.A, pal.B, 0.56, 0.36);
@@ -397,7 +409,7 @@ function* tomorBack(k) {
   yield;
   edge(k, pal.C, tall ? 5 : 9);
   yield;
-  title(k, { slice: (q) => cutLine(k, q) });
+  title(k, { slice: (q) => cutLine(k, q), hide: [0.62, 0.86] });
 }
 function tomorFore(k) {
   const { f: x, W, H, u, r, pal } = k;
@@ -477,7 +489,7 @@ function khuderFore(k) {
     const a = r() * 6.28,
       q = u * (0.7 + r() ** 3 * 4.5),
       X = r() * W,
-      Y = H * (0.3 + 0.65 * r());
+      Y = H * (tall ? 0.25 + 0.36 * r() : 0.3 + 0.65 * r());
     if (Math.abs(X - cx) < u * 26 && Y < H * 0.75) continue; // not over him
     poly(
       x,
@@ -515,11 +527,11 @@ function* nominBack(k) {
   yield;
   edge(k, pal.C, tall ? 5 : 8);
   yield;
-  title(k);
+  title(k, { hide: [0.62, 0.82] });
 }
 function nominFore(k) {
   const { f: x, W, H, u, r, pal, tall } = k,
-    X = W * (tall ? 0.86 : 0.945);
+    X = W * (tall ? 0.93 : 0.945);
   // the arrow, too large and too near
   const g = x.createLinearGradient(0, 0, 0, H * 0.6);
   g.addColorStop(0, pal.C + '00');
@@ -541,9 +553,9 @@ function nominFore(k) {
   });
   // two feathers that hang in the air
   for (const [a, b, t, s] of [
-    [0.56, 0.2, 0.7, 7],
-    [0.5, 0.78, -0.5, 5],
-    [0.88, 0.62, 2.2, 5],
+    [tall ? 0.12 : 0.56, tall ? 0.62 : 0.2, 0.7, tall ? 4 : 7],
+    [tall ? 0.2 : 0.5, tall ? 0.8 : 0.78, -0.5, tall ? 3 : 5],
+    [tall ? 0.8 : 0.88, tall ? 0.86 : 0.62, 2.2, tall ? 3 : 5],
   ])
     set(x, W * a, H * (tall ? b * 0.6 : b), t, (x) => {
       x.fillStyle = pal.P;
@@ -715,8 +727,8 @@ function* erkhemBack(k) {
   const { x, W, H, u, r, pal, tall } = k;
   halves(k, pal.A, pal.B, 0.54, 0.34);
   // the clap goes out over the field
-  const cx = W * (tall ? 0.42 : 0.6),
-    cy = H * (tall ? 0.38 : 0.52);
+  const cx = W * (tall ? 0.43 : 0.62),
+    cy = H * (tall ? 0.33 : 0.34);
   inCut(
     k,
     (x) => {
@@ -756,12 +768,12 @@ function* erkhemBack(k) {
   yield;
   edge(k, pal.C, tall ? 5 : 8);
   yield;
-  title(k);
+  title(k, { hide: [0.635, 0.9] });
 }
 function erkhemFore(k) {
   const { f: x, W, H, u, r, pal, tall } = k,
-    cx = W * (tall ? 0.42 : 0.6),
-    cy = H * (tall ? 0.38 : 0.52);
+    cx = W * (tall ? 0.43 : 0.62),
+    cy = H * (tall ? 0.33 : 0.34);
   // short strokes away from the palms
   for (let i = 0; i < 11; i++) {
     const a = Math.PI * (0.78 + (i / 10) * 0.62) + (r() - 0.5) * 0.08,
@@ -787,7 +799,7 @@ function* surenBack(k) {
     if (i % 3 === 2) yield;
   }
   edge(k, pal.C, tall ? 4 : 6);
-  title(k);
+  title(k, { hide: [0.545, 0.8] });
 }
 function* baseBack(k) {
   const { x, W, H, u, pal, tall } = k;
@@ -1056,11 +1068,11 @@ export const CSS = `#win{cursor:pointer;overflow:hidden}
 .vp.i1{background:var(--vp)}.vp.i1 canvas:not(:nth-child(2)),.vp.i2 canvas:not(:nth-child(2)){visibility:hidden}.vp.i1 canvas{filter:brightness(0)}
 .vp.i2{background:#0b0709}.vp.i2 canvas{filter:brightness(0) invert(1)}
 .vt{position:absolute;display:none;left:4.6vw;bottom:calc(var(--low) + 3vh);width:min(38vw,680px);color:var(--vp);--low:104px;translate:0 calc(-1*var(--up,0px));transition:translate .26s cubic-bezier(.2,.9,.3,1)}.vt.on{display:block}
-.vt b{display:block;font:800 clamp(14px,2.3vh,19px)/1.2 var(--txt);letter-spacing:.02em;color:var(--va);margin-bottom:.35em}
+.vt div{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-bottom:.35em}.vt b{font:800 clamp(14px,2.3vh,19px)/1.2 var(--txt);letter-spacing:.02em;color:var(--va)}
 .vt p{margin:0;font-weight:800;font-size:clamp(17px,4vh,38px);line-height:1.2;text-wrap:balance}.vt p.short{font-size:clamp(20px,5.2vh,50px);line-height:1.08}.vt small{display:block;font-size:clamp(13px,2vh,17px);font-weight:600;margin-top:.3em;opacity:.85}
-.vt .mk{display:flex;gap:8px;margin-bottom:.8em}.vt .mk:empty{display:none}.vt .mk i{font:italic 900 clamp(18px,3vh,26px)/1 var(--big);background:var(--vc);color:var(--vp);padding:.2em .55em .26em;transform:rotate(-3deg)}
+.vt i{font:italic 900 clamp(16px,3.2vh,28px)/1 var(--big);background:var(--vc);color:var(--vp);padding:.16em .5em .22em;transform:rotate(-3deg)}
 @media(max-height:520px){.vt{--low:70px;width:36vw}}
-@media(max-aspect-ratio:1/1){.vt{--low:0px;left:5vw;width:88vw}.vp canvas:nth-child(3){translate:0 calc(-1*var(--up,0px));transition:translate .26s cubic-bezier(.2,.9,.3,1)}}`;
+@media(max-aspect-ratio:1/1){.vt{--low:0px;left:5vw;width:88vw}.vt.read{opacity:0;transition:opacity .2s}}`;
 /** the move, the freeze and the poster. o is the Outcome: it has the view, the sounds, the texts and the fight */
 export class Victory {
   constructor(o) {
@@ -1252,6 +1264,7 @@ export class Victory {
     r.t = 0;
     r.calm = this.view.amp < 1;
     r.kind = null;
+    this.view.camera(1 / 60);
     q.halt?.(this);
     r.a.trail.pts.length = 0;
     r.a.trail.update();
@@ -1329,9 +1342,10 @@ export class Victory {
     h.setProperty('--vb', p.B);
     h.setProperty('--vc', p.C);
     h.setProperty('--vp', p.P);
-    this.say.innerHTML = '<div class="mk"></div><b></b><p></p><small></small>';
-    const [m, b, t, s] = this.say.children;
-    for (const q of mk) m.append(Object.assign(document.createElement('i'), { textContent: q }));
+    this.say.innerHTML = '<div><b></b></div><p></p><small></small>';
+    const [m, t, s] = this.say.children,
+      b = m.firstChild;
+    for (const q of mk) b.before(Object.assign(document.createElement('i'), { textContent: q }));
     b.textContent = o.tx(C.title);
     t.textContent = o.tx(C.win);
     t.className = t.textContent.length < 44 ? 'short' : '';
@@ -1340,6 +1354,7 @@ export class Victory {
   }
   /** the results have come up from below: the words make room for them */
   lift() {
+    if (innerHeight > innerWidth) return void this.say.classList.add('read'); // on a tall screen the strip takes their place
     const h = document.querySelector('#sheet').offsetHeight,
       b = this.say.getBoundingClientRect().bottom;
     this.o.el.style.setProperty('--up', Math.max(0, Math.round(b - (innerHeight - h - 14))) + 'px');

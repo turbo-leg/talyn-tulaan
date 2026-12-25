@@ -380,8 +380,6 @@ const LAST = {
 };
 const TAN = Math.tan((15 * Math.PI) / 180);
 const W = {
-  untouched: ['Untouched', 'Цэвэр ялалт'],
-  comeback: ['Turned the tide', 'Эргэлт хийв'],
   streak: ['wins in a row', 'дараалсан ялалт'],
   combo: ['Longest combo', 'Хамгийн урт холбоо'],
   dmg: ['Damage', 'Хохирол'],
@@ -483,8 +481,7 @@ const CSS =
 .res .bdg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}.res .bdg b{background:var(--gold);color:var(--ink);font:italic 900 20px/1 var(--big);padding:4px 11px 5px;transform:skewX(-12deg);white-space:nowrap}
 .res .sts{flex:none;display:grid;grid-template-columns:repeat(4,auto);gap:0 clamp(12px,1.8vw,26px);text-align:center;align-items:end}.res .sts span{font-size:14px;font-weight:600;opacity:.85;line-height:1.2}.res .sts b{font:italic 900 27px/1.05 var(--big);white-space:nowrap}.res .sts b i{color:var(--gold)}.res .sts b em{opacity:.45;font-size:.8em;margin:0 .18em}
 .res .why{flex:1 1 200px;max-width:460px;font-size:15px;line-height:1.3}.res .why q{display:block;font-weight:800;font-size:17px;quotes:none}.res .why span{opacity:.9}.res .why span b{color:var(--gold)}
-@media(max-height:520px){#over.res #sheet{padding-block:8px max(8px,env(safe-area-inset-bottom));gap:8px 16px}.res .sts b{font-size:21px}.res .sts span{font-size:12.5px}.res .why{font-size:12.5px;line-height:1.2}.res .why q{font-size:14px}#over.res .btn{padding:6px 12px;min-height:40px}.res .bdg b{font-size:16px}}
-@media(max-width:1000px) and (min-aspect-ratio:1/1){.res .why span{display:none}}
+@media(max-height:520px){#over.res #sheet{flex-wrap:wrap;padding-block:7px max(8px,env(safe-area-inset-bottom));gap:5px 14px}.res .sts{column-gap:12px}.res .sts b{font-size:20px}.res .sts span{font-size:12px}.res .why{order:-1;flex:1 0 100%;max-width:none;display:flex;align-items:center;gap:10px}.res .why span{display:none}.res .why q{font-size:14.5px;line-height:1.15}.res .bdg{margin:0}#over.res .btn{padding:5px 12px;min-height:40px}.res .bdg b{font-size:15px;padding:2px 9px 3px}}
 @media(max-aspect-ratio:1/1){#over.res #sheet{flex-direction:column;align-items:stretch;gap:10px;padding:12px 5vw max(14px,env(safe-area-inset-bottom))}.res .sts{justify-content:space-between}.res .why{flex:none;max-width:none}#over.res .row{margin:0}#over.res .btn{flex:1 1 40%;padding:8px 10px;white-space:normal}}`;
 
 export class Outcome {
@@ -922,13 +919,11 @@ export class Outcome {
     const r = this.res,
       { tx, stat } = this,
       p = this.fight().p,
-      s = stat[r.w],
       sec = Math.round(this.time / 60),
       n = (x, y) => (x > y ? `<i>${x}</i>` : x),
       col = (k, x, y) => `<b>${n(x, y)}<em>:</em>${n(y, x)}</b>`,
       B = [];
-    if (s.unt) B.push(tx(W.untouched));
-    if (this.come[r.w]) B.push(tx(W.comeback));
+
     if (this.streak > 1) B.push(`${this.streak} ${tx(W.streak)}`);
     const K = ['combo', 'dmg', 'cut'],
       why = r.lost ? `<q>${tx(p[0].c.lose)}</q><span><b>${tx(W.tip)}.</b> ${this.tip()}</span>` : '',

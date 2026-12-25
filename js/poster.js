@@ -318,7 +318,7 @@ export function fit(x, text, w, h) {
     q = m.actualBoundingBoxRight + m.actualBoundingBoxLeft,
     cap = m.actualBoundingBoxAscent || 66;
   const size = Math.min((w / q) * 100, (h / cap) * 100);
-  return { size, w: (q * size) / 100, h: (cap * size) / 100 };
+  return { size, w: (q * size) / 100, h: (cap * size) / 100, d: (Math.max(0, m.actualBoundingBoxDescent - 3) * size) / 100 }; // d: the feet of Д and Ц
 }
 export function word(x, text, size, col) {
   x.font = `italic 900 ${size}px ${FONT}`;
@@ -353,6 +353,7 @@ export class Poster {
     this.el.innerHTML = '<canvas></canvas><canvas></canvas><canvas></canvas>';
     host.prepend(this.el);
     [this.back, this.fig, this.front] = this.el.children;
+    this.clear();
   }
   /** how many pixels the poster has: sharp on a phone, never more than it can use */
   measure() {
