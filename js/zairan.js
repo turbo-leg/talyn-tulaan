@@ -103,6 +103,20 @@ export class Hollow {
     this.low = mesh(s, 2.7, 1.75, SHADOW, { t: 0, n: 0, a: 0, arms: 0, up: 0 }, 2); // on the ground
     this.low.rotation.x = -Math.PI / 2;
     this.high = mesh(s, 6.4, 4.9, SHADOW, { t: 0, n: 1, a: 0, arms: 1, up: 1 }, 7); // standing, in front of the light of a super
+    // the hair at the back of his head, between the braids: in a story he is seen from behind more often than in a fight
+    const sk = a.look.skeleton,
+      head = sk.bones.findIndex((b) => b.name === 'head'),
+      G = new THREE.SphereGeometry(1, 40, 12, Math.PI - 0.2, Math.PI + 0.4, 0.3, 2.2),
+      q = G.attributes.position;
+    for (let i = 0; i < q.count; i++) {
+      const k = 1 + 0.035 * Math.sin(Math.atan2(q.getX(i), -q.getZ(i)) * 22);
+      q.setXYZ(i, q.getX(i) * 0.098 * k, q.getY(i) * 0.14 + 1.7, q.getZ(i) * 0.108 * k - 0.004);
+    }
+    G.computeVertexNormals();
+    this.nape = new THREE.Mesh(G, new THREE.MeshLambertMaterial({ color: '#201820', side: THREE.DoubleSide, flatShading: true }));
+    this.nape.applyMatrix4(sk.boneInverses[head]);
+    this.nape.frustumCulled = false;
+    sk.bones[head].add(this.nape);
     const play = a.play.bind(a),
       phys = a.physics.bind(a);
     a.play = (c, f, blend) => ((this.f = f), play(c, f, blend));
@@ -115,7 +129,7 @@ export class Hollow {
     return [this.in, this.big, this.low, this.high, ...this.holes.flatMap((h) => [h.g, h.arm])];
   }
   dispose() {
-    for (const m of this.all) {
+    for (const m of [...this.all, this.nape]) {
       m.removeFromParent();
       m.geometry.dispose();
       m.material.dispose();

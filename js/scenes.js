@@ -8041,6 +8041,9 @@ Object.assign(MEETS, {
 const { mirror: twins, ...his } = erkhemMeets({ ...KIT, ENTER, held, thing, DIM });
 Object.assign(MEETS, his);
 MEETS.mirror.erkhem = twins;
+const { mirror: both, ...theirs } = zairanMeets({ ...KIT, held, DIM });
+Object.assign(MEETS, theirs);
+MEETS.mirror.zairan = both;
 MEETS.mirror.line = {
   // Something behind you has just sat up. Do not turn round.
   tselmeg: (x) => [
