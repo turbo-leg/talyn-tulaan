@@ -138,6 +138,7 @@ export class Actor {
     this.spd = 0.2;
     this.resetDyn = 4;
     this.face = 1;
+    if (id === 'suren') this.seated(false);
     if (id === 'suren') this.kit = new Keeper(this); // her rope, her pole, and what the ground does
     if (id === 'erkhem') this.kit = new Hands(this); // his hands hold whoever he throws
     if (id === 'zairan') {
@@ -145,14 +146,25 @@ export class Actor {
       this.seated(false);
     }
   }
-  /** the cloth of a long deel cannot be bent from standing to sitting: he has a second lap, and shows one or the other */
+  /** the cloth of a long deel cannot be bent from standing to sitting: he has a second lap, and shows one or the other.
+   *  Süren has two: on is 'kneel' for a single knee on the ground, anything else that is true for crossed legs */
   seated(on, no) {
     if (this.lap === on && !no) return;
     this.lap = on;
+    if (this.id === 'zairan') [on, no] = this.kit.lay(on, no);
+    const hide = !on
+      ? /^lap/
+      : this.id === 'khaan'
+        ? /^(skirt|lining|wisp|boot|sole|trouser)$/
+        : this.id === 'zairan'
+          ? /^(skirt|lining|boot|sole|trouser|t[012w]|bell)$/
+          : on === 'kneel'
+            ? /^(skirt|panel|trouser|lapS)$/
+            : /^(skirt|panel|trouser|boot|sole|lapK)$/;
     this.model.traverse((o) => {
       if (!o.isMesh || o.userData.ink) return;
       const n = o.material.name,
-        v = !(on ? /^(skirt|lining|wisp|boot|sole|trouser|t[012w]|bell)$/ : /^lap/).test(n) && !no?.test(n);
+        v = !hide.test(n) && !no?.test(n);
       o.visible = v;
       const ink = o.parent.children.find((k) => k.userData.ink && k.geometry === o.geometry);
       if (ink) ink.visible = v;
@@ -529,7 +541,8 @@ export class View {
     this.actors = list.map((q) => q && new Actor(this, q.id, q.tint)).filter(Boolean);
     for (const a of this.actors) if (a.c.hp && !a.c.stand) a.wear = new Wear(a); // what a fight does to their clothes
     this.fan?.dispose();
-    this.fan = null;
+    this.fallen?.dispose();
+    this.fan = this.fallen = null;
     const gran = this.actors.findIndex((a) => a.c.stand); // js/dolgor.js dresses her for a fight
     this.kit = gran < 0 ? null : new Granny(this.actors[gran], this.actors[1 - gran]);
     this.clearProj();
@@ -967,7 +980,10 @@ export class View {
                     : 7;
       if (/^(salkhi|dolgor|suren|erkhem|zairan)$/.test(p.id) && F.phase === 'intro' && F.round === 1 && F.pt < a.fd.intro.n)
         a.play('intro', F.pt, 6);
-      else a.play(this.pose ? this.pose(p) : p.clip, p.f, bl);
+      else {
+        const own = this.brute.clip(p);
+        a.play(own ? own[0] : this.pose ? this.pose(p) : p.clip, own ? own[1] : p.f, bl);
+      }
       this.brute.body(a, p); // bounce and skid
       const sh = p.state === 'guard' ? 0.016 : a.shiver || 0,
         j =

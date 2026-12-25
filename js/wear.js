@@ -82,6 +82,23 @@ const PIECES = {
       ],
     ],
   ],
+  suren: [
+    [1, 'cloth', [['band', (x, y, z, n) => n === 68 && x > 0]]], // one end of the headband
+    [1, 'cloth', [['band', (x, y, z, n) => n === 350 && x < 0]]], // the white edge of the vest, at the shoulder
+    [1, 'cloth', [['band', (x, y, z, n) => n === 84 && y > 1.3 && y < 1.45]]], // a binding of the braid
+    [
+      1,
+      'plate',
+      [
+        ['pouch', () => true],
+        ['silver', (x) => x > 0],
+      ],
+    ],
+    [2, 'cloth', [['band', (x, y, z, n) => n === 68 && x < 0]]],
+    [2, 'cloth', [['band', (x, y, z, n) => n === 304 && x > 0]]], // and the edge down the front
+    [2, 'cloth', [['band', (x, y, z, n) => n === 84 && y > 1.45 && y < 1.55]]],
+    [2, 'cloth', [['band', (x, y, z, n) => (n === 84 && y < 1.3) || n === 60]]], // the last bindings and the tassel
+  ],
   erkhem: ERKHEM,
   zairan: ZAIRAN,
   mangas: [
@@ -114,6 +131,7 @@ const TEAR = {
   tomor: { dark: [1, 0.44, 0.21, 0.45], under: [2, 0.84, 0.25, 0.8] },
   tselmeg: { sleeve: [1, 0.38, 0.26, 0.7], skirt: [2, 0.76, 0.34, 0.7] },
   salkhi: { pad: [1, 0.12, 0.17, 0.7] },
+  suren: { sleeve: [1, 0.4, 0.22, 0.55], skirt: [2, 0.6, 0.27, 0.6], panel: [2, 0.88, 0.2, 0.5], lapK: [2, 0.74, 0.27, 0.6] },
   erkhem: { bansal: [2, 0.62, 0.17, 0.7] },
   zairan: { sleeve: [1, 0.4, 0.24, 0.75], skirt: [2, 0.7, 0.4, 0.8] },
   mangas: { cloth: [2, 0.8, 0.26, 0.55] },
@@ -136,6 +154,10 @@ export const RAGS = {
   salkhi: [
     ['#2f86d8', '#c4262e'],
     ['#5a2c17', '#e0a83c'],
+  ],
+  suren: [
+    ['#5b4c42', '#352d2e', '#ece4d4'],
+    ['#7a4c2e', '#ece4d4'],
   ],
   mangas: [
     ['#6b3420', '#3a2230'],

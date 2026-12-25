@@ -9,7 +9,7 @@ from chars import *
 import shade
 from khaan import wide
 shade.KIND.update(iron='metal',wood='wood',twist='rope',felt='fur',band='cloth',belt='leather',trim='cloth',vest='cloth',panel='cloth')
-shade.ZONE.update(panel='skirt')
+shade.KIND.update(lapS='cloth',lapK='cloth'); shade.ZONE.update(panel='skirt',lapS='skirt',lapK='skirt')
 LEN,REST=2.2,.75                       # length of the pole; where the right hand sits on it in the rest pose
 GK=.98                                 # size of her fist
 def grip0(J,sg=1): return (J['W']+AD*.058*GK)*np.array((sg,1,1.))
@@ -81,6 +81,10 @@ def suren():
     c.part('bk',sculpt(S().add(box((.0,-.165,z(.075)),(.026,.010,.026),.008)),(-.05,-.20,z(.01)),(.05,-.13,z(.14)),.004),'iron',['hips'],tris=200)
     q=A(-.100,-.142,z(.075)); c.part('awl',tube([q+A(0,-.012,.035),q+A(-.004,-.020,-.03),q+A(-.012,-.026,-.145)],lambda t:.0085*(1-t)**.6+.0012,9),'silver',['hips']); c.part('awlh',sculpt(S().add(ell(tuple(q+A(0,-.012,.045)),(.016,.015,.020))).add(ell(tuple(q+A(0,-.012,.020)),(.012,.011,.006)),.003),q-A(.04,.05,.02),q+A(.04,.03,.08),.0038),'silver',['hips'],tris=260)
     c.part('awll',loft([(q+A(-.001,-.014,.004),.0145,.0125),(q+A(-.002,-.016,-.012),.0145,.0125)],12),'leather',['hips'])
+    # a small pouch on the left of the belt: a comb for horsehair is in it
+    q=A(.112,-.128,z(.012)); o_=rotm(rz=38); c.mat('pouch',hexc('#7a4c2e')); shade.KIND['pouch']='leather'
+    c.part('pouch',sculpt(S().add(box(tuple(q),(.036,.020,.040),.016,o_)).add(box(tuple(q+A(.004,-.006,.020)),(.039,.021,.017),.008,o_),.002),q-A(.07,.06,.07),q+A(.07,.06,.07),.0042),'pouch',['hips'],tris=420)
+    c.part('pst',sculpt(S().add(ell(tuple(q+A(.017,-.023,.004)),(.0075,.0075,.0075))),q-A(.02,.06,.03),q+A(.06,.03,.03),.003),'silver',['hips'],tris=80)
     # the skirt of the deel to the shin, and four panels of the felt coat over it
     p=Paint('suren_skirt',2048,1024,deel); weave(p,3200,('#6f5e52','#4a3d36','#7d6b5d')); p.rect(0,.93,1,.07,wh); p.rect(0,.919,1,.011,dk)
     for q_,cc in((40,dk),(24,wh)): p.line([(.30,0),(.305,.45),(.31,.92)],q_,cc)
@@ -95,11 +99,58 @@ def suren():
     p=Paint('suren_boot',1024,1024,'#4e3020'); p.rect(0,.90,1,.1,wh); p.rect(0,.885,1,.015,'#241510'); p.rect(0,0,1,.16,'#341f16')
     for i in range(46): x,y=rng.random(2); p.line([(x,y*.85),(x+.02*rng.random(),y*.85+.03*rng.random())],3,'#6b452f' if i%2 else '#392217',.6)
     boots(c,p.save(),top=.43,k=1.0,m=1.02)
+    laps(c,weave,deel,dk,vest,wh)
     pole(c)
     import bmesh       # close the seams of the lofts, or the outline shows a line down the back
     for ob in c.parts:
         if ob.name.split('.')[0] in('skirt','sash','collar','band'): bm=bmesh.new(); bm.from_mesh(ob.data); bmesh.ops.remove_doubles(bm,verts=bm.verts[:],dist=2e-5); bm.to_mesh(ob.data); bm.free()
     return c
+
+AWAY=3.   # metres: where the two laps are made, one behind the other
+def laps(c,weave,deel,dk,vest,wh):
+    """A long skirt cannot be bent from standing to sitting. She has two more: one spread over crossed knees, one for a single knee on the ground.
+    The game shows one of the three (js/view.js, seated). Both are made AWAY from the body, so that they do not darken it; clean() brings them back.
+    The numbers are where her knees and the ground are in the clips `sit` and `kneel`, seen from her hips."""
+    on=lambda co:{'hips':np.ones(len(co))}
+    # -- crossed legs: ground at z=.808+.052y, knees at (.285,-.418) and (-.394,-.352)
+    q=AWAY; gr=lambda y:.812+.052*y; e=lambda x,y,z,*r:ell((x,y+q,z),r); kp=lambda a,b,ra,rb:cap((a[0],a[1]+q,a[2]),(b[0],b[1]+q,b[2]),ra,rb)
+    L=S().add(e(0,.012,.955,.150,.138,.150)).add(e(-.03,-.20,.86,.27,.23,.075),.07)
+    L.add(kp((.09,-.02,.965),(.292,-.412,.925),.082,.070),.05).add(kp((-.09,-.02,.965),(-.392,-.350,.945),.082,.072),.05)
+    L.add(kp((.285,-.42,.905),(-.05,-.50,.865),.066,.062),.05).add(kp((-.385,-.36,.920),(-.02,-.49,.870),.068,.062),.05).add(e(-.05,-.20,gr(-.2)+.004,.452,.405,.028),.05)
+    wav=lambda t:1+.040*math.sin(t*5+1.9)+.022*math.sin(t*9)
+    for i in range(26): t=i/26*2*math.pi; x,y=-.05+math.sin(t)*.432*wav(t),-.20-math.cos(t)*.385*wav(t); L.add(e(x,y,gr(y)+.004,.072,.072,.013+.010*(i%2)),.03)
+    L.keep(lambda p:gr(p[:,1]-q)-p[:,2],.003)
+    x0,x1,y0,y1=-.64,.54,-.74,.36; U=lambda x,y:((x-x0)/(x1-x0),(y-y0)/(y1-y0)); p=Paint('suren_lapS',1024,1024,deel); weave(p,2600,('#6f5e52','#4a3d36','#7d6b5d'))
+    ring=lambda k:[U(-.05+math.sin(t)*.50*k*wav(t),-.20-math.cos(t)*.452*k*wav(t)) for t in np.linspace(0,2*math.pi,160)]
+    p.line(ring(.985),64,wh); p.line(ring(.905),9,dk)
+    for a,b in((-.62,-.10),(.10,.62)):         # the two front panels of the felt coat, one over each thigh, folded back
+        P=[U(math.sin(t)*r*1.06-.01,-.0-math.cos(t)*r) for r,ts in((.10,np.linspace(a,b,6)*1.5),(.37,np.linspace(b,a,10)*1.9)) for t in ts]; p.poly(P,vest); p.line(P+[P[0]],15,wh)
+    def uvs(V,N):          # seen from above; what stands up from the ground keeps clear of the white edge
+        x,y=V[:,0]+.05,V[:,1]-q+.20; k=1-.26*np.clip((V[:,2]-gr(V[:,1]-q)-.028)/.03,0,1)*np.clip((np.hypot(x,y*1.1)-.2)/.15,0,1); return np.stack([(x*k-.05-x0)/(x1-x0),(y*k-.20-y0)/(y1-y0)],1),False
+    c.mat('lapS',tex=p.save()); c.part('lap',sculpt(L,(-.64,-.74+q,.70),(.54,.30+q,1.115),.0078),'lapS',[],weights=on,uv=uvs,tris=4200,smooth=1)
+    # -- one knee: ground at z=.4455-.069y, the left knee up at (.218,-.444,.988), the right one on the ground at (-.357,.024)
+    q2=2*AWAY; ss=lambda t:(lambda u:u*u*(3-2*u))(np.clip(t,0,1)); gd=lambda y:.449-.069*y
+    hem=lambda x,y:gd(y)+.215*ss((-.06-y)/.30)*ss((x+.26)/.34)+.012*np.sin(np.arctan2(x,-y)*7)      # it hangs off the raised knee and lies on the ground behind her
+    e=lambda x,y,z,*r:ell((x,y+q2,z),r); kp=lambda a,b,ra,rb:cap((a[0],a[1]+q2,a[2]),(b[0],b[1]+q2,b[2]),ra,rb)
+    K=S().add(e(0,.004,1.02,.150,.136,.115)).add(kp((.075,-.02,.975),(.216,-.425,.975),.098,.078),.05).add(kp((-.06,.0,.95),(-.325,.02,.66),.118,.095),.06).add(kp((0,.05,.93),(-.06,.25,.56),.135,.15),.06)
+    path=curve([(.262,-.400),(.215,-.478),(.13,-.44),(-.02,-.315),(-.20,-.175),(-.365,-.055),(-.425,.06),(-.36,.22),(-.20,.37),(.0,.40),(.13,.29),(.20,.10),(.262,-.14),(.285,-.32),(.262,-.400)],56)
+    top=curve([(.95,0),(.965,0),(.90,0),(.80,0),(.72,0),(.66,0),(.63,0),(.62,0),(.60,0),(.60,0),(.68,0),(.80,0),(.90,0),(.95,0),(.95,0)],56)
+    for i,(P,h_) in enumerate(zip(path[:-1],top)): x,y=float(P[0]),float(P[1]); r=.030 if i%3 else .046; K.add(kp((x*.93,y*.93,float(h_[0])),(x,y,float(hem(x,y))-.03),r*.9,r),.045)
+    K.add(kp((-.05,-.12,.86),(-.10,-.05,.60),.13,.16),.08).add(e(-.10,.14,gd(.14)+.01,.36,.32,.045),.05)
+    K.add(kp((.13,-.31,.84),(-.12,-.15,.74),.085,.10),.06).add(e(-.09,.36,gd(.36)+.09,.21,.155,.15),.06).add(kp((-.29,.08,.64),(-.21,.30,.55),.115,.12),.07).add(kp((.12,.0,.86),(.02,.22,.60),.12,.13),.06)
+    K.keep(lambda p:hem(p[:,0],p[:,1]-q2)-p[:,2],.004)
+    def uvk(V,N):
+        x,y,z_=V[:,0],V[:,1]-q2,V[:,2]; u=np.arctan2(x,-(y+.03))/(2*math.pi)+.5; h_=hem(x,y); return np.stack([u,np.clip((1.06-z_)/np.maximum(1.06-h_,.1),.002,.998)],1),1
+    p=Paint('suren_lapK',2048,512,deel); weave(p,2600,('#6f5e52','#4a3d36','#7d6b5d')); p.rect(0,.90,1,.10,wh); p.rect(0,.885,1,.015,dk)
+    for a,b in((.02,.235),(.265,.485),(.515,.735),(.765,.98)): P=[(a,0),(b,0),(b-.012,.50),(a+.012,.50)]; p.poly(P,vest); p.line([P[1],P[2],P[3],P[0]],20,wh)
+    c.mat('lapK',tex=p.save()); c.part('lap',sculpt(K,(-.54,-.60+q2,.38),(.40,.58+q2,1.11),.0082),'lapK',[],weights=on,uv=uvk,tris=5200,smooth=1)
+
+def clean(c):
+    """both laps go back to their places"""
+    me=c.body.data
+    for n,d in(('lapS',AWAY),('lapK',2*AWAY)):
+        k={i for i,m in enumerate(me.materials) if m.name.startswith(n)}
+        for v in {v for p in me.polygons if p.material_index in k for v in p.vertices}: me.vertices[v].co.y-=d
 
 def pole(c):
     """dark wood, thinner where hands have been for eight hundred years; iron at both ends; the hoop is empty"""
@@ -315,6 +366,7 @@ def people(clip,LIE,down,prop,breathe):
     both=lambda **k:f_(h=(70,0,0),c=(72,-4,0),n=(66,-5,0),lh=(0,0,0),lf=(.24,.0,0),rf=(-.22,0,0),two=1,pw=1,pg=(-.13,-.38,1.12),pa=(0,90),gr=1.12,gl=1.24,le=(1,.1,-.5),re=(-1,-.1,-.5),**k)
     perf('win2',[(0,{},'l'),(16,{**both(),'pw':0,'pg':(-.12,-.36,.10),'gr':1.0,'gl':1.24,'hp':(0,0,.03),'c':(72,-8,0),'n':(66,6,0)},'s'),(20,{**both(),'pw':0,'pg':(-.12,-.36,.12),'gr':1.0,'gl':1.24,'hp':(0,0,.04),'c':(72,-9,0),'n':(66,6,0)},'l'),(25,{**both(),'hp':(0,0,-.17),'c':(72,12,0),'n':(66,14,0),'pg':(-.13,-.38,.98),'gr':.98,'gl':1.10},'i'),(44,{**both(),'hp':(0,0,-.15),'c':(72,9,0),'n':(66,10,0),'pg':(-.13,-.38,.98),'gr':.98,'gl':1.10},'l'),(78,both(),'s')],92)
     # she climbs up the pole as far as one knee. It holds. Then she looks at the hoop, and lets her head go down against the wood
-    kn=lambda **k:X(**{**X(hp=(.02,0,-.50),h=(44,6,0),c=(48,16,0),n=(22,18,0),lf=(.42,.12,0),lfr=(18,0),rf=(-.42,.0,.06),rfr=(24,64),rk=(0,.4,0),le=(-.1,1,-.5),re=(-.1,-1,-.5),**prop(.40,.92,88,S=-.16,gl=1.16)),**k})
+    # the legs are those of `kneel`, turned with her hips, so that the kneeling lap fits here too (js/suren.js puts it on)
+    kn=lambda **k:X(**{**X(hp=(.02,0,-.50),h=(44,4,0),c=(48,16,0),n=(22,18,0),lf=(.372,-.22,0),lfr=(34,0),rf=(-.316,.277,.06),rfr=(50,64),rk=(-.139,-.144,0),le=(-.1,1,-.5),re=(-.1,-1,-.5),**prop(.28,.92,88,S=-.36,gl=1.16)),**k})
     perf('lose',[(0,LIE,'l'),(12,{**LIE,'c':(24,-80,0),'n':(44,-50,8),'lh':(.0,.6,-.05)},'s'),(30,X(hp=(-.04,0,U0+.015),h=(38,-34,0),c=(50,-6,4),n=(22,14,0),lh=(-.42,.40,-.66),le=(-.6,.6,.5),lf=(.60,.12,0),lfr=(4,-4),rf=(.56,-.18,.0),rfr=(40,-4),**prop(.26,.52,60,S=-.51,two=0)),'s'),(48,kn(hp=(.04,0,-.62),c=(54,30,0),n=(16,30,0),rf=(-.04,-.20,.07),rfr=(40,46),**prop(.46,.80,86,S=-.42,gl=1.06)),'s'),(66,kn(),'s'),(92,kn(c=(48,6,0),n=(26,-22,-3)),'s'),(116,kn(c=(48,6,0),n=(26,-22,-3)),'l'),(144,kn(c=(46,24,0),n=(12,34,-6)),'s')],152)
     perf('timeup',[(0,{},'l'),(10,X(n=(40,-6,0),c=(56,1,0)),'s'),(30,X(hp=(-.02,0,-.06),h=(46,2,0),c=(50,10,0),n=(12,22,0),lh=(.16,.06,-.92),le=(-.4,.6,-.2),lf=(.20,.05,0),rf=(-.22,-.07,0),**prop(.34,1.08,88,S=-.36,two=0)),'s')],56,extra=lambda f,p:p['n'].__setitem__(0,p['n'][0]+11*math.sin((f-30)/26*2*math.pi)*wob(f,28,58)))

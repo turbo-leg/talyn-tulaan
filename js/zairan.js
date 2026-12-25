@@ -113,6 +113,11 @@ export class Hollow {
     }
   }
   stiff() {}
+  /** in cutscenes: he only has another lap when he sits, not when he kneels; and where he leaves the drum outside, all of it stays there */
+  lay(on, no) {
+    this.drumOn = !no?.test('drum');
+    return [on === 'kneel' ? false : on, this.drumOn ? no : new RegExp(`${no.source}|^(hole|hoof)$`)];
+  }
   /** which part of him leads a blow, for the line it draws in the air */
   lead(m) {
     return { hp: 'hoof', jp: 'hoof', chp: 'drum', s2: 'hoof' }[m];
@@ -294,7 +299,7 @@ export class Hollow {
     this.t += 1 / 60;
     if (this.quiet && --this.quiet === 0 && this.p && this.view.F.phase === 'fight') this.view.duck?.(0.34);
     // the inside of the drum sits where the tear is, and faces where the drum faces
-    const show = a.root.visible && this.drumOn !== false,
+    const show = a.root.visible && this.drumOn !== false && !a.dark,
       I = this.in,
       C = a.at('drum', _a),
       Nn = a.at('drumN', _b).sub(C).normalize(),
