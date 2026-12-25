@@ -17,6 +17,7 @@ Plain ES modules, no build step. three.js 0.187 comes from an importmap in `inde
 ## Checks
 - `npm test`: rules, practice combos, balance (Node only, fast).
 - `tests/*.py`: Playwright checks that drive the real game with software rendering. `tests/pw.py` serves the project folder, `tests/st3h.py` has `game()`, `shot()` and `sheetimg()`. Pictures go to `tests/out/` (not committed). `TT_DEPS` can point to a shared `node_modules`.
+- `tests/impact.py`: the weight of the blows. A contact sheet per fighter, or `clean` (nothing left behind) and `rules` (the picture never changes the fight).
 - `window.TT` exposes the game's internals for tests.
 
 ## Models
