@@ -22,7 +22,10 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
    shots  [first frame, camera, camera at the end of the shot, how]: T what it looks at, A and E angle from the side and from below,
           w h the metres that must fit, fov, roll, sx sy how far the figure stands off the middle (parts of the picture)
    beats  [frame, sound, loudness, effect]
-   end    what is heard on the accent
+      end    what is heard on the accent
+   act    [clip, frame] at a frame of the move, when it is put together from several clips; go: [x, z, y] where they are then
+   live   called every frame; halt on the accent; gone when the poster is put away; keep: what else belongs to the figure
+
    look   how the figure is printed, back and front: what is drawn behind and before it */
 export const VIC = {
   tomor: {
@@ -272,11 +275,20 @@ export const VIC = {
     fore: erkhemFore,
   },
   suren: {
+    // no clip of her own yet: she waits, longer than is comfortable, and then `win` drives the pole into the ground on its frame 24
     clip: 'win',
-    at: 32,
+    at: 98,
+    act: (f) => (f < 74 ? ['idle', f] : ['win', f - 74]),
     turn: 0,
     foe: [-2, -1.6],
-    end: [['plant', 1.1]],
+    shots: [
+      [0, { T: [0, 1.5, 0], A: 22, E: 1, w: 1.1, h: 0.95 }, { h: 0.82, A: 16 }],
+      [44, { T: [0, 1.1, 0], A: -14, E: -4, w: 2.2, h: 2.6 }, { h: 2.35, A: -8 }],
+      [78, { T: [0, 1.12, 0], A: 0, E: -9, w: 1.6, h: 2.2, sx: 0.17, roll: 2 }, { h: 1.85, roll: 4 }, 'in'],
+    ],
+    dim: (f) => 0.6 * ease((f - 40) / 44),
+    beats: [[46, 'hairwind', 0.6]],
+    end: [['stamp', 0.7]],
     look: { ink: '#14161b', rim: '#ffffff', light: [-0.7, 0.6], rimW: 0.01, hemiI: 0.45, front: 1.8, keyI: 3.6 },
     pal: { A: '#8e99a3', A2: '#7a858f', B: '#14161b', C: '#a11f26', P: '#f6f1e6' },
     draw: surenBack,
@@ -1148,13 +1160,14 @@ export class Victory {
     const { r, q, view } = this,
       { a, b } = r,
       f = ++r.f;
-    a.play(...(q.act?.(f) || [q.clip, f]), 1);
+    const now = q.act?.(f) || [q.clip, f];
+    a.play(...now, 1);
     const [gx, gz, gy] = q.go?.(f) || [0, 0, 0];
     a.place(r.x + gx, gy || 0, 1, gz);
     a.pivot.rotation.y = Math.PI / 2 - (q.turn.call ? q.turn(f) : q.turn) * RAD;
     if (!f) a.resetDyn = b.resetDyn = 3;
     if (a.scab) a.scab.k = ease((f - 84) / 8);
-    this.o.extras(a, q.clip, f);
+    this.o.extras(a, ...now);
     a.physics(q.wind.call ? q.wind(f) : q.wind);
     a.look.flash.value = a.look.smear.value = 0;
     if (q.cut && f >= q.cut[0] && f <= q.cut[1]) a.trail.push(a.at('blade0'), a.at('blade1'));
@@ -1177,7 +1190,7 @@ export class Victory {
       }
 
     q.live?.(this, f);
-    this.o.beat(a, q.clip, f);
+    this.o.beat(a, ...now);
 
     for (const [n, s, v, fx] of q.beats) if (n === f) this.o.beatFx(a, s, v, fx);
     view.brute.move({ t: f, wall: this.o.fight().wall }); // scraps that were still in the air come down
