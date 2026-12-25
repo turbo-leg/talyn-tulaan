@@ -953,7 +953,7 @@ export function surenScenes({
           set: 'orkhon',
           hide: ['tug_white', 'falcon', 'ger', 'pony'],
           look,
-          cast: { s: { ...S, x: 0.95, z: -5.6, yaw: AWAY - 0.35, do: 'stand', talks: false } },
+          cast: { s: { ...S, x: 1.35, z: -8.6, yaw: AWAY - 0.35, do: 'stand', talks: false } },
           build(s) {
             s.wind = first ? 0.5 : 0.25;
             s.prop('stool', -0.42, 0.25, 0.9, 0.3);
@@ -969,7 +969,7 @@ export function surenScenes({
               },
               { len: 0.6, w: s.wind, wide: 0.009 },
             );
-            for (let i = 0; i < 5; i++) s.tug(-3.6 + i * 1.5 + (i > 1 ? 1.1 : 0), -7.4 - (i % 2) * 0.5, { ry: i });
+            for (let i = 0; i < 5; i++) s.tug(-3.6 + i * 1.5 + (i > 1 ? 1.1 : 0), -10.2 - (i % 2) * 0.5, { ry: i });
           },
           run(s) {
             if (first) return steam(s, s.b, 0.4);
@@ -998,7 +998,7 @@ export function surenScenes({
                   [0.0, 0.78, 2.6],
                   [-0.02, 0.76, 2.45],
                 ],
-            t: [0.0, 0.42, -0.4],
+            t: [0.0, 0.5, -0.4],
             ease: 'lin',
             fov: 36,
             fit: [-0.12, 0.62, -0.4],
@@ -1396,7 +1396,7 @@ export function surenMeets({ STANDS, AWAY, R, L, NIGHT, FACE, HEAD, flow, knock,
             },
             build(s) {
               hill(s);
-              s.prop('ger', 2.9, -3.3, 0.9, -0.55, { dim: 0.55 });
+              s.prop('ger', 2.9 * m, -3.3, 0.9, -0.55 * m, { dim: 0.55 });
             },
             cam: {
               p: [
@@ -1466,8 +1466,8 @@ export function surenMeets({ STANDS, AWAY, R, L, NIGHT, FACE, HEAD, flow, knock,
             {
               at: 0.55,
               build(s) {
-                s.make('bowl', -0.42, 0.012, 0.75, 0, 1.5, 0);
-                s.add(MAKE.flat(0.24, '#2a1c1a', 0.25), -0.4, 0.01, 0.76);
+                s.make('bowl', -0.42 * m, 0.012, 0.75, 0, 1.5, 0);
+                s.add(MAKE.flat(0.24, '#2a1c1a', 0.25), -0.4 * m, 0.01, 0.76);
               },
               on: [[0.6, (s) => s.gaze('s', 'o')]],
             },
@@ -1481,7 +1481,7 @@ export function surenMeets({ STANDS, AWAY, R, L, NIGHT, FACE, HEAD, flow, knock,
           {
             set: x.stage,
             hide: ['falcon', 'fans'],
-            cast: { t: { id: 'tselmeg', x: 0, z: 0, yaw: 0.72, do: 'stand', over: 'listen', mood: 'blink', talks: false } },
+            cast: { t: { id: 'tselmeg', x: 0, z: 0, yaw: 0.72 * m, do: 'stand', over: 'listen', mood: 'blink', talks: false } },
             build: (s) => s.sfx('wind', 0.2),
             on: [
               [0.2, (s) => knock(s)],
@@ -1509,7 +1509,7 @@ export function surenMeets({ STANDS, AWAY, R, L, NIGHT, FACE, HEAD, flow, knock,
           pair(
             x,
             'tselmeg',
-            { x: -0.6, yaw: 0.65, talks: true, over: 'listen', gaze: null },
+            { x: -0.6, yaw: 0.65 * m, talks: true, over: 'listen', gaze: null },
             { x: 1.15, z: 0.55, yaw: L - 0.25 },
             {
               p: [
