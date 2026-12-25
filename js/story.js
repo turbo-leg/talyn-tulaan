@@ -27,8 +27,8 @@ export const PAIRS = {
   },
   'khuder-mangas': {
     d: [
-      'My brother was in there. I did not tell the wrestler. I should have.',
-      'Тэнд миний ах байсан юм. Би бөхөд хэлээгүй. Хэлэх ёстой байсан.',
+      'He walked up to it with his hands open, as you walk up to an ox. Nobody had told him how many heads it had.',
+      'Тэр үхэр рүү очдог шиг гараа дэлгээд дөхөж очив. Хэдэн толгойтойг нь хэн ч түүнд хэлээгүй байсан.',
     ],
     khuder: ['You are heavy. Good. I know what to do with heavy.', 'Чи хүнд юм байна. Сайн. Хүнд юмыг яахыг би мэднэ.'],
     mangas: ['More. Give us more.', 'Дахиад. Бидэнд дахиад өг.'],
@@ -90,6 +90,8 @@ export const MIRROR = {
   tselmeg: ['I did not call you.', 'Би чамайг дуудаагүй.'],
   mangas: ['There are six of us now. Good.', 'Одоо бид зургаа боллоо. Сайн.'],
 };
+// Dolgor's tales give things away, so each opens once that many nights of the story are behind you; 10 is the end
+export const TALE_AFTER = [0, 10, 1, 4, 10, 6, 1, 8, 10];
 export const NIGHTS = [
   {
     t: ['Nine white banners', 'Есөн цагаан туг'],
