@@ -1,1 +1,92 @@
-{}
+{
+ "hey_khuder": [
+  "hey_khuder_1.mp3",
+  "hey_khuder_2.mp3",
+  "hey_khuder_3.mp3"
+ ],
+ "ow_khuder": [
+  "ow_khuder_1.mp3",
+  "ow_khuder_2.mp3"
+ ],
+ "hey_nomin": [
+  "hey_nomin_1.mp3",
+  "hey_nomin_2.mp3",
+  "hey_nomin_3.mp3"
+ ],
+ "ow_nomin": [
+  "ow_nomin_1.mp3",
+  "ow_nomin_2.mp3"
+ ],
+ "hey_tomor": [
+  "hey_tomor_1.mp3",
+  "hey_tomor_2.mp3",
+  "hey_tomor_3.mp3"
+ ],
+ "ow_tomor": [
+  "ow_tomor_1.mp3",
+  "ow_tomor_2.mp3"
+ ],
+ "hey_tselmeg": [
+  "hey_tselmeg_1.mp3",
+  "hey_tselmeg_2.mp3",
+  "hey_tselmeg_3.mp3"
+ ],
+ "ow_tselmeg": [
+  "ow_tselmeg_1.mp3",
+  "ow_tselmeg_2.mp3"
+ ],
+ "hey_mangas": [
+  "hey_mangas_1.mp3",
+  "hey_mangas_2.mp3",
+  "hey_mangas_3.mp3"
+ ],
+ "ow_mangas": [
+  "ow_mangas_1.mp3",
+  "ow_mangas_2.mp3"
+ ],
+ "hey_salkhi": [
+  "hey_salkhi_1.mp3",
+  "hey_salkhi_2.mp3",
+  "hey_salkhi_3.mp3"
+ ],
+ "ow_salkhi": [
+  "ow_salkhi_1.mp3",
+  "ow_salkhi_2.mp3"
+ ],
+ "hey_dolgor": [
+  "hey_dolgor_1.mp3",
+  "hey_dolgor_2.mp3",
+  "hey_dolgor_3.mp3"
+ ],
+ "ow_dolgor": [
+  "ow_dolgor_1.mp3",
+  "ow_dolgor_2.mp3"
+ ],
+ "hey_suren": [
+  "hey_suren_1.mp3",
+  "hey_suren_2.mp3",
+  "hey_suren_3.mp3"
+ ],
+ "ow_suren": [
+  "ow_suren_1.mp3",
+  "ow_suren_2.mp3"
+ ],
+ "hey_zairan": [
+  "hey_zairan_1.mp3",
+  "hey_zairan_2.mp3",
+  "hey_zairan_3.mp3"
+ ],
+ "ow_zairan": [
+  "ow_zairan_1.mp3",
+  "ow_zairan_2.mp3"
+ ],
+ "hey_erkhem": [
+  "hey_erkhem_1.mp3",
+  "hey_erkhem_2.mp3",
+  "hey_erkhem_3.mp3"
+ ],
+ "ow_erkhem": [
+  "ow_erkhem_1.mp3",
+  "ow_erkhem_2.mp3"
+ ]
+}

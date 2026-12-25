@@ -24,28 +24,53 @@
     "delivery": "Speak gently, at ordinary volume. Listen for a reply nobody else can hear."
   },
   "khaan": {
-    "voice_id": "",
+    "voice_id": "8E36wOSmEICVGj7GL75m",
     "description": "The spirit of an old Mongolian ruler, seventy years old. Deep, quiet, weathered voice, very calm and unhurried, plain noble dignity, warm but never soft, with long pauses. He never raises his voice. Close to the microphone. Studio quality.",
-    "delivery": "Speak to the person in front of you. The memory of Бэгтэр is the one place you have to search for words."
+    "delivery": "Speak to the person in front of you. The memory of Бэгтэр is the one place you have to search for words.",
+    "samples": [
+      "fx4tUFDv7fjkRZQh9g5A",
+      "8E36wOSmEICVGj7GL75m",
+      "GkwUIlbmSqWNwL8mQeHe"
+    ]
   },
   "boy": {
-    "voice_id": "",
-    "description": "A cheerful, breathless nine-year-old Mongolian boy, a race jockey, talking fast, always a little out of breath and proud of his horse. Bright, natural, funny. Studio quality.",
-    "delivery": "You’re nine, you say та to adults, and you’re certain Салхи can beat every one of them."
+    "voice_id": "53SqPykaEuFEWohCPRzZ",
+    "description": "A light, high, youthful, breathless adult voice playing a cheerful Mongolian boy race jockey, talking fast, always a little out of breath and proud of his horse. Bright, natural, funny. Studio quality.",
+    "delivery": "Say та to adults, and sound certain Салхи can beat every one of them.",
+    "samples": [
+      "isB1daTYB3fpc0FAcBsA",
+      "53SqPykaEuFEWohCPRzZ",
+      "dHnFxz9enlReHTmNDXP0"
+    ]
   },
   "suren": {
-    "voice_id": "",
+    "voice_id": "PotHyR26H8DzMc3iJdPZ",
     "description": "A Mongolian woman of thirty-five who has worked outdoors all her life. Low, level, dry alto voice, exact and controlled, grief held far back, cold when she is angry, never loud. Short sentences, no ornament. Studio quality.",
-    "delivery": "Correct the smallest breach of etiquette immediately. Keep your voice level even when you’re furious."
+    "delivery": "Correct the smallest breach of etiquette immediately. Keep your voice level even when you’re furious.",
+    "samples": [
+      "VaOwKIZpZEkC9sUgwdsU",
+      "PotHyR26H8DzMc3iJdPZ",
+      "Qn28y7xnpSESVQ54JxT0"
+    ]
   },
   "erkhem": {
-    "voice_id": "",
+    "voice_id": "OBDHpdggETI87KFNFZaU",
     "description": "A Mongolian man of thirty-eight, a champion wrestler. Dark, dry baritone with grit in it, loud without shouting, used to being heard across a field. Proud, blunt, a little mocking, never clowning. Short sentences with a full stop after each one. Studio quality.",
-    "delivery": "Meet a threat with a grin. With Номин, the first word catches in your throat."
+    "delivery": "Meet a threat with a grin. With Номин, the first word catches in your throat.",
+    "samples": [
+      "OBDHpdggETI87KFNFZaU",
+      "XhHXzFh0QxwlIqEFWxTU",
+      "EnOiTCfEjHbq4mxfojnp"
+    ]
   },
   "zairan": {
-    "voice_id": "",
+    "voice_id": "pOeYgMCPvRazxubW93ib",
     "description": "A Mongolian man of about sixty, once a teacher. Soft, low, unhurried voice with a little breath in it, close to the microphone, courteous, almost kind. No growl, no whisper, no menace put on: he sounds as if he were calming a child, and there is nobody behind the kindness. Long even pauses. Studio quality.",
-    "delivery": "Answer as a patient teacher. Give your listener a moment to notice what has changed."
+    "delivery": "Answer as a patient teacher. Give your listener a moment to notice what has changed.",
+    "samples": [
+      "pOeYgMCPvRazxubW93ib",
+      "wRRh7tqgT6uzDwuSXfhW",
+      "3TuIdJV6GDZjpxphYCrx"
+    ]
   }
 }
