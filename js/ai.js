@@ -1,6 +1,8 @@
 // Computer opponent. It plays by the player's rules: it presses the same buttons, it sees the other fighter late (13 to 25 frames),
 // it guesses, and it makes mistakes. Level 0..1 sets how late, how often it guesses right and how quickly it learns a habit.
 
+import { reachOf, duck } from './body.js';
+
 /** what a level means: Easy .3, Normal .6, Hard .86; the last chapters of the story go a little beyond */
 function skill(lv) {
   const lo = Math.max(0, (lv - 0.3) / 0.3),
@@ -68,14 +70,16 @@ const COST = { sup1: 100, sup: 200, sup3: 300 };
 // frame at which a projectile leaves the hand, where frames.json does not say
 const LEAVES = { salkhis1: 14, salkhisup: 32, surens1: 20, surensup: 46, zairans1: 14, zairansup: 20 };
 const KITS = {};
-/** frame data of a fighter, read once: start-up, reach, danger on block */
-function kitOf(p) {
-  return (KITS[p.id] ??= Object.fromEntries(
+/** frame data of a fighter against somebody, read once: start-up, reach, danger on block. Distances run from the middle of p to the
+ *  other's edge, like `gap` in next() */
+function kitOf(p, o) {
+  return (KITS[p.id + ' ' + o.id] ??= Object.fromEntries(
     [...Object.keys(BTN), 'jp', 'jk'].map((k) => {
       const m = p.mv(k),
         { s = LEAVES[p.id + k] ?? 0, a = 0, n = 30 } = p.fd[k] || {},
         adv = m.adv && (Math.min(m.adv[1], s + a) - m.adv[0]) * m.adv[2],
-        shot = !m.box && !m.grab && !m.catch && k !== 'throw';
+        r = k === 'throw' ? null : reachOf(p, k, o),
+        shot = !r && !m.grab && !m.catch && k !== 'throw';
       return [
         k,
         {
@@ -83,7 +87,9 @@ function kitOf(p) {
           s,
           a,
           n,
-          far: k === 'throw' ? 0.6 + p.c.w : m.catch ? -9 : m.grab ? m.grab - 0.3 : shot ? 9 : m.box[1],
+          far: k === 'throw' ? 0.6 + p.c.w : m.catch ? -9 : m.grab ? m.grab - 0.3 : shot ? 9 : r.far - o.c.w,
+          air: r ? r.air - o.c.w : 0, // the same against somebody off the ground
+          high: r?.high, // it goes over somebody who crouches
           catch: m.catch, // open hands: only a throw, a low blow or patience is any good
           adv: { tselmegs2: 9, mangass2: 2.2 }[p.id + k] || adv || 0, // how far it carries
           speed: { tselmegs2: 9, mangass2: 0.5 }[p.id + k] || m.adv?.[2] || 0,
@@ -91,11 +97,11 @@ function kitOf(p) {
           hot: /^(fire|spirit)$/.test(m.fx || ''), // open hands cannot take it
           ghost: p.id + k === 'tselmegs2', // nothing touches her at the start of it, and she ends up behind you
           drop: p.id + k === 'nomins3', // it comes down from above, where the other one stood
-          near: m.box?.[0] || 0, // a long weapon misses whoever stands inside it
+          near: r ? r.near - o.c.w : -9, // a long weapon misses whoever stands inside it
           hold: !!m.grab || k === 'throw',
           low: m.low,
           over: m.over || p.id + k === 'nomins3',
-          dmg: k === 'throw' ? 130 : (m.dmg || 60) * (m.multi ? 2 : 1) + (m.hold && m.box ? 110 : 0),
+          dmg: k === 'throw' ? 130 : (m.dmg || 60) * (m.multi ? 2 : 1) + (m.hold && r ? 110 : 0),
           safe: (m.bs ?? 14) - (n - s), // frames ahead after a block
         },
       ];
@@ -114,8 +120,8 @@ export class AI {
     // the fight's own seed changes from match to match, so the opponent does too
     const s = opt.seed ?? (fight.opt?.seed ?? 7) * 31 + me * 7 + 99;
     this.seed = (Math.abs(Math.imul(s | 0, 48271) ^ 0x2f6e2b1) % 2147483645) + 1;
-    this.kit = kitOf(fight.p[me]);
-    this.foe = kitOf(fight.p[1 - me]);
+    this.kit = kitOf(fight.p[me], fight.p[1 - me]);
+    this.foe = kitOf(fight.p[1 - me], fight.p[me]);
     this.style = STYLE[fight.p[me].id] || STYLE.tomor;
     // what the eyes have taken in, oldest first
     this.eye = Array.from({ length: 32 }, () => ({ key: 0, state: 'idle', jump: 0 }));
@@ -446,7 +452,7 @@ export class AI {
         c = p.id === 'nomin' || p.id === 'tomor' ? (this.did.dp?.[0] === d.key ? this.did.dp[1] : this.once('dp', d.key, 0.5)) : false,
         m = this.kit[c ? 's2' : 'chp'];
       if (this.once('aa', d.key, Math.min(0.95, K.air + 0.2 * K.learn * Math.min(1, this.hab.jump / 4)))) {
-        if (gap < m.far + 0.35 && t <= m.s + 5 && o.y > 0.3) {
+        if (gap < m.air + 0.35 && t <= m.s + 5 && o.y > 0.3) {
           this.q.length = 0;
           this.route = 0;
           return go(m.k);
@@ -485,7 +491,7 @@ export class AI {
       if (d.eta > 9 && !d.drop) {
         // time to spare: over it, through it, or on under cover
         const q = d.q,
-          flat = q && q.y - q.h > 1.2 && p.c.h * 0.68 < q.y - q.h,
+          flat = q && q.y - q.h > 1.2 && duck(p.id) < q.y - q.h,
           low = q && q.y + q.h < 1.1;
         if (!this.did.s || this.did.s[0] !== d.key) {
           this.did.s = [
@@ -586,11 +592,12 @@ export class AI {
       top = 0;
     for (const k in this.kit) {
       const c = this.kit[k];
+      if (c.high && /^c/.test(o.move || o.state)) continue; // over the head of somebody who crouches
       if (o.y > 0.25 && (c.hold || /^(clk|chk|lk)$/.test(k))) continue; // they are off the ground
       if (c.shot || !BTN[k] || k === 'clp' || (COST[k] && (p.meter < COST[k] || k === 'sup' || !this.may(k)))) continue;
       const extra = gap - c.far,
         need = c.s + 1 + (extra > 0 ? (c.speed ? extra / c.speed : 99) : 0);
-      if (extra > c.adv - 0.1 || need > t || c.near > gap + 2 * o.c.w) continue;
+      if (extra > c.adv - 0.1 || need > t || c.near > gap) continue;
       let v = LIGHT.test(k) ? 95 : k === 'hp' ? 190 : k === 'hk' ? 180 : k === 'chp' ? 200 : k === 'chk' ? 100 : c.dmg * 1.1;
       if (k === 'sup3') v = 330;
       else if (COST[k]) v = p.meter >= 250 ? 150 : 210;
@@ -702,7 +709,8 @@ export class AI {
       }
       if (this.chase) return X(1);
     }
-    if (!p.airAct && p.vy < 0 && p.y < 1.05 && gap < 1.35 + this.k.aim) return X(1, this.r() < 0.7 ? { hk: 1 } : { hp: 1 });
+    if (!p.airAct && p.vy < 0 && p.y < 1.05 && gap < this.kit.jk.air + 0.2 + this.k.aim)
+      return X(1, this.r() < 0.7 ? { hk: 1 } : { hp: 1 });
     this.landed = p.airAct;
     return X(1);
   }

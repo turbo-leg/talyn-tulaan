@@ -7,6 +7,7 @@ import fs from 'fs';
 import { Fight } from '../js/sim.js';
 import { AI } from '../js/ai.js';
 import { ORDER } from '../js/data.js';
+import { reachOf } from '../js/body.js';
 const fr = JSON.parse(fs.readFileSync(new URL('../assets/frames.json', import.meta.url)));
 const N = +process.argv[2] || 4,
   only = process.argv[3] && !/^(all|moves)$/.test(process.argv[3]) ? process.argv[3].split(',') : null;
@@ -56,7 +57,7 @@ export const repeat =
   (m, walk, beat = 10) =>
   (F, p, o) => {
     const { y = 0, fwd, ...b } = MOVES[m];
-    if (walk && gap(p, o) > (p.mv(m).box?.[1] ?? 1) - p.c.w - 0.1) return { x: to(p, o) };
+    if (walk && gap(p, o) > (reachOf(p, m, o)?.far ?? 1 + o.c.w) - p.c.w - o.c.w - 0.1) return { x: to(p, o) };
     return { y, x: fwd ? to(p, o) : 0, ...(F.t % beat < 3 ? b : {}) };
   };
 /** one match. Returns true if the player wins */

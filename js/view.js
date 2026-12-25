@@ -18,6 +18,7 @@ import { Hollow } from './zairan.js';
 import { Brute } from './brute.js';
 import { Wear } from './wear.js';
 import { CHARS, ORDER, CINE } from './data.js';
+import { stretch, hitBoxes } from './body.js';
 const V = () => new THREE.Vector3(),
   Q = () => new THREE.Quaternion(),
   M4 = () => new THREE.Matrix4(),
@@ -61,6 +62,14 @@ const unpack = (s) => {
     u = new Uint8Array(b.length);
   for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
   return u.buffer;
+};
+/** the training boxes: colour, how strong the fill is */
+export const BOXC = {
+  body: ['#38e07a', 0.16],
+  limb: ['#ffd23c', 0.22],
+  hit: ['#ff3b30', 0.34],
+  shot: ['#e05cff', 0.28],
+  push: ['#5ab4ff', 0.05],
 };
 /** One fighter on screen. Shows a clip at a frame; never decides anything. */
 export class Actor {
@@ -196,17 +205,7 @@ export class Actor {
       this.cur.reset().play();
       this.cur.paused = false;
     }
-    const tw = this.c.fd?.[clip],
-      cf = this.fd[clip];
-    if (tw && cf?.s !== undefined) {
-      const [s, a, N] = tw;
-      f =
-        f <= s
-          ? (f * cf.s) / s
-          : f <= s + a
-            ? cf.s + ((f - s) * cf.a) / a
-            : cf.s + cf.a + ((f - s - a) * (cf.n - cf.s - cf.a)) / Math.max(1, N - s - a);
-    } // tuned timing: stretch the clip to fit
+    f = stretch(this.c.fd?.[clip], this.fd[clip], f); // tuned timing: stretch the clip to fit
     if (clip === 'walkF' || clip === 'walkB') {
       const k = Math.floor(((f % 36) + 9) / 18) % 2;
       if (this.foot !== undefined && k !== this.foot) this.view.onStep?.(this);
@@ -1190,46 +1189,53 @@ export class View {
       A.put(5, q.x + d * 0.42, q.y + 0.24, 0.3, q.vx, 0, 0, 0.26, 3, 0.5, 0.8, 1, 0.5);
     }
   }
-  /** Training: green is where you can be hit, red is where you hit */
+  /** Training: what the rules see (js/body.js), each kind in its own colour (BOXC). A blow is drawn only on the frames on which it hits */
   boxes(F, on) {
-    if (!this.bx) {
-      this.bx = [0, 1, 2, 3].map((i) => {
-        const m = new THREE.Mesh(
-          new THREE.PlaneGeometry(1, 1),
-          new THREE.MeshBasicMaterial({
-            color: i < 2 ? '#38e07a' : '#ff3b30',
-            transparent: true,
-            opacity: 0.3,
-            depthTest: false,
-            depthWrite: false,
-          }),
+    const list = [];
+    if (on && F)
+      for (const p of F.p) {
+        const fd = p.move && p.fd[p.move],
+          m = p.move && p.mv(p.move),
+          live = fd && p.f >= fd.s && p.f < fd.s + fd.a;
+        if (p.state !== 'ground' && p.vis > 0) list.push([p.x - p.c.w, p.x + p.c.w, p.y, p.y + p.c.h * 0.5, 'push']);
+        for (const b of p.hurt() || []) list.push(b);
+        if (live && (p.move === 'throw' || m.grab)) {
+          const d = p.face * (p.move === 'throw' ? 0.62 + p.c.w : m.grab - 0.3); // as far as the near edge of somebody
+          list.push([Math.min(p.x, p.x + d), Math.max(p.x, p.x + d), 0.7, 1.4, 'hit']);
+        } else if (live) list.push(...hitBoxes(p));
+      }
+    if (on && F)
+      for (const q of F.proj)
+        if (!(q.delay > 0) && q.m?.dmg && q.t >= (q.from ?? 0) && q.t <= (q.to ?? 999))
+          list.push([q.x - q.w, q.x + q.w, q.y - q.h, q.y + q.h, 'shot']);
+    this.bx ??= [];
+    while (this.bx.length < list.length) {
+      const m = new THREE.Mesh(
+          (this.bxG ??= new THREE.PlaneGeometry(1, 1)),
+          new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false }),
+        ),
+        l = new THREE.LineSegments(
+          (this.bxE ??= new THREE.EdgesGeometry(this.bxG)),
+          new THREE.LineBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false }),
         );
-        m.renderOrder = 20;
-        this.scene.add(m);
-        return m;
-      });
+      m.renderOrder = 20;
+      l.renderOrder = 21;
+      m.add(l);
+      this.scene.add(m);
+      this.bx.push(m);
     }
-    if (!on || !F)
-      return this.bx.forEach((m) => {
-        m.visible = false;
-      });
-    const put = (m, b) => {
+    this.bx.forEach((m, i) => {
+      const b = list[i];
       m.visible = !!b;
-      if (b) {
-        m.position.set((b[0] + b[1]) / 2, (b[2] + b[3]) / 2, 0.5);
-        m.scale.set(Math.max(0.01, b[1] - b[0]), Math.max(0.01, b[3] - b[2]), 1);
-      }
-    };
-    F.p.forEach((p, i) => {
-      put(this.bx[i], p.hurt());
-      const fd = p.move && p.fd[p.move],
-        m = p.move && p.mv(p.move);
-      let b = null;
-      if (fd && m.box && p.f >= fd.s && p.f < fd.s + fd.a) {
-        const [x0, x1, y0, y1] = m.box;
-        b = [p.x + (p.face > 0 ? x0 : -x1), p.x + (p.face > 0 ? x1 : -x0), p.y + y0, p.y + y1];
-      }
-      put(this.bx[i + 2], b);
+      if (!b) return;
+      const [col, fill] = BOXC[b[4]],
+        l = m.children[0];
+      m.position.set((b[0] + b[1]) / 2, (b[2] + b[3]) / 2, 0);
+      m.scale.set(Math.max(0.01, b[1] - b[0]), Math.max(0.01, b[3] - b[2]), 1);
+      m.material.color.set(col);
+      m.material.opacity = fill;
+      l.material.color.set(col);
+      l.material.opacity = b[4] === 'push' ? 0.55 : 0.95;
     });
   }
   guest(name, x, z, vx, n, color) {

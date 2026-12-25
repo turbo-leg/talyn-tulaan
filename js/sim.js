@@ -1,6 +1,7 @@
 // Fight simulation: pure logic at 60 ticks per second, no rendering. Distances in metres, frames in 1/60 s.
 // The view and the sound read `fight.events` after each step.
 import { CHARS, CINE } from './data.js';
+import { hurtParts, hitBoxes, strikes, touch, reachOf } from './body.js';
 export const WALL = 5.4,
   G = 0.00625,
   ROUND_TIME = 75;
@@ -21,18 +22,19 @@ const MAXM = 300,
   RANK = { lp: 1, clp: 1, lk: 1, clk: 1, hp: 2, hk: 2.2, chp: 2.4, chk: 2.6, jp: 1, jk: 2, s1: 3, s2: 3, s3: 3, sup1: 4, sup: 4, sup3: 4 };
 const FREE = new Set(['idle', 'walkF', 'walkB', 'crouch']);
 
-// shared normals: box = [x near, x far, y low, y high] in front of the fighter
+// shared normals. Where a blow hits is measured from the model (js/body.js); `box` = [x near, x far, y low, y high] in front of the
+// fighter is written by hand only where something other than a limb or a weapon hits
 export const NORMALS = {
-  lp: { dmg: 34, box: [0.1, 0.95, 1.05, 1.6], hs: 17, bs: 11, kb: 0.036, stop: 6, hit: 'H' },
-  clp: { dmg: 31, box: [0.1, 0.95, 0.7, 1.2], hs: 17, bs: 11, kb: 0.036, stop: 6, hit: 'L' },
-  lk: { dmg: 40, box: [0.1, 1.08, 0.55, 1.15], hs: 19, bs: 12, kb: 0.042, stop: 7, hit: 'L' },
-  clk: { dmg: 34, box: [0.1, 1.05, 0, 0.4], hs: 17, bs: 11, kb: 0.038, stop: 6, hit: 'L', low: 1 },
-  hp: { dmg: 72, box: [0.1, 1.08, 0.9, 1.6], hs: 24, bs: 16, kb: 0.06, stop: 10, hit: 'H', heavy: 1 },
-  hk: { dmg: 80, box: [0.1, 1.2, 0.8, 1.8], hs: 27, bs: 17, kb: 0.075, stop: 11, hit: 'H', heavy: 1 },
-  chp: { dmg: 70, box: [0, 0.92, 0.5, 2.35], launch: [0.02, 0.134], bs: 14, kb: 0.05, stop: 12, heavy: 1 },
-  chk: { dmg: 66, box: [0.1, 1.2, 0, 0.5], launch: [0.022, 0.06], bs: 13, kb: 0.06, stop: 9, low: 1, heavy: 1 },
-  jp: { dmg: 48, box: [-0.1, 0.95, 0.2, 1.45], hs: 20, bs: 13, kb: 0.04, stop: 7, hit: 'H', over: 1 },
-  jk: { dmg: 68, box: [-0.1, 1.05, 0.1, 1.35], hs: 24, bs: 16, kb: 0.06, stop: 9, hit: 'H', over: 1, heavy: 1 },
+  lp: { dmg: 34, hs: 17, bs: 11, kb: 0.036, stop: 6, hit: 'H' },
+  clp: { dmg: 31, hs: 17, bs: 11, kb: 0.036, stop: 6, hit: 'L' },
+  lk: { dmg: 40, hs: 19, bs: 12, kb: 0.042, stop: 7, hit: 'L' },
+  clk: { dmg: 34, hs: 17, bs: 11, kb: 0.038, stop: 6, hit: 'L', low: 1 },
+  hp: { dmg: 72, hs: 24, bs: 16, kb: 0.06, stop: 10, hit: 'H', heavy: 1 },
+  hk: { dmg: 80, hs: 27, bs: 17, kb: 0.075, stop: 11, hit: 'H', heavy: 1 },
+  chp: { dmg: 70, launch: [0.02, 0.134], bs: 14, kb: 0.05, stop: 12, heavy: 1 },
+  chk: { dmg: 66, launch: [0.022, 0.06], bs: 13, kb: 0.06, stop: 9, low: 1, heavy: 1 },
+  jp: { dmg: 48, hs: 20, bs: 13, kb: 0.04, stop: 7, hit: 'H', over: 1 },
+  jk: { dmg: 68, hs: 24, bs: 16, kb: 0.06, stop: 9, hit: 'H', over: 1, heavy: 1 },
 };
 
 /** where a path in data.js (CINE, hold) is at frame f: how far in front, how high */
@@ -127,6 +129,7 @@ class Fighter {
   mv(name) {
     return { ...NORMALS[name], ...(this.c.moves[name] || {}) };
   }
+  /** the parts of the body that can be hit now (js/body.js), or null */
   hurt() {
     if (
       this.inv > 0 ||
@@ -138,16 +141,7 @@ class Fighter {
       this.state === 'cine'
     )
       return null;
-    const w = this.c.w,
-      h = this.c.h,
-      low =
-        this.state === 'crouch' ||
-        this.clip === 'crouch' ||
-        this.clip === 'blockC' ||
-        this.clip === 'hitC' ||
-        /^c[lh][pk]$/.test(this.move || '');
-    if (this.state === 'launch') return [this.x - 0.5, this.x + 0.5, this.y + 0.3, this.y + 1.15];
-    return [this.x - w, this.x + w, this.y + (this.state === 'jump' ? 0.3 : 0), this.y + (low ? h * 0.68 : h)];
+    return hurtParts(this);
   }
 }
 
@@ -477,7 +471,9 @@ export class Fight {
       const o = this.other(p),
         n = p.fd[m].s,
         gap = Math.abs(o.x - p.x) - p.c.w - o.c.w + (o.kv ? Math.abs(o.kv) * 3 : 0),
-        d = Math.max(0, Math.min(0.62, gap - 0.22));
+        away = (Math.abs(o.kv) * (1 - 0.86 ** n)) / 0.14, // how far the last blow still pushes the other one until this one lands
+        far = reachOf(p, m, o)?.far ?? 9, // a short blow, like an uppercut, has to step in further
+        d = Math.max(0, Math.min(0.62, Math.max(gap - 0.22, Math.abs(o.x - p.x) + away - far + 0.08)));
       p.lunge = d / n;
       p.lungeN = n;
     }
@@ -836,7 +832,7 @@ export class Fight {
     const fd = p.fd[p.move],
       m = p.mv(p.move),
       c = { p, o, m, A: look(p), D: look(o) };
-    if (!m.box && !m.grab && p.move !== 'throw') return null;
+    if (!m.grab && p.move !== 'throw' && !strikes(p, p.move)) return null;
     if (p.f < fd.s || p.f >= fd.s + fd.a) return null;
     if (p.move === 'throw' || m.grab) {
       const r = m.grab ? m.grab : 0.62 + p.c.w + o.c.w,
@@ -849,13 +845,12 @@ export class Fight {
     if (p.hitDone >= win) return null;
     const h = o.hurt();
     if (!h) return null;
-    const [a, b, lo, hi] = m.box,
-      x0 = p.x + (p.face > 0 ? a : -b),
-      x1 = p.x + (p.face > 0 ? b : -a);
-    if (x1 < h[0] || x0 > h[1] || p.y + hi < h[2] || p.y + lo > h[3]) return null;
+    const T = touch(hitBoxes(p), h);
+    if (!T) return null;
     c.win = win;
-    c.y = Math.max(h[2] + 0.1, Math.min(h[3] - 0.1, p.y + (lo + hi) / 2));
-    c.x = p.face > 0 ? Math.min(x1, h[0] + 0.18) : Math.max(x0, h[1] - 0.18);
+    c.limb = T[0][4] === 'limb'; // an outstretched arm or leg was caught, not the body
+    c.y = (T[3] + T[4]) / 2;
+    c.x = p.face > 0 ? Math.min((T[1] + T[2]) / 2, T[0][0] + 0.18) : Math.max((T[1] + T[2]) / 2, T[0][1] - 0.18);
     c.dir = p.face;
     return c;
   }
@@ -1278,20 +1273,11 @@ export class Fight {
       q.x += q.vx;
       q.y += q.vy;
       const o = this.other(q.o),
-        h = o.hurt();
-      if (
-        !q.dead &&
-        q.gap <= 0 &&
-        h &&
-        q.t >= (q.from ?? 0) &&
-        q.t <= (q.to ?? 999) &&
-        q.x + q.w > h[0] &&
-        q.x - q.w < h[1] &&
-        q.y + q.h > h[2] &&
-        q.y - q.h < h[3]
-      ) {
+        h = o.hurt(),
+        T = h && touch([[q.x - q.w, q.x + q.w, q.y - q.h, q.y + q.h]], h);
+      if (!q.dead && q.gap <= 0 && T && q.t >= (q.from ?? 0) && q.t <= (q.to ?? 999)) {
         const dir = q.vx ? Math.sign(q.vx) : o.x >= q.o.x ? 1 : -1;
-        this.hit(q.o, o, q.m, o.x - dir * 0.15, Math.max(0.2, Math.min(h[3], q.y)), dir, true);
+        this.hit(q.o, o, q.m, o.x - dir * 0.15, Math.max(0.2, Math.min(T[0][3], q.y)), dir, true);
         q.gap = q.every ?? 10;
         if (--q.hits <= 0) q.dead = true;
       }

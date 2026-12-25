@@ -2,6 +2,7 @@
 import { View } from './view.js';
 import { Fight } from './sim.js';
 import { AI } from './ai.js';
+import { reachOf } from './body.js';
 import { Input, promptLabel, keyLabel, padLabel, touchLabel, device } from './input.js';
 import * as settings from './settings.js';
 import * as dev from './dev.js';
@@ -1625,8 +1626,8 @@ function info(id, m) {
     v = f.mv(m),
     s = fd?.s,
     a = fd?.a,
-    box = v.box,
-    proj = !box && !v.grab && m !== 'throw';
+    far = reachOf(f, m, f),
+    proj = !far && !v.grab && m !== 'throw';
   if (!fd) return null;
   const big = /^s(\d|up)/.test(m) ? measure(id, m) : null;
   if (s === undefined)
@@ -1641,7 +1642,7 @@ function info(id, m) {
     hit: proj || v.launch || v.grab || m === 'throw' || v.cine ? null : (v.hs ?? 18) - rest,
     blk: proj || v.grab || m === 'throw' ? null : (v.bs ?? 14) - rest,
     dmg: big?.d || (v.dmg ?? (m === 'throw' ? 130 : null)),
-    reach: v.grab || (box ? box[1] : null),
+    reach: v.grab || (far ? far.tip : null),
     multi: v.multi,
   };
 }
