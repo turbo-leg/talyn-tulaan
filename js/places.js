@@ -113,10 +113,72 @@ export const TIMES = {
     /** morning on the hill of the nine poles: snow on snow */
     morning: { mt: '#dfeaf2', key: ['#eef2f8', 2.2], tufts: 0, off: [-3.6, 7, 5.5], reach: 6 },
     dawn: { ...DAWN, sun: [-0.4, 0.07, '#fff1c4', 0.05], ground: ['#d8d6da', '#bfc4d0', '#cbc6c4'], tufts: 0, off: [-5.4, 4.4, 4.2] },
+    /** the last sun is on the peaks only; the snow under them is already blue */
+    sunset: {
+      sky: ['#2c3470', '#a4618e', '#ffb487'],
+      sun: [-0.5, 0.07, '#ffe0b0', 0.05],
+      cloud: ['#ff9a86', 0.62],
+      key: ['#ffb48c', 2.7],
+      hemi: ['#a99ad8', '#5a5a92', 1.45],
+      fog: ['#d79aa0', 18, 95],
+      ground: ['#b9a9cc', '#8f8fbe', '#b19cb8'],
+      mount: ['#6a5c96', '#e29a94', 1],
+      rim: '#ffbf90',
+      mt: '#fff',
+      tufts: 0,
+      wx: 0.35,
+      off: [-6.6, 3.6, 2.6],
+      reach: 8,
+    },
+    /** a moon on snow: one could read by it */
+    night: {
+      ...NIGHT,
+      sun: [0.36, 0.3, '#eef4ff', 0.034],
+      cloud: ['#3a5080', 0.4],
+      key: ['#cadaff', 2.5],
+      hemi: ['#7f9ade', '#2c3768', 1.6],
+      fog: ['#31466f', 15, 85],
+      ground: ['#8199c4', '#637fb0', '#8b9cc0'],
+      mount: ['#22335e', '#4c679c', 1],
+      mt: '#fff',
+      tufts: 0,
+      wx: 0.5,
+      off: [4.4, 6.6, 4.4],
+    },
   },
   khuvsgul: {
     /** on the ice of the lake */
     ice: { ground: ['#5c7f92', '#46697e', '#6d8c9a'], tufts: 0, fog: ['#2b4f7c', 14, 90] },
+    /** the mist lies on the ice, and the sun comes up through it */
+    dawn: {
+      ...DAWN,
+      sun: [0.16, 0.075, '#fff1c4', 0.055],
+      hemi: ['#d4bccc', '#646a92', 1.45],
+      fog: ['#ecc4b4', 10, 62],
+      ground: ['#a9b2c4', '#8f9db8', '#b4b6c2'],
+      mount: ['#6d78a4', '#d9b2b6', 1],
+      mt: '#fff',
+      tufts: 0,
+      off: [3.6, 4.4, 4.4],
+    },
+    /** cold, blue, and one can look down through it */
+    clear: {
+      sky: ['#1f6fc0', '#7cbce6', '#e6f2f6'],
+      sun: [-0.42, 0.36, '#fff8e2', 0.032],
+      stars: 0,
+      aurora: 0,
+      cloud: ['#ffffff', 0.45],
+      key: ['#fff6e4', 2.6],
+      hemi: ['#d6ecff', '#5f86a8', 1.5],
+      fog: ['#cfe5ef', 24, 115],
+      ground: ['#4f9cc0', '#2f7ba8', '#7ab4cc'],
+      mount: ['#4f789e', '#c6dfec', 1],
+      mt: '#fff',
+      rim: '#eaf7ff',
+      tufts: 0,
+      wx: 0,
+      off: [-3.8, 7, 5],
+    },
     /** the hour in which nobody is about: the northern lights are nearly out and the mist has come up */
     late: {
       ...NIGHT,
@@ -130,6 +192,21 @@ export const TIMES = {
     },
   },
   waste: {
+    /** no shade anywhere: the sky is as dry as the ground */
+    noon: {
+      sky: ['#b8683c', '#e4ac6c', '#f8e2b4'],
+      sun: [0.24, 0.44, '#fffae6', 0.05],
+      cloud: ['#f3cf98', 0.35],
+      key: ['#fff0cf', 3.0],
+      hemi: ['#f2cda2', '#8c4636', 1.45],
+      fog: ['#ebbf8a', 17, 88],
+      ground: ['#b8603f', '#954a34', '#cb8054'],
+      grass: ['#6e3322', '#c98a52'],
+      mount: ['#9c4c38', '#e2a878', 0],
+      rim: '#fff0c8',
+      off: [2.6, 8, 4.6],
+      wx: 0.25,
+    },
     /** the sun stands on the edge of the waste, behind everybody */
     dusk: {
       sky: ['#12060e', '#5c1518', '#e8662c'],
@@ -173,7 +250,7 @@ export const TIMES = {
     },
   },
 };
-/** the name of an hour, where the player may choose it */
+/** the names of the hours, where the player may choose them */
 export const HOURS = {
   morning: ['morning', 'өглөө'],
   sunset: ['sunset', 'нар жаргах үе'],
@@ -183,12 +260,36 @@ export const HOURS = {
   clear: ['clear day', 'цэлмэг өдөр'],
   late: ['small hours', 'шөнө дунд'],
   dusk: ['dusk', 'бүрий'],
+  noon: ['white noon', 'халуун үд'],
+  ice: ['northern lights', 'умардын туяа'],
+  dark: ['before dawn', 'үүрийн өмнө'],
+  cold: ['moonlight', 'сарны гэрэл'],
 };
-/** what the stage button goes through: every place as it always is, then its other hours */
-export const CHOICES = [
-  ...['naadam', 'naadam morning', 'naadam sunset', 'orkhon', 'orkhon clear', 'orkhon night', 'orkhon overcast'],
-  ...['altai', 'altai dawn', 'khuvsgul', 'khuvsgul late', 'waste', 'waste dusk', 'waste night'],
-].map((q) => q.split(' '));
+/** the hour that a place always has, by name: only the choice of an arena says it */
+const PLAIN = {
+  naadam: ['high noon', 'үд дунд'],
+  orkhon: HOURS.sunset,
+  altai: ['snowfall', 'цастай өдөр'],
+  khuvsgul: HOURS.night,
+  waste: ['red evening', 'улаан үдэш'],
+  home: ['stove light', 'галын гэрэл'],
+};
+export const hourName = (stage, time) => (time ? HOURS[time] : PLAIN[stage]);
+/** the arenas one can choose, each with its hours in the order of the day; first is the hour that is offered */
+export const ARENAS = {
+  naadam: { hours: ['morning', '', 'sunset'], first: '' },
+  orkhon: { hours: ['dawn', 'clear', 'overcast', '', 'night'], first: '' },
+  altai: { hours: ['dawn', '', 'sunset', 'night'], first: '' },
+  khuvsgul: { hours: ['dawn', 'clear', 'ice', 'late'], first: 'ice' },
+  waste: { hours: ['noon', '', 'dusk', 'night'], first: 'dusk' },
+  home: { hours: ['', 'cold', 'dark'], first: '' },
+};
+/** what an arena has that the same place in the story does not */
+const KIT = { orkhon: { water: 'river' }, altai: { poles: 9 }, khuvsgul: { water: 'ice' } };
+/** every place out in the open as it always is, then its other hours: what may be left standing behind the choice of a fighter */
+export const CHOICES = Object.entries(ARENAS)
+  .filter(([p]) => p !== 'home')
+  .flatMap(([p, { hours }]) => ['', ...hours.filter(Boolean)].map((h) => [p, h]));
 
 // ---------- the nights of the story
 const spot = (C) => ({
@@ -212,7 +313,16 @@ export const ofLine = (id) => {
 };
 /** where we are now. The story knows it by itself; everywhere else the player has chosen */
 export const where = (G) =>
-  G.mode === 'story' && G.C ? spot(G.C) : { stage: G.stage, time: (G.coach ? '' : G.time) || '', air: 1, absent: null, poles: 0 };
+  G.mode === 'story' && G.C
+    ? spot(G.C)
+    : {
+        stage: G.stage,
+        time: (G.coach ? '' : G.time) || '',
+        air: 1,
+        absent: null,
+        poles: 0,
+        ...(/^(cpu|two|train)$/.test(G.mode) && !G.coach && KIT[G.stage]), // an arena was chosen
+      };
 /** a cut in the place where we are has the light of the place, unless it says another time ('' is the light that the place always has) */
 export const lit = (cuts, w) =>
   w
