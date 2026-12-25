@@ -43,6 +43,18 @@ export const NIGHT = {
     rim: '#ffd49a',
     stars: 0,
     aurora: 0,
+  },
+  SUMMER = {
+    sky: ['#3a86d4', '#8ccaee', '#f3ecd2'],
+    sun: [-0.45, 0.42, '#fff3cf', 0.03],
+    cloud: ['#ffffff', 0.6],
+    key: ['#fff1d4', 2.6],
+    hemi: ['#dcefff', '#8a8a52', 1.5],
+    fog: ['#dfe6cf', 26, 120],
+    ground: ['#7da644', '#63903a', '#8fae55'],
+    grass: ['#4f7a2c', '#b4cf5f'],
+    mt: '#d8ffd0',
+    rim: '#ffe2ad',
   };
 // ---------- the times of each place. '' is the light it has in PAL
 export const TIMES = {
@@ -87,12 +99,14 @@ export const TIMES = {
       key: ['#b4c8ff', 2.35],
       hemi: ['#5c75bc', '#232047', 1.55],
       fog: ['#20395f', 14, 80],
-      sun: [0.34, 0.185, '#e6eeff', 0.034],
+      sun: [0.17, 0.185, '#e6eeff', 0.036],
       off: [3.4, 7, 5.5],
       mt: '#fff',
       mount: ['#16203f', '#2c4470', 0],
       wx: 0,
     },
+    /** the first clear morning, at the very end of the story */
+    clear: { ...SUMMER, sun: [0.3, 0.24, '#fff3cf', 0.05], mt: '#fff', mount: ['#7d9a63', '#a9b7a6', 0] },
     dawn: { ...DAWN, mt: '#fff', mount: ['#6f6a86', '#c99a96', 0] },
   },
   altai: {
@@ -108,8 +122,7 @@ export const TIMES = {
       ...NIGHT,
       aurora: 0.25,
       sun: [-0.3, 0.2, '#dfeaff', 0.03],
-      mt: '#fff',
-      mount: ['#141f42', '#294473', 1],
+      mt: '#7288b8',
       off: [-3.2, 7, 5.5],
       key: ['#b0c6ff', 2.3],
       hemi: ['#546cb4', '#211e42', 1.55],
@@ -150,7 +163,7 @@ export const TIMES = {
     cold: { key: ['#8fa8e8', 0.7], hemi: ['#50619c', '#15122a', 0.75], lamp: 3.4 },
   },
   ger: {
-    dark: {},
+    dark: { fog: ['#1a0f16', 13, 55], key: ['#ffd9a8', 1.95], hemi: ['#c09aa4', '#3c2844', 1.3], lamp: 3 },
     cold: {
       fog: ['#10142a', 12, 50],
       key: ['#c3d0ff', 1.9],
@@ -167,12 +180,13 @@ export const HOURS = {
   overcast: ['before snow', 'цасны өмнө'],
   night: ['night', 'шөнө'],
   dawn: ['dawn', 'үүр'],
+  clear: ['clear day', 'цэлмэг өдөр'],
   late: ['late', 'шөнө дунд'],
   dusk: ['dusk', 'бүрий'],
 };
 /** what the stage button goes through: every place as it always is, then its other hours */
 export const CHOICES = [
-  ...['naadam', 'naadam morning', 'naadam sunset', 'orkhon', 'orkhon night', 'orkhon overcast'],
+  ...['naadam', 'naadam morning', 'naadam sunset', 'orkhon', 'orkhon clear', 'orkhon night', 'orkhon overcast'],
   ...['altai', 'altai dawn', 'khuvsgul', 'khuvsgul late', 'waste', 'waste dusk', 'waste night'],
 ].map((q) => q.split(' '));
 

@@ -17,7 +17,7 @@ import {
 } from 'three';
 import { CHARS } from './data.js';
 import { LIES, MAKE, ease, span } from './cine.js';
-import { DAWN, NIGHT, SUNSET, lit, ofLine } from './places.js';
+import { DAWN, NIGHT, SUMMER, SUNSET, lit, ofLine } from './places.js';
 import { surenScenes, surenMeets, ninthNight, flip } from './suren_scenes.js';
 import { erkhemScenes, erkhemMeets } from './erkhem_scenes.js';
 import { zairanScenes, zairanMeets, veiled } from './zairan_scenes.js';
@@ -82,20 +82,6 @@ const UNDER = {
     mt: '#cfd6d2',
     speed: 0.05,
     wx: 0,
-  },
-  SUMMER = {
-    ...{
-      sky: ['#3a86d4', '#8ccaee', '#f3ecd2'],
-      sun: [-0.45, 0.42, '#fff3cf', 0.03],
-      cloud: ['#ffffff', 0.6],
-      key: ['#fff1d4', 2.6],
-      hemi: ['#dcefff', '#8a8a52', 1.5],
-      fog: ['#dfe6cf', 26, 120],
-      ground: ['#7da644', '#63903a', '#8fae55'],
-      grass: ['#4f7a2c', '#b4cf5f'],
-      mt: '#d8ffd0',
-      rim: '#ffe2ad',
-    },
   },
   DUST = {
     fog: ['#c98a5a', 2.5, 13],
@@ -2243,6 +2229,7 @@ const SCENES = {
       sun: [0.16, 0.035, '#ffd9a0', 0.06],
       key: ['#ff8f58', 0.25],
       hemi: ['#5c4a78', '#1c1530', 0.75],
+      mt: '#c4a2b4',
       rim: '#ffb070',
     };
     return [
@@ -6409,12 +6396,13 @@ const SCENES = {
   ],
   // The banner is not mine. It never was. Look how many horses are in it. (The first real wind of the game.)
   fin_last: (x) => {
-    const day = { ...SUMMER, sun: [0.3, 0.24, '#fff3cf', 0.05], speed: 2 },
+    const day = { speed: 2 },
       crowd = [x.me, ...others(x)].filter((c) => c !== 'salkhi').slice(0, 4);
     return [
       {
         set: 'orkhon',
         hide: ['tug_white', 'falcon', 'ger', 'pony'],
+        time: 'clear', // the first clear morning, and there is wind
         look: day,
         in: ['#fff3d8', 0.3],
         music: 'title',
@@ -6450,6 +6438,7 @@ const SCENES = {
         at: 0.46,
         set: 'orkhon',
         hide: ['tug_white', 'falcon', 'ger', 'pony'],
+        time: 'clear', // the first clear morning, and there is wind
         look: day,
         cast: {
           ...Object.fromEntries(
@@ -6520,6 +6509,7 @@ const SCENES = {
         at: 0.85,
         set: 'orkhon',
         hide: ['tug_white', 'falcon', 'ger', 'pony'],
+        time: 'clear', // the first clear morning, and there is wind
         look: day,
         build(s) {
           s.wind = 1;

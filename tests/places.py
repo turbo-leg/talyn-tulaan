@@ -10,10 +10,11 @@ CH={'1':(0,'tomor',{}),'1e':(0,'khuder',{}),'2':(1,'nomin',{}),'2h':(1,'salkhi',
     '6':(5,'khuder',{'road':'drum','name':1}),'6h':(5,'tselmeg',{'road':'drum','name':1}),'6b':(5,'khuder',{'road':'smoke','box':1}),'7':(6,'tomor',{}),'8':(7,'suren',{}),'8z':(8,'tomor',{}),'8y':(8,'zairan',{}),
     '9':(9,'nomin',{}),'9s':(10,'erkhem',{}),'9t':(10,'suren',{}),'10':(11,'khuder',{}),'3z':(2,'zairan',{})}
 # what may differ, and why
-ALLOWED={('10','before','first'):'the ger where she sits is small, the one to fight in is wide: another model, the same hour',
-         ('10','last','after'):'the same, on the way back',
-         ('6b','before','first'):'',('6b','last','after'):'as in 10: we sit down in the small ger again'}
-ALLOWED={k:v for k,v in ALLOWED.items() if v}
+SIT='she sits in a small ger, they fight in a wide one: another model, the same hour and the same lamp'
+ALLOWED={('10','told','before'):SIT,('10','last','after'):SIT,('10','last','victory'):SIT+' (between its halves there is no victory)',
+         ('6b','told','before'):'it begins outside, on the way in; from the second picture on we are inside',('6b','last','after'):SIT,
+         ('4','told','before'):'one candle in the dark, seen from very near: less moon and nearer mist, the same sky',('4h','told','before'):'as in 4',
+         ('8z','told','before'):'he is shown against the same low sun; the fight has the light on their faces',('8y','told','before'):'as in 8z'}
 JS='''window.PL={
  light(){const S=TT.view.stage,u=S.u,c=x=>[x.r,x.g,x.b],o={id:S.id,time:S.hour||'',key:c(S.key.color).map(v=>v*S.keyI),hemi:c(S.hemi.color).map(v=>v*S.hemiI),low:c(S.hemi.groundColor).map(v=>v*S.hemiI),off:S.off.map(v=>v/4),fog:c(S.scene.fog.color),haze:[S.scene.fog.near/40,S.scene.fog.far/100],wind:[S.breath?.value??1]};
   if(u.sky)Object.assign(o,{a:c(u.sky.a.value),b:c(u.sky.b.value),c:c(u.sky.c.value),sun:u.sky.sun.value.toArray(),k:u.sky.k.value.toArray(),mt:c(u.mt[0].color),ground:c(u.gr.ga.value),dirt:c(u.gr.gd.value),grass:c(u.gs.b.value)});
