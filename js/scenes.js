@@ -7363,6 +7363,11 @@ const ID = (id) => id.replace(/--.*/, '');
 export function scene(id, x) {
   x = { ...x, y: FACE[x.me] || 1.6, k: x.me === 'salkhi' ? 1.35 : x.me === 'mangas' ? 1.2 : 1, oy: FACE[x.op] || 1.6 };
   id = ID(id);
+  // the night at the edge of the waste has no pictures of its own yet: the two of them, as before any other fight
+  if (!SCENES[id] && /^saga_8[yz]_[01z]$/.test(id)) {
+    const by = staged(x, true);
+    return id.endsWith('_0') ? by.arrive : by.speak(id === 'saga_8y_z' ? 0 : 1);
+  }
   return SCENES[id] ? SCENES[id](x) : TALE[id] ? tale(id, x) : [seat(x.n || 0)];
 }
 

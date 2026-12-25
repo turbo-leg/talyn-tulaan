@@ -477,7 +477,7 @@ function tomorFore(k) {
   x.quadraticCurveTo(W * 0.62, y(0.62) + u * 0.55, -1, y(0));
   x.fill();
   x.restore();
-  spatter(x, W * 0.1, H * 0.95, -0.6, W * 0.3, 16, pal.C, r);
+  spatter(x, W * 0.1, H * 0.95, -0.6, W * 0.3, 16, pal.A, r); // sparks off the blade
 }
 /** something placed, turned and drawn */
 const set = (x, px, py, a, fn) => {
@@ -757,16 +757,18 @@ function* dolgorBack(k) {
     true,
   );
   yield;
-  // what runs down belongs to the dead
-  for (let i = 0; i < (tall ? 5 : 9); i++) {
-    const X = W * (tall ? 0.55 + 0.45 * r() : 0.66 + 0.33 * r()),
-      l = H * (0.05 + 0.18 * r()),
-      w = u * (0.3 + r() * 0.6);
-    x.fillStyle = pal.C;
-    x.fillRect(X - w / 2, -1, w, l);
+  // the nine strands she has tied to her wrists, hanging where there is no wind
+  x.lineCap = 'round';
+  for (let i = 0; i < 9; i++) {
+    const X = W * (tall ? 0.5 + 0.055 * i : 0.66 + 0.037 * i),
+      l = H * (0.1 + 0.16 * r()),
+      sway = u * (r() - 0.5) * 5;
+    x.strokeStyle = pal.P;
+    x.lineWidth = u * (0.22 + r() * 0.2);
     x.beginPath();
-    x.ellipse(X, l, w * 0.85, w * 1.5, 0, 0, 7);
-    x.fill();
+    x.moveTo(X, -2);
+    x.bezierCurveTo(X, l * 0.4, X + sway, l * 0.6, X + sway * 0.6, l);
+    x.stroke();
   }
   edge(k, pal.C, tall ? 5 : 9);
   yield;
