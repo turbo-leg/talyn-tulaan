@@ -267,6 +267,93 @@ for (const [n, id, inp] of [
     }
   check('his holds end inside the place, with both on their feet', !out.length, out.join());
 }
+// Zairan takes strands, khiimori and his own health, and none of the three may run out because of it
+{
+  const meter = (n) => {
+      const F = stage('zairan', 'tomor', 1.2);
+      F.p[1].meter = n;
+      F.p[1].st = 4;
+      play(F, 60, at(3, { sp: 1, y: -1 }));
+      return F;
+    },
+    low = [];
+  for (let n = 0; n <= 300; n += 20) {
+    const F = meter(n),
+      full = Math.floor(n / 100) * 100;
+    if (F.p[1].meter < full) low.push(n + '>' + F.p[1].meter.toFixed(0));
+  }
+  check('khiimori: a third of the bar that is full is never taken', !low.length, low.join());
+  const F = stage('zairan', 'tomor', 1.2);
+  F.p[1].hp = F.p[0].hp = 1e6;
+  let least = 9;
+  F.p[1].st = 9;
+  play(F, 4000, (t) => {
+    least = Math.min(least, F.p[1].st);
+    return t % 50 < 3 ? { sp: 1, y: -1 } : { x: 1 };
+  });
+  check('his cuts leave two strands', least >= 2, least);
+  const G = stage('zairan', 'tomor', 3.5);
+  G.p[0].hp = 60;
+  const paid = play(G, 900, (t) => (t % 60 < 3 ? { sp: 1, y: -1 } : {})).filter((e) => e.type === 'cost');
+  check(
+    'paying with health never knocks him out',
+    G.phase === 'fight' && G.p[0].hp === 1 && paid.length === 3,
+    `${G.p[0].hp} after ${paid.length}`,
+  );
+}
+{
+  // the hole: seen for at least half a second, can be blocked standing and crouching, can be walked out of, and closes when he is hit
+  const hole = (foe, act, hitHim) => {
+      const F = stage('zairan', foe, 2.6);
+      if (hitHim) {
+        F.p[0].x = -0.4;
+        F.p[1].x = 0.5;
+      }
+      const log = play(F, 110, at(3, { sp: 1 }), act),
+        placed = log.find((e) => e.type === 'shoot')?.t,
+        hit = log.find((e) => e.type === 'hit' && e.o.idx === 1),
+        block = log.find((e) => e.type === 'block');
+      return { placed, hit: hit?.t, block: block?.t, lost: F.p[1].hp0 - F.p[1].hp };
+    },
+    bad = [];
+  for (const foe of ORDER) {
+    const still = hole(foe, null);
+    if (!still.hit || still.hit - still.placed < 30) bad.push(foe + ' too soon ' + (still.hit - still.placed));
+    for (const y of [0, -1]) {
+      const r = hole(foe, (t) => (t > 45 ? { x: 1, y } : {}));
+      if (r.hit) bad.push(foe + ' cannot block ' + y);
+    }
+    for (const x of [1, -1]) {
+      const r = hole(foe, (t) => (t > 30 && t < 52 ? { x, dash: t === 31 } : {}));
+      if (r.hit) bad.push(foe + ' cannot leave ' + x);
+    }
+  }
+  check('the hole: half a second, blocked high or low, or left by a dash', !bad.length, bad.join());
+  const r = hole('tomor', at(24, { lk: 1 }), true);
+  check('hit him in time and nothing comes out of it', !(r.lost > 0), r.lost);
+}
+{
+  // through the drum: he comes out where the ground opens, inside the place, and can be hit before he goes and after he comes
+  const out = [];
+  for (const side of [-1, 1])
+    for (const x of [0, 2.5, 4.9]) {
+      const F = stage('zairan', 'mangas', 2);
+      F.p[0].x = side * (x - 1.2);
+      F.p[1].x = side * x;
+      let gate = null,
+        seen = 0;
+      const log = play(F, 90, (t) => {
+        const q = F.proj.find((k) => k.kind === 'gate');
+        if (q) ((gate = q.x), F.p[0].vis === 0 && seen++);
+        return t >= 3 && t < 6 ? { sp: 1, x: side } : {};
+      });
+      const end = F.p[0];
+      if (gate === null || seen < 10 || Math.abs(gate) > F.wall || Math.abs(end.x) > F.wall || end.vis < 1)
+        out.push([side, x, gate, seen, end.x.toFixed(2)].join(' '));
+      if (!log.some((e) => e.type === 'hit')) out.push('missed ' + side + ' ' + x);
+    }
+  check('through the drum: the place is shown first, and he stays inside', !out.length, out.join());
+}
 // the computer does not open every match alike, and an equal seed gives an equal opponent
 {
   const open = (seed, opt) => {

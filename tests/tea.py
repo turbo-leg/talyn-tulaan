@@ -5,7 +5,7 @@ with sync_playwright() as p:
     b,pg=game(p,480,270,**({'reduced_motion':'reduce'} if 'calm' in sys.argv else {})); pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.evaluate("TT.view.render=dt=>TT.view.camera(dt)")
     if lang=='mn': pg.evaluate("document.querySelector('#lang').onclick()")
-    pg.evaluate("me=>{const G=TT.G;G.auto=0;G.mode='story';G.p=[me,null];TT.newStory();Object.assign(G.S,{ch:10,got:['hair','curd','silk'],flags:{boy:'yes',road:'drum',name:1}});TT.chapter()}",me)
+    pg.evaluate("me=>{const G=TT.G;G.auto=0;G.mode='story';G.p=[me,null];TT.newStory();Object.assign(G.S,{ch:11,got:['hair','curd','silk'],flags:{boy:'yes',road:'drum',name:1}});TT.chapter()}",me)
     scr=lambda:pg.evaluate('TT.G.screen+(document.querySelector("#over").classList.contains("on")?"+sheet":"")'); k=lambda x:(pg.keyboard.press(x),pg.wait_for_timeout(90)); log=[]; lost=set(); n=0
     while n<200:
         n+=1; s=scr(); half=pg.evaluate('TT.G.half')

@@ -36,6 +36,8 @@ const STYLE = {
   erkhem: { want: 0.75, press: 1.15, zone: 0, jump: 0.35, hold: 2.1, back: 0.6, dash: 1.8 },
   // she has told this story before: she waits, and she knows what comes next
   dolgor: { want: 1.5, press: 0.8, zone: 1.3, jump: 0.12, hold: 0.9, back: 0.7, dash: 0.4 },
+  // he does not come to you. He makes the place where you stand a bad place, and waits
+  zairan: { want: 1.4, press: 1, zone: 0.8, jump: 0.2, hold: 0.9, back: 1.2, dash: 0.6 },
   mangas: { want: 0.7, press: 1.5, zone: 0.3, jump: 0.6, hold: 1.4, back: 0.2, dash: 1 },
 };
 const BTN = {
@@ -57,7 +59,7 @@ const BTN = {
 };
 const COST = { sup1: 100, sup: 200, sup3: 300 };
 // frame at which a projectile leaves the hand, where frames.json does not say
-const LEAVES = { salkhis1: 14, salkhisup: 32, surens1: 20, surensup: 46 };
+const LEAVES = { salkhis1: 14, salkhisup: 32, surens1: 20, surensup: 46, zairans1: 14, zairansup: 20 };
 const KITS = {};
 /** frame data of a fighter, read once: start-up, reach, danger on block */
 function kitOf(p) {
@@ -375,8 +377,14 @@ export class AI {
         if (Math.abs(q.x - p.x) < 0.75) return { t: 'shot', key: 'q' + q.id, eta: 6, drop: 1 };
         continue;
       }
+      if (q.kind === 'gate') continue; // nothing comes from there but himself
       const dx = p.x - q.x,
         v = q.vx;
+      if (q.fuse) {
+        // a hole in the ground that answers later: there is time to walk out of it
+        if (q.t > this.k.delay * 0.6 && Math.abs(dx) < q.w + p.c.w + 0.15) return { t: 'shot', key: 'q' + q.id, eta: q.from - q.t, q };
+        continue;
+      }
       if (q.t < this.k.delay * 0.4 && z.key !== this.key && this.share(this.lm) < 0.4) continue;
       if (v && Math.sign(dx) !== Math.sign(v) && Math.abs(dx) > q.w + p.c.w) continue; // already past
       this.shotLow = !q.vy && q.y + q.h < 1.1;
@@ -581,7 +589,7 @@ export class AI {
       m = p.move,
       r = this.r(),
       cost = 1 + p.winds,
-      end = p.id === 'mangas' || p.id === 'dolgor' || (p.id === 'erkhem' && this.r() < 0.5) ? 's3' : 's2';
+      end = p.id === 'mangas' || p.id === 'dolgor' || p.id === 'zairan' || (p.id === 'erkhem' && this.r() < 0.5) ? 's3' : 's2';
     if (p.state === 'jump') {
       if (!on) return null;
       if (o.state !== 'launch') return null; // a jump-in: carry on from the ground
@@ -690,6 +698,14 @@ export class AI {
     this.idle = gap > S.want + 0.6 ? (r < 0.55 ? X(1) : null) : r < 0.18 * S.back ? X(-1) : r > 0.8 ? { y: -1 } : null;
     gap += (this.r() - 0.5) * 2 * K.aim;
     if (p.id === 'dolgor' && this.waits(down, gap)) return {};
+    // somebody is getting up, or is far away: a hole for them to stand in
+    if (
+      p.id === 'zairan' &&
+      (down ? gap > 0.8 : gap > 2.5) &&
+      !F.proj.some((q) => q.o === p) &&
+      this.once('hole', down ? F.t - o.f : this.n >> 5, down ? 0.95 * learn - 0.05 : 0.27 * learn)
+    )
+      return go('s1');
     // the longest normal that reaches from here
     const poke = () => {
       const c = ['hp', 'hk', 'chk', 'lk', 'clk'].filter((k) => kit[k].far > gap - 0.02);
@@ -740,10 +756,10 @@ export class AI {
         dash: 0.8 * S.dash + 0.5 * shots + behind,
         jump: 0.35 * S.jump * (1 + shots),
         shot: S.zone * (1 - 0.6 * Math.min(1, (this.hab.jump / 5) * learn)),
-        leap: p.id === 'mangas' ? 0.5 : p.id === 'salkhi' ? 0.8 : p.id === 'tselmeg' ? 0.25 : 0,
+        leap: p.id === 'mangas' ? 0.5 : p.id === 'salkhi' ? 0.8 : p.id === 'tselmeg' ? 0.25 : p.id === 'zairan' ? learn - 0.35 : 0,
         wind: p.st >= 5 ? 0.45 * K.wind * (S.press + shots) : 0,
         sup:
-          p.meter >= 200 && this.may('sup') && gap < 3.4 && /^(nomin|tselmeg|tomor|salkhi|dolgor|suren|erkhem)$/.test(p.id)
+          p.meter >= 200 && this.may('sup') && gap < 3.4 && /^(nomin|tselmeg|tomor|salkhi|dolgor|suren|erkhem|zairan)$/.test(p.id)
             ? 0.25 * learn
             : 0,
         song: p.id === 'dolgor' && this.may('sup1') && p.meter >= 100 && gap < 3.6 ? 0.35 * learn : 0,
@@ -847,8 +863,8 @@ export class AI {
                         : this.r() < 0.5
                           ? 's2'
                           : 's1'
-                      : p.id === 'erkhem'
-                        ? this.pick({ s1: 0.5, s2: 1, s3: 0.8 })
+                      : p.id === 'erkhem' || p.id === 'zairan'
+                        ? this.pick(p.id === 'zairan' ? { s1: 0.8, s2: 0.35, s3: 1 } : { s1: 0.5, s2: 1, s3: 0.8 })
                         : p.id === 'suren'
                           ? gap > 1.45
                             ? this.pick({ s1: 1, s2: 0.9, s3: 0.9 })
@@ -916,7 +932,7 @@ export class AI {
       case 'sweep':
         return go('chk');
       case 'special':
-        return go(/^(khuder|salkhi|mangas|dolgor|tselmeg)$/.test(p.id) || (p.id === 'erkhem' && this.r() < 0.5) ? 's3' : 's2');
+        return go(/^(khuder|salkhi|mangas|dolgor|tselmeg|zairan)$/.test(p.id) || (p.id === 'erkhem' && this.r() < 0.5) ? 's3' : 's2');
       case 'guard':
         this.cover = 9 + this.r() * 15;
         return {};

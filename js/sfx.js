@@ -589,6 +589,39 @@ export const SYNTH = {
       S.noise(t + i * 0.028 * rnd(0.7, 1.3), 0.09, rnd(2400, 3800), rnd(1500, 2300), 2.4, 0.2 * v * rnd(0.5, 1), 'bandpass', o);
     S.noise(t, 0.2, 1300, 700, 0.8, 0.12 * v, 'bandpass', o);
   },
+  hollow(S, t, v, o) {
+    // a beat on a drum without a skin: the hoop knocks, the bottom drops out of it, and then it breathes in
+    click(S, t, 0.3 * v, o, 1100);
+    [1, 2.3].forEach((m, i) => S.tone(t, 0.09, 96 * m, 82 * m, (0.5 * v) / (1 + i), 'triangle', o));
+    S.tone(t, 0.5, 74, 34, 0.9 * v, 'sine', o);
+    S.noise(t, 0.1, 340, 120, 0.8, 0.6 * v, 'bandpass', o);
+    for (let i = 0; i < 6; i++) S.noise(t + 0.12 + i * 0.07, 0.1, 260 + i * 70, 330 + i * 90, 3, 0.07 * v * (i + 1), 'bandpass', o);
+  },
+  hush(S, t, v, o) {
+    // everything is drawn away, faster and faster, and then there is nothing
+    for (let i = 0; i < 9; i++) S.noise(t + i * 0.06, 0.09, 180 * 1.32 ** i, 230 * 1.32 ** i, 2.4, 0.045 * v * (i + 1), 'bandpass', o);
+    S.tone(t, 0.56, 41, 88, 0.34 * v, 'sine', o);
+    S.tone(t + 0.62, 0.7, 31, 28, 0.6 * v, 'sine', o);
+  },
+  opens(S, t, v, o) {
+    thud(S, t, 0.9, 27, 1.15 * v, o);
+    S.noise(t, 0.34, 300, 60, 0.6, 0.9 * v, 'lowpass', o);
+    throat(S, t + 0.03, 0.55, 44, 0.3 * v, o, [240, 520, 1100]);
+    grit(S, t + 0.05, 9, 0.5, 0.2 * v, o);
+  },
+  strips(S, t, v, o) {
+    for (let i = 0; i < 5; i++)
+      S.noise(t + i * 0.034 * rnd(0.7, 1.3), 0.11, rnd(900, 1700), rnd(500, 900), 1.5, 0.22 * v * rnd(0.5, 1), 'bandpass', o);
+  },
+  hey_zairan(S, t, v, o) {
+    // no voice in it: a breath that was not his to let go
+    S.noise(t, 0.3, 720, 430, 1.6, 0.42 * v, 'bandpass', o);
+    S.noise(t + 0.03, 0.26, 1900, 1200, 2.2, 0.16 * v, 'bandpass', o);
+  },
+  ow_zairan(S, t, v, o) {
+    S.noise(t, 0.12, 1300, 2600, 2, 0.34 * v, 'bandpass', o);
+    S.noise(t + 0.1, 0.16, 620, 380, 1.4, 0.24 * v, 'bandpass', o);
+  },
   hey_erkhem(S, t, v, o) {
     // half a word, through the nose that was broken twice
     throat(S, t, 0.17, 122, 0.44 * v, o, [600, 1010, 2250]);
@@ -617,6 +650,10 @@ export const GAIN = {
   hairwind: 2.6,
   rope: 1.8,
   silk: 3.2,
+  strips: 2.6,
+  hollow: 1.1,
+  hush: 1.3,
+  opens: 0.95,
   plant: 0.85,
   cloth: 3.4,
   bow_draw: 9,
