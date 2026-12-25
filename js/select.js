@@ -105,6 +105,7 @@ export const POSE = {
   },
   suren: {
     back: 2,
+    front: 104, // the hair on her pole would sweep over the face of the first one
     top: 1.86,
     h: 1.65,
     turn: 38,
