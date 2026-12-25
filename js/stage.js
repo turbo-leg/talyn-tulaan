@@ -167,6 +167,8 @@ export class Stage {
     const P = PAL[id],
       s = this.scene;
     if (this.g) {
+      this.crowd?.dispose();
+      this.crowd = null;
       s.remove(this.g);
       this.g.traverse((o) => {
         if (o.isInstancedMesh) o.dispose(); // the crowd has a list of places of its own
@@ -518,31 +520,13 @@ export class Stage {
       this.put('pony', 12.2, -9, 1, -0.7);
       if (!P.fans) this.put('pony', -2.2, -11, 1, 1.4);
     }
-    if (P.fans)
-      for (let k = 0; k < 5; k++) {
-        const src = this.props['fan' + k],
-          list = [];
-        for (let i = 0; i < 13; i++) {
-          const row = (i + k) % 3;
-          list.push({
-            x: -8.6 + ((i * 5 + k) % 65) * 0.272 + R() * 0.12,
-            z: -5.7 - row * 0.75 - R() * 0.2,
-            y: row * 0.12,
-            s: 0.9 + R() * 0.18,
-            p: R() * 6.28,
-          });
-        }
-        const root = src.clone(true);
-        toonify(root, 0.012).materials.forEach((m) => m.color.lerp(_f.set(P.fog[0]), 0.16).multiplyScalar(0.66));
-        root.traverse((o) => {
-          if (!o.isMesh) return;
-          const im = new THREE.InstancedMesh(o.geometry, o.material, list.length);
-          im.frustumCulled = false;
-          im.userData.list = list;
-          this.g.add(im);
-          this.fans.push(im);
-        });
-      }
+    if (P.fans) {
+      const paint = (l) => l.forEach((m) => m.color.lerp(_f.set(P.fog[0]), 0.16).multiplyScalar(0.7));
+      this.crowd = this.folk.crowd({ R, paint }, this.low);
+      this.fans = this.crowd.meshes;
+      this.g.add(...this.fans);
+      this.jolt = (k) => this.crowd.jolt(k);
+    }
     this.fr = 1;
     this.fires = P.fires
       ? P.bones
@@ -643,21 +627,8 @@ export class Stage {
     this.hearth.intensity = this.lampI && this.lampI * (1 + (Math.sin(t * 9) + Math.sin(t * 23)) / 6);
     this.cheer = Math.max(0, this.cheer - dt);
     this.live?.(t, dt);
-    if (this.fans?.length && this.fr++ % 2 === 1) {
-      const o = _o,
-        c = Math.min(1, this.cheer * 1.5);
-      for (const im of this.fans) {
-        im.userData.list.forEach((q, i) => {
-          const b = Math.abs(Math.sin(t * (2 + c * 7) + q.p));
-          o.position.set(q.x, q.y + b * (0.015 + c * 0.16), q.z);
-          o.rotation.set(0, Math.sin(t * 0.7 + q.p) * 0.15, Math.sin(t * 1.1 + q.p) * 0.03 * (1 + c));
-          o.scale.setScalar(q.s);
-          o.updateMatrix();
-          im.setMatrixAt(i, o.matrix);
-        });
-        im.instanceMatrix.needsUpdate = true;
-      }
-    }
+    if (this.fans?.length && this.fans[0].visible && this.fr++ % 2 === 1)
+      this.crowd.step(t, 2 * dt * this.speed, Math.min(1, this.cheer), camX);
     if (this.falcon) {
       const a = t * 0.35,
         f = this.falcon;
@@ -671,5 +642,4 @@ export class Stage {
     }
   }
 }
-const _o = new THREE.Object3D(),
-  _f = new THREE.Color();
+const _f = new THREE.Color();

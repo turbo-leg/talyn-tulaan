@@ -27,15 +27,23 @@ const nock = (s, k) => {
     r.position.copy(a).addScaledVector(b, 0.42);
   };
 };
-/** the first rows of the crowd round (x, z), with a gap where somebody sits. sit: they are on the ground as well */
-const rows = (people, s, x, z, gap = 0.75, sit = 0) => {
+/** the first rows of the crowd round (x, z), with a gap where somebody sits. sit: they are on the ground as well, and only the last row
+ *  is on its feet, unless we are so near that we would not see their faces. o: what they look at, or that they are quiet */
+const FRONT = [2, 5, 0, 1, 4, 6, 8, 3, 9, 7, 1],
+  BACK = [4, 7, 3, 1, 0, 8, 2, 9];
+const rows = (people, s, x, z, gap = 0.75, sit = 0, o = {}) => {
+  const step = sit ? 0.88 : 0.74,
+    near = z > -1;
   for (let j = 0; j < 3; j++) {
-    const L = [];
+    const L = [],
+      down = sit && (j < 2 || near);
     for (let i = -5; i <= 5; i++) {
-      const a = x + i * 0.72 + (j % 2) * 0.36;
-      if (j || Math.abs(a - x) > gap) L.push([a, z - j * 0.62, 0.04 * i, (i + 7 * j + 20) % 5]);
+      const a = x + (i + (j % 2) * 0.5) * step + 0.09 * Math.sin(i * 5 + j * 3),
+        n = j || !sit ? BACK[(i * 3 + [0, 4, 6][j] + 24) % 8] : FRONT[i + 5];
+      if (j || Math.abs(a - x) > gap)
+        L.push([a, z - (near ? 0.14 : 0) - j * (sit ? 0.72 : 0.64) - 0.08 * Math.sin(i * 3), 0.04 * i, n, down ? 0.95 : 1]);
     }
-    people(s, L, { y: sit ? -0.72 + j * 0.16 : 0 });
+    people(s, L, { sit: down, y: down ? j * (near ? 0.13 : 0.05) : 0, far: j > 0, ...o });
   }
 };
 /** what he won: a blue silk round the neck, both ends down the front */
@@ -84,7 +92,7 @@ export function erkhemScenes({ who, others, people, box, AWAY, R, L, FLAT, DAWN,
         },
         build(s) {
           s.wind = 0;
-          rows(people, s, 0.35, -2.15, 0.75, 1);
+          rows(people, s, 0.35, -2.15, 0.75, 1, { quiet: 1, look: [-1.35, 0.1, 1.15] });
           s.sfx('wind', 0.25);
         },
         cam: cam(
@@ -107,7 +115,7 @@ export function erkhemScenes({ who, others, people, box, AWAY, R, L, FLAT, DAWN,
         look: FLAT,
         cast: { me: { ...E, x: 0, z: 0, yaw: -0.25, do: 'sit', gaze: [-0.9, 1.0, 2.4] } },
         build(s) {
-          rows(people, s, 0, -0.15, 0.75, 1);
+          rows(people, s, 0, -0.15, 0.75, 1, { quiet: 1, look: [-1.1, 0.0, 1.6] });
           s.a.me.bl = 1e4;
         },
         cam: cam([-0.35, 0.78, 2.1], [-0.28, 0.8, 1.75], [0, 0.88, 0], 30, 'me', 0.42),
@@ -225,7 +233,7 @@ export function erkhemScenes({ who, others, people, box, AWAY, R, L, FLAT, DAWN,
         },
         build(s) {
           s.wind = 0;
-          rows(people, s, -0.2, -2.3, 0.6);
+          rows(people, s, -0.2, -2.3, 0.6, 0, { quiet: 1, look: 'e' });
         },
         cam: cam([0.6, 0.95, 4.6 * x.k], [0.45, 1.0, 4.2 * x.k], [-0.25, 1.2, -0.6], 34, [-0.2, 1.3, -0.5], 1.15),
       },
@@ -237,7 +245,7 @@ export function erkhemScenes({ who, others, people, box, AWAY, R, L, FLAT, DAWN,
           e: { ...E, x: 0, z: 0, yaw: 0.3, do: 'stand', gaze: [1.5, 1.6, 2], talks: true },
           k: { ...K, x: -1.35, z: -2.2, yaw: 0.6, do: 'kneel', gaze: [-1, 0, -1] },
         },
-        build: (s) => rows(people, s, 0, -3.2, 0),
+        build: (s) => rows(people, s, 0, -3.2, 0, 0, { quiet: 1, look: 'e' }),
         // one look at the man he means, and back
         on: [
           [0.35, (s) => s.gaze('e', [-1.6, 0.9, 0.2])],
@@ -299,7 +307,7 @@ export function erkhemScenes({ who, others, people, box, AWAY, R, L, FLAT, DAWN,
         cast: { e: { ...E, x: 0, z: -0.1, yaw: 0.05, do: 'sit', gaze: [0, 1.4, 5] } },
         build(s) {
           s.wind = 0;
-          rows(people, s, 0, -0.1, 0.62, 1);
+          rows(people, s, 0, -0.1, 0.62, 1, { quiet: 1 });
           s.a.e.bl = 1e4;
         },
         on: [[0.38, (s) => (s.act('e', 'stand'), s.sfx('silk', 0.8))]],
@@ -351,7 +359,7 @@ export function erkhemScenes({ who, others, people, box, AWAY, R, L, FLAT, DAWN,
         },
         build(s) {
           s.wind = 0;
-          rows(people, s, -0.4, -2.7, 0);
+          rows(people, s, -0.4, -2.7, 0, 0, { quiet: 1, look: 'e' });
         },
         run(s) {
           const f = Math.floor(s.a.e.gone / 0.53);
@@ -366,7 +374,7 @@ export function erkhemScenes({ who, others, people, box, AWAY, R, L, FLAT, DAWN,
         set: 'naadam',
         hide: FIELD,
         cast: { e: { ...E, x: 0, z: 0, yaw: 0.35, do: 'stand', gaze: [1.6, 1.62, 1.9], talks: true } },
-        build: (s) => rows(people, s, 0, -2.4, 0),
+        build: (s) => rows(people, s, 0, -2.4, 0, 0, { quiet: 1, look: 'e' }),
         cam: cam([0.3, 1.36, 2.0], [0.24, 1.4, 1.65], [0, 1.56, 0], 29, 'e', 0.36),
       },
       {
@@ -382,7 +390,7 @@ export function erkhemScenes({ who, others, people, box, AWAY, R, L, FLAT, DAWN,
         build(s) {
           s.wind = 0;
           s.stage.speed = 0;
-          rows(people, s, 0, -3.4, 0);
+          rows(people, s, 0, -3.4, 0, 0, { quiet: 1 });
         },
         cam: cam([0, 0.55, 3.7], [0, 0.57, 3.5], [0, 1.2, 0], 36, ['k', 'e'], 0.8),
       },
@@ -399,7 +407,7 @@ export function erkhemScenes({ who, others, people, box, AWAY, R, L, FLAT, DAWN,
           e: { ...E, x: 0.35, z: 0.55, yaw: R, do: 'ground', tt: 58, rate: 0.001, talks: true },
           k: { ...K, x: 0.35, z: -0.45, yaw: 0.1, do: 'kneel', gaze: [0, 0.3, 0.7] },
         },
-        build: (s) => ((s.wind = 0), rows(people, s, 0, -3.4, 0)),
+        build: (s) => ((s.wind = 0), rows(people, s, 0, -3.4, 0, 0, { quiet: 1, look: [0, 0.4, 0] })),
         cam: cam([-0.9, 1.35, 3.8], [-0.7, 1.15, 3.2], [0.1, 0.62, 0], 34, [0.1, 0.75, 0], 1.05),
       },
       {
@@ -464,7 +472,7 @@ export function erkhemScenes({ who, others, people, box, AWAY, R, L, FLAT, DAWN,
         build(s) {
           s.slow = 0.6;
           s.wind = 0;
-          rows(people, s, 0, -0.2, 1.2, 1);
+          rows(people, s, 0, -0.2, 1.2, 1, { quiet: 1 });
         },
         on: [
           [0.42, (s) => s.gaze('b', 'e')],
@@ -560,7 +568,7 @@ export function erkhemMeets({ people, AWAY, R, L, HEAD, ENTER, held, thing, DIM 
             cast: { e: { ...E, x: 0, z: 0, yaw: -0.3, do: 'sit', gaze: [-2, 1.4, 2.4] } },
             build(s) {
               s.stage.speed = 0.2;
-              rows(people, s, 0, 0, 0.7, 1);
+              rows(people, s, 0, 0, 0.7, 1, { quiet: 1 });
               s.a.e.bl = 1e4;
             },
             on: [[0.5, (s) => (s.act('e', 'stand'), s.sfx('silk', 0.8))]],

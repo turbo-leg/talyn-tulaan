@@ -22,6 +22,7 @@ import { surenScenes, surenMeets, ninthNight, flip } from './suren_scenes.js';
 import { erkhemScenes, erkhemMeets } from './erkhem_scenes.js';
 import { zairanScenes, zairanMeets, veiled } from './zairan_scenes.js';
 import { replies, answer } from './replies.js';
+import { dye } from './people.js';
 const R = Math.PI / 2, // facing the right of the picture, the left, the camera, away from it
   L = -R,
   CAM = 0,
@@ -113,8 +114,14 @@ const hold =
     s.stage.speed = k;
     g?.(s);
   };
-/** faces of the crowd: still people from the props */
-const people = (s, list, o = {}) => list.map(([x, z, r = 0, n = 0, k = 1]) => s.prop('fan' + (n % 5), x, z, k, r, { ink: 0.008, ...o }));
+/** people of the crowd (js/people.js): [x, z, turn, who, size, what is different about this one]. A second one of the same person wears another colour */
+const people = (s, list, o = {}) => {
+  const seen = {};
+  return list.map(([x, z, r = 0, n = 0, k = 1, q], i) => {
+    const again = (seen[n % 10] = (seen[n % 10] ?? -1) + 1);
+    return s.prop('fan' + (n % 10), x, z, k, r, { seed: i * 7.3 + n + 1, dye: dye(n % 10, again), ...o, ...q });
+  });
+};
 /** takes one mesh of a person away until the next cut, and its outline with it */
 const hideMesh = (o) => {
   o.visible = false;
@@ -1180,7 +1187,7 @@ const SCENES = {
       look: { ...NIGHT, aurora: 0.2, fog: ['#142746', 6, 26] },
       cast: { me: { id: 'tselmeg', x: -0.5, z: 0.3, yaw: 0.5, do: 'stand', over: 'listen' } },
       build(s) {
-        s.d = s.prop('fan3', 1.15, -1.5, 1.05, -0.4, { spirit: '#8fdcff' });
+        s.d = s.prop('fan3', 1.15, -1.5, 1.05, -0.4, { spirit: '#8fdcff', pose: 'clasp', look: 'me' });
       },
       run(s) {
         const k = span(s.u, 0.15, 0.6);
@@ -1515,7 +1522,7 @@ const SCENES = {
       build(s) {
         s.wind = 0;
         s.tug(0.2, 0, { ry: 0.5 });
-        s.old = people(s, [[-0.55, 0.25, 0.9, 3, 0.96]])[0];
+        s.old = people(s, [[-0.36, 0.3, 1.05, 3, 1]], { pose: 'tie', look: [0.2, 1.75, 0] })[0];
         s.h = s.hair(
           [
             [0.56, 2.3, 0.26],
@@ -1550,14 +1557,18 @@ const SCENES = {
       hide: ['fans', 'tug_white', 'pony'],
       cast: { me: who(x, { x: 0, z: 0.9, yaw: 0.35, do: 'stand', gaze: [2, 1.5, -2] }) },
       build(s) {
-        s.old = people(s, [
-          [-1.7, -0.7, 0.4, 3],
-          [-0.8, -1.3, 0.2, 1],
-          [0.85, -1.2, -0.2, 0],
-          [1.8, -0.6, -0.5, 2],
-          [2.8, -1.3, -0.4, 4],
-          [-2.8, -1.4, 0.5, 2],
-        ]);
+        s.old = people(
+          s,
+          [
+            [-1.7, -0.7, 0.4, 3],
+            [-0.8, -1.3, 0.2, 2],
+            [0.85, -1.2, -0.2, 8],
+            [1.8, -0.6, -0.5, 2],
+            [2.8, -1.3, -0.4, 0],
+            [-2.8, -1.4, 0.5, 9],
+          ],
+          { quiet: 1 },
+        );
         s.r = s.old.map((o) => o.rotation.y);
       },
       run(s) {
@@ -1972,11 +1983,11 @@ const SCENES = {
         people(
           s,
           [
-            [-2.6, 0.6, 0.6, 0],
+            [-2.6, 0.6, 0.6, 9],
             [-0.6, -0.8, -0.3, 1],
             [1.4, 0.9, 0.2, 2],
-            [2.9, -0.6, -0.4, 3],
-            [0.2, 1.9, 0.1, 4],
+            [2.9, -0.6, -0.4, 0],
+            [0.2, 1.9, 0.1, 5],
           ],
           { noShadow: 0 },
         );
@@ -3126,9 +3137,9 @@ const SCENES = {
       build(s) {
         s.add(MAKE.flat(9, '#2f5c80', 1), 0, 0.008, 0);
         s.w = [
-          s.prop('fan3', 1.25, -1.3, 1.05, -0.5, { spirit: '#8fdcff' }),
+          s.prop('fan3', 1.25, -1.3, 1.05, -0.5, { spirit: '#8fdcff', pose: 'clasp', look: 't' }),
           s.prop('wolf', -2.0, -1.8, 1, 1.0, { spirit: '#8fdcff' }),
-          s.prop('fan1', 2.5, -2.6, 1, -0.6, { spirit: '#8fdcff' }),
+          s.prop('fan2', 2.5, -2.6, 1, -0.6, { spirit: '#8fdcff', pose: 'hang', look: 't' }),
         ];
       },
       run(s) {
@@ -3310,16 +3321,20 @@ const SCENES = {
         s.t9 = NINE(s, 0, -2.6, 1.35);
         s.add(mound('#7f9a4a', 2.2, 0.3, 0.9), 0, -0.02, -1.35);
         s.a.k.py = 0.24;
-        people(s, [
-          [-3.0, 0.6, 2.7, 0],
-          [-2.1, 0.95, 2.9, 1],
-          [-1.35, 0.7, 3.0, 3],
-          [1.3, 0.8, -2.95, 2],
-          [2.05, 0.6, -2.8, 0],
-          [2.9, 0.95, -2.6, 4],
-          [-3.6, -0.2, 2.4, 2],
-          [3.6, -0.1, -2.4, 1],
-        ]);
+        people(
+          s,
+          [
+            [-3.0, 0.6, 2.7, 0],
+            [-2.1, 0.95, 2.9, 1],
+            [-1.35, 0.7, 3.0, 5],
+            [1.3, 0.8, -2.95, 2],
+            [2.05, 0.6, -2.8, 0],
+            [2.9, 0.95, -2.6, 4],
+            [-3.6, -0.2, 2.4, 7],
+            [3.6, -0.1, -2.4, 3],
+          ],
+          { joy: 0.8, look: [0, 2.2, -2.6] },
+        );
         s.prop('pony', -4.6, -1.6, 1, 0.9);
         s.prop('pony', 4.7, -1.4, 1, -0.9);
         s.sfx('wind', 0.8);
@@ -4299,13 +4314,13 @@ const SCENES = {
               [-3.2, -1.1, 0.2, 0],
               [-2.4, -1.5, 0.1, 3],
               [-1.35, -1.25, 0, 2],
-              [-0.5, -1.6, 0.1, 1],
+              [-0.5, -1.6, 0.1, 0],
               [0.35, -1.2, 0, 4],
-              [1.1, -1.5, -0.1, 0],
-              [1.75, -1.1, -0.1, 2],
+              [1.1, -1.5, -0.1, 8],
+              [1.75, -1.1, -0.1, 7],
               [3.55, -1.1, -0.2, 1],
             ],
-            { dim: 0.6 },
+            { dim: 0.6, quiet: 1 },
           );
           s.l = [...three.map((_, i) => [-2.1 + i * 1.5, 2.05]), [2.0, 1.5]].map(([a, h]) =>
             s.make('glow', a, h, 0.25, 0, 1, '#ffe0a0', 0.28, 0),
@@ -6462,13 +6477,18 @@ const SCENES = {
         build(s) {
           s.wind = 1;
           NINE(s, 0, -1.0, 1.35);
-          people(s, [
-            [-3.6, -0.9, 0.4, 0],
-            [-2.0, -0.5, 0.2, 1],
-            [2.15, -0.5, -0.2, 3],
-            [3.5, -0.6, -0.4, 2],
-            [4.4, -0.1, -0.5, 4],
-          ]);
+          people(
+            s,
+            [
+              [-3.6, -0.9, 0.4, 0],
+              [-2.0, -0.5, 0.2, 7],
+              [2.15, -0.5, -0.2, 3],
+              [3.5, -0.6, -0.4, 2],
+              [4.05, 0.25, -0.5, 5],
+              [4.7, -0.3, -0.5, 4],
+            ],
+            { look: [0, 2.6, -0.5], joy: 0.35 },
+          );
           // every horse that gave a hair
           s.m = Array.from({ length: 9 }, (_, i) => {
             const o = s.prop('mount', 0, -5.5 - (i % 3) * 1.6, 1.15, L, { spirit: '#e8f4ff', noShadow: 1 });
