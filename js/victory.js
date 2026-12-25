@@ -274,6 +274,43 @@ export const VIC = {
     draw: erkhemBack,
     fore: erkhemFore,
   },
+  zairan: {
+    at: 112,
+    turn: 0,
+    foe: [-1.9, -1.4],
+    wind: 0.5,
+    shots: [
+      [0, { T: [0, 1.15, 0], A: 12, E: -4, w: 2.0, h: 2.3 }, { h: 2.0, A: 6 }],
+      [58, { T: [0.02, 1.62, 0], A: -14, E: 2, w: 1.2, h: 1.1 }, { h: 0.92, A: -6 }],
+      [
+        96,
+        { T: [0, 1.52, 0], A: 0, E: -5, w: 1.4, h: 1.5, sx: 0.19, roll: -2, tall: { w: 1.15 } },
+        { h: 1.22, roll: -4, tall: { w: 0.98 } },
+        'in',
+      ],
+    ],
+    dim: (f) => 0.92 * ease((f - 20) / 60),
+    beats: [
+      [20, 'jingle', 0.4],
+      [52, 'wrong', 0.8],
+      [88, 'cloth', 0.4],
+    ],
+    end: [
+      ['hollow', 1.3],
+      ['onebeat', 0.7],
+    ],
+    halt(v) {
+      // the eye in the drum is open, and it looks at us (js/zairan.js)
+      const I = v.r.a.kit?.in;
+      if (!I) return;
+      I.u.eye.value = 1;
+      I.u.look.value.set(0, 0);
+    },
+    keep: (v) => (v.r.a.kit?.in ? [v.r.a.kit.in] : []),
+    look: { ink: '#0d0709', rim: '#ffd9b8', light: [0.7, 0.6], rimW: 0.01, hemiI: 0.42, front: 1.7, keyI: 3.4 },
+    pal: { A: '#a01c2a', A2: '#7f1220', B: '#0d0709', C: '#d8661c', P: '#f3e6d2', T: '#e98a4a' },
+    draw: zairanBack,
+  },
   suren: {
     // no clip of her own yet: she waits, longer than is comfortable, and then `win` drives the pole into the ground on its frame 24
     clip: 'win',
@@ -798,6 +835,24 @@ function erkhemFore(k) {
       p(d)[1] - Math.cos(a) * w,
     ]);
   }
+}
+function* zairanBack(k) {
+  const { x, W, H, u, pal, tall } = k;
+  halves(k, pal.A, pal.B, 0.52, 0.34);
+  // the door that was never closed: frame inside frame, and nothing in the last one
+  const cx = W * (tall ? 0.5 : 0.69),
+    h = u * (tall ? 58 : 118),
+    y0 = H * (tall ? 0.7 : 1.1);
+  for (let i = 0; i < 4; i++) {
+    const q = 1 - i * 0.17,
+      w = h * 0.31 * q,
+      t = y0 - h * (0.99 - i * 0.055);
+    poly(x, i === 3 ? pal.B : i % 2 ? pal.A : pal.A2, [cx - w, y0], [cx - w * 0.9, t], [cx + w * 0.94, t - u * 2], [cx + w, y0]);
+  }
+  yield;
+  edge(k, pal.C, tall ? 4 : 7);
+  yield;
+  title(k, { hide: [0.62, 0.96] });
 }
 function* surenBack(k) {
   const { x, W, H, u, r, pal, tall } = k;

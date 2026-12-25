@@ -838,7 +838,7 @@ export class Cine {
     a.expr = undefined;
     a.express(null);
     a.bare = a.id === 'suren' && !!q.without?.test('blade'); // where the others leave a weapon outside, she leaves the pole
-    if (a.id === 'khaan' || a.id === 'suren') {
+    if (/^(khaan|suren|zairan)$/.test(a.id)) {
       a.lap = undefined;
       a.seated(LAP(q.do), a.bare ? new RegExp(`${q.without.source}|^(wood|iron)$`) : q.without);
     } else
@@ -857,8 +857,8 @@ export class Cine {
   /** start doing something: a clip of the model, or one of the poses above */
   act(a, what, now) {
     a.doing = what;
-    if ((a.id === 'khaan' || a.id === 'suren') && !now) a.seated(LAP(what));
-    const own = (a.id === 'khaan' || (a.id === 'suren' && (!a.bare || LAP(what))) || a.id === 'erkhem') && a.fd[what]; // these three have clips for it, the others only poses
+    if (/^(khaan|suren|zairan)$/.test(a.id) && !now) a.seated(LAP(what));
+    const own = (a.id === 'khaan' || (a.id === 'suren' && (!a.bare || LAP(what))) || a.id === 'erkhem' || a.id === 'zairan') && a.fd[what]; // these four have clips for it, the others only poses
     if (a.id === 'salkhi') what = { walk: 'walkF', kneel: 'crouch' }[what] || (POSE[what] ? 'idle' : what);
     if (POSE[what] && !own) {
       a.show = a.fd.idle ? 'idle' : 'win';
@@ -940,6 +940,7 @@ export class Cine {
       if (a.show === 'walk' && a.id === 'khaan') a.tt = a.gone * 68; // frames of his walk to a metre
       if (a.show === 'walk' && a.id === 'suren') a.tt = a.gone * 61.5;
       if (a.show === 'walk' && a.id === 'erkhem') a.tt = a.gone * 62;
+      if (a.show === 'walk' && a.id === 'zairan') a.tt = a.gone * 81;
       if (w.clip) {
         a.tt = a.gone * w.clip;
         a.show = w.show || a.show;

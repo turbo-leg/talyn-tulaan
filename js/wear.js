@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { inkMaterial } from './toon.js';
 import { PIECES as ERKHEM } from './erkhem.js';
+import { PIECES as ZAIRAN } from './zairan.js';
 const V = () => new THREE.Vector3(),
   R = Math.random;
 /** Pieces of a model, found by material and by where they sit in the pose the model was made in (metres, x is its left).
@@ -99,6 +100,7 @@ const PIECES = {
     [2, 'cloth', [['band', (x, y, z, n) => (n === 84 && y < 1.3) || n === 60]]], // the last bindings and the tassel
   ],
   erkhem: ERKHEM,
+  zairan: ZAIRAN,
   mangas: [
     [
       1,
@@ -131,6 +133,7 @@ const TEAR = {
   salkhi: { pad: [1, 0.12, 0.17, 0.7] },
   suren: { sleeve: [1, 0.4, 0.22, 0.55], skirt: [2, 0.6, 0.27, 0.6], panel: [2, 0.88, 0.2, 0.5], lapK: [2, 0.74, 0.27, 0.6] },
   erkhem: { bansal: [2, 0.62, 0.17, 0.7] },
+  zairan: { sleeve: [1, 0.4, 0.24, 0.75], skirt: [2, 0.7, 0.4, 0.8] },
   mangas: { cloth: [2, 0.8, 0.26, 0.55] },
 };
 /** what the small scraps look like: colours of cloth, colours of plates */
@@ -163,6 +166,10 @@ export const RAGS = {
   erkhem: [
     ['#c8262f', '#2f6fd0', '#f0b429', '#2c9a58', '#eee6d6'],
     ['#dba63c', '#1d3468'],
+  ],
+  zairan: [
+    ['#1f1a21', '#6e1a24', '#5d5751', '#14131a'],
+    ['#6d7079', '#4c4a4c'],
   ],
   dolgor: [[], []],
 };

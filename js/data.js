@@ -1117,6 +1117,233 @@ export const CHARS = {
       },
     },
   },
+  zairan: {
+    name: ['Zairan', 'Зайран'],
+    title: ['The door that was never closed', 'Хаагаагүй хаалга'],
+    style: ['Shaman of the black side', 'Хар зүгийн бөө'],
+    color: '#7a2434',
+    stage: 'khuvsgul',
+    hp: 1170,
+    w: 0.26,
+    h: 1.84,
+    walk: 0.029,
+    jump: 0.046,
+    dash: 0.086,
+    stats: [4, 4, 1],
+    story: [
+      'He was Tselmeg’s teacher. He told her that she was a door. Then he opened his own, all the way, and never closed it. He does not want to kill the Mangas, or to sing it to sleep. He wants to ride it.',
+      'Цэлмэгийн багш байсан хүн. «Чи бол хаалга» гэж түүнд хэлсэн нь тэр. Дараа нь өөрийнхөө хаалгыг дэлгэж орхиод, дахиж хаагаагүй. Тэр мангасыг алахыг ч, нойрсуулахыг ч хүсэхгүй. Эмээллээд унахыг хүсэж байна.',
+    ],
+    line: ['Do not be afraid. It only hurts while you are still in there.', 'Бүү ай. Чи дотроо байгаа цагт л өвддөг юм.'],
+    win: ['There. Now it is quiet in you as well.', 'Ингээд боллоо. Чиний дотор ч нам гүм боллоо.'],
+    lose: ['You have hurt me. It has not felt a thing.', 'Чи намайг гэмтээлээ. Харин тэр юу ч мэдрээгүй.'],
+    end: [
+      'Zairan rides out over the steppe by night. In the morning the herders find the tracks of something enormous, and no tracks of a man.',
+      'Зайран шөнөөр тал руу мордов. Өглөө нь малчид асар том юмны мөр олжээ. Хүний мөр байсангүй.',
+    ],
+    fd: {
+      lp: [5, 3, 17],
+      clp: [5, 3, 17],
+      lk: [6, 3, 20],
+      clk: [7, 3, 22],
+      hp: [10, 4, 31],
+      hk: [12, 5, 35],
+      chp: [8, 5, 36],
+      chk: [10, 5, 36],
+      s1: [14, 1, 31],
+      s2: [31, 5, 53],
+      s3: [12, 5, 39],
+      sup1: [13, 8, 48],
+      sup3: [11, 5, 44],
+      jp: [7, 9, 30],
+      jk: [8, 11, 32],
+    }, // startup, active, total frames
+    // `drain` takes khiimori, but never a third of the bar that is already full; `leave` is how many strands a cut must leave behind
+    moves: {
+      lp: { dmg: 32, hs: 19, kb: 0.05, box: [0.1, 1.18, 0.9, 1.55] },
+      clp: { dmg: 30, hs: 19, box: [0.1, 1.18, 0.6, 1.2] },
+      clk: { dmg: 30, kb: 0.052 },
+      lk: { dmg: 38, box: [0.1, 1.14, 0.3, 1.0] },
+      hp: {
+        d: ['The hoof, from above, and a little of your khiimori', 'Туурайгаар дээрээс нь, хийморийг чинь ч шимнэ'],
+        dmg: 72,
+        box: [0.15, 1.42, 0.7, 1.75],
+        drain: 10,
+        fx: 'void',
+      },
+      hk: { dmg: 82, box: [0.1, 1.36, 0.6, 1.5] },
+      chp: { dmg: 66, box: [0, 1.0, 0.5, 2.45] },
+      chk: { dmg: 62, box: [0.1, 1.3, 0, 0.5] },
+      throw: {
+        // a hand on the chest, and the feet leave the ground
+        hold: {
+          clip: 'throwHit',
+          back: 0.2,
+          vic: {
+            path: [
+              [0, null, 0],
+              [10, 0.74, 0.02],
+              [26, 0.78, 0.42],
+              [32, 0.8, 0.44],
+              [42, 1.75, 0, 'i'],
+            ],
+            clips: [
+              [0, 'hitL', 3, 0.1, 7],
+              [12, 'hitH', 3, 0.05, 5],
+              [34, 'launch', 6],
+            ],
+            dmg: [[42, 130]],
+          },
+        },
+      },
+      s1: {
+        name: ['The Place Is Marked', 'Тэмдэг тавилаа'],
+        d: [
+          'One beat, and there is a hole in the ground where you stand. It answers a moment later, unless somebody hits him first. It cuts a strand.',
+          'Нэг цохиход зогсож байсан газар чинь цоорно. Удалгүй хариу ирнэ. Түрүүлж Зайраныг цохивол арилна. Нэг хялгас таслана.',
+        ],
+        tick: (f, p, o, F) => {
+          if (f !== 14) return;
+          F.ev('hollow', { x: p.x + p.face * 0.5, y: 1.2, p });
+          F.shoot(p, 'hole', {
+            solo: 's1',
+            x: p.x + Math.sign(o.x - p.x || p.face) * Math.min(4.4, Math.max(0.6, Math.abs(o.x - p.x))),
+            y: 0.75,
+            w: 0.4,
+            h: 0.75,
+            from: 34,
+            to: 40,
+            fuse: 1,
+            life: 42,
+            m: { dmg: 94, launch: [0.012, 0.105], bs: 16, stop: 11, big: 1, cut: 1, leave: 2, fx: 'void' },
+            think: (q) => {
+              if (/^(hit|launch|ground|thrown)$/.test(q.o.state)) q.dead = true;
+            },
+          });
+        },
+      },
+      s2: {
+        name: ['Through the Drum', 'Хэнгэргээр гарах'],
+        d: [
+          'He goes in at the hole. Look at the ground: he comes out where it opens, behind you.',
+          'Цоорхойгоор орчихно. Газар хар: цоорсон газраар, ард чинь гарч ирнэ.',
+        ],
+        dmg: 88,
+        box: [-0.3, 1.1, 0.3, 2.3],
+        launch: [0.03, 0.09],
+        bs: 15,
+        kb: 0.08,
+        stop: 11,
+        heavy: 1,
+        big: 1,
+        fx: 'void',
+        tick: (f, p, o, F) => {
+          p.vis = f > 12 && f < 27 ? 0 : 1;
+          if (f > 12 && f < 28) p.inv = 2;
+          if (f === 12) {
+            const s = Math.sign(o.x - p.x) || 1;
+            let x = o.x + s * 1.0;
+            if (Math.abs(x) > F.wall - 0.1) x = o.x - s * 1.0;
+            p.data.x = x;
+            F.ev('into', { x: p.x, p });
+            F.shoot(p, 'gate', { x, y: 0.1, life: 20, from: 999, m: {} });
+          }
+          if (f === 26) {
+            p.x = p.data.x;
+            p.face = Math.sign(o.x - p.x) || 1;
+            F.ev('outof', { x: p.x, p });
+          }
+        },
+      },
+      s3: {
+        name: ['What You Owe', 'Өртэй юм'],
+        d: [
+          'He holds the hole against you, and it takes a strand and khiimori from you. It also takes a little of his own health.',
+          'Цоорхойгоо чам руу тулгана. Чамаас хялгас, хийморь авна. Өөрөөс нь ч жаахан амь авдаг.',
+        ],
+        dmg: 104,
+        box: [0.2, 1.5, 0.5, 1.7],
+        adv: [9, 13, 0.05],
+        launch: [0.06, 0.08],
+        bs: 17,
+        kb: 0.12,
+        stop: 13,
+        heavy: 1,
+        big: 1,
+        cut: 1,
+        leave: 2,
+        drain: 40,
+        fx: 'void',
+        tick: (f, p, o, F) => {
+          if (f === 9) F.costs(p, 24);
+        },
+      },
+      sup1: {
+        name: ['Nobody Hears It', 'Хэн ч сонсохгүй'],
+        d: [
+          'A bare hand on the drum. Everything round him is pushed away.',
+          'Хоосон алгаараа хэнгэргээ цохино. Эргэн тойрны бүхэн түлхэгдэнэ.',
+        ],
+        dmg: 172,
+        box: [-1.3, 1.8, 0, 2.3],
+        launch: [0.09, 0.09],
+        bs: 22,
+        kb: 0.15,
+        stop: 15,
+        heavy: 1,
+        big: 1,
+        sup: 1,
+        fx: 'void',
+        tick: (f, p, o, F) => {
+          if (f === 13) F.ev('unheard', { x: p.x, p });
+        },
+      },
+      sup3: {
+        name: ['Look Through It', 'Нүхээр нь хар'],
+        d: ['He shows you the hole. Then you see what his shadow is.', 'Цоорхойгоо харуулна. Тэгээд сүүдэр нь юу болохыг чи харна.'],
+        cine: 1,
+        dmg: 60,
+        box: [0, 1.55, 0.4, 1.9],
+        adv: [6, 11, 0.1],
+        bs: 24,
+        kb: 0.1,
+        stop: 12,
+        heavy: 1,
+        sup: 1,
+        fx: 'void',
+      },
+      sup: {
+        name: ['It Is Wearing Him', 'Түүнийг өмсөв'],
+        d: [
+          'He hangs from nothing, and hands come up under you, one after another. Walk, and they follow. Block them, standing or crouching.',
+          'Юунаас ч юм дүүжигнэнэ. Доороос чинь гар дараа дараагаар гарч ирнэ. Явбал дагана. Зогссон ч, суусан ч хааж болно.',
+        ],
+        tick: (f, p, o, F) => {
+          const i = (f - 20) / 10;
+          if (i < 0 || i > 5 || !Number.isInteger(i)) return;
+          F.shoot(p, 'hand', {
+            x: o.x + (o.state === 'launch' ? o.vx * 10 : 0),
+            y: 1.05,
+            w: i === 5 ? 0.62 : 0.46,
+            h: 1.1,
+            from: 14,
+            to: 19,
+            life: 26,
+            n: i,
+            m: {
+              dmg: i === 5 ? 120 : 52,
+              launch: i === 5 ? [0.06, 0.13] : [0.004, 0.058],
+              bs: 20,
+              stop: 5,
+              sup: 1,
+              big: i === 5,
+              fx: 'void',
+            },
+          });
+        },
+      },
+    },
+  },
   mangas: {
     name: ['Mangas', 'Мангас'],
     title: ['The three-headed', 'Гурван толгойт'],
@@ -1511,6 +1738,35 @@ CINE.erkhem = {
     [112, 320],
   ],
 };
+CINE.zairan = {
+  // shown the hole; the light goes; whatever throws his shadow picks them up, looks at them, and puts them down through the ground
+  reach: 1.7,
+  big: 1,
+  fx: 'void',
+  me: [
+    [0, 0, 0],
+    [216, 0, 0],
+  ],
+  vic: [
+    [0, 1.0, 0],
+    [84, 1.12, 0],
+    [104, 1.2, 0.85],
+    [146, 1.25, 1.35],
+    [152, 1.25, 1.5],
+    [162, 1.4, 0, 'i'],
+  ],
+  clips: [
+    [0, 'hitL', 2, 0.05, 6],
+    [86, 'hitH', 1, 0.05, 6],
+    [152, 'launch', 8],
+  ],
+  dmg: [
+    [1, 40],
+    [96, 60],
+    [126, 60],
+    [162, 270],
+  ],
+};
 CHARS.boy = { name: ['Temüülen', 'Тэмүүлэн'], color: '#2f86d8', h: 1.22, walk: 0.05 };
 /** She tells the story, and at the end of it she fights. Nobody can pick her: she is not in ORDER. d: what a move is, in words */
 CHARS.dolgor = {
@@ -1718,7 +1974,7 @@ CINE.dolgor = {
 };
 /** Chinggis Khaan speaks in the story only: nobody plays or fights him */
 CHARS.khaan = { name: ['Chinggis Khaan', 'Чингис хаан'], color: '#d9b45b', h: 1.8 };
-export const ORDER = ['khuder', 'nomin', 'tomor', 'tselmeg', 'salkhi', 'suren', 'erkhem', 'mangas'];
+export const ORDER = ['khuder', 'nomin', 'tomor', 'tselmeg', 'salkhi', 'suren', 'erkhem', 'zairan', 'mangas'];
 export const STAGES = {
   naadam: { name: ['Naadam field', 'Наадмын талбай'] },
   orkhon: { name: ['Orkhon valley', 'Орхоны хөндий'] },
@@ -1922,7 +2178,7 @@ export const ROUTES = [
     n: ['Ground chain', 'Газрын холбоо'],
     k: 'U U J I K → L',
     s: ['lp', 'lp', 'lk', 'hp', 'hk', 's2'],
-    alt: { mangas: ['U U J I K ↓ L', 's3'] },
+    alt: { mangas: ['U U J I K ↓ L', 's3'], zairan: ['U U J I K ↓ L', 's3'] },
   },
   { n: ['Into the air', 'Агаарт'], k: 'U J I ↓I ↑ I I K', s: ['lp', 'lk', 'hp', '2hp', 'jump', 'ap', 'ap', 'ak'] },
   {

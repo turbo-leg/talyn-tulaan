@@ -276,6 +276,7 @@ const RGB = {
   tea: [1, 0.86, 0.66],
   hair: [1, 0.97, 0.88],
   song: [0.8, 0.9, 1],
+  void: [0.95, 0.26, 0.2],
 };
 export class FX {
   constructor(scene, low) {

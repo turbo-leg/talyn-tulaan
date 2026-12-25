@@ -343,6 +343,82 @@ export const SAGA = [
     ],
   },
   {
+    // the third way to deal with it. For Zairan himself it is told the other way round
+    id: '8z',
+    n: ['The edge of the waste', 'Цөлийн зах'],
+    t: ['A saddle for it', 'Түүнд тохох эмээл'],
+    foe: 'zairan',
+    stage: 'waste',
+    quiet: 1,
+    o: { need: 1, foeSt: 6 },
+    rule: ['He does not want to kill it, and he does not want to sing to it.', 'Тэр алахыг ч, дуулж унтуулахыг ч хүсэхгүй.'],
+    a: [
+      [
+        'A man had got there before us. He sat with a saddle across his knees. There was a hole in his drum, and he had his ear to it.',
+        'Тэнд нэг хүн биднээс түрүүлээд ирчихсэн, өвдөг дээрээ эмээл тавиад сууж байв. Хэнгэрэг нь цоорхой. Тэр цоорхойд нь чихээ наачихсан чагнаж байлаа.',
+      ],
+      {
+        who: 'zairan',
+        x: [
+          'You would put such a horse to sleep, {me}? And not one of you has thought of riding it.',
+          'Ийм хүлгийг унтуулах гэж үү, {me}? Унаад үзье гэж та нарын нэг нь ч бодсонгүй.',
+        ],
+      },
+    ],
+    z: {
+      who: 'zairan',
+      x: [
+        'It was looking at you the whole time. Out of me. Go on. It is expecting you now.',
+        'Тэр чамайг турш нь харж байсан. Миний дотроос. Яв даа. Одоо чамайг хүлээж байгаа.',
+      ],
+    },
+    k: [
+      {
+        who: 'tselmeg',
+        only: ['tselmeg'],
+        x: [
+          'You told me that I was a door. You never told me that a door can close.',
+          'Та намайг хаалга гэж хэлсэн. Хаалга хаагддаг гэдгийг хэлээгүй.',
+        ],
+      },
+      {
+        who: 'dolgor',
+        not: ['tselmeg', 'zairan'],
+        x: [
+          'Tselmeg laid her coat over the hole in the drum. He had been her teacher.',
+          'Цэлмэг хэнгэргийн цоорхойг дээлээрээ хучив. Багш нь байсан юм.',
+        ],
+      },
+    ],
+    gift: 0,
+    own: {
+      id: '8y',
+      foe: 'tselmeg',
+      rule: ['She is the only one who still calls you teacher.', 'Чамайг багш гэж дууддаг ганц хүн нь тэр.'],
+      a: [
+        [
+          'Zairan sat with the saddle across his knees, and listened. When he raised his head, his pupil was standing in his way.',
+          'Зайран эмээлээ өвдөг дээрээ тавиад чагнаж суув. Толгойгоо өндийлгөхөд шавь нь замыг нь хаагаад зогсож байлаа.',
+        ],
+        {
+          who: 'tselmeg',
+          x: [
+            'You told me that I was a door. You never told me that a door can close.',
+            'Та намайг хаалга гэж хэлсэн. Хаалга хаагддаг гэдгийг хэлээгүй.',
+          ],
+        },
+      ],
+      z: {
+        who: 'zairan',
+        x: [
+          'You always listened better than I did. Stay by the drum. If it is not I who comes back, close it.',
+          'Чи үргэлж надаас дээр сонсдог байсан. Хэнгэргийн минь дэргэд бай. Буцаж ирсэн нь би биш байвал хаа.',
+        ],
+      },
+    },
+  },
+  {
+    id: 9,
     t: ['The ninth night', 'Ес дэх шөнө'],
     foe: 'mangas',
     stage: 'waste',

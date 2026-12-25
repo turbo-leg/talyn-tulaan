@@ -336,6 +336,23 @@ const BEATS = {
       [84, 'sub_l', 0.5],
     ],
   },
+  // his bells have no clappers: what is heard is cloth, and once something breathing in
+  zairan: {
+    win: [
+      [26, 'strips', 0.5],
+      [64, 'hollow', 0.35],
+      [104, 'strips', 0.6],
+    ],
+    win2: [
+      [38, 'hush', 1],
+      [80, 'hollow', 0.8, 'dust'],
+    ],
+    lose: [
+      [42, 'strips', 0.6],
+      [90, 'strips', 0.5],
+      [118, 'hollow', 0.3],
+    ],
+  },
   dolgor: {
     win: [
       [22, 'cloth', 0.6],
@@ -366,8 +383,30 @@ const SHOUT = {
     ],
   },
 };
-const WIDE = { khuder: 2.05, nomin: 1.7, tomor: 1.9, tselmeg: 1.7, salkhi: 2.5, mangas: 2.4, dolgor: 1.7, suren: 1.75, erkhem: 1.95 }, // room their performance needs
-  TALL = { khuder: 2.15, nomin: 2.15, tomor: 2.35, tselmeg: 2.3, salkhi: 2.5, mangas: 2.75, dolgor: 1.75, suren: 2.45, erkhem: 2.25 };
+const WIDE = {
+    khuder: 2.05,
+    nomin: 1.7,
+    tomor: 1.9,
+    tselmeg: 1.7,
+    salkhi: 2.5,
+    mangas: 2.4,
+    dolgor: 1.7,
+    suren: 1.75,
+    erkhem: 1.95,
+    zairan: 1.75,
+  }, // room their performance needs
+  TALL = {
+    khuder: 2.15,
+    nomin: 2.15,
+    tomor: 2.35,
+    tselmeg: 2.3,
+    salkhi: 2.5,
+    mangas: 2.75,
+    dolgor: 1.75,
+    suren: 2.45,
+    erkhem: 2.25,
+    zairan: 2.35,
+  };
 /** the last blow, seen the way each of them fights: height of the camera, how close, how far to the side, how tilted, how dark, rays of light */
 const LAST = {
   khuder: [0.34, 1.3, 0.8, 0.1, 0.55, 0.5],
@@ -379,6 +418,7 @@ const LAST = {
   hush: [1.05, 1.42, 0, 0, 0.45, 0], // the night of the ninth pole: nobody wanted this
   mangas: [0.24, 1.4, -0.6, 0.12, 0.88, 0],
   erkhem: [0.5, 1.22, 0.5, 0, 0.72, 0],
+  zairan: [1.9, 1.3, -0.4, 0.08, 0.93, 0],
 };
 const TAN = Math.tan((15 * Math.PI) / 180);
 const W = {
@@ -617,11 +657,11 @@ export class Outcome {
     const { snd, view } = this,
       c = document.querySelector('#c');
     const own = this.k.fin2,
-      still = /^(tomor|suren|hush|erkhem)$/.test(own),
+      still = /^(tomor|suren|hush|erkhem|zairan)$/.test(own),
       late = still ? this.stops() : 0; // theirs are silent until it is over
     if (own !== 'hush') snd.play('ko', 1.15, 0, late);
     if (!/^(suren|hush)$/.test(own)) snd.play('slam', 0.8, 0, late);
-    if (!/^(hush|erkhem)$/.test(own)) snd.play('ooh', 0.9, 0, 0.1 + late); // after his, nobody makes a sound
+    if (!/^(hush|erkhem|zairan)$/.test(own)) snd.play('ooh', 0.9, 0, 0.1 + late); // after his, nobody makes a sound
     this.duck(still ? 0 : 0.05);
     view.burst.material.uniforms.c.value.set('#ffe9c4');
     if (this.view.amp < 1 || still) return;
