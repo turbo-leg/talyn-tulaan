@@ -19,7 +19,21 @@ import {
   padName,
 } from './input.js';
 
-const DEF = { music: 8, fx: 8, voice: 8, shake: null, need: 2, time: 75, big: false, side: 'left', size: 'm', clear: 10 },
+const DEF = {
+    music: 8,
+    fx: 8,
+    voice: 8,
+    shake: null,
+    need: 2,
+    time: 75,
+    big: false,
+    side: 'left',
+    size: 'm',
+    clear: 10,
+    dev: false,
+    skipF: true,
+    hold: false,
+  },
   SIZE = { s: 0.86, m: 1, l: 1.2 },
   AMP = { full: 1, low: 0.4, off: 0 },
   step = (v, lo) => Number.isInteger(v) && v >= lo && v <= 10,
@@ -31,6 +45,9 @@ const DEF = { music: 8, fx: 8, voice: 8, shake: null, need: 2, time: 75, big: fa
     need: (v) => [1, 2, 3].includes(v),
     time: (v) => [0, 45, 75, 99].includes(v), // 0 is endless
     big: (v) => typeof v === 'boolean',
+    dev: (v) => typeof v === 'boolean',
+    skipF: (v) => typeof v === 'boolean',
+    hold: (v) => typeof v === 'boolean',
     side: (v) => v === 'left' || v === 'right',
     size: (v) => Object.hasOwn(SIZE, v),
     clear: (v) => step(v, 3),
@@ -93,6 +110,13 @@ const S = {
   touch: ['Touch', 'Дэлгэц'],
   sound: ['Sound', 'Дуу'],
   game: ['Game', 'Тоглоом'],
+  dev: ['Developer mode', 'Хөгжүүлэгчийн горим'],
+  skipF: ['Skip story fights', 'Түүхийн тулааныг алгасах'],
+  hold: ['Lines wait for you', 'Мөр бүр чамайг хүлээнэ'],
+  devT: [
+    'In the story: every line shows its id and the other language, and a fight has a skip button. Story in the main menu lets you jump to any night.',
+    'Түүхэнд мөр бүрийн дугаар, нөгөө хэл дээрх нь харагдана. Тулаанд алгасах товч гарна. Үндсэн цэсний «Түүх» дотроос дурын шөнө рүү орж болно.',
+  ],
   who: ['Players', 'Тоглогч'],
   solo: ['Alone', 'Ганцаараа'],
   two: ['Two players', 'Хоёулаа'],
@@ -282,7 +306,9 @@ export function screen({ box, lang, done, open, two }) {
           [false, s('normal')],
           [true, s('large')],
         ]),
-      ),
+      ) +
+      onOff('dev', prefs.dev) +
+      (prefs.dev ? onOff('skipF', prefs.skipF) + onOff('hold', prefs.hold) + `<p>${s('devT')}</p>` : ''),
   };
   const all = () => [...box.querySelectorAll('[data-f]')].filter((e) => e.offsetParent),
     find = (id) => all().find((e) => e.dataset.f === id);

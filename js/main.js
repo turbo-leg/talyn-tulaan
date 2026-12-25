@@ -4,6 +4,7 @@ import { Fight } from './sim.js';
 import { AI } from './ai.js';
 import { Input, promptLabel, keyLabel, padLabel, touchLabel, device } from './input.js';
 import * as settings from './settings.js';
+import * as dev from './dev.js';
 import { Sound } from './audio.js';
 import { CHARS, ORDER, STAGES, PROLOGUE, T } from './data.js';
 import { duel, NIGHTS, TALE_AFTER, voice, fill } from './story.js';
@@ -72,6 +73,16 @@ const out = new Outcome({
 const teller = new Teller({ snd, tx, lang: () => L, CHARS, BARKS }); // Dolgor talks while she fights
 inp.touch($('#pads'));
 settings.init({ inp, snd, view });
+dev.init({
+  lang: () => L,
+  skip: (won) => skipFight(won),
+  back() {
+    const c = cut;
+    if (!c || c.busy || $('#over').classList.contains('on')) return;
+    c.i = Math.max(-1, c.i - 2);
+    nextShot();
+  },
+});
 /** lessons and combo trials run the fight through G.coach: { opts, skip, inputs(me), after(), pause(), over(winner), end() } */
 init({
   t: (k) => t(k),
@@ -104,6 +115,7 @@ function show(id) {
   if (id !== 'win') out.stop();
   cine.bars(id === 'cut');
   if (id !== 'cut') cine.clear();
+  dev.line(null);
   if (id !== 'hud') {
     teller.off();
     view?.boxes(null, false);
@@ -367,6 +379,7 @@ function nextShot() {
       c.v = snd.say(s.say.id, s.say.who, tx(s.say.text), L ? 'mn' : 'en');
     }
     view.speaker = s.say || null;
+    dev.line(s.say);
     c.busy = false;
     fade(false);
   };
@@ -388,8 +401,8 @@ function tickCut(dt) {
   }
   // before a fight nobody waits: a hummed line gets reading time, a recording a shorter breath after it
   const len = !c.v ? s.dur || 2.4 : !s.quick ? c.v.len : c.v.buf ? c.v.len - 0.4 : Math.max(1.7, c.v.len * 0.74);
-  if (c.t > len) return nextShot();
-  cine.tick(dt, c.t / len);
+  if (c.t > len && !(s.say && dev.waits())) return nextShot();
+  cine.tick(dt, Math.min(c.t / len, 1));
 }
 function endCut(whole) {
   const d = cut?.done;
@@ -471,8 +484,9 @@ function opening(done, extra = []) {
     ],
     (whole) => {
       done();
+      if (G.screen !== 'hud') return; // skipped in developer mode
       if (whole) view.matched = 1;
-      if (by.veil && G.screen === 'hud') view.stage.ease(by.veil);
+      if (by.veil) view.stage.ease(by.veil);
     },
   );
 }
@@ -533,6 +547,21 @@ function story() {
     if (G.p[0] === 'mangas') G.p[0] = 'khuder';
     select();
   };
+  const jump = [
+    'jump',
+    () => {
+      const p = dev.page(faces, (to, me) => {
+        closeSheet();
+        G.p[0] = me;
+        if (!to) return newStory();
+        G.S = to;
+        if (to.flags.end) return finale();
+        chapter();
+      });
+      sheet(p.html, [['back', null]], () => p.draw($('#sheet'), () => G.sheet()));
+    },
+  ];
+  if ((!S || !CHARS[S.me]) && dev.on()) return sheet(() => `<h2 class="big">${t('story')}</h2>`, [['fresh', pick], jump, ['back', null]]);
   if (!S || !CHARS[S.me]) return pick();
   sheet(
     () =>
@@ -548,6 +577,7 @@ function story() {
       ],
       levelAct(1),
       ['fresh', pick],
+      ...(dev.on() ? [jump] : []),
       ['back', null],
     ],
   );
@@ -676,8 +706,8 @@ function storyWon() {
     C = G.C;
   if (G.leg + 1 < S.queue.length) {
     G.leg++;
-    const p = F.p[0];
-    G.carry = Math.max(0.35, Math.min(1, p.hp / p.hp0 + 0.25));
+    const p = F?.p[0];
+    G.carry = dev.skips() || !p ? 1 : Math.max(0.35, Math.min(1, p.hp / p.hp0 + 0.25));
     return bout();
   }
   if (C.last) {
@@ -719,6 +749,7 @@ function boon(done) {
       .filter((k) => S.got.filter((g) => g === k).length < (k === 'silk' || k === 'bone' ? 1 : 2))
       .sort(() => Math.random() - 0.5)
       .slice(0, 3);
+  if (dev.skips()) return (S.got.push(keys[0]), done()); // nobody asks: the next line comes at once
   choice(
     t('boonT'),
     keys.map((k) => ({ v: k, t: BOONS[k].t, d: BOONS[k].d })),
@@ -811,7 +842,18 @@ function night(i) {
 }
 
 // ---------- the fight
+/** developer mode: the fight is over before it is over */
+function skipFight(won) {
+  if (G.mode !== 'story' || (F && G.screen === 'hud' && F.phase === 'end')) return;
+  if ($('#over').classList.contains('on')) closeSheet();
+  paused = false;
+  G.done = true;
+  if (F) F.phase = 'end';
+  view.superT = 0;
+  won ? storyWon() : result(1);
+}
 function fight() {
+  if (G.mode === 'story' && dev.skips()) return skipFight(true);
   snd.hush();
   view.stage.at(where(G));
   view.stage.hero(false);
@@ -857,6 +899,7 @@ function fight() {
   paused = false;
   out.begin();
   show('hud');
+  dev.fight(G.mode === 'story');
   if (G.p[1] === 'dolgor') teller.begin(F, G.half ? { back: [t('giftsB'), [t('nine9'), ...gifts()].join('  ·  ')] } : {});
   snd.music(G.p.includes('mangas') || G.half ? 'boss' : 'fight');
   $$('.nm .big').forEach((e, i) => (e.textContent = tx(F.p[i].c.name)));
@@ -1735,6 +1778,7 @@ view
       : 'The fighters could not load. Reload the page to try again.';
   });
 window.TT = {
+  dev,
   out,
   inp,
   settings,
