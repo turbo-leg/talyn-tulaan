@@ -704,4 +704,36 @@ for (const [n, id, inp] of [
       }
   check('no blow lands across a gap', !seen.length, seen.join(', '));
 }
+{
+  // Khüder's hold in the air: whoever is off the ground, never somebody who stands; from both sides; and it can be escaped unless it ends a combo
+  const air = ({ foe = 'tomor', gap = 0.95, up = 1, esc = 0, side = 0 } = {}) => {
+    const F = side ? new Fight(foe, 'khuder', fr, { seed: 3 }) : new Fight('khuder', foe, fr, { seed: 3 }),
+      p = F.p[side],
+      o = F.p[1 - side],
+      seen = [];
+    F.phase = 'fight';
+    p.x = (side ? 1 : -1) * (gap / 2);
+    o.x = -p.x;
+    p.st = o.st = 0;
+    let down = 0;
+    for (let i = 0; i < 160; i++) {
+      const me = { y: i < 4 ? 1 : 0, th: i > 14 && i < 17 ? 1 : 0 },
+        he = { y: up && i < 4 ? 1 : 0, th: esc && i >= esc && i < esc + 3 ? 1 : 0 };
+      F.step(side ? [he, me] : [me, he]);
+      for (const e of F.events) if (/^(grab|slam|tech)$/.test(e.type)) seen.push(e.type + (e.dmg || ''));
+      if (p.y < 0 || o.y < 0 || (seen.includes('slam125') && !down && ((down = 1), p.y || o.y))) seen.push('under the ground');
+    }
+    return seen.join() + '|' + [p.y, o.y].join() + '|' + Math.round(Math.abs(p.x) * 100);
+  };
+  const all = ORDER.map((foe) => air({ foe }).split('|')[0]);
+  check(
+    'air grab: catches everybody who jumps, once',
+    all.every((q) => q === 'grab,slam125'),
+    all.join(' '),
+  );
+  check('air grab: not somebody who stands', air({ up: 0 }).startsWith('|'), air({ up: 0 }));
+  check('air grab: not from far away', air({ gap: 2.6 }).startsWith('|'), air({ gap: 2.6 }));
+  check('air grab: the same from both sides', air() === air({ side: 1 }), air() + ' ' + air({ side: 1 }));
+  check('air grab: Throw lets go of it', air({ esc: 27 }).startsWith('grab,tech|0,0'), air({ esc: 27 }));
+}
 process.exit(bad ? 1 : 0);

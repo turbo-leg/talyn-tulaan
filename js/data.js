@@ -40,6 +40,7 @@ export const CHARS = {
       chk: [10, 4, 35],
       jp: [7, 9, 30],
       jk: [8, 11, 32],
+      ag: [5, 4, 30],
     }, // startup, active, total frames
     moves: {
       hp: { dmg: 84 },
@@ -75,6 +76,41 @@ export const CHARS = {
         big: 1,
       },
       s3: { name: ['Lift and Throw', 'Өргөж шидэх'], grab: 1.48, dmg: 205 },
+      // in the air, with Throw: whoever is up there with him, jumping or falling. air: how much higher or lower they may be
+      ag: {
+        name: ['Eagle’s Snatch', 'Бүргэд шүүрэлт'],
+        d: ['In the air: catches somebody who is off the ground', 'Агаарт: газраас хөндийрсөн хүнийг шүүрнэ'],
+        grab: 1.05,
+        air: 0.85,
+        dmg: 125,
+        least: 0.45,
+        hold: {
+          clip: 'agH',
+          back: 0.2,
+          stop: 5,
+          me: [
+            [0, 0, 0],
+            [8, 0, 0.12],
+            [14, 0, 0.3],
+            [18, 0, 0.3],
+            [28, 0, 0], // falls to the ground from wherever that was
+          ],
+          vic: {
+            path: [
+              [0, null, 0],
+              [6, 0.5, 0.3],
+              [14, 0.05, 1.22],
+              [18, 0.05, 1.28],
+              [28, 0.85, 0, 'i'],
+            ],
+            clips: [
+              [0, 'hitL'],
+              [5, 'launch', 8],
+            ],
+            dmg: [[28, 125]],
+          },
+        },
+      },
       sup1: {
         name: ['Lion’s Palm', 'Арслангийн алга'],
         dmg: 185,
