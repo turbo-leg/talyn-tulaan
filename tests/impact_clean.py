@@ -11,7 +11,7 @@ def run(pg,errs):
         nonlocal bad; J('for(let i=0;i<3;i++)TT.view.render()'); r=[q for q in pg.evaluate(LEFT) if q.split('=')[0] not in live]; bad+=bool(r); print('ok  ' if not r else 'FAIL',name,extra,r or '',flush=True)
     J=pg.evaluate; J("TT.view.render=()=>TT.view.brute.drawn()")
     base=J("[TT.view.scene.children.length,TT.view.r.info.memory.geometries]")
-    for a,b,st in (('khuder','khuder','naadam'),('tselmeg','nomin','khuvsgul'),('mangas','tomor','waste'),('salkhi','tselmeg','altai'),('tomor','salkhi','home')):
+    for a,b,st in (('khuder','khuder','naadam'),('tselmeg','nomin','khuvsgul'),('mangas','tomor','waste'),('salkhi','tselmeg','altai'),('tomor','salkhi','home'),('suren','suren','altai')):
         m=J(MESS,[a,b,st]); print('    mess',a,b,st,m)
         J("()=>{const F=TT.F;F.p[1].hp=1;for(let i=0;i<2400&&TT.F.round===1;i++){if(F.phase==='fight'&&i%60===0){IM.at(-.4,.3);IM.go('hp')}IM.one()}}"); check('next round',str(J('TT.F.round')),('earth',)+(('marks','pull','sag') if a=='mangas' else ()))
         J(MESS,[a,b,st]); J("TT.fight()"); check('rematch')

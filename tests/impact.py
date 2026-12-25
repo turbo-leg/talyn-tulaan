@@ -11,10 +11,10 @@ JS='''window.IM={acc:0,
  one(dt=1/60){const V=TT.view;this.acc+=dt*60*TT.out.rate(dt)*V.brute.rate(dt);let n=0;while(this.acc>=1&&TT.G.screen==='hud'){this.acc--;TT.tick();n++}const s=V.brute.still;if(!s||V.brute.frozen)V.camera(dt);V.stage.update(s?0:dt,V.camT.x);if(TT.G.screen==='win')TT.out.update(dt);this.t++;return n},
  step(n){for(let i=0;i<n;i++)this.one()},
  until(ev,max=260){let hit=false;const V=TT.view,old=V.brute.event.bind(V.brute);V.brute.event=(e,F)=>{if(e.type===ev)hit=true;return old(e,F)};let i=0;while(!hit&&i++<max)this.one();delete V.brute.event;return hit?i:-1}}'''
-FOE={'khuder':'tomor','nomin':'khuder','tomor':'nomin','tselmeg':'salkhi','salkhi':'tselmeg','mangas':'tomor'}
-OWN={'khuder':'naadam','nomin':'orkhon','tomor':'altai','tselmeg':'khuvsgul','salkhi':'orkhon','mangas':'waste'}
-BIG={'khuder':'s2','nomin':'s2','tomor':'s1','tselmeg':'s3','salkhi':'s3','mangas':'s2'}
-LAST={'khuder':'s3','nomin':'s1','tomor':'s1','tselmeg':'s3','salkhi':'s3','mangas':'s2'}
+FOE={'khuder':'tomor','nomin':'khuder','tomor':'nomin','tselmeg':'salkhi','salkhi':'tselmeg','mangas':'tomor','suren':'khuder'}
+OWN={'khuder':'naadam','nomin':'orkhon','tomor':'altai','tselmeg':'khuvsgul','salkhi':'orkhon','mangas':'waste','suren':'altai'}
+BIG={'khuder':'s2','nomin':'s2','tomor':'s1','tselmeg':'s3','salkhi':'s3','mangas':'s2','suren':'s2'}
+LAST={'khuder':'s3','nomin':'s1','tomor':'s1','tselmeg':'s3','salkhi':'s3','mangas':'s2','suren':'s2'}
 def pic(pg,sz):
     pg.evaluate('(()=>{const V=TT.view;V.r.info.reset?.();V.quality===2&&V.comp?V.comp.render(1e-6):V.r.render(V.scene,V.cam)})()')
     return Image.open(io.BytesIO(pg.screenshot(type='jpeg',quality=88))).resize(sz)
@@ -30,7 +30,7 @@ def row(pg,a,st,sz):
     new(); J("([m])=>{const w=TT.F.wall,[p,o]=TT.F.p;IM.at(w-1.9,.3);IM.go('hk');}",0); J("IM.until('hit');TT.F.p[1].set('launch');TT.F.p[1].vx=.1;TT.F.p[1].vy=.05;TT.F.p[1].y=.1;TT.F.p[1].stop=0;for(let i=0;i<60&&!(TT.F.p[1].x>=TT.F.wall-.01);i++)IM.one()"); snap(5)
     new(.62); J("IM.at(-.4,.25);IM.go('hp')"); J("IM.until('hit')"); snap(13)
     new(.32); J("IM.at(-.4,.25);IM.go('hp')"); J("IM.until('hit')"); snap(60)
-    new(.02,wins=1); J("([m,g])=>{IM.at(-.6,g);IM.go(m)}",LAST[a],{'nomin':1.4,'tselmeg':1.2,'khuder':.2,'mangas':.5}.get(a,.5)); J("IM.until('ko')"); snap(6)
+    new(.02,wins=1); J("([m,g])=>{IM.at(-.6,g);IM.go(m)}",LAST[a],{'nomin':1.4,'suren':.9,'tselmeg':1.2,'khuder':.2,'mangas':.5}.get(a,.5)); J("IM.until('ko')"); snap(6)
     J("(()=>{for(let i=0;i<400&&TT.F.p[1].state!=='ground';i++)IM.one()})()"); snap(26); snap(70)
     return out
 COLS=['light','heavy','special','+14','throw','+12','edge','60%','30%','last blow','ground','after']

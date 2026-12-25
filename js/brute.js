@@ -534,7 +534,7 @@ export class Brute {
   }
   /** nothing moves now, not even the grass */
   get still() {
-    return this.hold > 0 || (this.frozen && this.fin?.id === 'tomor');
+    return this.hold > 0 || (this.frozen && /^(tomor|suren|hush)$/.test(this.fin?.id));
   }
 
   // ---------- events of the fight
@@ -542,6 +542,7 @@ export class Brute {
   grade(e) {
     const stop = e.o.stop || 0;
     if (this.F?.yielded) return Math.min(1, e.heavy ? 1 : 0);
+    if (this.view.fallen && e.o.hp <= 0) return 0;
     if (e.big && stop >= 9) return 2;
     if (e.big && e.o.state === 'launch' && e.dmg > 34) return 1;
     return e.heavy && stop >= 8 ? 1 : 0;
@@ -1015,6 +1016,15 @@ export class Brute {
   // ---------- the last blow
   finish(e, F) {
     const L = this.last;
+    if (this.view.fallen && F.winner && !e.double && !e.draw) {
+      // the night of the ninth pole: these two do not want to hurt each other. No crater, no rays; it is over, and one hears it
+      const p = F.winner,
+        o = F.p[1 - p.idx];
+      this.fin = { id: 'hush', p, o, d: p.face, x: o.x, t: 0, down: 0 };
+      this.hold = 0;
+      this.view.duck?.(0);
+      return;
+    }
     if (
       F.yielded ||
       !L ||
@@ -1072,6 +1082,11 @@ export class Brute {
           });
         this.say('wrong', 1, o.x);
         break;
+      case 'suren':
+        // she has said it. Now she puts the pole down (last60), and the ground may answer
+        f.pl = /^(s1|sup)$/.test(L.m || '') ? 8 : 0;
+        view.duck?.(0, 1);
+        break;
       case 'salkhi':
         this.say('trample', 1.1, o.x);
         break;
@@ -1102,6 +1117,21 @@ export class Brute {
       this.clods(f.x, 14, f.d, 1.4, 0.8);
       this.gust(f.x, 1.6);
     }
+    if (f.id === 'suren' && t && f.p.state !== 'win') this.answer(f, F);
+    if (f.id === 'hush' && t === 1) {
+      this.say('hairwind', 0.8, f.p.x);
+      for (const a of this.view.actors) a.kit?.blow?.(1);
+      this.gust(f.p.x, 0.5);
+    }
+    if (f.id === 'suren' && f.down && (t === f.down + 7 || t === f.down + 15)) {
+      // and again, a little further away each time
+      const n = t === f.down + 7 ? 1 : 2,
+        x = clamp(f.o.x + f.d * n * 1.05, -F.wall - 0.6, F.wall + 0.6);
+      this.mark(this.rug ? FOLD : CRACK, x, 0.05, 0.8 - n * 0.15, 0.5, 0, 1, 5);
+      this.clods(x, 8 - n * 2, 0, 1.1 - n * 0.2, 0.4);
+      this.say('crack', 0.75 - n * 0.2, x);
+      this.rock(0.09 - n * 0.03);
+    }
     if (f.id === 'tselmeg' && t === 1) {
       fx.bolt(f.x, 0.12);
       this.st.flash.color.set('#bfe8ff');
@@ -1110,6 +1140,33 @@ export class Brute {
     }
     if (f.down && t === f.down + 8 && f.id === 'tselmeg') this.say('wrong', 0.7, f.x);
     if (f.o.state === 'ground' && !f.down) this.ends(F);
+  }
+  /** Süren: the pole is planted. Nothing. Then the hair that is not there moves in a wind that is not there, and something is on its way */
+  answer(f, F) {
+    if (f.p.air || f.p.y > 0) return;
+    const n = ++f.pl;
+    if (n === 9) {
+      f.from = clamp(this.view.actors[f.p.idx].at('butt', _p).x, f.p.x - 1, f.p.x + 1);
+      this.mark(this.rug ? FOLD : CRACK, f.from, 0.05, 0.55, 0.4, 0, 1, 5);
+      this.say('plant', 1.2, f.from);
+      this.hold = this.amp ? 0.5 : 0.25; // the beat
+    }
+    if (n === 10) {
+      this.say('hairwind', 1.4, f.p.x);
+      this.view.actors[f.p.idx].kit?.blow(1.8);
+      this.gust(f.p.x, 1);
+    }
+    if (n > 15 && n < 40 && n % 5 === 0 && !f.down) {
+      const k = (n - 15) / 25;
+      this.mark(this.rug ? FOLD : CRACK, f.from + (f.o.x - f.from) * k, 0.05, 0.42, 0.26, 0, 0.9, 4);
+      this.say('sub_l', 0.3 + 0.4 * k, f.x);
+    }
+  }
+  /** the clip and frame of a last blow, when it is not the one of the fight. Only the picture of her does this */
+  clip(p) {
+    const f = this.fin;
+    if (f?.id !== 'suren' || f.p !== p || !f.pl || p.state === 'win' || p.air) return null;
+    return ['s1', f.pl < 9 ? 11 + f.pl : Math.min(29, 11 + f.pl)];
   }
   /** and the ground at the end of it */
   ends(F) {
@@ -1139,6 +1196,19 @@ export class Brute {
         if (!this.rug) this.mark(SOOT, x, 0.05, 1.2, 0.8, 0, 1);
         this.mark(this.rug ? FOLD : CRACK, x, 0.05, 1.1, 0.8, 0, 1, 20);
         break;
+      case 'suren':
+        this.crater(x, 1.3, 11);
+        this.clods(x, 18, 0, 1.35, 0.7);
+        this.rock(0.2);
+        this.kick(0, -1, 3.4, 0.05, x, 0.5);
+        this.say('crack', 1.1, x);
+        this.say('sub_h', 1.1, x);
+        this.gust(x, 1.4);
+        break;
+      case 'hush':
+        this.sweep(x, 1, 3, 0.6, 0.15);
+        this.sweep(x, -1, 3, 0.6, 0.15);
+        break;
       case 'salkhi':
         this.crater(x, 1, 6);
         this.clods(x, 14, f.d, 1.4, 0.8);
@@ -1153,7 +1223,9 @@ export class Brute {
   }
   /** how long everything stops for this last blow, on top of the usual, in seconds */
   get stop() {
-    return this.fin ? { khuder: 0.12, nomin: 0.14, tomor: 0.34, tselmeg: 0.26, salkhi: 0.08, mangas: 0.24 }[this.fin.id] || 0 : 0;
+    return this.fin
+      ? { khuder: 0.12, nomin: 0.14, tomor: 0.34, tselmeg: 0.26, salkhi: 0.08, mangas: 0.24, suren: 0.42, hush: 0.3 }[this.fin.id] || 0
+      : 0;
   }
 
   // ---------- every step of the fight

@@ -948,7 +948,10 @@ export class View {
                     ? 4
                     : 7;
       if (/^(salkhi|dolgor|suren)$/.test(p.id) && F.phase === 'intro' && F.round === 1 && F.pt < a.fd.intro.n) a.play('intro', F.pt, 6);
-      else a.play(this.pose ? this.pose(p) : p.clip, p.f, bl);
+      else {
+        const own = this.brute.clip(p);
+        a.play(own ? own[0] : this.pose ? this.pose(p) : p.clip, own ? own[1] : p.f, bl);
+      }
       this.brute.body(a, p); // bounce and skid
       const sh = p.state === 'guard' ? 0.016 : a.shiver || 0,
         j =
