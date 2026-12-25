@@ -24,6 +24,9 @@ Plain ES modules, no build step. three.js 0.187 comes from an importmap in `inde
 - `tests/arena.py`: the choice of an arena and the VS moment. Alone it presses everything there is; `pics <en|mn> <WxH>`, `hours`, `vs` and `cost` for pictures and numbers.
 - `window.TT` exposes the game's internals for tests.
 
+## The practice room
+`js/lab.js` is the logic (places, what the opponent does, reactions, recordings, saved moments, bars, the punish drill) and draws nothing; `js/labmenu.js` is the menu, the bar and the shortcuts; `js/meter.js` the frame meter and the key history. A new setting: a line in `OPT`, its words in `W` of `js/labmenu.js`, a row on a page in `PAGE`. A new ready-made situation: a line in `PRESET` and two words. COUNTER and PUNISH stay English in both languages. Checks: `node tests/lab.mjs` (in `npm test`), `tests/lab.py` (presses everything), `tests/lab.py pics <en|mn> <WxH> [touch]`.
+
 ## Places and hours
 `js/places.js` holds the times of day of each place (`TIMES`) and `where(G)`, which answers "which place, which hour" for scenes, openings, fights and the lines after them. A chapter in `SAGA` has `stage` and `time`. A cut in the place of its chapter gets that light by itself: write only what is different in `look` (`speed`, `reach`, `off`), never a whole sky. For a memory in the same place, give the cut its own `time`. The wind is dead in the whole story (`air: 0`) except in the ger of the last night and in the last pictures; a memory with wind says `air: 1` in its `look`.
 

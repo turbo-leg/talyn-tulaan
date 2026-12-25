@@ -1,4 +1,4 @@
-# Combo trials, training habits and tips, in the real game with real key presses: python3 practice.py
+# Combo trials, lessons and tips, in the real game with real key presses: python3 practice.py   (the practice room: lab.py)
 from learn import *
 bad=0
 def check(name,ok,note=''):
@@ -39,15 +39,6 @@ if __name__=='__main__':
         pg.evaluate("localStorage.removeItem('tt.trials');B.startTrial('tomor',5)"); pg.evaluate('for(let i=0;i<20;i++)TT.tick()'); pg.keyboard.press('1')
         r=pg.evaluate("()=>{let m=0;for(let i=0;i<900;i++){TT.tick();m=Math.max(m,B.current().track.i);if(m&&!B.current().hands)break}return[m,localStorage['tt.trials']||'']}")
         check('the 1 key shows the whole combo, and it is not marked as done',r[0]==12 and not r[1],r)
-        # -- training
-        pg.evaluate("TT.title();TT.G.mode='train';TT.G.p=['tomor','nomin'];TT.fight();for(let i=0;i<20;i++)TT.tick()")
-        pg.evaluate("TT.F.p[0].x=3;TT.F.p[1].x=4.5"); pg.keyboard.press('1'); check('the 1 key resets the position',pg.evaluate('TT.F.p[0].x')==-1.35)
-        def combo(mode): # punch, a pause, punch again
-            return pg.evaluate("""m=>{TT.G.dummy=m;const F=TT.F,log=[];K.place(F,[-.55,.55]);for(let i=0;i<20;i++)TT.tick();for(const [mv,n] of [['lp',34],['lp',40]]){F.p[0].x=F.p[1].x-1;F.start(F.p[0],mv);for(let i=0;i<n;i++){TT.tick();for(const e of F.events)if((e.type==='hit'||e.type==='block')&&e.p===F.p[0])log.push(e.type)}}return log.join()}""",mode)
-        check('stands: both land',combo(0)=='hit,hit'); check('blocks after the first hit',combo(5)=='hit,block')
-        w=pg.evaluate("""()=>{TT.G.dummy=6;const F=TT.F,s=[];for(let k=0;k<3;k++){K.place(F,[-.55,.55]);F.start(F.p[0],'chk');for(let i=0;i<170;i++){TT.tick();for(const e of F.events)if(e.type==='swing'&&e.p===F.p[1])s.push(e.m)}}return s.join()}""")
-        check('wakes up attacking',len(w.split(','))>=3,w); pg.evaluate('TT.G.dummy=0')
-        check('pressed buttons are shown',(hand.want({'x':1,'hp':1}),pg.evaluate('TT.tick();document.querySelector("#inlog").textContent'),hand.want({}))[1].endswith('→I'))
         # -- tips: at most one in a round, each once, quiet after six fights
         pg.evaluate("TT.title();localStorage.removeItem('tt.fights');localStorage.removeItem('tt.tipseen')")
         shown=[]

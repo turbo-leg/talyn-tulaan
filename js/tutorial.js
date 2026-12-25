@@ -642,7 +642,7 @@ const T = {
       ['{wi} ride straight through: 2 strands', '{wi} нэвтлээд гарна: 2 хялгас'],
     ],
     [
-      ['Throws, and punishing a mistake', 'Шидэх, алдааг нь цээрлүүлэх'],
+      ['Throws, and punishing a mistake', 'Шидэх, алдсаных нь дараа Punish хийх'],
       ['cut a strand from the other banner', 'нөгөө тугаас хялгас таслана'],
     ],
     [
