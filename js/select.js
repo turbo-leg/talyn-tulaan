@@ -29,6 +29,7 @@ const LOCK = 1.05, // seconds from the choice to the next step
    land   [clip, first frame]: they arrive in this one, and it goes on into the breathing hold at its end
    lock   [clip, from, to, frames per frame, turn, crown, metres]: the signature move; the last two only where it is much taller than they are
    hear   what is heard when they are looked at, and when they are taken: [sound, loudness]
+   back   they stand the other way round until they are taken: what they hold would cover their name
    hard   how hard they are to play: 0 easy, 1 medium, 2 hard
    tile   the small picture: [clip, frame, turn, metres in sight, up, sideways]
    move   what the two layers of the ground do: [turn, sway, breath, along] for each */
@@ -47,6 +48,7 @@ export const POSE = {
     tile: ['win', 170, 40, 0.86, 0.04, 0.02],
   },
   nomin: {
+    back: 1, // the falcon would sit on her name
     top: 1.76,
     h: 1.6,
     turn: 30,
@@ -99,12 +101,12 @@ export const POSE = {
     tile: ['idle', 0, 8, 1.15, 0.0, 0.1],
   },
   suren: {
+    back: 1,
     top: 1.86,
     h: 1.65,
     turn: 38,
-    land: ['intro', 70],
-    then: 'idle',
-    lock: ['win2', 2, 44, 1.0, 50],
+    land: ['win2', 46],
+    lock: ['s1', 2, 26, 0.85, 44],
     hear: [
       ['pole', 0.8],
       ['plant', 1.1],
@@ -158,7 +160,7 @@ export const POSE = {
    name    [left end (of the right side: right end), foot, room to the side, room upward]
    body    [middle, crown, size]; ink: the edge between ink and colour; seal [middle, height over the row, size]
    of two sides: [the other one is choosing, both, this one is choosing] */
-const s4 = (name, body, ink, seal, floor) => ({ name, body, ink, seal, floor }),
+const s4 = (name, body, ink, seal, floor, text) => ({ name, body, ink, seal, floor, text }),
   SLOT = {
     wide: {
       border: [0.65, 0.5, 0.35],
@@ -174,18 +176,19 @@ const s4 = (name, body, ink, seal, floor) => ({ name, body, ink, seal, floor }),
         s4([0.97, 0.4, 0.43, 0.3], [0.515, 0.18, 0.95], 0.73, [0.68, 0.19, 0.11]),
       ],
     },
+    // text: where the words begin
     tall: {
-      border: [0.52, 0.4, 0.27],
-      solo: s4([0.05, 0.29, 0.9, 0.2], [0.54, 0.12, 0.92], -1, [0.83, 0.5, 0.062], 0.565),
+      border: [0.52, 0.37, 0.25],
+      solo: s4([0.05, 0.235, 0.9, 0.2], [0.52, 0.17, 0.8], -1, [0.83, 0.45, 0.062], 0.53, 0.582),
       0: [
-        s4([0.05, 0.17, 0.8, 0.09], [0.66, 0.08, 0.55], -1, [0.4, 0.2, 0.045]),
-        s4([0.05, 0.2, 0.88, 0.12], [0.72, 0.1, 0.52], 0.42, [0.5, 0.32, 0.045]),
-        s4([0.05, 0.22, 0.88, 0.13], [0.7, 0.12, 0.62], 0.42, [0.5, 0.42, 0.05]),
+        s4([0.05, 0.155, 0.8, 0.085], [0.72, 0.085, 0.43], -1, [0.42, 0.19, 0.045]),
+        s4([0.05, 0.175, 0.88, 0.11], [0.75, 0.11, 0.5], 0.47, [0.62, 0.3, 0.045], 0, 0.207),
+        s4([0.05, 0.215, 0.88, 0.13], [0.74, 0.14, 0.62], 0.47, [0.62, 0.41, 0.05], 0, 0.262),
       ],
       1: [
         s4([0.05, 0.64, 0.8, 0.09], [0.66, 0.57, 0.5], -1, [0.4, 0.68, 0.045]),
-        s4([0.05, 0.56, 0.88, 0.12], [0.72, 0.46, 0.52], 0.42, [0.5, 0.68, 0.045]),
-        s4([0.05, 0.47, 0.88, 0.13], [0.7, 0.38, 0.62], 0.42, [0.5, 0.66, 0.05]),
+        s4([0.05, 0.515, 0.88, 0.11], [0.75, 0.435, 0.5], 0.47, [0.62, 0.65, 0.045], 0, 0.545),
+        s4([0.05, 0.44, 0.88, 0.13], [0.74, 0.365, 0.62], 0.47, [0.62, 0.64, 0.05], 0, 0.488),
       ],
     },
   };
@@ -1091,6 +1094,7 @@ export class Select {
       cut: q.ink * a,
       st: [q.seal[0] * a, this.tall ? q.seal[1] : this.dockY - q.seal[1], q.seal[2]],
       floor: q.floor,
+      text: q.text,
     };
   }
   /** moves everything to its place; dt seconds, or a lot of them at once */
@@ -1161,7 +1165,7 @@ export class Select {
     tone(p.P, W.cP.value);
     S.ink = p.B;
     S.stampC = C;
-    S.accent = p.T || p.A;
+    S.accent = p.T || '#' + new THREE.Color(p.A).lerp(new THREE.Color(p.P), 0.45).getHexString();
     S.a = A;
     S.c = C;
     S.p = p.P;
@@ -1462,6 +1466,7 @@ export class Select {
       w.classList.toggle('off', !P || P.act === 0);
       w.classList.toggle('lock', S.locked);
       w.classList.toggle('done', S.locked && S.lt >= LOCK);
+      w.style.top = P?.text ? `${Math.round(P.text * innerHeight)}px` : '';
       if (S.a) {
         w.style.setProperty('--a', S.accent);
         w.style.setProperty('--c', S.c);
@@ -1518,6 +1523,7 @@ export class Select {
     dt = Math.min(dt, 0.1);
     if (innerWidth !== this.w || innerHeight !== this.h || view.quality !== this.q) {
       this.size();
+      this.draw();
       for (const S of this.S) S.slot = null;
     }
     this.t += dt;
@@ -1694,7 +1700,7 @@ export class Select {
     }
     if (P.then && R.clip === P.land[0] && R.f >= fd[R.clip].n - 1) S.run = { clip: P.then, f: 0, turn: P.turn, slow: 1 };
     S.turn = R.f === R.f && S.t < 0.05 ? R.turn : mix(S.turn ?? R.turn, R.turn, 1 - Math.exp(-dt * 14));
-    this.pose(S.C, R.clip, f, S.turn + 2.5 * Math.sin(this.t * 0.45), S.i ? -1 : 1, R.slow ? 14 : 5);
+    this.pose(S.C, R.clip, f, S.turn + 2.5 * Math.sin(this.t * 0.45), (S.i ? -1 : 1) * (P.back && !R.lock ? -1 : 1), R.slow ? 14 : 5);
     const loud = E.snd.said && !E.snd.said.dead && S.locked && S.lt < 4 ? E.snd.mouth() : 0;
     a.express(
       loud > 0.62 ? 'shout' : loud > 0.16 ? 'talk' : S.locked && S.lt < 0.5 && S.id !== 'tomor' ? 'shout' : a.blink() ? 'blink' : null,
@@ -1704,7 +1710,7 @@ export class Select {
   portrait(S, C, sl) {
     const P = C.a.bone ? { top: 0.72, h: 2.7 } : poseOf(C.id),
       [, crown, size] = sl.f,
-      wide = (S.wide = this.tall ? Math.min(1, this.asp * 1.15) : 1.25),
+      wide = (S.wide = this.tall ? Math.min(1.1, this.asp * 1.5) : 1.25),
       up = S.run?.lock ? P.lock : [],
       k = S.t < 0.02 ? 1 : 0.16,
       top = (S.top = mix(S.top ?? P.top, up[5] || P.top, k)), // a horse that rears needs more room
