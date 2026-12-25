@@ -1145,7 +1145,7 @@ export const CHARS = {
       lp: [5, 3, 17],
       clp: [5, 3, 17],
       lk: [6, 3, 20],
-      clk: [6, 3, 19],
+      clk: [7, 3, 22],
       hp: [10, 4, 31],
       hk: [12, 5, 35],
       chp: [8, 5, 36],
@@ -1160,8 +1160,9 @@ export const CHARS = {
     }, // startup, active, total frames
     // `drain` takes khiimori, but never a third of the bar that is already full; `leave` is how many strands a cut must leave behind
     moves: {
-      lp: { dmg: 32, hs: 20, box: [0.1, 1.18, 0.9, 1.55] },
+      lp: { dmg: 32, hs: 19, kb: 0.05, box: [0.1, 1.18, 0.9, 1.55] },
       clp: { dmg: 30, hs: 19, box: [0.1, 1.18, 0.6, 1.2] },
+      clk: { dmg: 30, kb: 0.052 },
       lk: { dmg: 38, box: [0.1, 1.14, 0.3, 1.0] },
       hp: {
         d: ['The hoof, from above, and a little of your khiimori', 'Туурайгаар дээрээс нь, хийморийг чинь ч шимнэ'],
@@ -1170,7 +1171,7 @@ export const CHARS = {
         drain: 10,
         fx: 'void',
       },
-      hk: { dmg: 78, box: [0.1, 1.36, 0.6, 1.5] },
+      hk: { dmg: 82, box: [0.1, 1.36, 0.6, 1.5] },
       chp: { dmg: 66, box: [0, 1.0, 0.5, 2.45] },
       chk: { dmg: 62, box: [0.1, 1.3, 0, 0.5] },
       throw: {
@@ -1214,7 +1215,7 @@ export const CHARS = {
             to: 40,
             fuse: 1,
             life: 42,
-            m: { dmg: 88, launch: [0.012, 0.105], bs: 16, stop: 11, big: 1, cut: 1, leave: 2, fx: 'void' },
+            m: { dmg: 94, launch: [0.012, 0.105], bs: 16, stop: 11, big: 1, cut: 1, leave: 2, fx: 'void' },
             think: (q) => {
               if (/^(hit|launch|ground|thrown)$/.test(q.o.state)) q.dead = true;
             },
@@ -1260,7 +1261,7 @@ export const CHARS = {
           'He holds the hole against you, and it takes a strand and khiimori from you. It also takes a little of his own health.',
           'Цоорхойгоо чам руу тулгана. Чамаас хялгас, хийморь авна. Өөрөөс нь ч жаахан амь авдаг.',
         ],
-        dmg: 98,
+        dmg: 104,
         box: [0.2, 1.5, 0.5, 1.7],
         adv: [9, 13, 0.05],
         launch: [0.06, 0.08],
