@@ -16,7 +16,8 @@ import {
   Vector3,
 } from 'three';
 import { CHARS } from './data.js';
-import { MAKE, ease, span } from './cine.js';
+import { LIES, MAKE, ease, span } from './cine.js';
+import { surenScenes, surenMeets, ninthNight } from './suren_scenes.js';
 const R = Math.PI / 2, // facing the right of the picture, the left, the camera, away from it
   L = -R,
   CAM = 0,
@@ -7257,6 +7258,11 @@ const SCENES = {
     },
   ],
 };
+const KIT = {
+  ...{ who, foe, others, people, STANDS, KHAAN, OLD, CAM, AWAY, R, L, DAWN, NIGHT, HOME_NIGHT, NINE, HEAD, FACE },
+  ...{ flow, door, barefoot, steam, ring, box, knock },
+};
+Object.assign(SCENES, surenScenes(KIT));
 /** the older tales: she tells them in the ger, and we look away to a picture that another scene already has */
 const TALE = {
   night_1_0: ['prologue_0', 0],
@@ -7627,6 +7633,8 @@ const ox = (x, d, quiet) => {
     },
   ];
 };
+/** Süren and each of the others have pictures of their own: js/suren_scenes.js */
+const MEETS = surenMeets({ ...KIT, ENTER });
 /** the ground, seen for the first time */
 const WIDE = {
   naadam: {
@@ -7685,7 +7693,9 @@ export function staged(x, quiet) {
   const A = { id: x.me },
     B = { id: x.op, tint: x.tint },
     same = x.me === x.op,
-    big = Math.max(x.k, x.ok);
+    big = Math.max(x.k, x.ok),
+    side0 = x.me === 'suren' ? -1 : 1, // she is on the left when it is the player who is Süren
+    meet = same ? x.me === 'suren' && MEETS.mirror : MEETS[`${x.me}-${x.op}`] || MEETS[`${x.op}-${x.me}`];
   const twin = {
     // against oneself: the other one steps out from behind
     set: x.stage,
@@ -7729,6 +7739,8 @@ export function staged(x, quiet) {
   if (same) arrive.push({ ...ENTER[x.me](x, A, 1), at: quiet ? 0 : 0.24 }, { ...twin, at: quiet ? 0.5 : 0.6 });
   else if ((x.me === 'khuder' && x.op === 'mangas') || (x.me === 'mangas' && x.op === 'khuder'))
     arrive.push(...ox(x, x.me === 'khuder' ? 1 : -1, quiet));
+  else if (x.fallen) arrive.push(...ninthNight(x, KIT));
+  else if (meet && !quiet) arrive.push(...meet.d(x, side0).map((c) => ({ ...c, at: 0.17 + 0.83 * (c.at || 0) })));
   else arrive.push({ ...ENTER[x.op](x, B, -1), at: quiet ? 0 : 0.22 }, { ...ENTER[x.me](x, A, 1), at: quiet ? 0.52 : 0.62 });
   let n = 0;
   /** first over the shoulder of the one who listens, then low and close, from the other side */
@@ -7738,7 +7750,9 @@ export function staged(x, quiet) {
       wide = side ? x.ok : x.k,
       y = id === 'salkhi' ? 1.75 : FACE[id],
       X = -1.05 * d * (big > 1 ? 1.25 : 1),
-      over = n++ === 0;
+      over = n++ === 0,
+      own = !(same && !side) && meet?.[CHARS[id].voice || id];
+    if (own) return own(x, same ? 1 : side0);
     const stand = (q, s, o) => ({
       ...q,
       x: (s ? 1.05 : -1.05) * (big > 1 ? 1.25 : 1),
@@ -7794,7 +7808,11 @@ export function staged(x, quiet) {
   const face = [
     {
       set: x.stage,
-      cast: { me: { ...A, x: -1.35, pf: 1, turn: 0, do: 'idle', tt: 94 }, op: { ...B, x: 1.35, pf: -1, turn: 0, do: 'idle', tt: 94 } },
+      cast: {
+        me: { ...A, x: -1.35, pf: 1, turn: 0, do: 'idle', tt: 94 },
+        op: { ...B, x: 1.35, pf: -1, turn: 0, do: 'idle', tt: 94 },
+        ...(x.fallen ? { m: { id: 'mangas', do: 'slump', talks: false, ...LIES } } : {}),
+      },
       build: (s) => s.sfx('drum', 0.6),
       cam: {
         ease: 'out',

@@ -624,6 +624,8 @@ export const MAKE = {
   },
 };
 
+/** where the Mangas lies in the last picture before that fight, and in the fight */
+export const LIES = { x: -0.15, z: -4.9, yaw: 0.05, size: 1.4 };
 /** which lap a long skirt needs for what somebody does: none, crossed legs, one knee (Actor.seated in js/view.js) */
 const LAP = (what) => (/^sit/.test(what) ? 'sit' : /^(kneel|knee)$/.test(what) ? 'kneel' : false);
 
@@ -730,7 +732,8 @@ export class Cine {
       v.fx.dust = c.set === 'waste' ? [0.42, 0.2, 0.12] : [0.8, 0.68, 0.48];
       v.actors.forEach((a) => !a.pooled && a.dispose());
       v.fan?.dispose();
-      v.fan = null;
+      v.fallen?.dispose();
+      v.fan = v.fallen = null;
       v.clearProj();
       v.actors = [];
       const seen = {};
@@ -764,6 +767,22 @@ export class Cine {
     this.step(0, 0);
     v.idleActors(0);
     s.follow();
+  }
+  /** somebody who lies behind a fight and does not move: posed once, then only drawn */
+  lay(id, x = LIES.x, z = LIES.z, yaw = LIES.yaw, size = LIES.size) {
+    const a = this.view.make(id);
+    this.view.fallen?.dispose();
+    this.view.fallen = a;
+    a.play('idle', 0, 1);
+    a.place(x, 0, 1, z);
+    a.pivot.rotation.y = yaw;
+    a.root.scale.multiplyScalar(size);
+    a.root.updateMatrixWorld(true);
+    applyPose(a, POSE.slump(a, 0), 1);
+    for (let i = 0; i < 40; i++) a.physics(0);
+    a.model.traverse((o) => o.isMesh && (o.castShadow = false));
+    a.look.materials.forEach((m) => m.color.multiplyScalar(0.8)); // he is not what one should be looking at
+    return a;
   }
   reset(a, q) {
     Object.assign(a, {

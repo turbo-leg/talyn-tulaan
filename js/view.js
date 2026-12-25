@@ -510,7 +510,8 @@ export class View {
     this.actors = list.map((q) => q && new Actor(this, q.id, q.tint)).filter(Boolean);
     for (const a of this.actors) if (a.c.hp && !a.c.stand) a.wear = new Wear(a); // what a fight does to their clothes
     this.fan?.dispose();
-    this.fan = null;
+    this.fallen?.dispose();
+    this.fan = this.fallen = null;
     const gran = this.actors.findIndex((a) => a.c.stand); // js/dolgor.js dresses her for a fight
     this.kit = gran < 0 ? null : new Granny(this.actors[gran], this.actors[1 - gran]);
     this.clearProj();
