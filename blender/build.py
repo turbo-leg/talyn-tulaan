@@ -8,5 +8,6 @@ import erkhem; chars.ALL['erkhem']=erkhem.erkhem
 for n in (sys.argv[1:] or [*chars.ALL,'salkhi']):
     t=time.time(); c=(chars.ALL.get(n) or horse.model)(); c.finish(); shade.shade(c)
     if n=='khaan': khaan.clean(c)
+    if n=='suren': suren.clean(c)
     (horse if n=='salkhi' else moves).animate(c)
     c.export(os.path.join(os.path.dirname(__file__),'..','glb_raw',n+'.glb')); print(n,'built in %.0fs'%(time.time()-t),flush=True)

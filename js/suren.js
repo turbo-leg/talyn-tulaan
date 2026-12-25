@@ -89,6 +89,11 @@ export class Keeper {
     if (P && this.clip === c && this.was < P[0] && f >= P[0] && f < P[0] + 8) this.blow(P[1]);
     this.clip = c;
     this.was = f;
+    // on one knee at the end of a lost fight: the cloth that was made for it
+    const low = c === 'lose' && f >= 58;
+    if (low && a.lap !== 'kneel') a.seated('kneel');
+    if (!low && this.low) a.seated(false);
+    this.low = low;
     this.throwRope(c, f);
     this.ghost();
     this.banners(c === 'cine' ? hill(f, 84, 98, 117, 124) : 0);

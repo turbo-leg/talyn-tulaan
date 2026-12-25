@@ -16,7 +16,9 @@ import {
   Vector3,
 } from 'three';
 import { CHARS } from './data.js';
-import { MAKE, ease, span } from './cine.js';
+import { LIES, MAKE, ease, span } from './cine.js';
+import { surenScenes, surenMeets, ninthNight, flip } from './suren_scenes.js';
+import { erkhemScenes, erkhemMeets } from './erkhem_scenes.js';
 const R = Math.PI / 2, // facing the right of the picture, the left, the camera, away from it
   L = -R,
   CAM = 0,
@@ -164,6 +166,12 @@ const hold =
   };
 /** faces of the crowd: still people from the props */
 const people = (s, list, o = {}) => list.map(([x, z, r = 0, n = 0, k = 1]) => s.prop('fan' + (n % 5), x, z, k, r, { ink: 0.008, ...o }));
+/** takes one mesh of a person away until the next cut, and its outline with it */
+const hideMesh = (o) => {
+  o.visible = false;
+  const ink = o.parent.children.find((k) => k.userData.ink && k.geometry === o.geometry);
+  if (ink) ink.visible = false;
+};
 /** snow that somebody has walked round and round in */
 const ring = (s, x, z, r, w = 0.42) => {
   s.add(MAKE.flat(r + w / 2, '#6d879e', 0.9, r - w / 2), x, 0.016, z);
@@ -2609,10 +2617,20 @@ const SCENES = {
       hide: 'all',
       look: { ...NIGHT, speed: 0 },
       cast: { n: { id: 'nomin', x: 0, z: 0, yaw: 0.9, do: 's1', tt: 14, rate: 0.0001, gaze: [3, 1.5, 3] } },
-      on: [
-        [0.5, (s) => (s.act('n', 'stand'), s.sfx('bow_draw', 0.5))],
-        [0.62, (s) => s.gaze('n', [2, 0.8, 2.4])],
-      ],
+      build(s) {
+        s.sfx('bow_draw', 0.7);
+        s.wind = 0;
+        s.r = s.prop('arrow', 0, 0, 1);
+        s.p = new Vector3();
+        s.q = new Vector3();
+      },
+      run(s) {
+        // from the hand at her cheek past the hand on the bow
+        s.a.n.at('handR', s.p);
+        s.a.n.at('handL', s.q).sub(s.p).normalize();
+        s.r.quaternion.setFromUnitVectors((s.x ??= new Vector3(0, 0, 1)), s.q);
+        s.r.position.copy(s.p).addScaledVector(s.q, 0.42);
+      },
       cam: {
         p: [
           [0.9, 1.5, 2.1],
@@ -2628,7 +2646,7 @@ const SCENES = {
       },
     },
   ],
-  // She counted her arrows and gave up her strand. Keep going that way, she said, and pointed at nothing at all.
+  // She counted her arrows and gave up her strand. Keep going that way. If you hear a bird, do not answer it.
   saga_4_z: (x) => [
     {
       set: 'orkhon',
@@ -2917,14 +2935,14 @@ const SCENES = {
       },
     },
   ],
-  // He asked if he could keep walking until {me} was out of sight.
+  // He did not sit down when he had lost. He put away his sword, turned back to the poles, and went on guard again.
   saga_5_z: (x) => [
     {
       set: 'altai',
       hide: 'all',
       look: { mt: '#dfeaf2', tufts: 0 },
       cast: {
-        t: { id: 'tomor', x: 0, z: 0, yaw: -0.3, do: 'kneel', gaze: [-1.4, 1.7, 1.6] },
+        t: { id: 'tomor', x: 0, z: 0, yaw: -0.3, do: 'stand', gaze: [-1.4, 1.7, 1.6] },
         me: who(x, { x: -1.35 * x.k, z: 1.3, yaw: 2.3, do: 'stand', gaze: 't' }),
       },
       build(s) {
@@ -2932,9 +2950,32 @@ const SCENES = {
         s.tug(1.2, -1.2);
         s.tug(-1.5, -2.0);
       },
+      run(s) {
+        // across the body to the hip, and home
+        s.k = span(s.u, 0.22, 0.5) - span(s.u, 0.68, 0.85);
+        s.put ??=
+          (s.over(
+            't',
+            (s.arm = () => ({
+              aR: [-6 - 34 * s.k, 0, 40 - 26 * s.k],
+              fR: [0, 14 + 62 * s.k, 0],
+              nk: [10 * s.k, 0, 0],
+              hd: [8 * s.k, 0, 0],
+            })),
+            1,
+            1,
+          ),
+          1);
+        if (s.u > 0.6 && s.put === 1) {
+          s.put = 2;
+          s.sfx('sheath', 1);
+          s.a.t.model.traverse((o) => o.isMesh && !o.userData.ink && o.material.name === 'blade' && hideMesh(o));
+        }
+      },
       on: [
-        [0.3, (s) => (s.act('t', 'stand'), s.sfx('plates', 0.8))],
-        [0.6, (s) => s.gaze('t', [3, 1.3, 0.5])],
+        [0.16, (s) => s.gaze('t', [-0.2, 0.9, 0.4])],
+        [0.72, (s) => s.gaze('t', [-1.4, 1.7, 1.6])],
+        [0.9, (s) => s.gaze('t', [2.4, 1.6, -1.6])],
       ],
       cam: {
         p: [
@@ -2956,7 +2997,21 @@ const SCENES = {
       hide: 'all',
       look: { mt: '#dfeaf2', tufts: 0, fog: ['#c4d5df', 8, 46], reach: 6 },
       cast: {
-        t: { id: 'tomor', do: 'walk' },
+        t: {
+          id: 'tomor',
+          x: 1.2,
+          z: -2.2,
+          do: 'walk',
+          without: /^blade$/,
+          path: {
+            p: [
+              [0.95, -1.4],
+              [0.95, -2.35],
+              [0.55, -2.6],
+            ],
+            u: [0, 0.42],
+          },
+        },
         me: who(x, {
           x: 1.0,
           z: 3,
@@ -2984,14 +3039,14 @@ const SCENES = {
       },
       run(s) {
         const t = s.a.t,
-          a = 0.4 + s.u * 1.9,
-          px = t.px,
-          pz = t.pz;
-        t.px = Math.sin(a) * 2.5 - 0.8;
-        t.pz = Math.cos(a) * 2.5 - 4.6;
-        if (s.t > 0) t.gone += Math.min(0.1, Math.hypot(t.px - px, t.pz - pz));
-        t.yaw = a + R;
-        t.turn = R - t.yaw;
+          f = Math.floor(t.gone / 0.75);
+        if (f !== s.f) s.sfx('step_snow', 0.5);
+        s.f = f;
+        if (s.u > 0.43) {
+          // his back to the poles, his face to whatever comes next
+          if (!s.on) ((s.on = 1), s.act('t', 'stand'), s.sfx('plates', 0.5));
+          s.yaw('t', 0.1, 0.08);
+        }
         if (rnd() < 0.5)
           s.fx.mix.emit({
             x: -3 + rnd() * 7,
@@ -4469,9 +4524,8 @@ const SCENES = {
       out: ['#0d0710', 0.12],
     },
   ],
-  // It did not turn round. Put it by the door, it said, as you would say to whoever brings the milk.
+  // It did not turn round. We had your scent at the first banner, it said. What kept you?
   saga_9_1: (x) => {
-    const yes = () => ({ aL: [-20, 0, 34], fL: [0, 0, 22], hL: [0, 0, 18] }); // over there, by the door
     return [
       {
         set: 'waste',
@@ -4483,10 +4537,6 @@ const SCENES = {
           me: who(x, { x: 1.25 * x.k, z: 1.5, yaw: AWAY + 0.45, do: 'stand', gaze: 'm' }),
           m: { id: 'mangas', x: -0.45, z: -1.3, yaw: AWAY - 0.12, do: 'slump', size: 1.45 },
         },
-        on: [
-          [0.42, (s) => s.over('m', yes)],
-          [0.86, (s) => s.over('m', yes, 0)],
-        ],
         cam: {
           p: [
             [0.5, 1.55, 4.9 * x.k],
@@ -4497,33 +4547,38 @@ const SCENES = {
             [0.05, 1.1, -0.6],
           ],
           fov: 36,
-          fit: [0.1, 1.15, -0.4],
-          w: 1.35 * x.k,
+          fit: [0.2, 1.15, -0.2],
+          w: 1.75 * x.k,
         },
       },
       {
-        // the ground beside it, where a guest would put things. Nobody has brought any milk for a long time
-        at: 0.58,
+        // from in front: three heads that know, and do not turn. Somebody is standing behind them
+        at: 0.5,
         set: 'waste',
         hide: ['tug_black', 'fires'],
-        look: { hemi: ['#d0705a', '#3a1c30', 1.25] },
-        cast: { me: who(x, { x: 0, z: 0, yaw: 0.35, do: 'stand', gaze: [0.9, 0.9, 2.6] }) },
+        look: { hemi: ['#c06a58', '#2c1428', 1.2], reach: 7 },
+        cast: {
+          m: { id: 'mangas', x: 0.35, z: 0.4, yaw: 0.05, do: 'slump', size: 1.25, mood: 'blink', talks: false },
+          me: who(x, { x: -1.25 * x.k, z: -3.0, yaw: 0.35, do: 'stand', gaze: 'm' }),
+        },
         on: [
-          [0.45, (s) => s.gaze('me', [-0.7, 0.1, 1.4])],
-          [0.78, (s) => s.gaze('me', [0.9, 0.9, 2.6])],
+          // the eyes open. Nothing else
+          [0.42, (s) => ((s.a.m.mood = null), (s.a.m.bl = 1e4), s.sfx('wrong', 0.6))],
         ],
-        build: (s) => s.sfx('wind', 0.25),
         cam: {
           p: [
-            [0.5, x.y, 2.5 * x.k],
-            [0.4, x.y, 2.1 * x.k],
+            [-0.1, 0.55, 3.5],
+            [-0.05, 0.58, 3.0],
           ],
-          t: [0, x.y + (x.k > 1 ? 0.16 : -0.12), 0],
+          t: [
+            [0.05, 1.05, 0],
+            [0.08, 1.08, 0],
+          ],
           ease: 'lin',
-          fov: 30,
-          hand: 0.2,
-          fit: 'me',
-          w: 0.42 * x.k,
+          fov: 36,
+          hand: 0.15,
+          fit: [0.05, 1.15, 0],
+          w: 1.05,
         },
       },
     ];
@@ -7268,6 +7323,11 @@ const SCENES = {
     },
   ],
 };
+const KIT = {
+  ...{ who, foe, others, people, STANDS, KHAAN, OLD, CAM, AWAY, R, L, DAWN, NIGHT, FLAT, SUNSET, HOME_NIGHT, NINE, HEAD, FACE },
+  ...{ flow, door, barefoot, steam, ring, box, knock },
+};
+Object.assign(SCENES, surenScenes(KIT), erkhemScenes(KIT));
 /** the older tales: she tells them in the ger, and we look away to a picture that another scene already has */
 const TALE = {
   night_1_0: ['prologue_0', 0],
@@ -7669,6 +7729,326 @@ const ox = (x, d, quiet) => {
     },
   ];
 };
+/** Süren and each of the others have pictures of their own: js/suren_scenes.js */
+const MEETS = surenMeets({ ...KIT, ENTER });
+/** something that keeps low in the grass: the shape of a wolf, darker than the evening, and two eyes. look(0) shuts them */
+const thing = (s, x, z, k = 1, ry = 0) => {
+    const g = s.add(new Group(), x, 0, z, ry, k),
+      w = s.prop('wolf', 0, 0, 1, 0, { dark: '#0a0812', noShadow: 1, ink: 0.004 });
+    g.add(w);
+    return eyes(s, g, [0.06, 0.93, 0.86], 0.1);
+  },
+  /** two small lights on g at [half the distance, height, how far in front] */
+  eyes = (s, g, [a, y, z], size) => {
+    const L = [-a, a].map((q) => {
+      const e = MAKE.glow('#ffd27a', size, 1);
+      e.position.set(q, y, z);
+      e.material.depthTest = false;
+      g.add(e);
+      return e;
+    });
+    g.look = (v) => L.forEach((e) => (e.scale.set(size, size * Math.max(0.05, v), 1), (e.material.opacity = v < 0.06 ? 0 : 1)));
+    return g;
+  },
+  /** the light goes out of the day for a moment */
+  DIM = { key: ['#a994c4', 1.0], hemi: ['#6f6488', '#241c38', 0.95] };
+/** one face, and nothing in it moves */
+const held = (id, x, way, o = {}) => ({
+  set: x.stage,
+  hide: ['falcon'],
+  cast: { a: { id, x: 0, z: 0, yaw: 0.55 * way, do: 'stand', gaze: [2 * way, FACE[id] - 0.05, 1.8], mood: 'rest', talks: false, ...o.a } },
+  build: (s) => ((s.stage.speed = 0.2), (s.a.a.bl = 1e4), o.build?.(s)),
+  cam: {
+    p: [
+      [0.3 * way, FACE[id] - 0.22, 1.7],
+      [0.27 * way, FACE[id] - 0.2, 1.5],
+    ],
+    t: [0, FACE[id] - 0.06, 0],
+    ease: 'lin',
+    fov: 28,
+    fit: 'a',
+    w: 0.32,
+  },
+});
+/** some lines of the others that need a picture of their own. Written with the second name on the right; flip() turns them round */
+Object.assign(MEETS, {
+  'khuder-nomin': {
+    // You have time for one arrow. Use it. — I already have. Look down.
+    nomin: (x, m) => {
+      const boots = (s) => {
+        s.r = s.prop('arrow', 0.02, 0.3, 1.3, 0);
+        s.r.rotation.set(R - 0.14, 0, 0.1); // its head is in the ground
+        s.r.position.y = 0.6;
+      };
+      return flip(m, [
+        held('nomin', x, -1, { a: { talks: true, mood: null } }),
+        {
+          at: 0.46,
+          set: x.stage,
+          hide: ['falcon'],
+          cast: { o: { id: 'khuder', x: 0, z: -0.05, yaw: 0.1, do: 'stand', gaze: [1.5, 1.6, 2], talks: false } },
+          look: { tufts: 0 },
+          build(s) {
+            boots(s);
+            s.sfx('pin', 1);
+          },
+          run: (s) => (s.r.rotation.z = 0.1 + Math.sin(s.t * 60) * 0.05 * Math.max(0, 1 - s.t * 2.2)),
+          cam: {
+            p: [
+              [0.55, 0.5, 2.3],
+              [0.48, 0.5, 2.1],
+            ],
+            t: [0.02, 0.3, 0.1],
+            ease: 'lin',
+            fov: 34,
+            fit: [0, 0.4, 0.05],
+            w: 0.42,
+          },
+        },
+        {
+          at: 0.76,
+          set: x.stage,
+          hide: ['falcon'],
+          cast: { o: { id: 'khuder', x: 0, z: -0.05, yaw: 0.25, do: 'stand', gaze: [1.5, 1.6, 2], talks: false } },
+          on: [
+            [0.1, (s) => (s.gaze('o', null), s.over('o', 'down'))],
+            [0.72, (s) => (s.over('o', 'down', 0), s.gaze('o', [1.6, 1.62, 2]))],
+          ],
+          cam: { p: [0.35, 0.95, 2.1], t: [0, 1.5, 0], fov: 32, fit: [0, 1.55, 0], w: 0.45 },
+        },
+      ]);
+    },
+  },
+  'khuder-tselmeg': {
+    // His brother was standing behind him. Only she could see it.
+    d: (x, m) => {
+      const him = (behind) => ({
+        set: x.stage,
+        hide: ['falcon', 'fans'],
+        look: { key: [behind ? '#8fa2d8' : '#fff1d4', behind ? 1.1 : 2.2] },
+        cast: {
+          o: { id: 'khuder', x: 0, z: 0, yaw: 0.35, do: 'stand', gaze: [2, 1.5, 2.2], talks: false },
+          ...(behind
+            ? { b: { id: 'khuder', as: 'dark', dark: '#07060d', x: -0.6, z: -0.7, yaw: 0.35, do: 'stand', size: 1.2, talks: false } }
+            : {}),
+        },
+        build(s) {
+          s.stage.speed = 0.15;
+          if (behind) (s.sfx('wrong', 0.8), (s.wind = 0));
+        },
+        cam: {
+          p: [
+            [0.75, 0.5, 3.4],
+            [0.68, 0.52, 3.2],
+          ],
+          t: [-0.05, 1.3, 0],
+          ease: 'lin',
+          fov: 36,
+          fit: [-0.08, 1.4, 0],
+          w: 0.85,
+        },
+      });
+      return flip(m, [him(0), { ...held('tselmeg', x, -1), at: 0.4 }, { ...him(1), at: 0.68 }]);
+    },
+  },
+  'nomin-tselmeg': {
+    // Neither of them blinked. Something in the grass did.
+    d: (x, m) =>
+      flip(m, [
+        held('nomin', x, 1),
+        { ...held('tselmeg', x, -1), at: 0.34 },
+        {
+          at: 0.66,
+          set: x.stage,
+          hide: ['falcon', 'fans', 'pony'],
+          look: DIM,
+          build(s) {
+            s.stage.speed = 0.15;
+            s.e = thing(s, 0.05, -3.4, 1, 0.12);
+            s.e.position.y = -0.42; // not much more than ears and eyes
+            s.sfx('wrong', 0.5);
+          },
+          run: (s) => s.e.look(1 - span(s.u, 0.45, 0.5) + span(s.u, 0.56, 0.62)),
+          cam: {
+            p: [
+              [0.35, 0.42, 0.6],
+              [0.3, 0.44, 0.1],
+            ],
+            t: [0.05, 0.4, -3.4],
+            ease: 'lin',
+            fov: 30,
+            fit: [0.05, 0.55, -3.3],
+            w: 0.5,
+          },
+        },
+      ]),
+    // They are not on you. They are on your bird.
+    tselmeg: (x, m) =>
+      flip(m, [
+        held('tselmeg', x, -1, { a: { talks: true, mood: null } }),
+        {
+          at: 0.52,
+          set: x.stage,
+          hide: ['falcon', 'fans'],
+          look: DIM,
+          cast: {
+            o: {
+              id: 'nomin',
+              x: -0.35,
+              z: -0.1,
+              yaw: 0.45,
+              do: 'stand',
+              gaze: [2, 1.5, 1.6],
+              without: /^(bow|horn|string)$/,
+              talks: false,
+            },
+          },
+          build(s) {
+            s.over('o', m > 0 ? 'up' : 'upR', 1, 1);
+            s.f = s.falcon(1.0);
+            s.f.flap = 0;
+            s.f.fold = 1;
+            // another one, black, that nobody whistled for
+            s.e = s.falcon(0.72, '#05040a');
+            s.e.flap = 0;
+            s.e.fold = 1;
+            eyes(s, s.e, [0.022, 0.05, 0.24], 0.06);
+            s.sfx('wrong', 0.8);
+            s.stage.speed = 0.15;
+          },
+          run(s) {
+            const h = s.a.o.at(m > 0 ? 'handL' : 'handR');
+            s.f.position.set(h.x, h.y + 0.12, h.z);
+            s.f.rotation.set(-0.75, -0.9 * m, 0);
+            s.e.position.set(h.x + 0.1 * m, h.y + 0.34, h.z - 0.14);
+            s.e.rotation.set(-0.3, -0.35 * m, 0);
+            s.e.look(1 - span(s.u, 0.5, 0.54) + span(s.u, 0.6, 0.65));
+          },
+          on: [[0.68, (s) => s.gaze('o', [0.4, 1.9, 0.3])]],
+          cam: {
+            p: [
+              [0.65, 1.5, 2.7],
+              [0.55, 1.55, 2.2],
+            ],
+            t: [0.22, 1.98, 0],
+            ease: 'lin',
+            fov: 34,
+            fit: [0.15, 1.98, 0],
+            w: 0.66,
+          },
+        },
+      ]),
+  },
+  'tomor-tselmeg': {
+    // You slept. It stepped over you.
+    tselmeg: (x, m) =>
+      flip(m, [
+        held('tselmeg', x, -1, { a: { talks: true, mood: null } }),
+        {
+          at: 0.38,
+          set: 'altai',
+          hide: 'all',
+          look: {
+            ...NIGHT,
+            aurora: 0,
+            ground: ['#8aa4ae', '#76909a', '#94a9b2'],
+            tufts: 0,
+            key: ['#d2deff', 3.6],
+            hemi: ['#34447c', '#10102a', 0.85],
+            aim: [0, 0.4, -0.2],
+            off: [-0.8, 3.0, -4.6],
+          },
+          cast: {
+            t: { id: 'tomor', x: 0.1, z: -0.4, yaw: -0.15, do: 'sit', over: 'down', mood: 'blink', talks: false },
+            // nothing to see of it but the shadow. The moon is behind it, and it is too long to belong to anybody
+            h: {
+              id: 'dolgor',
+              without: /^(bone|tea|scarf|gold)$/,
+              as: 'shade',
+              x: -2.6,
+              z: 1.7,
+              yaw: R,
+              do: 'walk',
+              size: 1.75,
+              talks: false,
+              path: {
+                p: [
+                  [-3.0, -1.75],
+                  [2.0, -1.95],
+                ],
+                u: [0, 1],
+              },
+            },
+          },
+          build(s) {
+            s.wind = 0;
+            s.stage.speed = 0.03;
+            for (let i = 0; i < 5; i++) s.tug(-2.4 + i * 1.2, -2.2 - (i % 2) * 0.5, { ry: i });
+          },
+          on: [
+            [0.2, (s) => s.sfx('step_snow', 0.5)],
+            [0.5, (s) => s.sfx('step_snow', 0.7)],
+            [0.8, (s) => s.sfx('step_snow', 0.4)],
+          ],
+          cam: {
+            p: [
+              [0.6, 1.75, 4.5],
+              [0.5, 1.7, 4.2],
+            ],
+            t: [0.05, 0.4, 0],
+            ease: 'lin',
+            fov: 36,
+            fit: [0.05, 0.72, -0.3],
+            w: 0.95,
+          },
+        },
+      ]),
+  },
+});
+const { mirror: twins, ...his } = erkhemMeets({ ...KIT, ENTER, held, thing, DIM });
+Object.assign(MEETS, his);
+MEETS.mirror.erkhem = twins;
+MEETS.mirror.line = {
+  // Something behind you has just sat up. Do not turn round.
+  tselmeg: (x) => [
+    {
+      set: x.stage,
+      hide: ['falcon', 'fans', 'pony'],
+      look: DIM,
+      cast: {
+        op: { id: 'tselmeg', tint: x.tint, x: 0.1, z: 0.35, yaw: -0.5, do: 'stand', gaze: [-1.8, 1.55, 1.8], talks: false },
+        me: { id: 'tselmeg', x: -1.05, z: 1.35, yaw: AWAY - 0.75, do: 'stand', gaze: 'op', talks: true },
+      },
+      build(s) {
+        s.stage.speed = 0.15;
+        s.a.op.bl = 1e4;
+        s.e = thing(s, 1.55, -1.5, 1.5, -0.45);
+        s.e.look(0);
+      },
+      run(s) {
+        // it lies in the grass, and then it does not
+        const k = span(s.u, 0.36, 0.56);
+        s.e.position.y = -1.15 * (1 - k);
+        s.e.look(span(s.u, 0.5, 0.56));
+        if (k > 0 && !s.n) ((s.n = 1), s.sfx('wrong', 0.9));
+      },
+      cam: {
+        p: [
+          [-0.35, 1.35, 3.9],
+          [-0.2, 1.35, 3.5],
+        ],
+        t: [
+          [0.3, 1.3, 0],
+          [0.45, 1.25, -0.3],
+        ],
+        ease: 'lin',
+        fov: 34,
+        fit: [0.45, 1.3, -0.2],
+        w: 0.95,
+      },
+    },
+  ],
+};
 /** the ground, seen for the first time */
 const WIDE = {
   naadam: {
@@ -7727,7 +8107,11 @@ export function staged(x, quiet) {
   const A = { id: x.me },
     B = { id: x.op, tint: x.tint },
     same = x.me === x.op,
-    big = Math.max(x.k, x.ok);
+    big = Math.max(x.k, x.ok),
+    key = [`${x.me}-${x.op}`, `${x.op}-${x.me}`].find((k) => MEETS[k]),
+    meet = same ? MEETS.mirror : MEETS[key],
+    // those pictures are written with one of the two on the right: Süren, or the second name
+    side0 = x.me === (/suren/.test(key) ? 'suren' : key?.split('-')[1]) ? -1 : 1;
   const twin = {
     // against oneself: the other one steps out from behind
     set: x.stage,
@@ -7771,6 +8155,8 @@ export function staged(x, quiet) {
   if (same) arrive.push({ ...ENTER[x.me](x, A, 1), at: quiet ? 0 : 0.24 }, { ...twin, at: quiet ? 0.5 : 0.6 });
   else if ((x.me === 'khuder' && x.op === 'mangas') || (x.me === 'mangas' && x.op === 'khuder'))
     arrive.push(...ox(x, x.me === 'khuder' ? 1 : -1, quiet));
+  else if (x.fallen) arrive.push(...ninthNight(x, KIT));
+  else if (!same && meet?.d && !quiet) arrive.push(...meet.d(x, side0).map((c) => ({ ...c, at: 0.17 + 0.83 * (c.at || 0) })));
   else arrive.push({ ...ENTER[x.op](x, B, -1), at: quiet ? 0 : 0.22 }, { ...ENTER[x.me](x, A, 1), at: quiet ? 0.52 : 0.62 });
   let n = 0;
   /** first over the shoulder of the one who listens, then low and close, from the other side */
@@ -7780,7 +8166,9 @@ export function staged(x, quiet) {
       wide = side ? x.ok : x.k,
       y = id === 'salkhi' ? 1.75 : FACE[id],
       X = -1.05 * d * (big > 1 ? 1.25 : 1),
-      over = n++ === 0;
+      over = n++ === 0,
+      own = (same && !side ? meet.line : meet)?.[CHARS[id].voice || id];
+    if (own) return own(x, same ? 1 : side0);
     const stand = (q, s, o) => ({
       ...q,
       x: (s ? 1.05 : -1.05) * (big > 1 ? 1.25 : 1),
@@ -7836,7 +8224,11 @@ export function staged(x, quiet) {
   const face = [
     {
       set: x.stage,
-      cast: { me: { ...A, x: -1.35, pf: 1, turn: 0, do: 'idle', tt: 94 }, op: { ...B, x: 1.35, pf: -1, turn: 0, do: 'idle', tt: 94 } },
+      cast: {
+        me: { ...A, x: -1.35, pf: 1, turn: 0, do: 'idle', tt: 94 },
+        op: { ...B, x: 1.35, pf: -1, turn: 0, do: 'idle', tt: 94 },
+        ...(x.fallen ? { m: { id: 'mangas', do: 'slump', talks: false, ...LIES } } : {}),
+      },
       build: (s) => s.sfx('drum', 0.6),
       cam: {
         ease: 'out',
