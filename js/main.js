@@ -1002,11 +1002,11 @@ const GROUND = {
   ger: 'step_rug',
   home: 'step_grass',
 };
-function step(id, v = 1, pan = 0) {
+function step(id, v = 1, pan = 0, four) {
   if (id === 'zairan') return snd.play('strips', v * 0.12, pan); // nobody hears him walk
   if (id === 'salkhi') {
     snd.play('hoof', v * 0.5, pan);
-    snd.play('hoof', v * 0.35, pan, 0.09);
+    if (!four) snd.play('hoof', v * 0.35, pan, 0.04);
     return;
   }
   snd.play(view.stage.wet === 'ice' ? 'step_snow' : GROUND[view.stage.id] || 'step_grass', v, pan);
@@ -1015,7 +1015,7 @@ function step(id, v = 1, pan = 0) {
   if (id === 'tomor') snd.play('plates', v * 0.45, pan);
   if (id === 'tselmeg') snd.play('jingle', v * 0.3, pan);
 }
-view.onStep = (a) => step(a.id, 1, (a.root.position.x - view.camP.x) / 3.2);
+view.onStep = (a) => step(a.id, 1, (a.root.position.x - view.camP.x) / 3.2, a.name === 'walkF');
 view.say = (k, v, x, late) => snd.play(k, v, X({ x }), late);
 view.onBlow = (e) => {
   impact(e, e.heavy || e.big);

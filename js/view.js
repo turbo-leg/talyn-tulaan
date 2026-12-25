@@ -31,6 +31,7 @@ const LOOP = {
     walkB: 1,
     talk: 1,
     sip: 1,
+    trot: 1,
     gallop: 1,
     ride: 1,
     sit: 1,
@@ -209,7 +210,9 @@ export class Actor {
             : cf.s + cf.a + ((f - s - a) * (cf.n - cf.s - cf.a)) / Math.max(1, N - s - a);
     } // tuned timing: stretch the clip to fit
     if (clip === 'walkF' || clip === 'walkB') {
-      const k = Math.floor(((f % 36) + 9) / 18) % 2;
+      const n = this.fd[clip].n,
+        beats = clip === 'walkF' ? 4 : 2, // a horse walks in four beats and backs up in two
+        k = this.id === 'salkhi' ? Math.floor(((f % n) / n + 0.0125) * beats) % beats : Math.floor(((f % 36) + 9) / 18) % 2;
       if (this.foot !== undefined && k !== this.foot) this.view.onStep?.(this);
       this.foot = k;
     } else this.foot = undefined;
@@ -966,6 +969,12 @@ export class View {
     this.scene.add(g);
     this.pv.set(q.id, g);
   }
+  /** the fight turns her to the other side in one step; a horse sits back on her hocks and swings the forehand round */
+  round(a, p) {
+    if (p.face !== a.face && a.name && Math.abs(p.x - a.root.position.x) < 0.5) a.about = 0;
+    if (!(a.about < a.fd.turn?.n) || !/^(idle|walkF|walkB|land|crouch)$/.test(p.state) || p.clip === 'blockC') return void (a.about = NaN);
+    return ['turn', a.about++, a.about === 1 ? 1 : 7];
+  }
   sync(F) {
     this.F = F;
     this.kit?.step(F);
@@ -974,21 +983,27 @@ export class View {
       const a = this.actors[p.idx],
         bl =
           p.state === 'attack'
-            ? 2
+            ? a.id === 'salkhi' && /^(hk|s3)$/.test(a.name) // her tail is where her head should be
+              ? 5
+              : 2
             : p.state === 'hit' || p.state === 'guard'
-              ? 2
+              ? a.id === 'salkhi' && p.crumple // 300 kilos go down more slowly
+                ? 6
+                : 2
               : p.state === 'launch'
                 ? 3
                 : p.state === 'ground'
                   ? 3
                   : p.state === 'grab' || p.state === 'thrown' || p.state === 'cine'
                     ? 4
-                    : 7;
+                    : p.state === 'dash' && a.id === 'salkhi' // she is off the ground in two frames
+                      ? 3
+                      : 7;
       if (/^(salkhi|dolgor|suren|erkhem|zairan)$/.test(p.id) && F.phase === 'intro' && F.round === 1 && F.pt < a.fd.intro.n)
         a.play('intro', F.pt, 6);
       else {
-        const own = this.brute.clip(p);
-        a.play(own ? own[0] : this.pose ? this.pose(p) : p.clip, own ? own[1] : p.f, bl);
+        const own = this.brute.clip(p) || (a.id === 'salkhi' && this.round(a, p));
+        a.play(own ? own[0] : this.pose ? this.pose(p) : p.clip, own ? own[1] : p.f, own?.[2] || bl);
       }
       this.brute.body(a, p); // bounce and skid
       if (p.spun || a.spin) {
@@ -1059,6 +1074,7 @@ export class View {
       } else if ((live && strong && !/s1|s3|sup/.test(p.move)) || (live && p.id === 'mangas' && p.move === 's3')) {
         const k =
           a.kit?.lead?.(p.move) ||
+          (p.id === 'salkhi' && { hk: 'footL', lk: 'handR', clk: 'handR', chk: 'handR', jk: 'handL' }[p.move]) ||
           (/k$/.test(p.move) || (p.id === 'nomin' && p.move === 's2')
             ? 'footR'
             : p.id !== 'khuder' && /^(nomin|tselmeg)$/.test(p.id) && p.move === 'hp'
