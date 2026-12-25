@@ -442,7 +442,7 @@ export function zairanScenes({ who, STANDS, AWAY, R, L, NIGHT, DAWN, box, FACE }
         ...WASTE(FACED),
         cast: { z: SITS({ x: 0, z: 0, yaw: 0.95, over: EAR, talks: true }) },
         build: (s) => (still(s), lap(s), ask(s, { shade: { to: -1.0, n: 1, arms: 0.7, a: 1, k: 1.3 } })),
-        cam: cam([-0.75, 0.62, 2.0], [-0.6, 0.62, 1.7], [0.02, 0.92, 0], 34, [0.02, 0.98, 0.05], 0.45),
+        cam: cam([-0.75, 0.62, 2.0], [-0.6, 0.62, 1.7], [0.02, 0.92, 0], 34, [0.16, 0.98, 0.05], 0.6),
       },
       {
         // as far as the boots of the one he is talking to
@@ -477,7 +477,7 @@ export function zairanScenes({ who, STANDS, AWAY, R, L, NIGHT, DAWN, box, FACE }
           saddle(s, 1.35, 0.32, -0.9, 0.5, 0.9).rotation.z = 0.5;
           s.sfx('hush', 0.5);
         },
-        cam: cam([0.55, 0.5, 5.0], [0.45, 0.52, 4.6], [0.05, 1.08, -0.2], 34, [0.15, 0.98, -0.2], 1.0),
+        cam: cam([0.55, 0.5, 5.0], [0.45, 0.52, 4.6], [0.05, 1.08, -0.2], 34, [-0.15, 1.0, -0.2], 1.4),
       },
       {
         // the torn skin; and there is somebody at the window
@@ -659,7 +659,7 @@ export function zairanScenes({ who, STANDS, AWAY, R, L, NIGHT, DAWN, box, FACE }
           t: { ...T, x: -0.75, z: -1.0, yaw: 0.75, do: 'stand', gaze: 'z' },
         },
         build: (s) => (still(s), lap(s), ask(s, { shade: { to: 0.5, n: 0, arms: 0, a: 0.9, k: 1.4 } })),
-        cam: cam([0.35, 0.7, 5.0], [0.3, 0.72, 4.7], [0.05, 1.0, -0.2], 34, [0.05, 1.02, -0.2], 1.2),
+        cam: cam([0.35, 0.7, 5.0], [0.3, 0.72, 4.7], [0.05, 1.0, -0.2], 34, [0.15, 1.02, -0.2], 1.6),
       },
     ],
     // You told me that I was a door. You never told me that a door can close. (She is not angry. That is worse.)
@@ -709,7 +709,7 @@ export function zairanScenes({ who, STANDS, AWAY, R, L, NIGHT, DAWN, box, FACE }
         },
         build: (s) => (still(s), (s.d = drum(s, 0.05, 0, 0.42, -0.35)), (s.d.rotation.x = -0.32)),
         on: [[0.3, (s) => s.over('t', nod, 0)]],
-        cam: cam([-0.2, 0.7, 4.2], [-0.1, 0.72, 3.7], [0, 0.82, 0], 34, [0, 0.88, 0], 1.1),
+        cam: cam([-0.2, 0.7, 4.2], [-0.1, 0.72, 3.7], [0, 0.82, 0], 34, [0, 0.88, 0], 1.3),
       },
       {
         // he has never been anywhere without it
@@ -756,7 +756,7 @@ export function zairanScenes({ who, STANDS, AWAY, R, L, NIGHT, DAWN, box, FACE }
         },
         run: (s) =>
           ask(s, { shade: { to: 0.1, n: span(s.u, 0.25, 0.7), arms: 0.8 * span(s.u, 0.35, 0.9), a: 1, k: 1.5 + 0.9 * s.u, wide: 1.15 } }),
-        cam: cam([-0.1, 0.62, 4.9], [-0.1, 0.8, 5.3], [0.05, 1.0, -0.8], 34, [0.05, 1.05, -0.6], 1.2),
+        cam: cam([-0.1, 0.62, 4.9], [-0.1, 0.8, 5.3], [0.05, 1.0, -0.8], 34, [-0.4, 1.05, -0.4], 1.6),
         out: ['#050207', 0.18],
       },
     ],
@@ -999,6 +999,8 @@ export function zairanMeets({ AWAY, R, L, HEAD, door, held, DIM }) {
         cam: cam([-0.48, 0.95, 2.8], [-0.4, 0.98, 2.45], [0, 1.5, 0], 34, [0, 1.5, 0], 0.5),
         ...more,
       }),
+    /** Nomin draws with her chest to the right of the picture. When she stands on the other side, she aims nearly at us instead of showing her back */
+    aims = (m, yaw, y) => (m > 0 ? { yaw, gaze: [2.6, y, 2.6] } : { yaw: 0.25, gaze: [1.0, y, 3] }),
     face = (id, x, way, o = {}) => ({ ...held(id, x, way, { a: { talks: true, mood: null, ...o } }), look: lit(x) });
   return {
     // There was somebody standing behind Khüder. Zairan bowed to him first.
@@ -1084,7 +1086,7 @@ export function zairanMeets({ AWAY, R, L, HEAD, door, held, DIM }) {
       d: (x, m) =>
         flip(m, [
           at(x, {
-            cast: { o: { id: 'nomin', x: 0, z: 0, yaw: 1.05, do: 's1', tt: 14, rate: 0.0001, gaze: [2.6, 1.6, 1.5], talks: false } },
+            cast: { o: { id: 'nomin', x: 0, z: 0, ...aims(m, 1.05, 1.6), do: 's1', tt: 14, rate: 0.0001, talks: false } },
             build: (s) => (still(s), s.sfx('bow_draw', 0.7), (s.nock = nock(s, 'o'))),
             run: (s) => s.nock(),
             cam: cam([0.95, 1.2, 2.3], [0.82, 1.3, 1.9], [0.1, 1.46, 0], 32, 'o', 0.48),
@@ -1100,10 +1102,10 @@ export function zairanMeets({ AWAY, R, L, HEAD, door, held, DIM }) {
       nomin: (x, m) =>
         flip(m, [
           at(x, {
-            cast: { o: { id: 'nomin', x: 0, z: 0, yaw: 0.9, do: 's1', tt: 14, rate: 0.0001, gaze: [2.6, 1.75, 2.6], talks: true } },
+            cast: { o: { id: 'nomin', x: 0, z: 0, ...aims(m, 0.9, 1.75), do: 's1', tt: 14, rate: 0.0001, talks: true } },
             build: (s) => (still(s), (s.nock = nock(s, 'o'))),
             run: (s) => s.nock(),
-            on: [[0.55, (s) => s.gaze('o', [2.6, 1.25, 2.6])]],
+            on: [[0.55, (s) => s.gaze('o', [2.6 * m, 1.25, 2.6])]],
             cam: cam([0.9, 1.2, 2.3], [0.8, 1.24, 1.95], [0.12, 1.46, 0.05], 32, 'o', 0.45),
           }),
           at(x, {
@@ -1121,7 +1123,7 @@ export function zairanMeets({ AWAY, R, L, HEAD, door, held, DIM }) {
           low(x),
           at(x, {
             at: 0.48,
-            cast: { o: { id: 'nomin', x: 0, z: 0, yaw: 0.75, do: 's1', tt: 14, rate: 0.0001, gaze: [2.6, 1.6, 2.6], talks: false } },
+            cast: { o: { id: 'nomin', x: 0, z: 0, ...aims(m, 0.75, 1.6), do: 's1', tt: 14, rate: 0.0001, talks: false } },
             build(s) {
               still(s);
               s.nock = nock(s, 'o');
@@ -1164,7 +1166,7 @@ export function zairanMeets({ AWAY, R, L, HEAD, door, held, DIM }) {
               z: { ...Z, x: 0.55, z: -2.2, yaw: -0.35, do: 'stand', tt: 30, rate: 0.3, gaze: 'o' },
             },
             build: still,
-            cam: cam([0.3, 0.6, 5.7], [0.22, 0.62, 5.3], [0, 1.25, -0.5], 34, [0.1, 1.2, -0.8], 1.15),
+            cam: cam([0.3, 0.6, 5.7], [0.22, 0.62, 5.3], [0, 1.25, -0.5], 34, [0, 1.2, -0.8], 1.5),
           }),
           at(x, {
             at: 0.56,
@@ -1198,7 +1200,7 @@ export function zairanMeets({ AWAY, R, L, HEAD, door, held, DIM }) {
               still(s);
               door(s, { z: -0.7, sky: '#050308', ground: '#0a0509' });
             },
-            cam: cam([1.2, 0.75, 5.0], [0.1, 0.72, 5.0], [0.05, 1.02, -0.4], 36, [0.05, 1.1, -0.4], 1.5),
+            cam: cam([1.2, 0.75, 5.0], [0.1, 0.72, 5.0], [0.05, 1.02, -0.4], 36, [0.05, 1.1, -0.4], 1.95, { far: 13 }),
           }),
         ]),
     },
@@ -1213,7 +1215,7 @@ export function zairanMeets({ AWAY, R, L, HEAD, door, held, DIM }) {
             },
             build: (s) => (still(s), s.sfx('drum', 0.4)),
             on: [[0.5, (s) => s.sfx('hollow', 0.5)]],
-            cam: cam([0, 0.75, 4.2], [0, 0.78, 3.8], [0, 1.25, 0], 34, [0, 1.3, 0], 1.15),
+            cam: cam([0, 0.75, 4.2], [0, 0.78, 3.8], [0, 1.25, 0], 34, [0, 1.3, 0], 1.4),
           }),
           // she has stopped
           { ...face('tselmeg', x, 1, { talks: false, mood: 'rest' }), at: 0.6 },
@@ -1298,7 +1300,7 @@ export function zairanMeets({ AWAY, R, L, HEAD, door, held, DIM }) {
             },
             build: (s) => (still(s), s.sfx('hoof', 0.7), s.sfx('wrong', 0.6)),
             run: (s) => ask(s, { shade: { to: (-PI / 2 + 0.42) * m, n: 1, arms: 0.7 + 0.3 * s.u, a: 1, k: 1.15 + 0.35 * s.u, wide: 1.2 } }),
-            cam: cam([0.1, 1.95, 5.9], [0.0, 1.9, 5.5], [-0.15, 0.85, 0], 36, [-0.2, 0.95, 0], 1.95, { far: 11 }),
+            cam: cam([0.1, 1.95, 5.9], [0.0, 1.9, 5.5], [-0.15, 0.85, 0], 36, [-0.35, 0.95, 0], 2.75, { far: 14 }),
           }),
         ]),
     },
@@ -1383,7 +1385,7 @@ export function zairanMeets({ AWAY, R, L, HEAD, door, held, DIM }) {
                   life: 50,
                 });
             },
-            cam: cam([0.15, 2.6, 5.6], [0.1, 2.9, 5.1], [0, 0.85, 0], 38, [0, 0.75, 0], 1.65, { far: 9 }),
+            cam: cam([0.15, 2.6, 5.6], [0.1, 2.9, 5.1], [0, 0.85, 0], 38, [0, 0.85, 0], 2.05, { far: 11 }),
           }),
         ]),
     },
@@ -1459,16 +1461,20 @@ export function zairanMeets({ AWAY, R, L, HEAD, door, held, DIM }) {
               still(s);
               s.arm = DARK.arm(s.g);
               s.arm.visible = true;
-              s.arm.position.set(-0.4 * m, 0.98, 0.34);
-              s.arm.scale.set(0.85, 0.87, 1);
               s.sfx('hollow', 0.8);
             },
             run(s) {
-              const u = s.arm.material.uniforms;
+              // up out of the ground, and shut round his wrist
+              const u = s.arm.material.uniforms,
+                h = s.a.o.at(m > 0 ? 'handR' : 'handL', _p),
+                H = 2.3 * 1.3;
+              s.arm.scale.set(1.3, 1.3, 1);
+              s.arm.position.set(h.x, H / 2, h.z + 0.14);
               u.t.value = s.life;
-              u.g.value = 0.2 + 0.62 * span(s.u, 0, 0.45);
-              u.f.value = 0.75 * span(s.u, 0.5, 0.72);
-              u.lit.value = 0.5 + 0.5 * span(s.u, 0.5, 0.6);
+              u.g.value = ((h.y - 0.2) / (0.7 * H)) * (0.15 + 0.85 * span(s.u, 0, 0.42));
+              u.f.value = 0.8 * span(s.u, 0.5, 0.66);
+              u.lit.value = 0.15 + 0.5 * span(s.u, 0.5, 0.56) * (1 - span(s.u, 0.6, 0.8));
+              if (s.u > 0.52 && !s.shut) ((s.shut = 1), s.sfx('caught', 0.8));
             },
             cam: cam([0.35, 0.9, 3.4], [0.3, 0.95, 3.1], [-0.08, 1.4, 0], 35, [-0.1, 1.48, 0], 0.72),
           }),
@@ -1553,7 +1559,7 @@ export function zairanMeets({ AWAY, R, L, HEAD, door, held, DIM }) {
           e: { ...Z, tint: x.tint, x: 0.72, z: 0, yaw: L + 0.25, do: 'stand', tt: 30, rate: 0.2, gaze: 'o', talks: true },
         },
         build: (s) => (still(s), s.sfx('hush', 0.8), ask(s, { shade: 0 }, 'e')),
-        cam: cam([0, 0.42, 3.9], [0, 0.44, 3.6], [0, 1.22, 0], 36, [0, 1.3, 0], 1.0),
+        cam: cam([0, 0.42, 3.9], [0, 0.44, 3.6], [0, 1.22, 0], 36, [0, 1.3, 0], 1.25),
       }),
       at(x, {
         // two men, and one shadow for both of them
