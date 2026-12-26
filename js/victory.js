@@ -331,7 +331,7 @@ export const VIC = {
     dim: (f) => 0.6 * ease((f - 40) / 44),
     beats: [[46, 'hairwind', 0.6]],
     end: [['stamp', 0.7]],
-    look: { ink: '#14161b', rim: '#ffffff', light: [-0.7, 0.6], rimW: 0.01, hemiI: 0.45, front: 1.8, keyI: 3.6 },
+    look: { ink: '#14161b', rim: '#ffffff', light: [-0.7, 0.6], rimW: 0.0075, hemiI: 0.45, front: 1.8, keyI: 3.6 },
     pal: { A: '#8e99a3', A2: '#7a858f', B: '#14161b', C: '#a11f26', P: '#f6f1e6' },
     draw: surenBack,
   },

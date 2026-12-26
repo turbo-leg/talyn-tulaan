@@ -25,8 +25,8 @@ export const OPENING = [
   {
     who: SUREN,
     x: [
-      'With one hair missing, it is not a banner. It is a stick. I will carry it until it is a banner again.',
-      'Ганц хялгас дутвал туг биш, мод. Дахин туг болтол нь би үүрч явна.',
+      'A banner with even one hair missing is not flown. I took down the rest myself. Until it is whole, I carry the pole.',
+      'Ганц ч болов хялгас дутсан тугийг мандуулдаггүй юм. Үлдсэнийг нь би өөрөө тайлсан. Бүрэн болтол нь ишийг нь үүрч явна.',
     ],
   },
   {
@@ -124,7 +124,15 @@ export const NIGHTS = {
           'Найман иш, ес дэх нь байсан газар ганц нүх. Төмөр тэр нүхийг ч бас манаж байлаа.',
         ],
       },
-      'a1',
+      {
+        // a1 says that he has been walking for a year; in her story it is five nights
+        n: '1',
+        who: DOLGOR,
+        x: [
+          'I had the shears in my hand, Tömör said, and I do not remember why. A tea bowl was standing in the snow beside his path. Nobody had moved it since that morning.',
+          '«Хайч миний гарт байсан, яагаад гэдгийг санахгүй байна» гэж Төмөр хэлэв. Жимийнх нь хажууд, цасан дээр нэг цайны аяга байлаа. Тэр өглөөнөөс хойш хэн ч түүнийг хөдөлгөөгүй.',
+        ],
+      },
     ],
     k: [
       {
@@ -203,8 +211,8 @@ export const NIGHTS = {
         n: '0',
         who: 'zairan',
         x: [
-          'You think it was me, keeper. I would have cut them to the wood. This one took a single hair from each, and stopped. That is not greed. That is need.',
-          'Намайг гэж бодож байна уу, сахигч аа? Би байсан бол угаар нь тайрна. Энэ хүн туг бүрээс ганц хялгас аваад л зогсчээ. Шуналтай хүн биш, гачигдсан хүн.',
+          'You think it was me, keeper? I would have cut them to the wood. Whoever takes one hair from each does not want to destroy a banner. They needed the hair.',
+          'Намайг гэж бодож байна уу, сахигч аа? Би байсан бол угаар нь тайрна. Ганц ганц хялгас авсан хүн тугийг устгах гээгүй. Түүнд хялгас нь л хэрэгтэй байж.',
         ],
       },
     ],
@@ -217,7 +225,18 @@ export const NIGHTS = {
       {
         n: 'k0',
         who: SUREN,
-        x: ['You tied every one of them on for me. With those hands.', 'Ишинд минь та өөрөө нэг бүрчлэн уяж өгсөн шүү дээ. Тэр гараараа.'],
+        x: [
+          'I have known who for a long time. I walked all this way to learn why.',
+          'Хэн гэдгийг аль эрт мэдсэн. Яагаад гэдгийг л мэдэх гэж энд хүртэл явлаа.',
+        ],
+      },
+      {
+        n: 'k1',
+        who: DOLGOR,
+        x: [
+          'Eight of them I left along your road. I needed somebody strong enough to bring me to him.',
+          'Наймыг нь замд чинь би тавьсан. Намайг түүн дээр хүргэж чадах хүн хэрэгтэй байсан юм.',
+        ],
       },
     ],
   },

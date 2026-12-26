@@ -5,12 +5,13 @@ import {
   BoxGeometry,
   BufferAttribute,
   BufferGeometry,
+  CanvasTexture,
   CylinderGeometry,
-  DoubleSide,
   Group,
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
+  SRGBColorSpace,
   SphereGeometry,
   TorusGeometry,
   Vector3,
@@ -250,6 +251,23 @@ const box = (w, h, d, c, o = {}) => {
   m.castShadow = !o.flat;
   return m;
 };
+/** a lock of white horsehair from edge to edge: ink, and a few strands between */
+let LOCK;
+const lock = () => {
+  if (LOCK) return LOCK;
+  const c = document.createElement('canvas');
+  c.width = 32;
+  c.height = 4;
+  const x = c.getContext('2d');
+  ['#2a2024', '#e9e4dc', '#ffffff', '#d3ccc4', '#ffffff', '#f6f2ea', '#cfc8c0', '#4a3e40'].forEach((q, i) => {
+    x.fillStyle = q;
+    x.fillRect(i * 4, 0, 4, 4);
+  });
+  LOCK = new CanvasTexture(c);
+  LOCK.colorSpace = SRGBColorSpace;
+  return LOCK;
+};
+const shine = (l) => (l.intensity * (l.color.r + l.color.g + l.color.b)) / 9.4;
 /** loose white hairs, held at one end: root(i, v) puts v where hair i is held. f.w is the wind in them: 0 hangs, 1 streams along f.dir */
 const flow = (s, n, root, o = {}) => {
   const N = 12,
@@ -264,17 +282,32 @@ const flow = (s, n, root, o = {}) => {
   for (let i = 0; i < n; i++)
     for (let j = 0; j < N - 1; j++) {
       const k = (i * N + j) * 2;
-      I.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
+      I.push(k, k + 1, k + 2, k + 1, k + 3, k + 2, k, k + 2, k + 1, k + 1, k + 2, k + 3);
     }
   g.setAttribute('position', new BufferAttribute(P, 3));
   g.setIndex(I);
-  const m = new Mesh(g, new MeshBasicMaterial({ color: WHITE, side: DoubleSide })),
+  // Every ribbon is a lock with an inked edge. It takes the light as hair does, round about its own length. Both sides are drawn with the same normal
+  g.setAttribute('normal', new BufferAttribute(new Float32Array(n * N * 6), 3));
+  g.setAttribute(
+    'uv',
+    new BufferAttribute(
+      new Float32Array(n * N * 4).map((_, k) => (k % 2 ? (((k >> 2) % N) + 0.5) / N : (k >> 1) % 2)),
+      2,
+    ),
+  );
+  const Q = g.attributes.normal,
+    m = new Mesh(g, new MeshLambertMaterial({ color: '#f4efe6', map: lock(), emissive: '#f4e6d4', emissiveMap: lock() })),
+    sun = new Vector3(),
     f = { m, w: 0, dir: [1, 0.25, 0], len: 0.5, wide: 0.0045, n, ...o };
   m.frustumCulled = false;
   s.g.add(m);
   s.tick.push((q) => {
     const t = q.life,
-      w = f.w;
+      w = f.w,
+      key = q.view.stage.key;
+    sun.copy(key.position).sub(key.target.position).normalize();
+    // white hair must be white by the stove too: as much light of its own as the room is short of, and none at all by day
+    m.material.emissiveIntensity = Math.max(0, 0.72 - shine(key) - shine(q.view.stage.hemi));
     for (let i = 0; i < n; i++) {
       root(i, r, q);
       const L = i < f.n ? f.len * (0.8 + 0.2 * Math.sin(i * 2.4)) : 0;
@@ -296,6 +329,9 @@ const flow = (s, n, root, o = {}) => {
           .normalize()
           .multiplyScalar(f.wide * (1 - u * 0.75));
         const k = (i * N + j) * 6;
+        c.normalize();
+        a.copy(sun).addScaledVector(c, -sun.dot(c)).normalize();
+        for (let h = 0; h < 6; h++) Q.array[k + h] = a.getComponent(h % 3);
         P[k] = b.x + d.x;
         P[k + 1] = b.y + d.y;
         P[k + 2] = b.z + d.z;
@@ -305,7 +341,7 @@ const flow = (s, n, root, o = {}) => {
         a.copy(b);
       }
     }
-    g.attributes.position.needsUpdate = true;
+    g.attributes.position.needsUpdate = Q.needsUpdate = true;
   });
   return f;
 };
@@ -757,7 +793,7 @@ const SCENES = {
       },
     },
   ],
-  // So a Naadam is called with no prize. Whoever is left standing takes the ninth strand into the red waste, alone.
+  // So a Naadam is called with no prize. Whoever is left standing takes all nine strands into the red waste, alone.
   prologue_2: (x) => [
     {
       set: 'naadam',
@@ -4470,7 +4506,7 @@ const SCENES = {
         music: null,
         cast: {
           me: who(x, { x: 1.25 * x.k, z: 1.5, yaw: AWAY + 0.45, do: 'stand', gaze: 'm' }),
-          m: { id: 'mangas', x: -0.45, z: -1.3, yaw: AWAY - 0.12, do: 'slump', size: 1.45 },
+          m: { id: 'mangas', x: -0.45, z: -1.3, yaw: AWAY - 0.12, do: 'slump', size: 1.45, talks: false },
         },
         cam: {
           p: [
@@ -4497,8 +4533,8 @@ const SCENES = {
           me: who(x, { x: -1.25 * x.k, z: -3.0, yaw: 0.35, do: 'stand', gaze: 'm' }),
         },
         on: [
-          // the eyes open. Nothing else
-          [0.42, (s) => ((s.a.m.mood = null), (s.a.m.bl = 1e4), s.sfx('wrong', 0.6))],
+          // the eyes open, and it growls
+          [0.42, (s) => ((s.a.m.mood = null), (s.a.m.bl = 1e4), s.sfx('roar', 0.6))],
         ],
         cam: {
           p: [
@@ -7262,6 +7298,7 @@ const KIT = {
   ...{ table, wrists, indoors, mound, clasp },
 };
 Object.assign(SCENES, surenScenes(KIT), erkhemScenes(KIT), zairanScenes(KIT), surenStory(KIT));
+SCENES.saga_5su_1 = SCENES.saga_5_1; // the same bowl, five nights old
 /** the older tales: she tells them in the ger, and we look away to a picture that another scene already has */
 const TALE = {
   night_1_0: ['prologue_0', 0],
@@ -7824,7 +7861,7 @@ const { mirror: both, ...theirs } = zairanMeets({ ...KIT, held, DIM });
 Object.assign(MEETS, theirs);
 MEETS.mirror.zairan = both;
 MEETS.mirror.line = {};
-answer(MEETS, replies({ ...KIT, held, DIM }));
+answer(MEETS, replies({ ...KIT, held, DIM, thing }));
 /** the empty ger of the smoke road: something that was sitting by the stove gets up, and the door has already shut behind you */
 const guestless = (x, A, B) => [
   {
