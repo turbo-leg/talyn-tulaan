@@ -6,7 +6,7 @@
 import fs from 'fs';
 import { Fight } from '../js/sim.js';
 import { AI } from '../js/ai.js';
-import { ORDER } from '../js/data.js';
+import { IDS as ORDER } from '../js/data.js'; // not the order of the choosing screen: which fights are sampled must not depend on it
 import { reachOf } from '../js/body.js';
 const fr = JSON.parse(fs.readFileSync(new URL('../assets/frames.json', import.meta.url)));
 const N = +process.argv[2] || 4,
