@@ -42,7 +42,7 @@ if __name__=='__main__':
             left=lambda:pg.evaluate("()=>{const V=TT.view;TT.title();V.camera(1/60);return [V.scene.children.length,V.cam.fov,[...document.querySelectorAll('.vp canvas')].map(c=>c.width).join(),document.querySelector('.vp').className,document.querySelector('.vt').textContent,TT.out.el.style.getPropertyValue('--up'),V.r.getContext().canvas.width,V.brute.lots.map(l=>l.used).join(),V.aim]}")
             pg.evaluate("TT.title()"); clean=left(); real="()=>{TT.G.auto=0}"; stop="()=>{TT.G.auto=1}"
             for a in IDS:
-                begin(pg,a,FOE.get(a,'nomin'),PLACE[a]); poster(pg); pg.evaluate("TT.out.go('C')"); l=left(); ck('nothing left after '+a,l==clean); l==clean or print('   ',l,clean)
+                begin(pg,a,FOE.get(a,'nomin'),PLACE[a]); poster(pg); pg.evaluate("localStorage.setItem('tt.hero','suren');TT.out.go('C')"); l=left(); ck('nothing left after '+a,l==clean); l==clean or print('   ',l,clean)
             begin(pg,'tomor','nomin','naadam'); pg.evaluate(real); ck('the move runs',st()[1]=='move')
             pg.evaluate("dispatchEvent(new KeyboardEvent('keydown',{code:'KeyU',repeat:true}))"); ck('a held key does nothing',st()[1]=='move')
             pg.keyboard.press('KeyU'); ck('one press: poster',st()[1]=='poster'); pg.wait_for_timeout(700); ck('it stays',st()[1]=='poster'); pg.keyboard.press('KeyU'); pg.wait_for_timeout(350); ck('second press: results',st()[1:]==['C',True,True])

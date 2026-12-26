@@ -19,6 +19,7 @@ import { Teller } from './dolgor.js';
 import { GER_WALL } from './ger.js';
 import { Cine } from './cine.js';
 import { scene, staged } from './scenes.js';
+import { entrance } from './aura.js';
 import { where, CHOICES, HOURS } from './places.js';
 import { init, poll, place, keyName } from './coach.js';
 import { openLearn, isNew, met, tipsStart, tipsAfter, tipsOn, setTips } from './tutorial.js';
@@ -152,6 +153,7 @@ room.init({
 function show(id) {
   G.screen = id;
   if (id !== 'select') sel.close();
+  if (id !== 'hud') view.aura?.clear();
   if (id !== 'hud' && id !== 'win') view.brute?.clear(); // nothing of the fight stays behind
   if (id !== 'win') out.stop();
   if (id !== 'hud' && id !== 'win') lastLine(false);
@@ -388,6 +390,12 @@ function tickCut(dt) {
   c.t += dt;
   c.T = (c.T || 0) + dt;
   const s = c.shots[c.i];
+  if (s?.aura) {
+    // any button of a gamepad goes on, too
+    const on = [...(navigator.getGamepads?.() || [])].some((p) => p?.buttons.some((b, n) => b.pressed && n > 1 && n !== 9 && n < 12));
+    if (on && c.free) return press();
+    c.free = !on;
+  }
   if (c.v?.t0) {
     c.v.t0 = 0;
     c.t = 0;
@@ -409,8 +417,15 @@ function endCut(whole) {
   $('#cutB').style.visibility = 'hidden';
   d?.(whole);
 }
+/** somebody presses: the next line; or, while the fighters show themselves, straight on to the fight */
+function press() {
+  const c = cut;
+  if (c && !c.busy && c.shots[c.i]?.aura) while (c.shots[c.i + 1]?.aura) c.i++;
+  nextShot();
+}
+const showing = () => G.screen === 'cut' && !$('#over').classList.contains('on') && !!cut?.shots[cut.i]?.aura;
 $('#cut').onclick = (e) => {
-  if (!e.target.closest('button')) nextShot();
+  if (!e.target.closest('button')) press();
 };
 $('#cutB').onclick = () => endCut();
 /** back to the menu from a cutscene or a choice, after asking; stay() puts the choice back */
@@ -447,6 +462,7 @@ const cast = () => ({
   story: G.mode === 'story',
   met: G.S?.met || [],
   boy: G.S?.flags?.boy === 'yes',
+  calm: view.calm,
   fallen: fallen(),
 });
 /** the night of the ninth pole: the Mangas lies where it fell, and they fight in front of it */
@@ -472,13 +488,23 @@ function opening(done, extra = []) {
   play(
     [
       ...extra,
-      quiet ? { ...place, dur: 3.2, cuts: by.arrive } : { ...place, quick: 1, say: d, cuts: by.arrive },
-      ...(quiet ? [] : talk.map((q) => ({ quick: 1, say: q, cuts: by.speak(q.side ?? 0) }))),
-      { dur: 1.1, cuts: by.face },
+      ...(!quiet
+        ? [{ ...place, quick: 1, say: d, cuts: by.arrive }, ...talk.map((q) => ({ quick: 1, say: q, cuts: by.speak(q.side ?? 0) }))]
+        : by.arrive.length
+          ? [{ ...place, dur: 3.2, cuts: by.arrive }]
+          : []),
+      // nobody says anything any more: each of them is there (js/aura.js)
+      ...by.enter.map((q, i) => (quiet && !i ? { ...place, ...q } : q)),
+      { dur: by.enter.length ? 0.35 : 1.1, cuts: by.face },
     ],
     (whole) => {
       done();
       if (G.screen !== 'hud') return; // skipped in developer mode
+      if (by.enter.length) {
+        // they have come already: no second arrival, and "Fight" follows sooner
+        view.entered();
+        F.opt.intro ??= 58;
+      }
       if (whole) view.matched = 1;
       if (by.veil) view.stage.ease(by.veil);
     },
@@ -505,7 +531,8 @@ function bout() {
     const S = G.S,
       op = (G.p[1] = S.queue[G.leg]);
     G.stage = G.C.stage;
-    if (G.half || G.leg || G.C.last) return fight(); // she has already said what there is to say
+    if (G.C.last && !G.half && !dev.skips()) return play([entrance({ id: 'dolgor', short: false })], fight); // she has already said what there is to say
+    if (G.half || G.leg || G.C.last) return fight();
     return opening(fight);
   }
   const op = (G.p[1] = G.path[G.step]);
@@ -1653,7 +1680,7 @@ function nav(k) {
   if (G.screen === 'cut' && !over) {
     if (k === 'menu') leave();
     else if (k === 'esc' || k === 'back') endCut();
-    else if (k === 'ok') nextShot();
+    else if (k === 'ok' || showing()) press();
     return;
   }
   if (G.screen === 'select' && !over) return sel.nav(k);
@@ -1695,7 +1722,8 @@ addEventListener('keydown', (e) => {
     Escape: 'esc',
     KeyM: 'menu',
   }[e.code];
-  if (G.screen === 'cut' && !$('#over').classList.contains('on') && (e.code === 'Space' || e.code === 'KeyL')) return nextShot();
+  if (G.screen === 'cut' && !$('#over').classList.contains('on') && (e.code === 'Space' || e.code === 'KeyL')) return press();
+  if (showing() && !e.repeat && !k && /^(Key|Digit|Numpad|Shift|Control)/.test(e.code)) return press();
   const pressed = document.activeElement?.tagName === 'BUTTON' && document.activeElement.matches(':focus-visible');
   if (G.screen === 'select' && !$('#over').classList.contains('on') && !(pressed && /^(Enter|Space)$/.test(e.code)) && sel.key(e))
     return e.preventDefault();
