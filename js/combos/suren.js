@@ -116,10 +116,7 @@ export default [
     n: ['Against the mountain', 'Ууланд тулгаж'],
     s: 'hp hk s1 hp 2hp jump ap ap ak',
     at: 'corner',
-    tip: [
-      'The wall keeps them in reach: one more thrust, and then up.',
-      'Хана холдуулахгүй. Дахиад нэг хатгаад, дараа нь хөөргө.',
-    ],
+    tip: ['The wall keeps them in reach: one more thrust, and then up.', 'Хана холдуулахгүй. Дахиад нэг хатгаад, дараа нь хөөргө.'],
   },
   {
     g: 'counter',

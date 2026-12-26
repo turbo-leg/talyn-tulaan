@@ -204,7 +204,7 @@ export class Keeper {
     this.own = n;
   }
   hang() {
-    const n = this.a.bare ? 0 : (this.own ?? this.view.tied?.(this.a) ?? 0);
+    const n = this.a.bare ? 0 : Math.min(9, this.own ?? this.view.tied?.(this.a) ?? 0);
     if (!n) {
       if (this.mane) this.mane.visible = false;
       return;
@@ -283,6 +283,7 @@ export class Keeper {
         }
     }
     G.position.needsUpdate = G.normal.needsUpdate = true;
+    this.mane.geometry.setIndex(this.sides[a.root.scale.x < 0 ? 1 : 0]);
     this.mane.geometry.setDrawRange(0, n * this.each);
     this.mane.visible = true;
   }
@@ -308,7 +309,8 @@ export class Keeper {
       }
       this.each ??= ix.length;
     }
-    g.setIndex(ix);
+    // whoever stands on the right is mirrored, and then every triangle has to be named the other way round
+    this.sides = [ix, ix.map((_, i) => ix[i - (i % 3) + 2 - (i % 3)])].map((l) => new THREE.BufferAttribute(new Uint16Array(l), 1));
     let src;
     this.view.props.tug_white.traverse((m) => (src ??= m.isMesh && m.material.name === 'white' ? m.material : undefined));
     this.mane = new THREE.Mesh(g, toonMaterial(src || new THREE.MeshStandardMaterial({ color: '#f3ede0' }), this.a.look));
