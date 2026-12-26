@@ -350,12 +350,13 @@ export async function measure(id) {
         wide = m.sup && !m.multi ? SUPER : mv[0] === 'j' ? AIR : REACH;
       for (let f = s; f < s + a; f++) {
         // where it is now, and half a frame ago; an uppercut comes up from below, through whoever stands there
-        const pole = who[0][0] === 'p',
+        const pole = /^(pole|point|butt)$/.test(who[0]),
+          tip = who[0] === 'butt' ? 0 : TIP,
           put = (q, _, all) => [
             pole ? Math.max(q[0], BACK) : q[0],
             // only the point of a pole is shortened, or there would be holes in it
             pole
-              ? Math.max(BACK, q[1] + (all.every((o) => o[1] <= q[1]) ? TIP : 0))
+              ? Math.max(BACK, q[1] + (all.every((o) => o[1] <= q[1]) ? tip : 0))
               : q[1] + wide[0] + (RISES(id, mv) ? 0 : LONGER[id] || 0),
             q[2] - wide[2],
             q[3] + wide[1],
@@ -379,7 +380,7 @@ export async function measure(id) {
       ]);
     }
     // the body, over the whole move
-    const legs = who.filter((w) => (id === 'salkhi' ? /^[al][LR]$/.test(w) : w[0] !== 'p')), // her head, neck and barrel are always part of the body
+    const legs = who.filter((w) => (id === 'salkhi' ? /^[al][LR]$/.test(w) : !/^(pole|point|butt)$/.test(w))), // her head, neck and barrel are always part of the body
       full = [];
     for (let f = 1; f < n; f++) {
       const b = body(P(mv, f), id, f >= s - 2 && f < s + a + 8 ? legs : []);
