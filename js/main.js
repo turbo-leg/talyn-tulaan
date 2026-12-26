@@ -29,6 +29,7 @@ import * as arenas from './arena.js';
 import { Select } from './select.js';
 import { Callout } from './callout.js';
 import { Home, ghost } from './home.js';
+import { Cries } from './cries.js';
 const $ = (s) => document.querySelector(s),
   $$ = (s) => [...document.querySelectorAll(s)],
   store = {
@@ -957,9 +958,10 @@ function fight() {
   paused = false;
   lastLine(false);
   snd.soon(
-    G.p.flatMap((id) => ['lose_' + id, 'win_' + id]),
+    G.p.map((id) => 'win_' + id),
     L ? 'mn' : 'en',
   );
+  cries.soon(G.p, L ? 'mn' : 'en');
   out.begin();
   show('hud');
   dev.fight(G.mode === 'story');
@@ -972,6 +974,7 @@ function fight() {
   if (G.mode === 'train') room.open(F);
 }
 function newRound() {
+  cries.stop();
   $$('.cmb').forEach((e) => e.classList.remove('on'));
   call.clear();
   if (G.mode === 'train' || G.coach?.skip) {
@@ -1338,6 +1341,7 @@ function onEvent(e) {
         // the one who has lost the match says one more thing, from the ground
         const w = F.winner;
         fallenL = l && w && w !== l && w.wins + 1 >= F.need && !G.coach && !G.demo && CHARS[l.id].lose && l.id !== 'dolgor' ? l : null;
+        if (l && l !== w) cries.ko(l, !!fallenL, L ? 'mn' : 'en');
       }
       announce(t('ko'), 1700, e.perfect ? t('perfect') : e.draw ? t('draw') : '', 'low');
       break;
@@ -1350,23 +1354,25 @@ function onEvent(e) {
       break;
   }
 }
-/** a short last line, from the knockout until the picture freezes */
+/** a short last line, from the knockout until the picture freezes. cut: the same line broken off, as it is heard (js/cries.js) */
 let fallenL = null;
-function lastLine(on) {
+const cries = new Cries({ snd, out, view, line: (l, cut, say) => fallenL === l && lastLine(true, cut, say) });
+function lastLine(on, cut, say) {
   const el = $('#lastL');
   if (!on) {
     fallenL = null;
+    cries.stop();
     return el.classList.remove('on');
   }
   const id = fallenL.id,
     who = voice(id),
-    text = tx(CHARS[id].lose);
+    text = tx(cut || CHARS[id].lose);
   el.replaceChildren(Object.assign(document.createElement('b'), { textContent: tx(CHARS[who].name) }), shown(text));
   el.style.setProperty('--c', CHARS[who].color);
   el.classList.toggle('cue', isCue(text));
   el.classList.toggle('r', fallenL.idx === 1);
   el.classList.add('on');
-  snd.say('lose_' + id, who, text, L ? 'mn' : 'en');
+  if (say) snd.say('lose_' + id, who, text, L ? 'mn' : 'en');
 }
 function roundOver() {
   const [a, b] = F.p;
@@ -1874,8 +1880,8 @@ function tick() {
     boxLegend(G.boxes);
   }
   view.events(F, onEvent);
-  if (fallenL && F.phase === 'ko' && F.pt === 22) lastLine(true);
   out.tick(F);
+  if (F.phase === 'ko') cries.tick();
   if (F.phase === 'over') roundOver();
   if (F && !out.res) {
     // a match that has just ended belongs to js/victory.js from this very step

@@ -696,12 +696,17 @@ export class Outcome {
     if (!k || this.G.screen !== 'hud') return 1;
     k.t += dt;
     if (k.time) return 1;
-    const a = this.stops(),
+    this.view.brute.frozen = k.t < this.stops() && !this.calm;
+    return this.pace(k.t);
+  }
+  /** the speed t seconds after the knockout */
+  pace(t) {
+    const k = this.k,
+      a = this.stops(),
       own = k.fin2 && !this.calm, // the ground is the point of it, so the body gets there sooner
       b = a + (own ? 0.45 : k.fin ? 0.95 : 0.4),
       s = this.calm ? 0.5 : own ? 0.22 : k.fin ? 0.17 : 0.24;
-    this.view.brute.frozen = k.t < a && !this.calm;
-    return k.t < a ? (this.calm ? s : 0) : k.t < b ? s : Math.min(1, s + (k.t - b) * 2.6);
+    return t < a ? (this.calm ? s : 0) : t < b ? s : Math.min(1, s + (t - b) * 2.6);
   }
   /** once for every step of the fight, after its events */
   tick(F) {
