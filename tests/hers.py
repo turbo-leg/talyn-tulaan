@@ -37,7 +37,7 @@ def press(p):
     press=lambda n:(E("n=>PAD.buttons[n].pressed=true",n),pg.wait_for_timeout(90),E("n=>PAD.buttons[n].pressed=false",n),pg.wait_for_timeout(90))
     press(0); ok('gamepad: the sheet',hot()=='begin',hot()); press(15); ok('gamepad: along the row',hot()=='level',hot()); press(1); ok('gamepad: B closes',not at()[3]); press(0); press(0); pg.wait_for_function("TT.cut&&!TT.cut.busy",timeout=5000); ok('gamepad: and she speaks',at()[:3]==['cut','suren,','open_su_0'],at())
     print('ERR',errs[:4],'BAD',bad); b.close()
-TURN=lambda ids:'turn_1' in ids
+TURN=lambda ids:'turn_su' in ids
 TO='''async([id,lang,U])=>{const S=await import('./js/story.js'),C=await import('./js/scenes.js'),T=TT,G=T.G,q=S.allLines().find(l=>l.id===id);
  const foe={1:'khuder',2:'salkhi',3:'mangas',4:'nomin',5:'tomor',6:'tselmeg',7:'suren',8:'tomor',9:'mangas'}[/^saga_(\\d)su/.exec(id)?.[1]]||(/8z/.test(id)?'zairan':'dolgor');
  if(window.L0!==id){window.L0=id;G.p=['suren',foe];G.stage='home';G.mode='story';G.C=null;G.S={me:'suren',met:['khuder','salkhi','nomin','tomor','tselmeg'],got:[],flags:{boy:'yes'},ch:parseInt(/\\d+/.exec(id)?.[0]||0)};

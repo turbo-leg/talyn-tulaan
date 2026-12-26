@@ -109,11 +109,12 @@ const THINGS = {
     g.userData.plain = 1;
     return g;
   },
-  shears() {
-    const g = MAKE.shears();
-    g.scale.setScalar(1.45);
-    g.position.y = 0.17;
-    const q = new THREE.Group();
+  needle() {
+    const g = MAKE.needle(),
+      q = new THREE.Group();
+    g.scale.setScalar(1.7);
+    g.rotation.x = Math.PI; // the point goes first
+    g.position.y = 0.12;
     q.add(g);
     q.userData.plain = 1;
     return q;
@@ -124,7 +125,7 @@ const LEFT = {
   chp: ['kettle', 2, 27],
   s1: ['kettle', 1, 14],
   hk: ['boots', 4, 28],
-  s3: ['shears', 3, 27],
+  s3: ['needle', 3, 27],
 };
 /** no ladle in the hand: it lies on the floor, or it is tucked away */
 const DROPPED = { sink: 24, knee: 0, lose: 0 },
@@ -374,10 +375,6 @@ export class Granny {
       if (g.visible) g.scale.setScalar(on);
     }
     this.floor.visible = f >= (DROPPED[c] ?? 1e9) && a.root.visible;
-    if (this.it.shears.visible) {
-      const snap = c === 's3' && f > 8 ? -0.02 : -0.24;
-      this.it.shears.traverse((o) => o.userData.blade && (o.rotation.z = o.userData.blade * snap));
-    }
     const fx = this.view.fx;
     if (this.it.ladle.visible && this.t % 11 === 0) this.steam(this.it.ladle, 0.4);
     if (this.it.kettle.visible && this.t % 2 === 0) this.steam(this.it.kettle, 0.3);

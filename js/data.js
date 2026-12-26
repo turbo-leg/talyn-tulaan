@@ -343,8 +343,8 @@ export const CHARS = {
     dash: 0.1,
     stats: [4, 4, 3],
     story: [
-      'The kheshig guarded the nine banners. Tömör was on watch the night they were cut. He woke with the shears in his own hand.',
-      'Есөн цагаан тугийг хишигтэн сахидаг байжээ. Хялгасыг нь хайчилсан шөнө манаанд Төмөр гарсан байв. Нэг сэрэхэд нь хайч өөрийнх нь гарт байлаа.',
+      'The kheshig guarded the nine banners. Tömör was on watch the night the hairs were taken. He woke with a single white hair in his fist.',
+      'Есөн цагаан тугийг хишигтэн сахидаг байжээ. Хялгас алга болсон шөнө манаанд Төмөр гарсан байв. Нэг сэрэхэд нь атганд нь ганц цагаан хялгас байлаа.',
     ],
     line: ['When this sword is drawn, somebody does not go home.', 'Энэ илд хуйнаасаа гарвал нэг хүн гэртээ харьдаггүй.'],
     win: ['Well, if you’ve had enough, I’m going back to my post.', 'За, ханасан бол би манаандаа буцлаа шүү.'],
@@ -781,8 +781,8 @@ export const CHARS = {
     dash: 0.088,
     stats: [4, 5, 1],
     story: [
-      'Süren’s family has looked after the nine white banners for eight hundred years. One morning she found them cut. She has pulled the ninth pole out of the ground and gone to find out who did it.',
-      'Сүрэнгийн удам есөн цагаан тугийг найман зуун жил сахижээ. Нэг өглөө очиход хялгас нь хайчлагдсан байв. Тэр ес дэх тугийн ишийг газраас сугалж аваад, хэн ингэснийг олохоор мордов.',
+      'Süren’s family has looked after the nine white banners for eight hundred years. One morning a hair was missing from every one. She has pulled the ninth pole out of the ground and gone to find out who did it.',
+      'Сүрэнгийн удам есөн цагаан тугийг найман зуун жил сахижээ. Нэг өглөө очиход туг бүрээс нэг хялгас алга байв. Тэр ес дэх тугийн ишийг газраас сугалж аваад, хэн ингэснийг олохоор мордов.',
     ],
     line: ['This pole has driven better than you into the ground.', 'Энэ иш чамаас дээр хүнийг газарт шигтгэсэн.'],
     win: ['Stand up. Salute the banner and go back the way you came.', 'Бос. Тугт ёслоод, ирсэн замаараа буц.'],
@@ -1785,7 +1785,7 @@ CHARS.boy = { name: ['Temüülen', 'Тэмүүлэн'], color: '#2f86d8', h: 1.2
 CHARS.dolgor = {
   name: ['Grandmother Dolgor', 'Долгор эмээ'],
   title: ['The one who tells it', 'Үлгэрийг ярьдаг хүн'],
-  style: ['Ladle, shears, nine strands', 'Шанага, хайч, есөн хялгас'],
+  style: ['Ladle, needle, nine strands', 'Шанага, тэвнэ, есөн хялгас'],
   color: '#c9566f',
   stage: 'home',
   boss: 1,
@@ -1876,8 +1876,8 @@ CHARS.dolgor = {
       fx: 'hair',
     },
     s3: {
-      name: ['The Shears of That Night', 'Тэр шөнийн хайч'],
-      d: ['Cuts one strand from your banner', 'Тугнаас чинь нэг хялгас таслана'],
+      name: ['The Knot of That Night', 'Тэр шөнийн зангилаа'],
+      d: ['Takes one strand from your banner', 'Тугнаас чинь нэг хялгас тайлж авна'],
       dmg: 78,
       box: [0, 1.12, 0.6, 1.6],
       adv: [5, 9, 0.07],
@@ -2020,8 +2020,8 @@ export const PROLOGUE = [
     'Эрт урьд цагт уудам талд есөн цагаан туг намирч, тугийн салхи нь мангасыг газрын гүнд нойрсуулдаг байжээ. Жаран жилд нэг удаа, их жаран гүйцэх шөнө салхи намддаг. Харин энэ жил намдсан салхи эргэж ирсэнгүй.',
   ],
   [
-    'Someone had cut a strand from every banner. The Mangas woke, and it eats khiimori, the wind horse that carries a person’s luck and courage. Herds stand still. Hearths burn low.',
-    'Хэн нэгэн туг бүрээс нэг хялгас хайчилжээ. Мангас сэрж, хүний аз зоригийг тээдэг салхин морь буюу хийморийг идэж эхлэв. Адуу мал зогтусаж, гал голомт бөхөх шахлаа.',
+    'Someone had untied one hair from every banner and carried it away. The Mangas woke, and it eats khiimori, the wind horse that carries a person’s luck and courage. Herds stand still. Hearths burn low.',
+    'Хэн нэгэн туг бүрээс нэг хялгас тайлж авчээ. Мангас сэрж, хүний аз зоригийг тээдэг салхин морь буюу хийморийг идэж эхлэв. Адуу мал зогтусаж, гал голомт бөхөх шахлаа.',
   ],
   [
     'So a Naadam is called with no prize. Whoever is left standing takes all nine strands into the red waste, alone.',
@@ -2145,7 +2145,7 @@ export const T = {
   dash: ['Dash', 'Ухасхийх'],
   dashT: ['Tap a direction twice to dash, or press Dash.', 'Нэг зүгт хоёр дарах юм уу Ухасхийх товчоор ухасхийнэ.'],
   story: ['Story: nine nights', 'Түүх: есөн шөнө'],
-  storyD: ['Süren wants to know who cut the banners', 'Тугийг хэн хайчилсныг Сүрэн олох гэж мордлоо'],
+  storyD: ['Somebody took the wind. Süren goes to get it back', 'Хэн нэгэн салхийг авч одов. Сүрэн араас нь мордлоо'],
   nights: ['Nine nights', 'Есөн шөнө'],
   chapter: ['Night', '-р шөнө'],
   cont: ['Continue', 'Үргэлжлүүлэх'],

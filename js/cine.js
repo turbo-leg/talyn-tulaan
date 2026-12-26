@@ -130,7 +130,8 @@ export const POSE = {
   down: () => ({ nk: [16, 0, 0], hd: [14, 0, 0], ch: [6, 0, 0] }),
   /** holds an ear to the thing in the left hand */
   listen: () => ({ nk: [8, 0, -18], hd: [6, 18, -20], aL: [-62, 0, -8], fL: [0, -108, 0], aR: [-30, 0, 38], fR: [0, 60, 0] }),
-  shears: () => ({ aL: [-104, 0, -34], fL: [0, -34, 0], aR: [-96, 0, 34], fR: [0, 40, 0], nk: [-10, 0, 0], sp: [2, 0, 0] }),
+  /** both hands up at a knot */
+  untie: () => ({ aL: [-104, 0, -34], fL: [0, -34, 0], aR: [-96, 0, 34], fR: [0, 40, 0], nk: [-10, 0, 0], sp: [2, 0, 0] }),
 };
 function stride(a, arms, k = 1) {
   const f = a.gone * (4.1 / (a.c.h * (0.62 + 0.38 * k))),
@@ -451,25 +452,20 @@ export const MAKE = {
     g.add(hook, loop);
     return g;
   },
-  shears() {
+  /** a long needle of bone, with one white horsehair through its eye */
+  needle() {
     const g = new THREE.Group(),
-      steel = '#c4ccd6',
-      bow = inked(new THREE.TorusGeometry(0.045, 0.011, 8, 18, Math.PI * 1.25).rotateZ(-0.4), steel, 0.004);
-    bow.position.y = -0.13;
-    g.add(bow);
-    for (const s of [-1, 1]) {
-      const p = new THREE.Shape();
-      p.moveTo(0, -0.1);
-      p.lineTo(s * 0.035, -0.06);
-      p.lineTo(s * 0.03, 0.05);
-      p.lineTo(-s * 0.012, 0.19);
-      p.lineTo(-s * 0.008, -0.02);
-      const b = inked(new THREE.ExtrudeGeometry(p, { depth: 0.012, bevelEnabled: false }), steel, 0.004);
-      b.position.z = s * 0.007;
-      b.rotation.z = s * -0.16;
-      b.userData.blade = s;
-      g.add(b);
-    }
+      n = inked(new THREE.CylinderGeometry(0.011, 0.003, 0.34, 8).translate(0, 0.02, 0), '#efe3c8', 0.004),
+      eye = inked(new THREE.TorusGeometry(0.013, 0.005, 6, 12).translate(0, 0.2, 0), '#efe3c8', 0.003),
+      w = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0.2, 0),
+        new THREE.Vector3(0.05, 0.1, 0.03),
+        new THREE.Vector3(0.09, -0.08, 0.05),
+        new THREE.Vector3(0.07, -0.3, 0.03),
+        new THREE.Vector3(0.11, -0.5, 0.06),
+      ]);
+    n.rotation.x = Math.PI;
+    g.add(n, eye, new THREE.Mesh(new THREE.TubeGeometry(w, 20, 0.004, 5), new THREE.MeshBasicMaterial({ color: '#f6f4ee' })));
     return g;
   },
   /** her kettle, spout to the right */

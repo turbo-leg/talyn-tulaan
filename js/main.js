@@ -631,6 +631,7 @@ function newStory() {
 }
 /** one spoken line of the story: plain text is Dolgor's, { who, x, as } is somebody else's */
 const tell = (id, q, n, title, sub) => {
+  if (q.hush) return { title, sub, dur: q.hush, cuts: scene(id, { ...cast(), n }) }; // he only looks
   const x = q.who ? q.x : q,
     shot = told(/\{(me|say)/.test(x[0] + x[1]) ? `${id}--${G.S.me}` : id, fill(x, G.S.me), n, title, sub);
   if (q.who) Object.assign(shot.say, { who: q.who, as: q.as });
