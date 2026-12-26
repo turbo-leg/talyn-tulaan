@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { allLines } from '../js/story.js';
 import { isCue } from '../js/lines.js';
+import { cryLines } from '../js/cries.js';
 import { write as pack } from './packs.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)),
   root = path.join(here, '..'),
@@ -22,7 +23,9 @@ const API = process.env.ELEVENLABS_BASE || 'https://api.elevenlabs.io',
   only = arg('who');
 const cast = JSON.parse(fs.readFileSync(castFile)),
   spoken = allLines().filter((l) => !isCue(l.en)), // the Mangas has no words: js/cues.js makes its sounds
-  lines = spoken.filter((l) => !only || l.who === only),
+  cries = cryLines(), // shouts and broken last lines of a knockout: recorded once, with --lang mn
+  mine = (l) => !only || l.who === only,
+  lines = spoken.filter(mine),
   saveCast = () => fs.writeFileSync(castFile, JSON.stringify(cast, null, 2) + '\n');
 const manFile = path.join(out, 'manifest.json'),
   man = fs.existsSync(manFile) ? JSON.parse(fs.readFileSync(manFile)) : {},
@@ -30,7 +33,7 @@ const manFile = path.join(out, 'manifest.json'),
   done = fs.existsSync(hashFile) ? JSON.parse(fs.readFileSync(hashFile)) : {};
 const jobs = [];
 for (const lang of langs)
-  for (const l of lines) {
+  for (const l of lang === 'mn' ? [...lines, ...cries.filter(mine)] : lines) {
     const key = `${lang}/${l.id}`,
       h = createHash('sha1').update([l[lang], MODEL, cast[l.who].voice_id].join('|')).digest('hex').slice(0, 12);
     if (done[key] !== h || !man[key] || !fs.existsSync(path.join(out, man[key]))) jobs.push({ key, h, lang, ...l });
@@ -38,7 +41,7 @@ for (const lang of langs)
 // --prune: throw away recordings whose words have changed since, so that nobody hears one sentence and reads another
 if (arg('prune')) {
   const old = jobs.filter((j) => man[j.key]),
-    known = new Set(spoken.flatMap((l) => ['en/' + l.id, 'mn/' + l.id])),
+    known = new Set([...spoken.flatMap((l) => ['en/' + l.id, 'mn/' + l.id]), ...cries.map((l) => 'mn/' + l.id)]),
     gone = [...old.map((j) => j.key), ...Object.keys(man).filter((k) => !known.has(k))];
   for (const k of gone) {
     fs.rmSync(path.join(out, man[k]), { force: true });

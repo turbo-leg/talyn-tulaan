@@ -333,9 +333,110 @@ export class Sound {
       p = had || this.fetchClip(key);
     this.vc.delete(key);
     this.vc.set(key, p);
-    if (!had) p.catch(() => this.vc.delete(key));
+    if (!had)
+      p.then(
+        (b) => (p.buf = b),
+        () => this.vc.delete(key),
+      );
     if (this.vc.size > 40) this.vc.delete(this.vc.keys().next().value);
     return p;
+  }
+  /** a recording that is decoded and waiting, or null (then it is fetched) */
+  ready(key) {
+    if (!this.x) return null;
+    const p = this.clip(key);
+    p.catch(() => {});
+    return p.buf || null;
+  }
+  /** a grunt of this fighter, decoded */
+  grunt(id) {
+    const l = this.sx?.['ow_' + id];
+    return (l && this.sb?.[l[Math.floor(Math.random() * l.length)]]) || null;
+  }
+  /** a voice in a falling body (js/cries.js). It sinks and moves away, the place answers it, and cut() ends it at once.
+   *  buf a recording, or cue and id a sound of the Mangas; sink how far the pitch falls; echo so many times again, each smaller;
+   *  parts: only these pieces of the recording, [from, to] in seconds, with gap between them; the last one ends within tail */
+  cry({ buf, cue: make, id, v = 1, pan = 0, sink = 0.85, rate = 1, echo = 0, parts, gap = 0, tail = 0.015 }) {
+    const x = this.x;
+    if (!x || !this.on) return null;
+    this.hush();
+    const t = x.currentTime + 0.01,
+      g = x.createGain(),
+      lp = x.createBiquadFilter(),
+      wet = x.createGain(),
+      src = [],
+      h = { src, dead: false, whole: 1, at: t, t0: 1, len: 3 };
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(12000, t);
+    lp.frequency.exponentialRampToValueAtTime(3200, t + 1.6);
+    wet.gain.value = 0.5;
+    g.gain.value = 1;
+    g.connect(lp);
+    let o = lp;
+    if (x.createStereoPanner) {
+      o = x.createStereoPanner();
+      o.pan.value = pan;
+      lp.connect(o);
+    }
+    o.connect(this.bus.voice);
+    o.connect(wet).connect(this.rv);
+    if (make) {
+      h.end = t + make(this, id, t, g, src);
+    } else {
+      // one after another, or the whole of it over and over
+      const list = parts || Array.from({ length: echo + 1 }, () => [0, buf.duration]);
+      h.buf = echo || parts ? null : buf;
+      let at = t;
+      list.forEach(([a, b], i) => {
+        const s = x.createBufferSource(),
+          q = x.createGain(),
+          r = parts ? 1 - ((1 - sink) * i) / list.length : rate * 0.955 ** i,
+          d = (b - a) / r,
+          w = parts ? 1 : 0.7 ** i,
+          out = i === list.length - 1 ? tail : 0.03;
+        s.buffer = buf;
+        s.playbackRate.setValueAtTime(r, at);
+        s.playbackRate.linearRampToValueAtTime(parts ? 1 - ((1 - sink) * (i + 1)) / list.length : r * sink, at + d);
+        q.gain.setValueAtTime(0, at);
+        q.gain.linearRampToValueAtTime(v * w, at + 0.012);
+        if (parts) {
+          q.gain.setValueAtTime(v, Math.max(at + 0.013, at + d - out / 2));
+          q.gain.linearRampToValueAtTime(0, at + d + out / 2);
+        }
+        s.connect(q).connect(g);
+        s.start(at, a);
+        s.stop(at + d + (parts ? out : 1));
+        src.push(s);
+        h.end = at + d + (parts ? out / 2 : d * 0.2);
+        at += parts ? d + gap : 0.23;
+      });
+    }
+    h.len = h.end - t;
+    // the blow and the crowd step back for it, and are there again when the back hits the ground
+    const room = this.fxb.gain;
+    room.setTargetAtTime(0.2, t, 0.03);
+    room.setTargetAtTime(1, h.end, 0.05);
+    h.stop = () => {
+      if (h.dead) return;
+      h.dead = true;
+      room.cancelScheduledValues(x.currentTime);
+      room.setTargetAtTime(1, x.currentTime, 0.004);
+      h.over = x.currentTime;
+      g.gain.cancelScheduledValues(x.currentTime);
+      g.gain.setTargetAtTime(0, x.currentTime, 0.012);
+      for (const s of src)
+        try {
+          s.stop(x.currentTime + 0.1);
+        } catch {}
+    };
+    h.cut = () => {
+      if (h.dead) return;
+      h.stop();
+      this.noise(x.currentTime + 0.02, 0.17, 1250, 380, 0.8, 0.5, 'bandpass', o); // the breath is knocked out
+    };
+    this.mus?.gain.setTargetAtTime(0.05, t, 0.1);
+    this.said = h;
+    return h;
   }
   async fetchClip(key) {
     const [no, from, len] = this.vm[key],

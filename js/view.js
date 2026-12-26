@@ -1053,7 +1053,9 @@ export class View {
         else a.hurtT = (a.hurtT || 0) - 1;
         a.express(
           hurt || a.hurtT > 0
-            ? 'pain'
+            ? this.yells?.(p)
+              ? 'shout'
+              : 'pain'
             : (p.state === 'cine' && p.stop <= 0 && (p.f < 24 || p.f % 60 < 26)) || (on && hv) || this.mood?.(p)
               ? 'shout'
               : a.blink()

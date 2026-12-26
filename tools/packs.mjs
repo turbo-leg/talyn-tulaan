@@ -7,6 +7,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { allLines } from '../js/story.js';
+import { cryLines } from '../js/cries.js';
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'assets', 'voice'),
   FULL = 1.3e6; // bytes: a pack is fetched whole, and lines that are heard together lie together
 export function build() {
@@ -15,7 +16,7 @@ export function build() {
     clips = {};
   for (const lang of ['en', 'mn']) {
     let now = null;
-    for (const { id } of allLines()) {
+    for (const { id } of lang === 'mn' ? [...allLines(), ...cryLines()] : allLines()) {
       const f = man[`${lang}/${id}`];
       if (!f) continue;
       const b = fs.readFileSync(path.join(dir, f));
