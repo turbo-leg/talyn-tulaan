@@ -519,7 +519,7 @@ class Crowd {
           joy,
           hit: this.hit * (0.5 + hash(s + 1)),
           look: to,
-          down: q.sit ? -0.12 : 0.06,
+          down: (q.sit ? -0.12 : 0.06) + (this.bow || 0) * 0.5, // js/aura.js: nobody dares to look
           calm,
         });
         r.set(i, q.soul);

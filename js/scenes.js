@@ -16,6 +16,7 @@ import {
   TorusGeometry,
   Vector3,
 } from 'three';
+import { entrance } from './aura.js';
 import { CHARS } from './data.js';
 import { LIES, MAKE, ease, span } from './cine.js';
 import { DAWN, NIGHT, SUMMER, SUNSET, lit, ofLine } from './places.js';
@@ -8006,13 +8007,34 @@ export function staged(x, quiet) {
   const arrive = quiet
     ? []
     : [{ set: x.stage, in: ['#0d0710', 0.3], hide: ['falcon'], cam: { ...WIDE[x.stage], fov: 38, ease: 'out', fit: null } }];
-  if (same) arrive.push({ ...ENTER[x.me](x, A, 1), at: quiet ? 0 : 0.24 }, { ...twin, at: quiet ? 0.5 : 0.6 });
+  // the two of them, small, and all the land between them. Who they are is told by their own pictures, right before the fight (js/aura.js)
+  const far = {
+    set: x.stage,
+    hide: ['falcon'],
+    cast: {
+      me: { ...A, x: -2.7, pf: 1, turn: 0, do: 'idle', tt: 20 },
+      op: { ...B, x: 2.7, pf: -1, turn: 0, do: 'idle', tt: 60 },
+    },
+    cam: {
+      p: [
+        [0.5, 0.42, 11.6],
+        [0.1, 0.5, 10.6],
+      ],
+      t: [0, 1.9, 0],
+      ease: 'lin',
+      fov: 32,
+      fit: [0, 1.6, 0],
+      w: 3.4,
+    },
+  };
+  let own = 1; // do they have those pictures this time
+  if (same) quiet || arrive.push({ ...twin, at: 0.34 });
   else if ((x.me === 'khuder' && x.op === 'mangas') || (x.me === 'mangas' && x.op === 'khuder'))
-    arrive.push(...ox(x, x.me === 'khuder' ? 1 : -1, quiet));
-  else if (x.stage === 'ger') arrive.push(...guestless(x, A, B));
-  else if (x.fallen) arrive.push(...ninthNight(x, KIT));
+    quiet || arrive.push(...ox(x, x.me === 'khuder' ? 1 : -1, quiet));
+  else if (x.stage === 'ger' && x.story) (arrive.push(...guestless(x, A, B)), (own = 0));
+  else if (x.fallen) (arrive.push(...ninthNight(x, KIT)), (own = 0));
   else if (!same && meet?.d && !quiet) arrive.push(...meet.d(x, side0).map((c) => ({ ...c, at: 0.17 + 0.83 * (c.at || 0) })));
-  else arrive.push({ ...ENTER[x.op](x, B, -1), at: quiet ? 0 : 0.22 }, { ...ENTER[x.me](x, A, 1), at: quiet ? 0.52 : 0.62 });
+  else if (!quiet) arrive.push({ ...far, at: 0.36 });
   let n = 0;
   const said = [];
   /** first over the shoulder of the one who listens, then low and close, from the other side */
@@ -8105,5 +8127,9 @@ export function staged(x, quiet) {
   // Zairan darkens the place he comes to. That is the light in which the fight begins; it goes back by itself (Stage.ease)
   const veil = !x.story && /zairan/.test(x.me + x.op) ? veiled(x) : null;
   if (veil) face[0].look = veil;
-  return { arrive: lit(arrive, x), speak: (side) => lit(speak(side), x), face: lit(face, x), veil };
+  const set = x.stage === 'ger' ? 'orkhon' : x.stage,
+    enter = own
+      ? [entrance({ ...A, d: 1, set, foe: B, calm: x.calm }), entrance({ ...B, d: -1, set, foe: A, calm: x.calm })].filter(Boolean)
+      : [];
+  return { enter: enter.map((q) => ({ ...q, cuts: lit(q.cuts, x) })), arrive: lit(arrive, x), speak: (side) => lit(speak(side), x), face: lit(face, x), veil };
 }
