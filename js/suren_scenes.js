@@ -107,7 +107,7 @@ export function surenScenes({
           set: 'altai',
           hide: 'all',
           in: ['#e8eff4', 0.2],
-          cast: { ...far, s: { ...S, x: 0.25, z: 0, yaw: 0.35, do: 'intro', tt: 40, rate: 0, talks: false } },
+          cast: { ...far, s: { ...S, x: 0.25, z: 0, yaw: 0.35, do: 'intro', tt: 40, rate: 0, talks: false, tie: 0 } },
           build(s) {
             hill(s);
             s.sfx('wind', 0.2);
