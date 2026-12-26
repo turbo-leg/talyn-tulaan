@@ -266,7 +266,11 @@ function chain(list) {
 }
 /** the pieces of a striking limb: [boxes that hit, boxes that can be hit] */
 function limb(P, name, id) {
-  if (name === 'butt') return [[P.pole0, P.pole1], [P.aL, P.aR]]; // from the iron shoe to her right hand
+  if (name === 'butt')
+    return [
+      [P.pole0, P.pole1],
+      [P.aL, P.aR],
+    ]; // from the iron shoe to her right hand
   const s = name.at(-1),
     held = Object.keys(P).filter((k) => (name === 'pole' ? /^pole\d/ : name[0] === 'a' ? new RegExp(`^w${s}\\d`) : /^$/).test(k)),
     flesh =
