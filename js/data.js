@@ -804,13 +804,13 @@ export const CHARS = {
       jk: [9, 11, 33],
       s2: [19, 4, 55],
     }, // startup, active, total frames
-    // the banner is 3.85 m long, as long as the eight others: she needs time to move it, and the thrust passes over whoever stands inside it
+    // the banner is 3.85 m long, as long as the eight others: she needs time to move it, and kicks with the end that has no iron
     moves: {
       lp: { dmg: 31, hs: 20, kb: 0.055 },
       clp: { dmg: 28, hs: 20, kb: 0.05 },
       lk: { dmg: 46, kb: 0.06, hs: 22 },
       hp: { dmg: 74, hs: 29, kb: 0.1 },
-      hk: { dmg: 84, hs: 34 },
+      hk: { dmg: 84, hs: 36 },
       chp: { dmg: 68 },
       chk: { dmg: 64 },
       s1: {
@@ -839,8 +839,8 @@ export const CHARS = {
       s2: {
         name: ['The Thrust That Stops', 'Тас зогсоох хатгалт'],
         d: [
-          'One step, and all of the pole. It passes over whoever stands too close.',
-          'Нэг алхаад ишээ бүтнээр нь хатгана. Хэт ойр байвал онохгүй.',
+          'One step, and all of the pole. For whoever stands too close she steps back instead and takes it shorter.',
+          'Нэг алхаад ишээ бүтнээр нь хатгана. Хэт ойр хүнд бол ухарч, ишээ богиносгож барина.',
         ],
         dmg: 106,
         adv: [16, 19, 0.06],
