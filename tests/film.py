@@ -6,7 +6,7 @@ import sys,subprocess
 STEP=dict(lp='{lp:1}',lk='{lk:1}',hp='{hp:1}',hk='{hk:1}',s1='{sp:1}',s2='{x:1,sp:1}',s3='{y:-1,sp:1}',sup1='{su:1}',sup='{x:1,su:1}',sup3='{y:-1,su:1}',th='{th:1}',jump='{y:1}',ap='{lp:1}',ak='{hk:1}',F='{x:1}',B='{x:-1}')
 STEP.update({'2lp':'{y:-1,lp:1}','2lk':'{y:-1,lk:1}','2hp':'{y:-1,hp:1}','2hk':'{y:-1,hk:1}'})
 MOVE={'2lp':'clp','2lk':'clk','2hp':'chp','2hk':'chk','ap':'jp','ak':'jk','th':'throw'}
-SET='''([a,b,g,st])=>{const T=TT;T.G.mode='cpu';T.G.p=[a,b];T.G.stage=st;T.fight();const F=T.F;F.opt.intro=1;F.opt.training=1;T.tick();T.tick();F.phase='fight';F.clock=1e9;T.view.matched=1;const [p,q]=F.p;p.x=-g/2;q.x=g/2;p.meter=300;p.st=7;document.querySelector('#ann').className='';for(let i=0;i<60;i++)T.view.camera(1/60);window.film=T.view.render.bind(T.view);T.view.render=()=>{};
+SET='''([a,b,g,st])=>{const T=TT;T.G.mode='cpu';T.G.p=[a,b];T.G.stage=st;T.fight();const F=T.F;F.opt.intro=1;F.opt.training=1;T.tick();T.tick();F.phase='fight';F.clock=1e9;T.view.matched=1;const [p,q]=F.p;p.x=-g/2;q.x=g/2;p.meter=300;p.st=7;document.querySelector('#ann').className='';for(let i=0;i<60;i++)T.view.camera(1/60);window.film??=T.view.render.bind(T.view);T.view.render=()=>{};
  window.go=(i)=>{F.step([i,{}]);T.view.events(F,()=>{});T.view.sync(F);T.view.camera(1/60);T.view.stage.update(1/60,F.t/60);film(1/60);return [p.move||'',p.f,p.state,p.stop]}}'''
 if __name__=='__main__':
     who,what=sys.argv[1:3]; gap=float(sys.argv[3]) if len(sys.argv)>3 else 1.7; foe=sys.argv[4] if len(sys.argv)>4 else 'tomor'; W,H=map(int,(sys.argv[5] if len(sys.argv)>5 else '960x540').split('x'))

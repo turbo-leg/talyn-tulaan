@@ -792,8 +792,8 @@ export const CHARS = {
       'Сүрэн ишийг байранд нь босгоод, эмээгийнхээ заасан ёсоор хялгасыг нэг нэгээр нь уяв. Салхи ирэхэд тэр гараа тугнаас авлаа.',
     ],
     fd: {
-      lp: [6, 3, 22],
-      clp: [6, 3, 22],
+      lp: [7, 3, 25],
+      clp: [7, 3, 25],
       lk: [8, 3, 23],
       clk: [9, 3, 24],
       hp: [13, 4, 39],
@@ -806,8 +806,8 @@ export const CHARS = {
     }, // startup, active, total frames
     // the banner is 3.85 m long, as long as the eight others: she needs time to move it, and the thrust passes over whoever stands inside it
     moves: {
-      lp: { dmg: 33, hs: 20, kb: 0.055 },
-      clp: { dmg: 31, hs: 20, kb: 0.05 },
+      lp: { dmg: 31, hs: 20, kb: 0.055 },
+      clp: { dmg: 28, hs: 20, kb: 0.05 },
       lk: { dmg: 46, kb: 0.06, hs: 22 },
       hp: { dmg: 74, hs: 29, kb: 0.1 },
       hk: { dmg: 84, hs: 34 },
