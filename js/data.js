@@ -1987,7 +1987,10 @@ CINE.dolgor = {
 };
 /** Chinggis Khaan speaks in the story only: nobody plays or fights him */
 CHARS.khaan = { name: ['Chinggis Khaan', 'Чингис хаан'], color: '#d9b45b', h: 1.8 };
-export const ORDER = ['khuder', 'nomin', 'tomor', 'tselmeg', 'salkhi', 'suren', 'erkhem', 'zairan', 'mangas'];
+/** the order in which they are shown. The story is Süren's, so she comes first; the first one is also who is chosen when nobody has been */
+export const ORDER = ['suren', 'khuder', 'nomin', 'tomor', 'tselmeg', 'salkhi', 'erkhem', 'zairan', 'mangas'];
+/** the order in the ids of recordings and scenes ('khuder-suren'). It never changes: a recording is found by its id. Somebody new goes to the end */
+export const IDS = ['khuder', 'nomin', 'tomor', 'tselmeg', 'salkhi', 'suren', 'erkhem', 'zairan', 'mangas'];
 export const STAGES = {
   naadam: { name: ['Naadam field', 'Наадмын талбай'] },
   orkhon: { name: ['Orkhon valley', 'Орхоны хөндий'] },
@@ -2142,12 +2145,17 @@ export const T = {
   dash: ['Dash', 'Ухасхийх'],
   dashT: ['Tap a direction twice to dash, or press Dash.', 'Нэг зүгт хоёр дарах юм уу Ухасхийх товчоор ухасхийнэ.'],
   story: ['Story: nine nights', 'Түүх: есөн шөнө'],
-  storyD: ['Choices, strands and a road into the red waste', 'Сонголт, хялгас, улаан цөл рүүх зам'],
+  storyD: ['Süren wants to know who cut the banners', 'Тугийг хэн хайчилсныг Сүрэн олох гэж мордлоо'],
+  nights: ['Nine nights', 'Есөн шөнө'],
   chapter: ['Night', '-р шөнө'],
   cont: ['Continue', 'Үргэлжлүүлэх'],
   jump: ['Jump to a night', 'Шөнө сонгох'],
   fresh: ['New story', 'Шинээр эхлэх'],
-  savedAt: ['You have a story in progress.', 'Танд дуусаагүй түүх байна.'],
+  freshT: ['Begin again?', 'Шинээр эхлэх үү?'],
+  freshD: ['That story will be forgotten.', 'Тэр түүх мартагдана.'],
+  hers: ['Süren’s story', 'Сүрэнгийн түүх'],
+  other: ['Walk it as someone else', 'Өөр хүнээр туулах'],
+  savedAt: ['The story goes on.', 'Түүх үргэлжилж байна.'],
   boonT: ['Tie something to your banner', 'Тугтаа нэг юм уя'],
   choose: ['What do you do?', 'Та яах вэ?'],
   yours: ['On your banner', 'Тугт чинь'],
