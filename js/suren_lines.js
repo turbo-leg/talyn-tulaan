@@ -6,7 +6,7 @@
 // n: 'k0' in night 5 is saga_5su_k0. An id never changes; a new line gets a new one.
 const DOLGOR = 'dolgor',
   SUREN = 'suren';
-/** before anything else: the hill, the shears, the ninth pole. Ids: open_su_0 and so on */
+/** before anything else: the hill, the knots, the ninth pole. Ids: open_su_0 and so on */
 export const OPENING = [
   {
     who: SUREN,
@@ -18,8 +18,8 @@ export const OPENING = [
   {
     who: SUREN,
     x: [
-      'Shears. Nine straight cuts, as high as my chin. Somebody small. Or somebody who was bowing.',
-      'Хайч. Есөн шулуун зүсэлт, яг эрүүний минь тушаа. Намхан хүн байж. Эсвэл бөхийсөн хүн.',
+      'Nine knots. Not one is torn. They were undone, one after another, by hand. Few people know this knot.',
+      'Есөн зангилаа. Нэг нь ч тасраагүй. Нэг бүрчлэн гараар тайлжээ. Энэ зангилааг мэддэг хүн цөөхөн.',
     ],
   },
   {
@@ -44,8 +44,8 @@ export const NIGHTS = {
         n: '0',
         who: SUREN,
         x: [
-          'A Naadam with no prize. Everybody on the steppe will come. So will the one with the shears.',
-          'Бай шагналгүй наадам. Талынхан бүгд цуглана. Хайчтай нь ч ирнэ.',
+          'A Naadam with no prize. Everybody on the steppe will come. My hairs are there too.',
+          'Бай шагналгүй наадам. Талынхан бүгд цуглана. Хялгас минь ч тэнд байгаа.',
         ],
       },
       'a1',
@@ -56,8 +56,8 @@ export const NIGHTS = {
         n: 'k0',
         who: SUREN,
         x: [
-          'I know. He has never learned to bend. The one I want is small.',
-          'Мэдэж байна. Энэ хүн бөхийж сураагүй. Миний хайж яваа хүн намхан.',
+          'I know. His fingers would not fit into that knot. The one I want has small hands.',
+          'Мэдэж байна. Энэ хүний хуруу тэр зангилаанд багтахгүй. Миний хайж яваа хүн жижиг гартай.',
         ],
       },
       'k0',
@@ -92,8 +92,8 @@ export const NIGHTS = {
         n: 'k0',
         who: SUREN,
         x: [
-          'It is afraid of one pole. It would never have gone near nine. The hand on those shears was a person’s.',
-          'Ганц ишнээс айж байна. Есөн туг руу бол зүрхлэхгүй. Хайч барьсан нь хүний гар байжээ.',
+          'It is afraid of one pole. It would never have gone near nine. It was a person’s hand that took them.',
+          'Ганц ишнээс айж байна. Есөн туг руу бол зүрхлэхгүй. Хялгасыг хүний гар авчээ.',
         ],
       },
       'k0',
@@ -110,7 +110,7 @@ export const NIGHTS = {
           'Тэр шөнө шонхор минь танай толгойг ганц тойроод орхисон. Хүүхэд харвал л тэгдэг юм.',
         ],
       },
-      { n: 'k1', who: SUREN, x: ['Children do not carry shears.', 'Хүүхэд хайч бариад явдаггүй.'] },
+      { n: 'k1', who: SUREN, x: ['A child does not know that knot.', 'Хүүхэд энэ зангилааг мэддэггүй.'] },
     ],
   },
   5: {
@@ -129,8 +129,8 @@ export const NIGHTS = {
         n: '1',
         who: DOLGOR,
         x: [
-          'I had the shears in my hand, Tömör said, and I do not remember why. A tea bowl was standing in the snow beside his path. Nobody had moved it since that morning.',
-          '«Хайч миний гарт байсан, яагаад гэдгийг санахгүй байна» гэж Төмөр хэлэв. Жимийнх нь хажууд, цасан дээр нэг цайны аяга байлаа. Тэр өглөөнөөс хойш хэн ч түүнийг хөдөлгөөгүй.',
+          'There was a hair in my fist when I woke, Tömör said, and I do not remember how. A tea bowl was standing in the snow beside his path. Nobody had moved it since that morning.',
+          '«Сэрэхэд атганд минь хялгас байсан, яагаад гэдгийг санахгүй байна» гэж Төмөр хэлэв. Жимийнх нь хажууд, цасан дээр нэг цайны аяга байлаа. Тэр өглөөнөөс хойш хэн ч түүнийг хөдөлгөөгүй.',
         ],
       },
     ],
@@ -139,8 +139,8 @@ export const NIGHTS = {
         n: 'k0',
         who: SUREN,
         x: [
-          'Nine cuts, and every one is straight. Nobody cuts like that in his sleep. It was not you.',
-          'Есөн зүсэлт, есүүлээ шулуун. Унтаа хүн ингэж хайчилдаггүй. Чи биш байна.',
+          'Nine knots, and every one undone cleanly. Nobody does that in his sleep. It was not you.',
+          'Есөн зангилаа, есүүлээ цэвэрхэн тайлагдсан. Унтаа хүн ингэж чаддаггүй. Чи биш байна.',
         ],
       },
       { n: 'k1', who: 'tomor', x: ['It was my watch.', 'Миний манаа байсан.'] },
@@ -165,12 +165,17 @@ export const NIGHTS = {
       {
         n: 'k0',
         who: SUREN,
-        x: ['My khaan. You heard the shears. Whose hand was it?', 'Хаан минь, та хайчны дууг сонссон. Хэний гар байсан бэ?'],
+        x: ['My khaan. You were there that night. Whose hand was it?', 'Хаан минь. Та тэр шөнө тэнд байсан. Хэний гар байсан бэ?'],
       },
       {
         n: 'k1',
         who: 'khaan',
-        x: ['“Who” is the easy question, keeper. Ask why.', 'Хэн бэ гэдэг амархан асуулт, сахигч минь. Яагаад гэж асуу.'],
+        hush: 4.6,
+      },
+      {
+        n: 'k2',
+        who: SUREN,
+        x: ['…I understand. Not who. Why.', '…Ойлголоо. Хэн гэж биш. Яагаад гэж асуух ёстой юм байна.'],
       },
     ],
   },
@@ -182,8 +187,8 @@ export const NIGHTS = {
         who: SUREN,
         as: ['The one behind', 'Ардаас алхагч'],
         x: [
-          '“Nine banners. Wind. None missing.” You wrote that on the night of the shears, too. When did you write it?',
-          '«Есөн туг. Салхитай. Бүгд бүрэн.» Хайчилсан шөнө ч чи ингэж бичсэн. Хэдийд бичсэн бэ?',
+          '“Nine banners. Wind. None missing.” You wrote that on the night they were taken, too. When did you write it?',
+          '«Есөн туг. Салхитай. Бүгд бүрэн.» Хялгас алга болсон шөнө ч чи ингэж бичсэн. Хэдийд бичсэн бэ?',
         ],
       },
     ],
@@ -211,8 +216,8 @@ export const NIGHTS = {
         n: '0',
         who: 'zairan',
         x: [
-          'You think it was me, keeper? I would have cut them to the wood. Whoever takes one hair from each does not want to destroy a banner. They needed the hair.',
-          'Намайг гэж бодож байна уу, сахигч аа? Би байсан бол угаар нь тайрна. Ганц ганц хялгас авсан хүн тугийг устгах гээгүй. Түүнд хялгас нь л хэрэгтэй байж.',
+          'You think it was me, keeper? I would have burned all nine. Whoever unties one hair from each does not want to destroy a banner. They needed the hair.',
+          'Намайг гэж бодож байна уу, сахигч аа? Би байсан бол есүүлэнг нь шатаана. Ганц ганц хялгас тайлж авсан хүн тугийг устгах гээгүй. Түүнд хялгас нь л хэрэгтэй байж.',
         ],
       },
     ],
@@ -243,7 +248,14 @@ export const NIGHTS = {
   10: {
     a: [
       'a0', // ask me what happened that night
-      { n: '0', who: SUREN, x: ['No, my khaan. I will ask her.', 'Үгүй ээ, хаан минь. Би өөрөөс нь асууна.'] },
+      {
+        n: '0',
+        who: SUREN,
+        x: [
+          'You know what I am going to ask, my khaan. I will ask her myself.',
+          'Юу асуухыг минь та мэдэж байна, хаан минь. Би өөрөөс нь асууна.',
+        ],
+      },
       'a1',
       {
         n: '1',

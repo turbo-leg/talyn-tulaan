@@ -1,7 +1,18 @@
 // The pictures for the lines of js/suren_lines.js: the story as Süren walks it. Told in the cuts of js/cine.js, with the tools of js/scenes.js.
 // Her pole is 3.85 m tall. It stands beside her ('stand') or she walks with it; inside a ger she has left it at the door.
 // Things that come back: the book, the height of the cuts (her flat hand under her chin), the tea bowl, and somebody small in the distance.
-import { CanvasTexture, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, SRGBColorSpace } from 'three';
+import {
+  CanvasTexture,
+  CatmullRomCurve3,
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  MeshLambertMaterial,
+  PlaneGeometry,
+  SRGBColorSpace,
+  TubeGeometry,
+  Vector3,
+} from 'three';
 import { MAKE, ease, span } from './cine.js';
 const rnd = Math.random;
 /** three words in a column, always the same three: "Nine banners. Wind. None missing." No real letters, only their rhythm */
@@ -103,17 +114,23 @@ export function surenStory({ who, others, STANDS, KHAAN, OLD, AWAY, R, L, DAWN, 
       s.add(MAKE.flat(0.2 * k, '#f6fafc', 1, 0.075 * k), x, 0.02, z);
       s.add(MAKE.flat(0.085 * k, '#26313d'), x, 0.022, z);
     },
-    /** the hair of a banner that somebody has cut: a bundle round the pole that ends as straight as a table */
-    cut = (s, x, z, top = 2.4, end = 1.5) => {
-      const g = new Group();
-      for (let i = 0; i < 30; i++) {
-        const a = i * 2.4,
-          r = 0.082 + (i % 4) * 0.016,
-          m = box(0.03, top - end, 0.055, i % 3 ? '#efe9dc' : '#d9d2c2');
-        m.position.set(Math.cos(a) * r, (top + end) / 2, Math.sin(a) * r);
-        m.rotation.y = -a;
-        g.add(m);
+    /** the cord that held the hair, still round the pole: loosened by somebody who knew how. Nothing is torn */
+    knot = (s, x, z, y = 1.62) => {
+      const g = new Group(),
+        cord = new MeshLambertMaterial({ color: '#3f78b8' }),
+        tube = (P, w = 0.011) => g.add(new Mesh(new TubeGeometry(new CatmullRomCurve3(P.map((p) => new Vector3(...p))), 40, w, 7), cord));
+      for (let i = 0; i < 3; i++) {
+        const r = 0.066 + i * 0.012;
+        tube(
+          Array.from({ length: 15 }, (_, j) => [
+            Math.cos(j * 0.45) * r,
+            y - i * 0.034 + Math.sin(j * 0.45 + i) * 0.012,
+            Math.sin(j * 0.45) * r,
+          ]),
+        );
       }
+      tube([[0.05, y, 0.06], [0.12, y - 0.03, 0.1], [0.1, y - 0.16, 0.12], [0.16, y - 0.27, 0.1], [0.13, y - 0.36, 0.12]]); // prettier-ignore
+      tube([[-0.02, y - 0.05, 0.08], [-0.07, y - 0.1, 0.12], [-0.03, y - 0.22, 0.13], [-0.08, y - 0.3, 0.12]]); // prettier-ignore
       return s.add(g, x, 0, z);
     },
     /** one white hair that hangs from a hand */
@@ -264,7 +281,7 @@ export function surenStory({ who, others, STANDS, KHAAN, OLD, AWAY, R, L, DAWN, 
         },
       },
     ],
-    // Shears. Nine straight cuts, as high as my chin. Somebody small. Or somebody who was bowing.
+    // Nine knots. Not one is torn. They were undone, one after another, by hand. Few people know this knot.
     open_su_1: () => [
       {
         ...MORNING,
@@ -272,10 +289,10 @@ export function surenStory({ who, others, STANDS, KHAAN, OLD, AWAY, R, L, DAWN, 
         build(s) {
           still(s);
           s.tug(0.38, 0, { ry: 0.4 });
-          cut(s, 0.38, 0, 2.3, 1.52);
-          s.over('me', chin, 1, 1);
+          knot(s, 0.38, 0, 1.66);
+          s.over('me', lift, 1, 1);
           for (let i = 0; i < 4; i++) s.tug(-2.6 + i * 1.5, -2.4 - (i % 2) * 0.5, { ry: i });
-          s.sfx('sheath', 0.4);
+          s.sfx('cloth', 0.5);
         },
         cam: {
           p: [
@@ -552,7 +569,7 @@ export function surenStory({ who, others, STANDS, KHAAN, OLD, AWAY, R, L, DAWN, 
       },
     ],
     // ================= night 1
-    // A Naadam with no prize. Everybody on the steppe will come. So will the one with the shears.
+    // A Naadam with no prize. Everybody on the steppe will come. My hairs are there too.
     saga_1su_0: () => [
       {
         set: 'naadam',
@@ -636,11 +653,11 @@ export function surenStory({ who, others, STANDS, KHAAN, OLD, AWAY, R, L, DAWN, 
         },
       },
       {
-        // this small
+        // she looks at her own hand: smaller than his
         at: 0.55,
         set: 'naadam',
         hide: ['tug_white', 'fans'],
-        cast: { me: { ...SPEAKS, x: 0, z: 0, yaw: -0.25, do: 'stand', over: chin, gaze: [-1.1, 1.35, 1.8] } },
+        cast: { me: { ...SPEAKS, x: 0, z: 0, yaw: -0.25, do: 'stand', over: lift, gaze: [-1.1, 1.35, 1.8] } },
         build: still,
         on: [[0.6, (s) => s.gaze('me', 'cam')]],
         cam: {
@@ -817,7 +834,7 @@ export function surenStory({ who, others, STANDS, KHAAN, OLD, AWAY, R, L, DAWN, 
         },
       ];
     },
-    // It is afraid of one pole. It would never have gone near nine. The hand on those shears was a person’s.
+    // It is afraid of one pole. It would never have gone near nine. It was a person’s hand that took them.
     saga_3su_k0: () => [
       {
         set: 'naadam',
@@ -856,20 +873,19 @@ export function surenStory({ who, others, STANDS, KHAAN, OLD, AWAY, R, L, DAWN, 
             z: 0,
             yaw: R - 0.25,
             do: 'stand',
-            over: 'shears',
+            over: 'untie',
             gaze: [0.6, 2.4, 0],
             talks: false,
           },
         },
         build(s) {
           still(s);
-          s.sh = s.give('d', 'handL', MAKE.shears(), [0.05, 0.08, 0.02], [0, 0.4, -0.9]);
-          s.sh.scale.setScalar(1.25);
+          one(s, 'd', 'handL', { len: 0.42, w: 0, wide: 0.012 });
           const m = s.make('glow', 0.35, 1.72, -2.4, 0, 1, '#dfeaff', 3.4, 0.55);
           m.renderOrder = -1;
           s.tug(0.45, -0.25, { ry: 0.5, dark: '#120f20' });
         },
-        on: [[0.45, (s) => (s.sfx('sheath', 0.6), s.sfx('strand', 1))]],
+        on: [[0.45, (s) => s.sfx('strand', 1)]],
         cam: {
           p: [
             [0.5, 1.6, 1.6],
@@ -910,7 +926,7 @@ export function surenStory({ who, others, STANDS, KHAAN, OLD, AWAY, R, L, DAWN, 
         at: 0.34,
         ...HILL,
         time: 'night',
-        cast: { d: { ...STANDS, as: 'dark', dark: '#1a1830', x: 0.15, z: 0.35, yaw: 2.2, do: 'stand', over: 'shears', talks: false } },
+        cast: { d: { ...STANDS, as: 'dark', dark: '#1a1830', x: 0.15, z: 0.35, yaw: 2.2, do: 'stand', over: 'untie', talks: false } },
         build(s) {
           still(s);
           for (let i = 0; i < 9; i++) s.tug(Math.sin((i / 9) * 6.283) * 2.1, Math.cos((i / 9) * 6.283) * 2.1, { ry: i });
@@ -937,7 +953,7 @@ export function surenStory({ who, others, STANDS, KHAAN, OLD, AWAY, R, L, DAWN, 
         },
       },
     ],
-    // Children do not carry shears.
+    // A child does not know that knot.
     saga_4su_k1: () => [
       {
         set: 'orkhon',
@@ -1036,7 +1052,7 @@ export function surenStory({ who, others, STANDS, KHAAN, OLD, AWAY, R, L, DAWN, 
         },
       ];
     },
-    // Nine cuts, and every one is straight. Nobody cuts like that in his sleep. It was not you.
+    // Nine knots, and every one undone cleanly. Nobody does that in his sleep. It was not you.
     saga_5su_k0: () => [
       {
         set: 'altai',
@@ -1048,7 +1064,7 @@ export function surenStory({ who, others, STANDS, KHAAN, OLD, AWAY, R, L, DAWN, 
         build(s) {
           still(s);
           s.tug(0.12, 0, { ry: 0.4 });
-          cut(s, 0.12, 0, 2.3, 1.52);
+          knot(s, 0.12, 0, 1.6);
           s.tug(-1.9, -2.2);
           s.tug(2.5, -2.3);
         },
@@ -1239,7 +1255,7 @@ export function surenStory({ who, others, STANDS, KHAAN, OLD, AWAY, R, L, DAWN, 
       },
     ],
     // ================= night 6
-    // My khaan. You heard the shears. Whose hand was it?
+    // My khaan. You were there that night. Whose hand was it?
     saga_6su_k0: () => [
       {
         set: 'khuvsgul',
@@ -1291,7 +1307,7 @@ export function surenStory({ who, others, STANDS, KHAAN, OLD, AWAY, R, L, DAWN, 
       {
         set: 'khuvsgul',
         hide: 'all',
-        cast: { k: { ...KHAAN, x: 0, z: 0, yaw: -0.2, do: 'talk', gaze: [-0.9, 1.15, 1.6] } },
+        cast: { k: { ...KHAAN, x: 0, z: 0, yaw: -0.2, do: 'idle', gaze: [-0.9, 1.15, 1.6] } },
         build(s) {
           still(s);
           s.tug(0.75, -0.7, { ry: 0.4 });
@@ -1310,8 +1326,33 @@ export function surenStory({ who, others, STANDS, KHAAN, OLD, AWAY, R, L, DAWN, 
         },
       },
     ],
+    // …I understand. Not who. Why.
+    saga_6su_k2: () => [
+      {
+        // she gets up. It takes her as long as it takes
+        set: 'khuvsgul',
+        hide: 'all',
+        cast: { me: { ...SPEAKS, x: 0, z: 0, yaw: -0.3, do: 'stand', gaze: [1.0, 1.9, 0.9] } },
+        build: still,
+        on: [
+          [0.18, (s) => s.gaze('me', [-0.2, 0.4, 1.4])],
+          [0.6, (s) => s.gaze('me', 'cam')],
+        ],
+        cam: {
+          p: [
+            [0.32, 1.52, 2.2],
+            [0.2, 1.56, 1.6],
+          ],
+          t: [0.02, 1.6, 0],
+          ease: 'io',
+          fov: 30,
+          fit: 'me',
+          w: 0.4,
+        },
+      },
+    ],
     // ================= night 7
-    // “Nine banners. Wind. None missing.” You wrote that on the night of the shears, too. When did you write it?
+    // “Nine banners. Wind. None missing.” You wrote that on the night they were taken, too. When did you write it?
     saga_7su_0: () => {
       const cast = () => ({
           me: { ...S, x: -0.85, z: 0.1, yaw: R - 0.35, do: 'stand', gaze: 'g' },

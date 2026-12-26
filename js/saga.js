@@ -133,14 +133,13 @@ export const SAGA = [
       'Тэр дэн шиг бөхөөд алга болов. Үнсэнд нь ганц цагаан хялгас үлдэж, үнс нь бүлээн хэвээр байлаа.',
     ],
     k: [
-      {
-        who: 'khaan',
-        as: ['An old man', 'Нэгэн өвгөн'],
-        x: ['You know which move to make. Let’s see if you know which question to ask.', 'Мэхээ ч олох юм. Одоо асуух үгээ олж үз.'],
-      },
+      { who: 'khaan', hush: 5.2 },
       {
         who: 'dolgor',
-        x: ['He is very old. Old people say things. Drink your tea.', 'Их настай хүн дээ. Өтөлсөн хүн юу эс ярих вэ. Цайгаа уу.'],
+        x: [
+          'He is very old. He does not talk. Do not stare at him. Drink your tea.',
+          'Их настай хүн дээ. Дуугардаггүй юм. Битгий ширтээд бай. Цайгаа уу.',
+        ],
       },
     ],
   },
@@ -182,8 +181,8 @@ export const SAGA = [
         'Есөн шон, тэднийг цасан дундуур тойрох ганц хүн. Алхсаар байгаад өвдөг татсан жим гаргачихжээ.',
       ],
       [
-        'I had the shears in my hand, he said, and I do not remember it. A tea bowl was standing in the snow beside the path. He had been walking round it for a year.',
-        '«Хайч миний гарт байсан, яагаад гэдгийг санахгүй байна» гэж тэр хэлэв. Жимийнх нь хажууд, цасан дээр нэг цайны аяга байлаа. Бүтэн жил тэр аягыг тойрч алхжээ.',
+        'There was a hair in my fist when I woke, he said, and I do not remember how. A tea bowl was standing in the snow beside the path. He had been walking round it for a year.',
+        '«Сэрэхэд атганд минь хялгас байсан, яагаад гэдгийг санахгүй байна» гэж тэр хэлэв. Жимийнх нь хажууд, цасан дээр нэг цайны аяга байлаа. Бүтэн жил тэр аягыг тойрч алхжээ.',
       ],
     ],
     z: [
@@ -195,8 +194,8 @@ export const SAGA = [
         who: 'dolgor',
         not: 'suren',
         x: [
-          'That same morning a woman came up the hill and pulled the ninth pole out of the ground. Her family had put it there. She asked me who had cut the hair. I said that the tea was ready.',
-          'Тэр өглөө нэг бүсгүй толгой өөд гарч ирээд, ес дэх ишийг газраас суга татав. Өвөг дээдэс нь босгосон иш юм байж. «Хялгасыг хэн хайчилсан бэ?» гэж надаас асуулаа. «Цай болчихсон» гэж би хэлсэн.',
+          'That same morning a woman came up the hill and pulled the ninth pole out of the ground. Her family had put it there. She asked me who had taken the hairs. I said that the tea was ready.',
+          'Тэр өглөө нэг бүсгүй толгой өөд гарч ирээд, ес дэх ишийг газраас суга татав. Өвөг дээдэс нь босгосон иш юм байж. «Хялгасыг хэн авсан бэ?» гэж надаас асуулаа. «Цай болчихсон» гэж би хэлсэн.',
         ],
       },
     ],
@@ -242,13 +241,7 @@ export const SAGA = [
       '«Галсан» гэж тэр хэлэв. Гурав дахь толгойг нь Галсан гэдэг юм байна. Үүнийг сонсоод би аягаа алдчихлаа. «Гар салганаад л байна даа» гэсэн.',
     ],
     k: [
-      {
-        who: 'khaan',
-        x: [
-          'We raised the nine white banners the year they made me khaan. Banners of peace. I slept in the middle one until one night I heard the snip of shears beside my ear.',
-          'Намайг хаанд өргөмжилсөн жил есөн цагаан тугаа мандуулсан юм. Энх цагийн туг даа. Тэр цагаас хойш голын тугандаа нойрсож байтал нэг шөнө чихний дэргэд хайч шархийв.',
-        ],
-      },
+      { who: 'khaan', hush: 7.5 },
       {
         who: 'dolgor',
         x: [
@@ -328,13 +321,7 @@ export const SAGA = [
       'Тэд ээлж дараалан {me:n} тугт хялгасаа уяв. Бүгд найм боллоо. Ес дэх нь хаачсаныг хэн ч хэлж чадсангүй.',
     ],
     k: [
-      {
-        who: 'khaan',
-        x: [
-          'Eight. I used to count my people every evening. I always knew who was standing at the very back.',
-          'Найм байна. Би орой бүр албат олноо тоолдогсон. Хамгийн ард хэн зогсож байгааг ч андахгүй дээ.',
-        ],
-      },
+      { who: 'khaan', hush: 6.0 },
       {
         who: 'suren',
         not: 'suren',
@@ -454,10 +441,10 @@ export const SAGA = [
     ],
     k: [
       {
-        who: 'khaan',
+        who: 'suren',
         x: [
-          'Tie the strands back now. When the wind rises, he’ll drift off. That’s why we raised the nine banners.',
-          'Одоо хялгасыг нь буцааж уя. Салхи босоод ирэхээр аяндаа нойрсоно. Есөн тугаа бид үүний л тулд мандуулсан юм.',
+          'Tie the hairs back. When the wind rises, he sleeps. That is what the nine banners are for.',
+          'Хялгасыг нь буцааж уя. Салхи босоод ирэхээр тэр аяндаа нойрсоно. Есөн туг үүний л төлөө мандсан юм.',
         ],
       },
       {
@@ -470,8 +457,8 @@ export const SAGA = [
       {
         who: 'dolgor',
         x: [
-          'I cut them. All nine. The last one has been in my sleeve since the first night. I only wanted to string his fiddle, so that he would hear it and come home.',
-          'Би хайчилсан юм. Есүүлэнг нь. Сүүлчийнхийг нь анхны шөнөөс хойш ханцуйдаа нууж явлаа. Хуурт нь хялгас татаж, дууг нь сонсгоод, гэрт нь ирүүлэх гэсэн юмсан.',
+          'I took them. All nine. The last one has been in my sleeve since the first night. I only wanted to string his fiddle, so that he would hear it and come home.',
+          'Би тайлж авсан юм. Есүүлэнг нь. Сүүлчийнхийг нь анхны шөнөөс хойш ханцуйдаа нууж явлаа. Хуурт нь хялгас татаж, дууг нь сонсгоод, гэрт нь ирүүлэх гэсэн юмсан.',
         ],
       },
     ],
@@ -496,8 +483,8 @@ export const SAGA = [
       {
         who: 'suren',
         x: [
-          'Look me in the eye and tell me. Did you cut the nine banners my family guarded for eight hundred years to string one fiddle?',
-          'Та нүд рүү минь эгц хараад хэл дээ. Манайхны найман зуун жил сахисан есөн тугийг ганц хуурын чавхдас хийх гэж хайчилсан юм уу?',
+          'Look me in the eye and tell me. Did you undo the nine banners my family guarded for eight hundred years to string one fiddle?',
+          'Та нүд рүү минь эгц хараад хэл дээ. Манайхны найман зуун жил сахисан есөн тугийг ганц хуурын чавхдас хийх гэж задалсан юм уу?',
         ],
       },
       {
@@ -564,12 +551,12 @@ export const SAGA = [
       'Есөн хялгас бүгд түүнд байна. Чамд өгсөн бэлэг бүрээ ч буцааж авлаа.',
     ],
     a: [
-      { who: 'khaan', x: ['Ask me what happened that night. I was there.', 'Тэр шөнө юу болсныг надаас асуу. Би тэнд байсан юм.'] },
+      { who: 'khaan', hush: 4.6 },
       {
-        who: 'khaan',
+        who: 'dolgor',
         x: [
-          'She’d wound the nine strands around her wrists and put on tea for two. When {me} reached the door, the air outside was still. The wind was inside the ger.',
-          'Есөн хялгасыг хоёр бугуйдаа ороож уячихаад хоёр хүний цай чанаж суусан даа. {me} үүдэнд нь ирэхэд гадаа салхигүй. Гэр дотор нь л салхилж байлаа.',
+          'I wound the nine hairs round my wrists and put on tea for two. When {me} came to my door there was no wind outside. The wind was inside.',
+          'Есөн хялгасыг хоёр бугуйдаа ороож уячихаад хоёр хүний цай чанаж суулаа. {me} үүдэнд минь ирэхэд гадаа салхигүй. Гэр дотор минь л салхилж байлаа.',
         ],
       },
       {
@@ -601,14 +588,7 @@ export const TURN = [
     ],
   },
   hers(TURNS),
-  {
-    id: 1,
-    who: 'khaan',
-    x: [
-      'I had a brother named Bekhter. I was angry with him over one fish. And I had a bow in my hand… I’d give half the lands I conquered to see him walk through that door.',
-      'Бэгтэр гэж ах надад байсан юм. Ганц загаснаас болж би ахдаа уурласан. Гарт минь нум байсан даа… Ах минь одоо энэ үүдээр ороод ирдэгсэн бол эзэлсэн газрынхаа талыг ч өгөх байлаа.',
-    ],
-  },
+  { who: 'khaan', id: 1, hush: 9.5 },
 ];
 export const FINAL = {
   key: 'end',
@@ -649,10 +629,10 @@ export const FINAL_RULE = {
 export const ENDS = {
   strike: [
     {
-      who: 'khaan',
+      who: 'dolgor',
       x: [
-        'Nobody took that last strand from her. She opened her hand. Only then did the wind carry the smoke out through the roof ring.',
-        'Сүүлчийн хялгасыг хэн ч булааж аваагүй. Өөрөө атгаа сулласан юм. Тэгэхэд л салхи утааг дагуулаад тооноор гарсан даа.',
+        'Nobody took the last hair from me. I opened my hand. Only then did the wind carry the smoke out through the roof ring.',
+        'Сүүлчийн хялгасыг надаас хэн ч булааж аваагүй. Би өөрөө атгаагаа сулласан юм. Тэгэхэд л салхи утааг дагуулаад тооноор гарсан даа.',
       ],
     },
     {
@@ -723,10 +703,10 @@ export const ENDS = {
 for (const k in ENDS) ENDS[k].push(hers(LAST_LINE[k]));
 /** the last word, whichever way it ended */
 export const LAST_WORD = {
-  who: 'khaan',
+  who: 'dolgor',
   x: [
-    'People keep calling this my banner. Look closely at the strands. How many families’ horses do you think they came from?',
-    'Энэ тугийг минийх гээд байх юм. Хялгасыг нь нэг сайн хар даа. Хэчнээн айлын адуунаас авсан бол?',
+    'People call it the khaan’s banner. He never did. Look closely at the hairs. How many families’ horses do you think they came from?',
+    'Хүмүүс хааны туг гэдэг. Хаан өөрөө тэгж хэлж байгаагүй. Хялгасыг нь нэг сайн хар даа. Хэчнээн айлын адуунаас авсан бол?',
   ],
 };
 /** tied to your banner after a win: pick one of three */

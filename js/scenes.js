@@ -244,6 +244,8 @@ const HEAD = (k, n, ang, d) => ({
 });
 
 // ---------- the last chapter: her ger at night, the nine strands, and the man from the middle banner
+/** the left hand holds something up, close to the face */
+const held1 = () => ({ aL: [-62, 0, -22], fL: [0, -78, 0], hL: [0, 0, 0] });
 const KHAAN = { id: 'khaan', talks: false }; // he never speaks. What happens where he is: khaan() in js/aura.js
 /** who sits down to tea: a horse does not come in, the boy does */
 const guest = (x, o = {}) => ({ id: x.me === 'salkhi' ? 'boy' : x.me, without: /^(bow|horn|string|blade|drum)$/, ...o });
@@ -614,17 +616,15 @@ const SCENES = {
           z: 1.35,
           yaw: R + 0.25,
           do: 'stand',
-          over: 'shears',
+          over: 'untie',
           size: 1.32,
         },
       },
       build(s) {
-        // only a shadow on the ground, with something in its hands
+        // only a shadow on the ground, with both hands at the knot
         s.wind = 0;
         s.stage.speed = 0.03;
         s.tug(0.55, 0.35, { ry: 0.4 });
-        s.sh = s.give('h', 'handL', MAKE.shears(), [0.12, 0.05, 0], [0, 0, -1.2]);
-        s.sh.traverse((m) => m.isMesh && ((m.material = m.material.clone()), (m.material.colorWrite = m.material.depthWrite = false)));
         s.strand = s.hair(
           [
             [0.7, 2.15, 0.5],
@@ -640,7 +640,7 @@ const SCENES = {
         s.strand.position.set(-0.25 * f, -1.2 * f * f, 0.1 * f);
         s.strand.userData.halo.position.set(0.73 - 0.25 * f, 1.7 - 1.2 * f * f, 0.54 + 0.1 * f);
       },
-      on: [[0.5, (s) => (s.sfx('strand', 1.2), s.sfx('sheath', 0.4))]],
+      on: [[0.5, (s) => s.sfx('strand', 1.2)]],
       cam: {
         p: [
           [0.4, 4.3, 3.6],
@@ -1139,7 +1139,7 @@ const SCENES = {
         s.wind = 0;
         s.tug(-0.9, -0.9);
         s.tug(1.3, -1.6);
-        s.sh = s.give('me', 'handR', MAKE.shears(), [0.02, 0, 0.06], [1.2, 0.4, 0]);
+        s.sh = flow(s, 1, (i, v) => s.a.me.at('handL', v), { len: 0.5, w: 0.02, wide: 0.009 });
         s.act('me', 'getup');
         s.a.me.rate = 0.0001;
       },
@@ -1166,9 +1166,9 @@ const SCENES = {
       set: 'altai',
       hide: 'all',
       look: { ...BLACK },
-      cast: { me: { id: 'tomor', x: 0, z: 0, yaw: 0.1, do: 'stand', without: /^blade$/, over: 'behold' } },
+      cast: { me: { id: 'tomor', x: 0, z: 0, yaw: 0.1, do: 'stand', without: /^blade$/, over: held1 } },
       build(s) {
-        s.sh = s.give('me', 'handR', MAKE.shears(), [0, 0.1, 0.04], [0.1, 0.5, 0.2]);
+        s.sh = flow(s, 1, (i, v) => s.a.me.at('handL', v), { len: 0.5, w: 0.02, wide: 0.009 });
         s.a.me.mood = 'blink';
       },
       on: [[0.3, (s) => ((s.a.me.mood = null), s.gaze('me', 'cam'))]],
@@ -2292,7 +2292,7 @@ const SCENES = {
         set: 'naadam',
         hide: ['tug_white', 'fans', 'pony', 'ger'],
         look: dusk,
-        cast: { k: { ...KHAAN, x: -0.1, z: 0, yaw: 2.35, do: 'sit_talk', tt: 20 } },
+        cast: { k: { ...KHAAN, x: -0.1, z: 0, yaw: 2.35, do: 'sit', tt: 60 } },
         build(s) {
           s.wind = 0;
           NINE(s, 0.75, -1.5, 1.4);
@@ -2786,7 +2786,7 @@ const SCENES = {
       },
     ];
   },
-  // I had the shears in my hand, he said, and I do not remember it. A tea bowl was standing in the snow beside the path. (Nobody says why.)
+  // There was a hair in my fist when I woke, he said, and I do not remember how. A tea bowl was standing in the snow beside the path. (Nobody says why.)
   saga_5_1: (x) => [
     {
       set: 'altai',
@@ -2799,9 +2799,8 @@ const SCENES = {
         s.wind = 0;
         s.tug(1.9, -1.6);
         s.tug(-2.0, -2.2);
-        s.over('t', 'behold', 1, 1);
-        s.sh = s.give('t', 'handR', MAKE.shears(), [0, 0.13, 0.05], [0.1, 0.5, 0.2]);
-        s.sh.scale.setScalar(1.45);
+        s.over('t', held1, 1, 1);
+        s.sh = flow(s, 1, (i, v) => s.a.t.at('handL', v), { len: 0.5, w: 0.02, wide: 0.009 });
       },
       on: [[0.45, (s) => s.gaze('t', 'me')]],
       cam: {
@@ -3316,8 +3315,7 @@ const SCENES = {
       },
     },
   ],
-  // I raised those nine banners the year they made me khaan. White, for peace. I have slept in the middle one ever since.
-  // Somebody woke me with a pair of shears.
+  // He says nothing. He turns round, and there is the year 1206, when the nine white banners were raised. Then only his eyes.
   saga_6_k0: () => [
     {
       // he has sat with his back to us long enough
@@ -3411,49 +3409,7 @@ const SCENES = {
       },
     },
     {
-      at: 0.58,
-      set: 'khuvsgul',
-      hide: 'all',
-      look: { speed: 0.2 },
-      build(s) {
-        s.wind = 0.2;
-        s.tug(0, 0, { ry: 0.4 });
-        s.gl = s.make('glow', 0, 2.6, 0.1, 0, 1, '#a8ccff', 1.5, 0.4);
-        s.sh = s.make('shears', 0.95, 2.35, 0.42, 0, 1.5);
-        s.sh.rotation.set(0, 0, 1.25);
-        s.st = flow(s, 4, (i, v) => v.set(0.06 + i * 0.03, 2.5, 0.3), { len: 0.5, w: 0, wide: 0.004 });
-        s.sfx('wind', 0.3);
-      },
-      run(s) {
-        // something breathes in the hair, until the steel comes
-        const c = span(s.u, 0.42, 0.62),
-          cut = s.u > 0.66;
-        s.wind = cut ? 0 : 0.16 + 0.12 * Math.sin(s.t * 1.7);
-        s.gl.material.opacity = cut ? 0.05 : 0.3 + 0.16 * Math.sin(s.t * 1.7);
-        s.sh.position.x = 0.95 - 0.62 * c;
-        const open = cut ? 0.02 : 0.34 - 0.1 * c;
-        s.sh.traverse((m) => m.userData.blade && (m.rotation.z = -m.userData.blade * open));
-        const f = Math.max(0, s.u - 0.66);
-        s.st.m.position.set(-0.4 * f, -9 * f * f, 0);
-      },
-      on: [[0.66, (s) => (s.sfx('sheath', 0.9), s.sfx('strand', 1.2), s.shake(0.03))]],
-      cam: {
-        p: [
-          [-0.5, 1.9, 2.5],
-          [-0.15, 2.05, 1.7],
-        ],
-        t: [
-          [0.16, 2.28, 0],
-          [0.2, 2.18, 0.1],
-        ],
-        ease: 'io',
-        fov: 34,
-        fit: [0.14, 2.45, 0.1],
-        w: 0.48,
-      },
-    },
-    {
-      at: 0.85,
+      at: 0.74,
       set: 'khuvsgul',
       hide: 'all',
       look: { off: [2.6, 4.2, 4.8] },
@@ -4307,7 +4263,7 @@ const SCENES = {
         set: 'waste',
         hide: ['tug_black', 'fires', 'bones'],
         look: { tufts: 0 },
-        cast: { k: { ...KHAAN, x: -0.32, z: 0, yaw: 0.45, do: 'talk', tt: 20, gaze: [0.75, 2.0, 0.4] } },
+        cast: { k: { ...KHAAN, x: -0.32, z: 0, yaw: 0.45, do: 'idle', tt: 20, gaze: [0.75, 2.0, 0.4] } },
         build(s) {
           s.wind = 0.1;
           s.tug(0.6, -0.15, { ry: 0.5 });
@@ -4665,7 +4621,7 @@ const SCENES = {
       set: 'waste',
       hide: ['tug_black', 'fires'],
       cast: {
-        k: { ...KHAAN, x: -1.35, z: -0.1, yaw: 0.85, do: 'talk', gaze: 'me' },
+        k: { ...KHAAN, x: -1.35, z: -0.1, yaw: 0.85, do: 'idle', gaze: 'me' },
         me: who(x, { x: x.k > 1 ? 0.85 : 0.05, z: -0.35, yaw: -0.35, do: 'stand', gaze: 'k' }),
         d: { ...STANDS, x: 1.35 * (x.k > 1 ? 1.65 : 1), z: 0.05, yaw: -0.7, do: 'hug', gaze: [0.4, 0.6, 1.2], talks: false },
         m: { id: 'mangas', x: 0.5, z: -3.6, yaw: 0.1, do: 'slump', mood: 'blink' },
@@ -4716,7 +4672,7 @@ const SCENES = {
         at: 0.72,
         ...set({
           cast: {
-            k: { ...KHAAN, talks: false, x: -0.75, z: 1.1, yaw: AWAY - 0.35, do: 'talk', tt: 80 },
+            k: { ...KHAAN, talks: false, x: -0.75, z: 1.1, yaw: AWAY - 0.35, do: 'idle', tt: 80 },
             me: who(x, { x: 0.8 * x.k, z: -0.5, yaw: -0.45, do: 'stand', gaze: [-0.75, 1.7, 1.1] }),
           },
           build(s) {
@@ -4830,7 +4786,7 @@ const SCENES = {
         set: 'khuvsgul',
         hide: 'all',
         look: { ...NIGHT, aurora: 0, key: ['#c4d4ff', 2.4], tufts: 0, ground: ['#6f8a96', '#5c7683', '#7c94a0'] },
-        cast: { d: { ...STANDS, x: -0.5, z: 0.15, yaw: 1.2, do: 'stand', over: 'shears', gaze: [0.2, 2.2, 0] } },
+        cast: { d: { ...STANDS, x: -0.5, z: 0.15, yaw: 1.2, do: 'stand', over: 'untie', gaze: [0.2, 2.2, 0] } },
         build(s) {
           // the shadow of the first night, and now we see who threw it
           s.wind = 0;
@@ -4838,7 +4794,6 @@ const SCENES = {
           s.tug(0.25, 0, { ry: 0.4 });
           s.tug(-2.2, -2.6);
           s.tug(2.6, -2.8);
-          s.sh = s.give('d', 'handL', MAKE.shears(), [0.06, 0.06, 0.02], [0, 0.4, -0.9]);
           s.h = s.hair(
             [
               [0.42, 1.95, 0.14],
@@ -4855,8 +4810,8 @@ const SCENES = {
           s.h.userData.halo.position.set(0.45 - 0.3 * f, 1.6 - 0.75 * f * f, 0.18 + 0.1 * f);
         },
         on: [
-          [0.45, (s) => (s.sfx('strand', 1.1), s.sfx('sheath', 0.35))],
-          [0.6, (s) => (s.over('d', 'shears', 0), s.gaze('d', [0.1, 0.9, 0.6]))],
+          [0.45, (s) => s.sfx('strand', 1.1)],
+          [0.6, (s) => (s.over('d', 'untie', 0), s.gaze('d', [0.1, 0.9, 0.6]))],
         ],
         cam: {
           p: [
@@ -5079,7 +5034,7 @@ const SCENES = {
     {
       at: 0.44,
       keep: 1,
-      start: (s) => (s.act('k', 'sit_talk'), s.gaze('k', 'cam')),
+      start: (s) => s.gaze('k', 'cam'),
       cam: {
         p: [
           [-0.25, 0.95, 2.6],

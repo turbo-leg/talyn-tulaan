@@ -22,7 +22,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
 /** the frame at which the butt of the pole meets the ground, and how much of the wind comes with it */
 const PLANT = { s1: [20, 0.8], sup: [46, 1.4], cine: [120, 1.4], win: [24, 1], win2: [25, 1.1] };
 /** poses of js/cine.js that need her right hand: the pole stands on its own meanwhile */
-const BUSY = { reach: 1, offer: 1, behold: 1, upR: 1, tie: 1, listen: 1, shears: 1, hug: 1, hugwalk: 1, slump: 1, point: 1 };
+const BUSY = { reach: 1, offer: 1, behold: 1, upR: 1, tie: 1, listen: 1, untie: 1, hug: 1, hugwalk: 1, slump: 1, point: 1 };
 /** nearer than this, from middle to middle, is chest to chest */
 const CLOSE = 1.2,
   LUNGE = 3.28; // how far in front of her the point is at the end of the long thrust
