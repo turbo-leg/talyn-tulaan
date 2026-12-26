@@ -267,6 +267,7 @@ const lock = () => {
   LOCK.colorSpace = SRGBColorSpace;
   return LOCK;
 };
+const shine = (l) => (l.intensity * (l.color.r + l.color.g + l.color.b)) / 9.4;
 /** loose white hairs, held at one end: root(i, v) puts v where hair i is held. f.w is the wind in them: 0 hangs, 1 streams along f.dir */
 const flow = (s, n, root, o = {}) => {
   const N = 12,
@@ -295,7 +296,7 @@ const flow = (s, n, root, o = {}) => {
     ),
   );
   const Q = g.attributes.normal,
-    m = new Mesh(g, new MeshLambertMaterial({ color: '#f4efe6', map: lock() })),
+    m = new Mesh(g, new MeshLambertMaterial({ color: '#f4efe6', map: lock(), emissive: '#f4e6d4', emissiveMap: lock() })),
     sun = new Vector3(),
     f = { m, w: 0, dir: [1, 0.25, 0], len: 0.5, wide: 0.0045, n, ...o };
   m.frustumCulled = false;
@@ -305,6 +306,8 @@ const flow = (s, n, root, o = {}) => {
       w = f.w,
       key = q.view.stage.key;
     sun.copy(key.position).sub(key.target.position).normalize();
+    // white hair must be white by the stove too: as much light of its own as the room is short of, and none at all by day
+    m.material.emissiveIntensity = Math.max(0, 0.72 - shine(key) - shine(q.view.stage.hemi));
     for (let i = 0; i < n; i++) {
       root(i, r, q);
       const L = i < f.n ? f.len * (0.8 + 0.2 * Math.sin(i * 2.4)) : 0;

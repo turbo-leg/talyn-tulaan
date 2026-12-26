@@ -184,6 +184,9 @@ export function toonMaterial(src, local, smear) {
         #endif
         outgoingLight = mix(outgoingLight, outgoingLight * vec3(.20, .11, .15), mask.g * .86);
         float rim = smoothstep(.52, .66, 1. - saturate(dot(mix(G, N, .35), V))) * smoothstep(-.1, .35, dot(G, rimDir)) * smoothstep(.3, .7, ao);
+        #if KIND == 10
+          rim *= smoothstep(.62, .82, 1. - saturate(dot(G, V))) * (.45 + .5 * st); // dark hair stays dark against the light, and the light catches single strands
+        #endif
         outgoingLight += rimColor * rim * (.5 + .5 * base);
         if (aura > 0.) {
           float e = 1. - saturate(dot(mix(G, N, .3), V));
