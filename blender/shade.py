@@ -10,7 +10,9 @@ KIND={**dict.fromkeys(('skin','face'),'skin'),'hair':'hair',**dict.fromkeys(('fu
  **dict.fromkeys(('aven','cuir','paul','tass'),'plate'),**dict.fromkeys(('boot','sole','leather'),'leather'),**dict.fromkeys(('horn','bone'),'horn'),'bow':'wood','rope':'rope','string':'rope','drum':'hide','ember':'none','tea':'none','coat':'coat','point':'coat','cream':'coat','hoof':'horn','mane':'hair','eye':'none','gum':'none','khadag':'cloth','pad':'cloth'}
 ZONE={'skirt':'skirt','cloth':'skirt','sleeve':'sleeve'}
 SIZE=1536
+FINE={('suren','face'):'visage'}      # a face that is seen from close by: every line on it is painted, none is guessed from its shape
 def kind(char,mat):
+    if (char,mat) in FINE: return FINE[char,mat]
     if char=='mangas' and mat in('skin','face','dark'): return 'hide'
     return KIND.get(mat,'cloth')
 
@@ -75,6 +77,8 @@ def height(N,k,zone,waist,base,J=None,muscle=0):
         n=N.noise(N.v('ADD',N.v('MULTIPLY',P,(95,95,22)),N.v('SCALE',N.vec(N.noise(P,12),0,0),scale=9)),1,2,.6); c=N.voro(P,30); return M('ADD',M('MULTIPLY',n,.010),M('MULTIPLY',c,.016)),M('MULTIPLY',N.stroke(n,.02,N.step(c,.3,.5)),.55)
     if k=='hair':
         n=N.noise(around(15,2.2),1,2,.55,.3); return M('MULTIPLY',n,.009),0.
+    if k=='combed':      # strands that lie along v of their own picture (finer.py): shallow, so that the light on them stays in one piece
+        a=M('MULTIPLY',u,2*math.pi); n=N.noise(N.vec(M('MULTIPLY',M('COSINE',a),13),M('MULTIPLY',M('SINE',a),13),M('MULTIPLY',v,1.4)),1,1.5,.5); return M('MULTIPLY',n,.0022),0.
     if k=='horn':
         w=N.noise(N.v('MULTIPLY',P,(6,6,46)),1,1,.5,.4); return M('ADD',M('MULTIPLY',w,.006),M('MULTIPLY',N.noise(P,70),.0012)),M('MULTIPLY',N.stroke(w,.03,brk),.6)
     if k=='wood': return M('MULTIPLY',N.noise(N.v('MULTIPLY',P,(60,60,7)),1,2),.003),0.
@@ -85,6 +89,7 @@ def height(N,k,zone,waist,base,J=None,muscle=0):
         bh,bi=body(); return M('ADD',bh,M('ADD',M('MULTIPLY',N.step(c,0,.13),M('MULTIPLY',at,.0048)),M('ADD',M('MULTIPLY',N.step(c2,0,.2),.0008),M('MULTIPLY',N.noise(P,14,2),.005)))),M('MAXIMUM',bi,M('MULTIPLY',cr,.62))
     if k=='coat':     # short hair lying along the body, muscle under it
         q=N.noise(N.v('MULTIPLY',P,(70,16,40)),1,2,.6); g=N.noise(N.v('MULTIPLY',P,(5,7,9)),1,1.5,.5,.6); return M('ADD',M('MULTIPLY',q,.0016),M('MULTIPLY',g,.022)),M('MULTIPLY',N.stroke(g,.012,brk),.38)
+    if k=='visage': return M('MULTIPLY',N.noise(P,9,1),.0002),0.
     if k=='skin':
         if muscle: bh,bi=body(); return M('ADD',bh,M('MULTIPLY',N.noise(P,17,1.5),.0012)),bi
         return M('MULTIPLY',N.noise(P,17,1.5),.0008),0.
