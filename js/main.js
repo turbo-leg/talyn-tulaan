@@ -25,6 +25,7 @@ import * as room from './labmenu.js';
 import * as arenas from './arena.js';
 import { Select } from './select.js';
 import { Callout } from './callout.js';
+import { Home, ghost } from './home.js';
 const $ = (s) => document.querySelector(s),
   $$ = (s) => [...document.querySelectorAll(s)],
   store = {
@@ -154,6 +155,7 @@ function show(id) {
   if (id !== 'hud' && id !== 'win') lastLine(false);
   if (id !== 'arena') arenas.close(id);
   cine.bars(id === 'cut');
+  home.close();
   if (id !== 'cut') cine.clear();
   dev.line(null);
   if (id !== 'hud') {
@@ -180,6 +182,7 @@ function btns() {
 function hot(b) {
   if (!b) return;
   btns().forEach((x) => x.classList.toggle('hot', x === b));
+  if (G.screen === 'title') home.react(b.dataset.k || b.id);
 }
 function texts() {
   document.documentElement.lang = L ? 'mn' : 'en';
@@ -228,39 +231,41 @@ function prefs(back, open, two) {
 }
 
 // ---------- title
-const MENU = ['story', 'arcade', 'cpu', 'two', 'learn', 'train', 'lore', 'how'];
+const MENU = ['story', 'arcade', 'cpu', 'two', 'learn', 'train', 'lore', 'how'],
+  FEW = 4; // these are for playing now; the others stand under them, smaller
+const home = new Home({
+  view,
+  cine,
+  box: (q) => $(q).getBoundingClientRect(),
+  hero: () => {
+    const id = store.get('hero', HERO); // whoever fought last
+    return ORDER.includes(id) ? id : HERO;
+  },
+});
+/** keep 1: only the words are new (the language); 2: something is about to lie on top, so nothing has to be written */
 function title(keep) {
-  show('title');
-  if (keep !== 1) $$('#corner .hot').forEach((b) => b.classList.remove('hot'));
+  if (keep !== 1) {
+    show('title');
+    $$('#corner .hot').forEach((b) => b.classList.remove('hot'));
+  }
   texts();
-  const fresh = isNew(); // somebody who has never been here: the lessons come first, this one time
+  const fresh = isNew(), // somebody who has never been here: the lessons come first, this one time
+    was = keep === 1 && $('#menu .hot')?.dataset.k,
+    list = fresh ? ['learn', ...MENU.filter((k) => k !== 'learn')] : MENU;
   $('#hello').textContent = fresh ? t('hello') : '';
-  $('#menu').innerHTML = (fresh ? ['learn', ...MENU.filter((k) => k !== 'learn')] : MENU)
-    .map(
-      (k, i) =>
-        `<button data-k="${k}" class="${i === 0 && !$('#corner .hot') ? 'hot' : ''}"><b>${t(k)}</b><small>${T[k + 'D'] ? t(k + 'D') : ''}</small></button>`,
-    )
+  $('#menu').innerHTML = list
+    .map((k, i) => `<button data-k="${k}" class="${i < FEW + fresh ? '' : (i - fresh) % 2 ? 'few r' : 'few'}">${t(k)}</button>`)
     .join('');
   $$('#menu button').forEach((b) => {
     b.onpointerenter = () => hot(b);
     b.onclick = () => pick(b.dataset.k);
   });
+  if (!$('#corner .hot')) $(`#menu [data-k=${was || list[0]}]`).classList.add('hot');
   if (keep === 1) return;
   F = null;
   view.F = null;
-  view.stage.set('orkhon');
-  view.stage.hero(true);
-  view.setActors([{ id: HERO }, { id: 'tomor' }, { id: 'nomin' }, { id: 'khuder' }, { id: 'tselmeg' }]);
-  [
-    // it is her story: she stands in front of them, turned to whoever is looking
-    [1.55, 0.95, { pf: 1, turn: 1.95, show: 'stand' }],
-    [0.2, 0],
-    [2.4, -0.75],
-    [3.15, 0.1],
-    [4.2, -0.3],
-  ].forEach(([x, z, o], i) => Object.assign(view.actors[i], { px: x - 0.3, pz: z, pf: -1, show: 'idle', tt: i * 23, ...o }));
-  view.mode = 'title';
-  view.cut = keep !== 2;
+  home.open({ still: keep === 2 });
+  home.react(list[0]);
   snd.music('title');
 }
 function pick(k) {
@@ -887,6 +892,7 @@ function fight() {
     ...G.coach?.opts,
   });
   tipsStart(!G.coach && !G.demo && G.mode !== 'train' && G.mode !== 'two');
+  if (!G.coach && !G.demo) store.set('hero', G.p[0]); // who stands on the home page
   view.cheerer(G.mode === 'story' && G.S.flags.boy === 'yes');
   if (fallen()) cine.lay('mangas');
   G.best = G.last = [0, 0];
@@ -1839,12 +1845,14 @@ function frame(now) {
   } else if (G.screen !== 'hud') {
     view.idleActors(dt);
     if (!document.hidden && !$('#over').classList.contains('on')) tickCut(dt);
+    home.tick(dt);
   }
   arenas.update(dt);
   if (!out.still) view.render(dt); // behind a poster there is nothing to draw
 }
 texts();
 $('#loadT').textContent = t('loading');
+$('#load .hB').innerHTML = ghost();
 view
   .load((p) => ($('#load .bar i').style.width = p * 100 + '%'))
   .then(() => {
@@ -1867,6 +1875,7 @@ view
       : 'The fighters could not load. Reload the page to try again.';
   });
 window.TT = {
+  home,
   room,
   arenas,
   dev,

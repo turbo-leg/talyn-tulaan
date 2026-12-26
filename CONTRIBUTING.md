@@ -70,3 +70,5 @@ Without an entry the fighter still gets a poster in their own colour; without th
 
 ## A new fighter on the choosing screen
 `js/select.js` draws the whole screen itself (`view.own`). A new fighter needs an entry in `POSE` (how they arrive, their move when they are taken, sounds, how hard they are to play, the small picture), a painter in `ORN` (two layers of ornament behind them) and a sign in `SIGN` (their seal). The colours come from `pal` and `look` in `js/victory.js`. Where everything stands is in the table `SLOT`. Check with `tests/select.py`: `press`, `fit`, `look <WxH> <en|mn> [ids]`, `film <id> <id>`, `calm`.
+
+The home page is `js/home.js` (the script, the light, the fighter) and the `#title` rules in `index.html` (the words, the menu, the sizes). The page lays out two empty boxes, `#hB` for the script and `#hH` for the fighter, and the scene fills them at every size. Whoever fought last stands there; a new fighter without a clip called `stand` needs an entry in `STANCE`. The script comes from `js/bichig.js`: only those words, always upright, columns from left to right. Check with `tests/home.py`.
