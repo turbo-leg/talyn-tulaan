@@ -869,9 +869,10 @@ export class Outcome {
   /** a second of the winner, from below */
   hero(id, x, face, f, P, T, asp, mem) {
     const t = f / 60,
-      ox = id === 'salkhi' ? face * 0.25 : 0;
-    P.set(x + ox + face * (1.5 - t * 0.35), 0.42, this.far(WIDE[id] || 2, TALL[id] || 2.3, asp) * 0.97 - t * 0.12);
-    T.set(x + ox, (TALL[id] || 2.3) * 0.47, 0);
+      ox = id === 'salkhi' ? face * 0.25 : 0,
+      tall = id === 'suren' ? 3.95 : TALL[id] || 2.3; // she looks up at the end of the banner, and so do we
+    P.set(x + ox + face * (1.5 - t * 0.35), 0.42, this.far(WIDE[id] || 2, tall, asp) * 0.97 - t * 0.12);
+    T.set(x + ox, tall * 0.47, 0);
     const cut = !mem.shot;
     mem.shot = 1;
     return { k: cut ? 1 : 0.2 };

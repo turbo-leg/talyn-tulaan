@@ -364,8 +364,8 @@ def people(clip,LIE,down,prop,breathe):
     clip('sit',[(0,SI,'l'),(160,SI,'l')],160,extra=lambda f,p:breathe(f,p,160,.8))
     KN=X(hp=(.02,0,-.50),h=(0,4,0),c=(0,14,0),n=(-15,18,0),lf=(.42,.10,0),lfr=(-10,0),rf=(-.42,-.02,.06),rfr=(6,64),rk=(0,-.2,0),le=(-.1,1,-.4),re=(-.1,-1,-.4),**prop(.44,.86,89,S=-.10,gl=1.10))
     clip('kneel',[(0,KN,'l'),(160,KN,'l')],160,extra=lambda f,p:breathe(f,p,160,.8))
-    # walking: the pole level at her side, in one hand. js/suren.js moves her 1.06 m in 48 frames
-    WK=X(hp=(0,0,-.03),h=(0,2,0),c=(0,3,0),n=(-15,1,0),lh=(.10,.16,-.93),le=(-.8,.3,-.2),lf=(0,.04,0),rf=(0,-.045,0),lfr=(-8,0),rfr=(8,0),two=0,pw=0,pg=(.04,-.32,-.55),pa=(-4,6),gr=1.86,re=(-1,-.4,-.1),off=1)
+    # walking: the pole on her right shoulder, the way pikes are carried: the butt low in front, the disc high up behind her. js/suren.js moves her 1.06 m in 48 frames
+    WK=X(hp=(0,0,-.03),h=(0,2,0),c=(0,3,0),n=(-15,1,0),lh=(.10,.16,-.93),le=(-.8,.3,-.2),lf=(0,.04,0),rf=(0,-.045,0),lfr=(-8,0),rfr=(8,0),two=0,pw=0,pg=(.30,-.215,-.06),pa=(178,21),gr=1.12,re=(.1,-.5,-1),off=1)
     def stride(f,p):
         t=f/48*2*math.pi
         for k,ph in(('l',0),('r',math.pi)):
@@ -373,7 +373,7 @@ def people(clip,LIE,down,prop,breathe):
             if u<.6: q=1-2*u/.6; z=0; r=-10*max(0,1-u*6)+26*S_(u,.40,.60)
             else: q=-1+2*S_(u,.6,1.0); z=.10*math.sin((u-.6)/.4*math.pi); r=26*(1-S_(u,.6,.85))-10*S_(u,.85,1.)
             p[k+'f'][0]=.255*.62/.6*q*1.0; p[k+'f'][2]=z; p[k+'fr'][1]=r
-        c=math.cos(t); p['hp'][2]+=-.014*math.cos(2*t)-.008; p['hp'][1]+=.010*math.sin(t); p['h'][0]+=-5*c; p['c'][0]+=5*c; p['lh'][0]-=.34*c; p['pg'][0]+=.03*c; p['pa'][1]+=1.1*math.sin(2*t); p['n'][0]-=2*c
+        c=math.cos(t); p['hp'][2]+=-.014*math.cos(2*t)-.008; p['hp'][1]+=.010*math.sin(t); p['h'][0]+=-5*c; p['c'][0]+=5*c; p['lh'][0]-=.34*c; p['pg'][2]-=.012*math.cos(2*t); p['pa'][1]+=.9*math.sin(2*t); p['n'][0]-=2*c
     clip('walk',[(0,WK,'l'),(48,WK,'l')],48,extra=stride)
     # before a fight: she has been standing there; she lifts the pole out of the ground and it is level
     t66=X(h=(52,0,0),c=(58,0,0),n=(30,4,0),lf=(.15,.02,0),rf=(-.16,-.03,0),lfr=(44,0),rfr=(84,0),hp=(0,0,-.015))
@@ -391,8 +391,31 @@ def people(clip,LIE,down,prop,breathe):
     # nothing touched her, or almost everything did: the pole goes down once, hard, and she looks straight at us
     both=lambda **k:f_(h=(70,0,0),c=(72,-4,0),n=(66,-5,0),lh=(0,0,0),lf=(.24,.0,0),rf=(-.22,0,0),two=1,pw=1,pg=(-.20,-.38,1.12),pa=(0,90),gr=1.12,gl=1.24,le=(1,.1,-.5),re=(-1,-.1,-.5),**k)
     perf('win2',[(0,{},'l'),(16,{**both(),'pw':0,'pg':(-.12,-.36,.08),'gr':1.12,'gl':1.36,'hp':(0,0,.03),'c':(72,-8,0),'n':(66,6,0)},'s'),(20,{**both(),'pw':0,'pg':(-.12,-.36,.10),'gr':1.12,'gl':1.36,'hp':(0,0,.04),'c':(72,-9,0),'n':(66,6,0)},'l'),(25,{**both(),'hp':(0,0,-.17),'c':(72,12,0),'n':(66,14,0),'pg':(-.20,-.38,.98),'gr':.98,'gl':1.10},'i'),(44,{**both(),'hp':(0,0,-.15),'c':(72,9,0),'n':(66,10,0),'pg':(-.20,-.38,.98),'gr':.98,'gl':1.10},'l'),(78,both(),'s')],92)
+    # the end of a match. The pole goes up, all of it, and comes down across her shoulder like something that has to be carried home. Then she looks at us
+    sh=lambda **k:f_(**{**X(h=(62,0,0),c=(70,-3,-4),n=(64,-6,3),hp=(.0,0,-.02),lf=(.20,.0,0),rf=(-.19,0,0),two=0,pw=0,pg=(-.155,-.285,-.47),pa=(-27,47),gr=.80,re=(-1,-.2,-.5),lh=(.36,-.12,-.60),le=(1,.35,-.1),off=1),**k})
+    perf('vic',[(0,{},'l'),(9,X(hp=(-.02,0,-.12),h=(50,2,0),c=(60,4,0),n=(20,0,0),pg=(-.10,-.32,-.30),pa=(-6,50),gr=1.30,gl=1.86),'s'),(17,sh(hp=(0,0,.03),c=(68,-9,2),n=(60,2,0),lh=(.42,-.16,-.30),pg=(-.20,-.30,-.24),pa=(-24,80),gr=.92,lf=(.20,0,.03)),'s'),
+        (24,sh(hp=(.02,0,-.075),c=(70,5,-7),n=(64,-1,5)),'i'),(27,sh(hp=(.02,0,-.075),c=(70,5,-7),n=(64,-2,5)),'l'),(44,sh(),'s')],52)
     # she climbs up the pole as far as one knee. It holds. Then she looks up at the disc, and lets her head go down against the wood
     # the legs are those of `kneel`, turned with her hips, so that the kneeling lap fits here too (js/suren.js puts it on)
     kn=lambda **k:X(**{**X(hp=(.02,0,-.50),h=(44,4,0),c=(48,16,0),n=(22,18,0),lf=(.372,-.22,0),lfr=(34,0),rf=(-.316,.277,.06),rfr=(50,64),rk=(-.139,-.144,0),le=(-.1,1,-.5),re=(-.1,-1,-.5),**prop(.28,.92,88,S=-.36,gl=1.16)),**k})
     perf('lose',[(0,LIE,'l'),(12,{**LIE,'c':(24,-80,0),'n':(44,-50,8),'lh':(.0,.6,-.05)},'s'),(30,X(hp=(-.04,0,U0+.015),h=(38,-34,0),c=(50,-6,4),n=(22,14,0),lh=(-.42,.40,-.66),le=(-.6,.6,.5),lf=(.60,.12,0),lfr=(4,-4),rf=(.56,-.18,.0),rfr=(40,-4),**prop(.26,.52,60,S=-.51,two=0)),'s'),(48,kn(hp=(.04,0,-.62),c=(54,30,0),n=(16,30,0),rf=(-.04,-.20,.07),rfr=(40,46),**prop(.46,.80,86,S=-.42,gl=1.06)),'s'),(66,kn(),'s'),(92,kn(c=(48,6,0),n=(26,-22,-3)),'s'),(116,kn(c=(48,6,0),n=(26,-22,-3)),'l'),(144,kn(c=(46,24,0),n=(12,34,-6)),'s')],152)
     perf('timeup',[(0,{},'l'),(10,X(n=(40,-6,0),c=(56,1,0)),'s'),(30,X(hp=(-.02,0,-.06),h=(46,2,0),c=(50,10,0),n=(12,22,0),lh=(.16,.06,-.92),le=(-.4,.6,-.2),lf=(.20,.05,0),rf=(-.22,-.07,0),**prop(.34,1.08,88,S=-.36,two=0)),'s')],56,extra=lambda f,p:p['n'].__setitem__(0,p['n'][0]+11*math.sin((f-30)/26*2*math.pi)*wob(f,28,58)))
+
+# ------------------------------------------------------------------ what goes through what
+def check():
+    """python3 blender/suren.py   every frame of every clip, without building anything: how deep the pole is in her body or her head, how deep either end or
+    the rim of the disc is in the ground, and how far a hand is from the place on the wood that it should hold. In centimetres; only what is worth a look"""
+    import types,moves
+    c=Char('suren'); skeleton(c,leg=1.045,sw=.205,hip=.098,arm=1.03,torso=1.0,head=.965); c.rig=types.SimpleNamespace(data=types.SimpleNamespace(bones=[]))
+    r=make_rig(moves)(c); st,C,FD=moves.clips('suren'); bad=0
+    for n,(keys,total,extra,base) in C.items():
+        worst=dict(body=(0,0),head=(0,0),ground=(0,0),hand=(0,0))
+        for f,p in enumerate(moves.life('suren',n,moves.solve_track(base,keys,total,extra),FD[n])):
+            r.pose(p); q=r.last; lo,hi,sm,hp,hd=q['lo'],q['hi'],q['sm'],q['hp'],q['head']; d=(hi-lo)/LEN
+            v=dict(body=.13-seg_dist(lo,hi,hp,sm)[0],head=.10-seg_dist(lo,hi,hd,hd+np.array((0,0,.13)))[0],ground=max(-lo[2],-hi[2],DR*math.sqrt(max(0,1-d[2]**2))-(lo+d*DISC)[2]),hand=q['res'])
+            for k in v:
+                if v[k]>worst[k][0]: worst[k]=(v[k],f)
+        out=[f'{k} {v*100:.0f} at {f}' for k,(v,f) in worst.items() if v>.02]; bad+=len(out)
+        if out: print(f'{n:9}',', '.join(out))
+    print('nothing goes through anything' if not bad else f'{bad} to look at'); return bad
+if __name__=='__main__': check()

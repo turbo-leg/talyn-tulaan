@@ -5,6 +5,7 @@ import { toonify, toonMaterial, inkMaterial } from './toon.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   R = Math.random,
   clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)),
+  mix = (a, b, t) => a + (b - a) * t,
   io = (t) => ((t = clamp(t)), t * t * (3 - 2 * t)),
   span = (f, a, b) => io((f - a) / (b - a)),
   hill = (f, a, b, c, d) => span(f, a, b) * (1 - span(f, c, d)),
@@ -160,12 +161,18 @@ export class Keeper {
   }
 
   /** A thrust ends on the body in front of it, not behind it: the wood slides back through her hands, as far as the disc lets it.
-   *  Whoever stands closer than that is struck by the wood itself, so the pole goes past them on the side of the camera */
+   *  Whoever stands closer than that is struck by the wood itself, so the pole goes past them on the side of the camera.
+   *  While she only stands and somebody comes near, she draws it in, so that the iron stays in front of them */
   touch(c) {
     const p = this.p,
       q = p && this.view.F.p[1 - p.idx];
     let k = 0,
-      turn = 0;
+      turn = 0,
+      near = 0;
+    if (q && q.y < 1 && /^(idle|walk[FB]|crouch)$/.test(c)) {
+      const tip = (this.a.at('blade1', _a).x - p.x) * p.face;
+      near = clamp(tip - (q.x - p.x) * p.face + 0.6, 0, Math.max(0, tip - TIP));
+    }
     if (q && p.contact && q.y < 1 && c === p.move && /^(c?lp|hp|c?hk|s2|sup3)$/.test(c)) {
       const tip = (this.a.at('blade1', _a).x - p.x) * p.face,
         gap = (q.x - p.x) * p.face,
@@ -173,7 +180,7 @@ export class Keeper {
       if (THRUST.test(c)) k = clamp(over, 0, Math.max(0, tip - TIP));
       if (over - k > 0.25) turn = Math.min(0.42, Math.atan2(q.c.w * 0.8 + 0.1, gap + 0.35));
     }
-    this.back = k > 0 ? k : (this.back || 0) * 0.7;
+    this.back = k > 0 ? k : near > 0 ? mix(this.back || 0, near, 0.16) : (this.back || 0) * 0.7;
     this.side = turn > 0 ? turn : (this.side || 0) * 0.7;
     if (this.back < 0.01 && this.side < 0.01) return;
     const b = this.pole;

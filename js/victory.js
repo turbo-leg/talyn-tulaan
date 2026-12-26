@@ -313,16 +313,20 @@ export const VIC = {
     draw: zairanBack,
   },
   suren: {
-    // no clip of her own yet: she waits, longer than is comfortable, and then `win` drives the pole into the ground on its frame 24
-    clip: 'win',
+    // she waits, longer than is comfortable. Then the banner goes up, all four metres of it, and lands on her shoulder on frame 24 of the clip
     at: 98,
-    act: (f) => (f < 74 ? ['idle', f] : ['win', f - 74]),
+    act: (f) => (f < 74 ? ['idle', f] : ['vic', f - 74]),
     turn: 0,
     foe: [-2, -1.6],
     shots: [
       [0, { T: [0, 1.5, 0], A: 22, E: 1, w: 1.1, h: 0.95 }, { h: 0.82, A: 16 }],
-      [44, { T: [0, 1.1, 0], A: -14, E: -4, w: 2.2, h: 2.6 }, { h: 2.35, A: -8 }],
-      [78, { T: [0, 1.12, 0], A: 0, E: -9, w: 1.6, h: 2.2, sx: 0.17, roll: 2 }, { h: 1.85, roll: 4 }, 'in'],
+      [44, { T: [0, 1.2, 0], A: -14, E: -4, w: 4.2, h: 2.7 }, { h: 2.45, A: -8 }],
+      [
+        78,
+        { T: [0.3, 1.56, 0], A: 2, E: -9, w: 2.4, h: 2.75, sx: 0.175, roll: 2, tall: { w: 2.75, ty: 0.02 } },
+        { h: 2.5, roll: 4, tall: { w: 2.5 } },
+        'in',
+      ],
     ],
     dim: (f) => 0.6 * ease((f - 40) / 44),
     beats: [[46, 'hairwind', 0.6]],

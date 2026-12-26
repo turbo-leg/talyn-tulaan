@@ -780,7 +780,7 @@ export function erkhemMeets({ people, AWAY, R, L, HEAD, ENTER, held, thing, DIM 
                 path: {
                   p: [
                     [-3.0, 0],
-                    [-0.66, 0],
+                    [-1.2, 0],
                   ],
                   u: [0, 0.62],
                   ease: ease.out,

@@ -908,7 +908,7 @@ export class AI {
             : 0,
         song: p.id === 'dolgor' && this.may('sup1') && p.meter >= 100 && gap < 3.6 ? 0.35 * learn : 0,
         reel: p.id === 'dolgor' && gap < 2.75 ? 0.9 : 0, // the strands bring them to her
-        reach: p.id === 'suren' && gap < kit.s2.far - 0.1 ? 0.7 : 0, // nobody else can touch anybody from here
+        reach: p.id === 'suren' && gap < kit.s2.far - 0.1 ? 0.4 : 0, // nobody else can touch anybody from here
         rest: 0.5 * S.back + (1 - learn) * 1.4,
       };
       switch (this.pick(w)) {

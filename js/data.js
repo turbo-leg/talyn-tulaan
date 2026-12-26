@@ -804,13 +804,13 @@ export const CHARS = {
       jk: [9, 11, 33],
       s2: [19, 4, 55],
     }, // startup, active, total frames
-    // the iron is 2.2 m away from the hands: the long blows pass over whoever stands inside them
+    // the banner is 3.85 m long, as long as the eight others: she needs time to move it, and the thrust passes over whoever stands inside it
     moves: {
       lp: { dmg: 35, hs: 22 },
       clp: { dmg: 32, hs: 22 },
       lk: { dmg: 46, kb: 0.06, hs: 22 },
       hp: { dmg: 74, hs: 29, kb: 0.1 },
-      hk: { dmg: 80, hs: 34 },
+      hk: { dmg: 84, hs: 34 },
       chp: { dmg: 68 },
       chk: { dmg: 64 },
       s1: {
