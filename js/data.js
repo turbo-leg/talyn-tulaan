@@ -486,7 +486,7 @@ export const CHARS = {
       'Салхи намдсан шөнөөс хойш онгод Цэлмэгийн хэнгэрэгт хариулахаа больжээ. Ганц хоолой л ирсээр, хаалгаа тайлж өгөөч хэмээн гуйна.',
     ],
     line: ['Something behind you has just sat up. Do not turn round.', 'Ард чинь нэг юм сая өндийлөө. Бүү эргэж хар.'],
-    win: ['You can open your eyes now. Just keep them on me.', 'Одоо нүдээ нээж болно оо. Гэхдээ намайг л хараарай.'],
+    win: ['I saw you fall before the fight began.', 'Чиний унахыг би тулаан эхлэхээс өмнө харсан.'],
     lose: ['Behind you…', 'Ард чинь…'],
     end: [
       'She hangs the strand inside her drum and strikes it once. From every valley on the steppe, something strikes back.',
@@ -786,7 +786,7 @@ export const CHARS = {
     ],
     line: ['This pole has driven better than you into the ground.', 'Энэ иш чамаас дээр хүнийг газарт шигтгэсэн.'],
     win: ['Stand up. Salute the banner and go back the way you came.', 'Бос. Тугт ёслоод, ирсэн замаараа буц.'],
-    lose: ['Foul!', 'Дүрэм зөрчлөө!'],
+    lose: ['The banner… still stands.', 'Туг… унаагүй.'],
     end: [
       'Süren sets the pole back in its place and ties the hair to it, one strand at a time, as her grandmother showed her. When the wind comes, she takes her hand away.',
       'Сүрэн ишийг байранд нь босгоод, эмээгийнхээ заасан ёсоор хялгасыг нэг нэгээр нь уяв. Салхи ирэхэд тэр гараа тугнаас авлаа.',
@@ -1154,11 +1154,11 @@ export const CHARS = {
     stats: [4, 4, 1],
     story: [
       'He was Tselmeg’s teacher. He told her that she was a door. Then he opened his own, all the way, and never closed it. He does not want to kill the Mangas, or to sing it to sleep. He wants to ride it.',
-      'Цэлмэгийн багш байсан хүн. «Чи бол хаалга» гэж түүнд хэлсэн нь тэр. Дараа нь өөрийнхөө хаалгыг дэлгэж орхиод, дахиж хаагаагүй. Тэр мангасыг алахыг ч, нойрсуулахыг ч хүсэхгүй. Эмээллээд унахыг хүсэж байна.',
+      'Цэлмэгийн багш байсан хүн. «Чи бол үүд» гэж түүнд хэлсэн нь тэр. Дараа нь өөрийнхөө үүдийг дэлгэж орхиод, дахиж хаагаагүй. Тэр мангасыг алахыг ч, нойрсуулахыг ч хүсэхгүй. Эмээллээд унахыг хүсэж байна.',
     ],
-    line: ['Do not be afraid. It only hurts while you are still in there.', 'Бүү ай. Чи дотроо байгаа цагт л өвддөг юм.'],
-    win: ['There. Let’s hear who speaks with your voice now.', 'За, тэр. Одоо чиний хоолойгоор хэн ярихыг сонсъё.'],
-    lose: ['It’s awake…', 'Сэрчихлээ…'],
+    line: ['Do not be afraid. I only want to borrow your body.', 'Бүү ай. Биеийг чинь түр л зээлье.'],
+    win: ['Your body is empty now. Let’s see who moves in.', 'Бие чинь суллагдлаа. Хэн орж суухыг харъя.'],
+    lose: ['My power… where has it gone…', 'Хүч минь… хаачив аа…'],
     end: [
       'Zairan rides out over the steppe by night. In the morning the herders find the tracks of something enormous, and no tracks of a man.',
       'Зайран шөнөөр тал руу мордов. Өглөө нь малчид асар том юмны мөр олжээ. Хүний мөр байсангүй.',
@@ -2024,8 +2024,8 @@ export const PROLOGUE = [
     'Хэн нэгэн туг бүрээс нэг хялгас хайчилжээ. Мангас сэрж, хүний аз зоригийг тээдэг салхин морь буюу хийморийг идэж эхлэв. Адуу мал зогтусаж, гал голомт бөхөх шахлаа.',
   ],
   [
-    'So a Naadam is called with no prize. Whoever is left standing takes the ninth strand into the red waste, alone.',
-    'Ингээд бай шагналгүй наадам зарлав. Эцэст нь хөл дээрээ үлдсэн нь ес дэх хялгасыг авч, улаан цөлийг зорин ганцаар мордох ёстой.',
+    'So a Naadam is called with no prize. Whoever is left standing takes all nine strands into the red waste, alone.',
+    'Ингээд бай шагналгүй наадам зарлав. Эцэст нь хөл дээрээ үлдсэн нь есөн хялгасыг авч, улаан цөлийг зорин ганцаар мордох ёстой.',
   ],
 ];
 export const T = {

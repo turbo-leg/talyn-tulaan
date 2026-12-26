@@ -377,18 +377,12 @@ export const SAGA = [
       ],
       {
         who: 'zairan',
-        x: [
-          '{me}, you came to put a fine mount like this to sleep? Didn’t one of you think of riding it, even once?',
-          '{me}, та нар ийм сайхан хүлгийг унтуулах гэж ирээ юу? Ганц удаа ч болов унаад үзье гэж хэн нь ч бодоогүй хэрэг үү?',
-        ],
+        x: ['You came to put the Mangas to sleep. I came to saddle it.', 'Та нар мангасыг унтуулах гэж ирсэн. Би бол эмээллэх гэж ирлээ.'],
       },
     ],
     z: {
       who: 'zairan',
-      x: [
-        'I wasn’t the one staring at you all that time. Only the eyes were mine.',
-        'Түрүүнээс хойш чамайг ширтээд байсан чинь би биш ээ. Нүд нь л минийх.',
-      ],
+      x: ['You beat me. You will not beat the Mangas.', 'Намайг дийллээ. Мангасыг бол дийлэхгүй.'],
     },
     k: [
       {
@@ -450,8 +444,8 @@ export const SAGA = [
         '{me} олж очиход тэр сууж байлаа. Зочин хүлээхээ больсон хүн шиг орох зам руу нуруугаа харуулжээ.',
       ],
       [
-        'It did not turn round. We had your scent at the first banner, it said. What kept you?',
-        'Тэр эргэж харсангүй. «Анхны тугаас л үнэрийг чинь авсан» гэв. «Юундаа удав?»',
+        'It did not turn round. It had had our scent since the first banner. All three heads growled at once, and the ground shook under us.',
+        'Тэр эргэж харсангүй. Анхны тугаас л бидний үнэрийг авчихсан байж. Гурван толгой нь зэрэг архирахад хөл доорх газар доргилоо.',
       ],
     ],
     z: [

@@ -76,7 +76,7 @@ export const NIGHTS = [
     p: [
       [
         'You are not a powerful person, her teacher told her. You are a door. A door does not go anywhere. It only has to know who is knocking.',
-        '«Чи хүчтэн биш» гэж багш нь түүнд хэлжээ. «Чи бол хаалга. Хаалга хаашаа ч явдаггүй юм. Хэн тогшиж байгааг л мэдэхэд болно».',
+        '«Чи хүчтэн биш» гэж багш нь түүнд хэлжээ. «Чи бол үүд. Үүд хаашаа ч явдаггүй юм. Хэн тогшиж байгааг л мэдэхэд болно».',
       ],
       [
         'When all her spirits had gone quiet, there was one voice left inside the drum. He asked if people still put salt in their tea. Then he did the goat, and she laughed out loud.',
@@ -105,8 +105,8 @@ export const NIGHTS = [
         'Тэндхийн газар амны хөндий шиг улаан. Амьсгаа авахад нь чи хоёр алхана. Амьсгаа гаргахад нь төмөр ханхална.',
       ],
       [
-        'The one with the hair was meant to go alone. The other three followed a mile behind, hiding from each other like children. And behind them came an old woman with a pair of boots.',
-        'Хялгас авсан нь ганцаар явах ёстой байв. Нөгөө гурав нь хүүхэд шиг бие биеэсээ нуугдан, нэг бээрийн зайтай дагажээ. Тэдний хойноос нэг эмгэн хос гутал тэвэрсээр явлаа.',
+        'The one with the hair was meant to go alone. The others followed a mile behind, hiding from each other like children. And behind them came an old woman with a pair of boots.',
+        'Хялгас авсан нь ганцаар явах ёстой байв. Бусад нь хүүхэд шиг бие биеэсээ нуугдан, нэг бээрийн зайтай дагажээ. Тэдний хойноос нэг эмгэн хос гутал тэвэрсээр явлаа.',
       ],
     ],
   },
@@ -118,8 +118,8 @@ export const NIGHTS = [
         'Хуурыг тэдэн рүү тулгаж татдаггүй юм. Муу мэдээ сонссон хүнтэй зэрэгцэн алхаж яваа юм шиг, ялимгүй хойгуур нь татна. Би ботго авахуулах аяа аялав. Хөөс. Хөөс. Хөөс.',
       ],
       [
-        'And there was water running down all three of its faces. It is the smoke, said the one in the middle. There was no smoke. I gave him his boots.',
-        'Тэгтэл гурван нүүрээр нь нулимс урсаж байх нь тэр. «Утаанд нүд хорсоод байна» гэж дундах нь хэлэв. Утаа гэж байсангүй. Би гутлыг нь өгсөн юм.',
+        'And there was water running down all three of its faces. I gave him his boots.',
+        'Тэгтэл гурван нүүрээр нь нулимс урсаж байх нь тэр. Би гутлыг нь өгсөн юм.',
       ],
     ],
   },

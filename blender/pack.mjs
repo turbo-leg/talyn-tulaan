@@ -68,6 +68,11 @@ for (const f of fs.readdirSync(root + '/glb_raw')) {
 fs.mkdirSync(`${root}/assets/faces`, { recursive: true });
 for (const f of fs.readdirSync(root + '/tex')) {
   const m = /^(\w+)_face_(blink|talk|shout|pain)\.png$/.exec(f);
-  if (m && (!only.length || only.includes(m[1])))
-    await sharp(`${root}/tex/${f}`).resize(615, 768).webp({ quality: 86 }).toFile(`${root}/assets/faces/${m[1]}_${m[2]}.webp`);
+  if (m && (!only.length || only.includes(m[1]))) {
+    const big = (await sharp(`${root}/tex/${f}`).metadata()).width > 820; // a Portrait (finer.py) is painted larger, and is shown from closer by
+    await sharp(`${root}/tex/${f}`)
+      .resize(big ? 984 : 615, big ? 1229 : 768)
+      .webp({ quality: 86 })
+      .toFile(`${root}/assets/faces/${m[1]}_${m[2]}.webp`);
+  }
 }
