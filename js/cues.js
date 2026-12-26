@@ -288,6 +288,13 @@ export const CUES = {
     ['l', 'm', 'r'].forEach((h, i) => roar(C, t + i * 0.06, h, 1.7, 0.66));
     throat(C, t + 2.25, 'm', 0.95, [1.15, 1.5, 1.2, 0.8], { v: 0.95, say: 'o', to: 'a', rough: 1.4, breath: 0.4, att: 0.02, rel: 0.25 });
   },
+  // it goes over backwards: three roars that sink, one after another. The ground cuts them off (js/cries.js)
+  fall_mangas: (C, t) => {
+    const down = [1.9, 2.1, 1.7, 1.25, 0.8, 0.5];
+    throat(C, t, 'm', 2.2, down, { v: 0.95, say: 'a', to: 'o', rough: 1.2, breath: 1.5, att: 0.03, rel: 0.5 });
+    throat(C, t + 0.09, 'l', 2.0, down, { v: 0.6, say: 'e', to: 'u', rough: 0.7, breath: 1.6, att: 0.04, rel: 0.5 });
+    throat(C, t + 0.2, 'r', 2.1, down, { v: 0.55, say: 'a', to: 'u', rough: 0.8, breath: 1.4, att: 0.05, rel: 0.5 });
+  },
   lose_mangas: (C, t) => {
     throat(C, t, 'l', 0.6, [3.2, 3.6, 2.6], { v: 0.4, say: 'u', rough: 0.1, breath: 0.6 });
     throat(C, t + 0.7, 'm', 0.95, [3.4, 3.7, 2.2], { v: 0.42, say: 'u', to: 'm', rough: 0.15, breath: 0.7 });

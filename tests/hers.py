@@ -26,7 +26,7 @@ def press(p):
             if s[0]=='title': break
             if s[1] and s[3]==3 and TURN(ids): [k('ArrowRight') for _ in range(('strike','enough','name').index(end))]
             k('Enter',70 if s[1] else 130)
-        early=[i for i in ids if ids.index(i)<ids.index('saga_9_k2') and E("i=>import('./js/story.js').then(m=>/I cut them|Би хайчилсан/.test((m.allLines().find(l=>l.id===i)||{}).en))",i)]
+        early=[i for i in ids if ids.index(i)<ids.index('saga_9_k2') and E("i=>import('./js/story.js').then(m=>/I took them\. All nine|Би тайлж авсан/.test((m.allLines().find(l=>l.id===i)||{}).en))",i)]
         ok(f'to the end: {end}',s[0]=='title' and not hud and [i for i in own if i not in ids]==[] and f'fin_{end}_su' in ids and ids[-1]=='fin_last' and not early,(len(ids),[i for i in own if i not in ids],ids[-4:]))
     b.close()
     # by finger, on a phone held upright, and by gamepad
