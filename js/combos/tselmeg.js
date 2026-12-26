@@ -67,7 +67,10 @@ export default [
     g: 'super',
     n: ['Do not open the door', 'Хаалгаа битгий тайл'],
     s: '2lk hp hk s2 sup3',
-    tip: ['Starts low and takes all three bars. For the end of a round.', 'Доогуур эхэлж, гурван хэсгийг бүгдийг нь авна. Үе дуусгахад.'],
+    tip: [
+      'Starts low and takes all three bars. For the end of a round.',
+      'Доогуур эхэлж, гурван хэсгийг бүгдийг нь авна. Даваа дуусгахад.',
+    ],
   },
   {
     g: 'wind',

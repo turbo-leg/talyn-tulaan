@@ -66,7 +66,7 @@ export default [
     s: 'jump ak hp sup3',
     tip: [
       'Over the guard of somebody who crouches. Three full bars, for the end of a round.',
-      'Суугаад хаасан хүний дээгүүр. Гурван дүүрэн хэсэг, үе дуусгахад.',
+      'Суугаад хаасан хүний дээгүүр. Гурван дүүрэн хэсэг, даваа дуусгахад.',
     ],
   },
   {

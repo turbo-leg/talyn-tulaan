@@ -58,7 +58,7 @@ export default [
     g: 'super',
     n: ['Let go of the reins', 'Жолоогоо тавь'],
     s: 'lk hp hk sup3',
-    tip: ['Three full bars. For the end of a round.', 'Гурван дүүрэн хэсэг. Үе дуусгахад.'],
+    tip: ['Three full bars. For the end of a round.', 'Гурван дүүрэн хэсэг. Даваа дуусгахад.'],
   },
   {
     g: 'wind',

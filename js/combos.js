@@ -9,7 +9,10 @@ import nomin from './combos/nomin.js';
 import tomor from './combos/tomor.js';
 import tselmeg from './combos/tselmeg.js';
 import salkhi from './combos/salkhi.js';
-import { TRIALS } from './trials_old.js';
+import suren from './combos/suren.js';
+import erkhem from './combos/erkhem.js';
+import zairan from './combos/zairan.js';
+import mangas from './combos/mangas.js';
 export const GROUP = {
   first: ['First steps', 'Эхний алхам'],
   air: ['Into the air', 'Агаарт'],
@@ -19,10 +22,7 @@ export const GROUP = {
   counter: ['After a COUNTER', 'COUNTER-ийн дараа'],
   punish: ['After a PUNISH', 'PUNISH-ийн дараа'],
 };
-/** the six short trials of whoever has no list of their own yet, put into the same groups */
-const old = (l) => l.map((q) => ({ g: /wind/.test(q.s) ? 'wind' : /sup/.test(q.s) ? 'super' : /jump/.test(q.s) ? 'air' : 'first', ...q }));
-const OWN = { khuder, nomin, tomor, tselmeg, salkhi }; // a list of their own
-export const COMBOS = { ...Object.fromEntries(Object.entries(TRIALS).map(([id, l]) => [id, old(l)])), ...OWN };
+export const COMBOS = { khuder, nomin, tomor, tselmeg, salkhi, suren, erkhem, zairan, mangas };
 const rank = Object.keys(GROUP);
 for (const l of Object.values(COMBOS)) {
   l.sort((a, b) => rank.indexOf(a.g) - rank.indexOf(b.g));
