@@ -15,92 +15,130 @@ shade.KIND.update(lapS='cloth',lapK='cloth'); shade.ZONE.update(panel='skirt',la
 LEN,REST=3.85,1.9                      # length of the pole, as in props.py; where the right hand sits on it in the rest pose
 DISC,DR=3.15,.26                       # the middle of the disc, and its radius
 TOP=2.86                               # no hand goes further up than this: there the disc begins
-GK=1.05                                # size of her fist
+GK=1.05                                # how far from her wrist the pole lies in her fist (.058 of a metre times this)
 def grip0(J,sg=1): return (J['W']+AD*.058*GK)*np.array((sg,1,1.))
 
+def body(J):
+    """What is under her clothes: long, narrow at the waist, shoulders that slope. Strong, but not wide"""
+    z=J['z']; b=S(); b.add(ell((0,.004,z(.345)),(.124,.095,.160))); b.add(ell((0,.0,z(.15)),(.094,.075,.14)),.07); b.add(ell((0,.008,z(-.005)),(.138,.104,.115)),.06)
+    b.mir(lambda s:ell((s*.056,-.064,z(.335)),(.058,.046,.058)),.05); b.mir(lambda s:cap((s*.035,.006,z(.478)),(s*.178,.004,z(.448)),.038,.043),.05); b.mir(lambda s:cap((s*.022,.020,z(.550)),(s*.130,.014,z(.472)),.026,.029),.040)
+    b.mir(lambda s:ell((s*.082,.028,z(.29)),(.050,.066,.12)),.04); b.mir(lambda s:ell((s*.068,.070,z(-.04)),(.080,.064,.085)),.04); return b.add(cap((0,.014,z(.46)),(0,.002,z(.60)),.041,.040),.03)
+def arm(J,loose):
+    S0,E,W=J['S'],J['E'],J['W']; b=S(); b.add(cap(S0,E,.043+loose,.037+loose)); b.add(ell(S0+A(-.002,0,-.010),(.050+loose,.050+loose,.054+loose)),.03); b.add(cap(E,W,.038+loose,.0265+loose),.025)
+    return b.add(ell(E*.70+W*.30+A(.005,0,.002),(.041+loose,.039+loose,.075+loose),rotm(ry=-46)),.02)
+def skull(J):
+    """Her head: high cheekbones that catch the wind, a narrow jaw, a small firm chin, the bridge of the nose low and straight"""
+    h=J['head'];k=J['hs'];p=lambda x,y,z:(x*k,y*k-.005,h+z*k); r=lambda *v:tuple(q*k for q in v); b=S()
+    b.add(ell(p(0,.014,.137),r(.0775,.099,.096))); b.add(ell(p(0,-.030,.062),r(.0525,.066,.062)),.03*k); b.mir(lambda s:ell(p(s*.0425,-.062,.0800),r(.0235,.0265,.0165)),.022*k)
+    b.mir(lambda s:cap(p(s*.0455,-.004,.047),p(s*.0135,-.077,.0085),.0175*k,.0120*k),.024*k); b.add(ell(p(0,-.0815,.0070),r(.0150,.0170,.0130)),.018*k)
+    b.add(cap(p(-.028,-.0835,.1265),p(.028,-.0835,.1265),.0115*k),.022*k); b.mir(lambda s:ell(p(s*.0335,-.1085,.1035),r(.0235,.0150,.0120)),.016*k,'cut'); b.mir(lambda s:ell(p(s*.0325,-.0765,.1030),r(.0225,.0185,.0140)),.004*k)
+    b.add(cap(p(0,-.0895,.1090),p(0,-.1035,.0765),.0070*k,.0088*k),.014*k); b.add(ell(p(0,-.1065,.0712),r(.0092,.0098,.0080)),.008*k); b.mir(lambda s:ell(p(s*.0100,-.0990,.0672),r(.0078,.0095,.0066)),.006*k)
+    b.add(ell(p(0,-.0870,.0405),r(.0225,.0125,.0062)),.009*k); b.add(ell(p(0,-.0862,.0302),r(.0185,.0135,.0072)),.007*k); b.cut(cap(p(-.020,-.1005,.0354),p(.020,-.1005,.0354),.0011*k),.002)
+    b.mir(lambda s:ell(p(s*.0785,.016,.0880),r(.0068,.0160,.0255),rotm(rx=12)),.006*k); b.mir(lambda s:ell(p(s*.0870,.013,.0900),r(.0050,.0095,.0165),rotm(rx=12)),.003*k,'cut'); b.add(cap((0,.016,h-.09),(0,.004,h+.04*k),.0405,.041),.02); return b
+
 def suren():
+    from finer import Portrait,comb,comb_paint,plait,wisps,piping,wrap,lift,drapeline,grip_part
     c=Char('suren'); c.step=1; skeleton(c,leg=1.045,sw=.205,hip=.098,arm=1.03,torso=1.0,head=.965); J=c.J; z=J['z']      # every frame goes into the game: four metres of wood show each corner
-    M=1.0; h=J['head']; k=J['hs']
-    skin='#b97f5a'; ln='#7a4630'
-    f=Face('suren_face',skin); f.blush('#a8442f',.42); f.B(0,.066,.05,.02,'#a8543a',.22)      # wind and sun across the cheekbones and the nose
-    f.eyes('#2c211c',tilt=.0035,h=.0072,lash=9,w=.0205,lid='#5a3324'); f.brows('#17110f',15,.0005,.1262,.0028); f.nose_mouth('#8d4a3c',w=.0178,shade='#8a4c34')
-    for g in(1,-1):
-        for a,b_ in((.1125,.1175),(.1035,.1045),(.0955,.0925)): f.L([(g*.057,.1015),(g*.064,(a+.1015)/2),(g*.070,b_)],3,ln,.75)
-        f.L([(g*.0215,.064),(g*.031,.052),(g*.0335,.041)],4,ln,.7); f.L([(g*.020,.0895),(g*.033,.0865),(g*.045,.0905)],3,ln,.6)
-        f.L([(g*.050,.078),(g*.057,.060),(g*.048,.036)],5,ln,.35)
-    f.L([(-.0042,.121),(-.0036,.131)],4,ln,.75); f.L([(.0045,.121),(.0040,.129)],3,ln,.55); f.L([(-.026,.150),(0,.1525),(.026,.150)],3,ln,.35)
-    add_head(c,f.save(),jaw=1.05,fem=1,nose=.98,brow=1.0)
-    deel,dk,vest,wh='#5b4c42','#2b2322','#352d2e','#ece4d4'
-    c.mat('skin',hexc(skin)); c.mat('hair',hexc('#191213')); c.mat('trim',hexc(wh)); c.mat('band',hexc(wh)); c.mat('belt',hexc('#6a4129')); c.mat('iron',hexc('#5c626c'),gloss=.62); c.mat('silver',hexc('#dfe6ec'),gloss=.95)
-    c.mat('leather',hexc('#5a3622')); c.mat('dark',hexc(dk))
-    # hair pulled straight back, a white band of mourning over the brow, one thick braid bound with white horsehair
-    hairline(c,J,.010,front=.172,back=-.03,side=.118,extra=lambda b:b.add(ell((0,.098*k,h+.125*k),(.050,.040,.055)),.02).cut(cap((0,-.085*k,h+.226*k),(0,.02,h+.250*k),.0045),.006))
-    c.part('band',loft([((0,.007,h+.148*k),.0945*k,.1125*k,(0,-.10,1)),((0,.007,h+.163*k),.0962*k,.1142*k,(0,-.10,1)),((0,.007,h+.178*k),.0930*k,.1115*k,(0,-.10,1))],36,lip=.004),'band',['head'])
-    c.part('bkn',sculpt(S().add(ell((0,.128*k,h+.150*k),(.022,.017,.018))),(-.05,.08,h+.10),(.05,.18,h+.20),.005),'band',['head'],tris=200)
-    for i,(x,l) in enumerate(((.022,.27),(-.020,.22))):
-        P=curve([(x*.5,.128,h+.150*k),(x*1.2,.158,h+.09),(x*1.9,.168,h+.145-l*.62),(x*2.3,.162,h+.145-l)],3); b=dyn(c,f'sr{i}','head',P); c.part('btl',ribbon(curve(P,8),lambda t:.026+.008*t,.005),'band',b,p=4)
-    P=curve([(0,.110,h+.105),(0,.163,h-.01),(0,.186,h-.16),(0,.180,h-.33),(0,.172,h-.50)],5); b=dyn(c,'braid','head',P); Q=curve(P,20); B=S()
-    for i,q in enumerate(Q[:-1]): B.add(ell(q+A((-1)**i*.012,0,0),(.037-.0009*i,.033-.0009*i,.026)),.008)
-    c.part('braid',sculpt(B,(-.075,.04,h-.55),(.075,.26,h+.15),.0065),'hair',b,tris=2400,smooth=1,p=4)
-    for i in(4,8,12,16):      # the white binding, wound three times at each place
-        for j in(-.011,0,.011): q=Q[i]+(Q[i+1]-Q[i])*(.5+j*14); d=Q[i+1]-Q[i]; r=.0385-.0009*i; c.part('bw',loft([(q-d*.10,r,r*.92),(q+d*.10,r,r*.92)],14),'trim',b,p=4)
-    e=Q[-1]; c.part('tasb',loft([(e+A(0,0,.018),.028,.026),(e-A(0,0,.014),.028,.026)],14),'trim',[b[-1]]); c.part('tas',tube([e,e-A(0,.002,.05),e-A(0,-.004,.15)],lambda t:.021+.010*math.sin(t*2.6)-.012*t,10),'trim',[b[-1]])
-    # deel: dark undyed wool, the flap crossing to her right side, one white border
-    T=s_torso(J,M,fem=1,chestw=1.04); T.add(ell((0,-.036,z(.33)),(.128,.092,.17)),.06); D=T.grow(.015); D.keep(plane((0,0,1),z(.54)),.004); D.keep(plane((0,0,-1),-z(.03)),.004)
+    M=1.0; h=J['head']; k=J['hs']; HK=1.015       # HK: how large her head is; the bone keeps its length
+    # ---- the face: about forty, and most of those years outside
+    skin='#bf8661'; ln='#8a5238'; JH={**J,'hs':HK}
+    f=Portrait('suren_face',skin); f.B(0,.150,.055,.026,'#d09a74',.40); f.B(0,.014,.030,.016,'#a86c4b',.30)
+    f.both(lambda g:(f.t([(g*.0660,.0660),(g*.0540,.0560),(g*.0440,.0430)],(2,9,1),'#a4694a',.20),f.B(g*.0560,.0500,.0170,.0260,'#8d5439',.30),f.B(g*.0680,.0700,.0140,.0600,'#8d5439',.45),f.B(g*.0440,.0905,.0170,.0060,'#dba681',.55),f.B(g*.0660,.1300,.0150,.0300,'#8d5439',.35)))
+    f.wind(); f.eye(); f.brow(); f.nose(); f.lips()
+    f.both(lambda g:(f.t([(g*.0215,.0615),(g*.0285,.0540),(g*.0315,.0450)],(.2,1.1,.1),ln,.62),f.hatch([[(g*.0585,.1035),(g*.0640,.1065)],[(g*.0590,.1000),(g*.0655,.0995)],[(g*.0580,.0965),(g*.0630,.0930)]],ln,.60),f.t([(g*.0520,.0640),(g*.0500,.0520),(g*.0420,.0420)],(.1,.8,.1),ln,.30)))
+    f.t([(-.022,.1475),(0,.1490),(.022,.1475)],(.1,.8,.1),ln,.38)
+    hd='#1a1214'; f.P([(-.12,.24),(.12,.24),(.12,.128),(.0790,.128),(.0735,.131),(.0665,.148),(.0500,.1595),(.0250,.1640),(0,.1650),(-.0250,.1640),(-.0500,.1595),(-.0665,.148),(-.0735,.131),(-.0790,.128),(-.12,.128)],hd,1,False); rg=np.random.default_rng(6)
+    for i in range(46):       # the hair begins one by one
+        t=-1+2*i/45; x=t*.0725; y=.1650-.0060*abs(t/.69)**2.2 if abs(t)<.69 else .1590-(abs(t)-.69)*.0990; q=.0035+.0045*rg.random(); f.t([(x*1.02,y+.003),(x*(1-.02*rg.random()),y-q*.5),(x*.985-.002*t,y-q)],(1.6,1.0,.1),hd,.9)
+    c.mat('face',tex=f.save()); c.part('head',sculpt(skull(JH),(-.12*HK,-.15*HK,h-.09),(.12*HK,.14*HK,h+.25*HK),.0040),'face',['chest','neck','head'],uv=uv_planar(FX0*HK,FX1*HK,h+FZ0*HK,h+FZ1*HK,ymax=.0),tris=9600,smooth=1,weights=lambda co:{'head':(t:=np.clip((co[:,2]-(h-.03))/.05,0,1)),'neck':1-t})
+    k=HK; q_=lambda x,y,zz:(x*k,y*k-.005,h+zz*k)
+    deel,dk,vest,wh='#5f4d40','#2b2322','#322a2c','#cdc3b3'
+    c.mat('skin',hexc(skin)); c.mat('trim',hexc(wh)); c.mat('belt',hexc('#6a4129')); c.mat('iron',hexc('#5c626c'),gloss=.62); c.mat('silver',hexc('#c3cad2'),gloss=.8); c.mat('leather',hexc('#5a3622')); c.mat('dark',hexc(dk))
+    # ---- hair combed back under a white band of mourning and tied low; two braids, one down her back and one over the left shoulder, bound with white horsehair
+    ht=comb_paint('suren_hair',grey=(.60,.605,.613,.40,.392)); c.mat('combed',tex=ht); c.mat('plait',tex=ht,gloss=.6); c.mat('wisp',tex=ht,outline=0)
+    H=S().add(ell(q_(0,.013,.139),(.0835*k,.1030*k,.1020*k))).add(ell(q_(0,.055,.128),(.0760*k,.0760*k,.0860*k)),.035).add(cap(q_(0,.088,.090),q_(0,.110,.038),.046*k,.030*k),.035)
+    H.cut(lambda p:np.maximum(np.hypot(p[:,0]/(.0700*k),np.maximum(0,p[:,2]-(h+.078*k))/(.0865*k))*.076-.076,p[:,1]+.012),.008)                    # the face
+    low=lambda y:np.interp(y,(-.075,-.040,-.012,.020,.040,.058,.080,.14),(.150,.136,.117,.094,.070,.028,.008,.000))                                         # from the temples over the ears to the nape
+    H.cut(lambda p:(p[:,2]-h-low((p[:,1]+.005)/k)*k)*.72,.006); Hc,huv=comb(H,q_(0,-.112,.160),q_(0,.118,.030))
+    c.part('hair',sculpt(Hc,(-.15*k,-.17*k,h-.06),(.15*k,.21*k,h+.29*k),.0046),'combed',['head'],uv=huv,tris=6200)
+    p=Paint('suren_band',1024,128,wh)
+    for i in range(34): x=rg.random(); y=.12+.76*rg.random(); p.line(p.smooth([(x,y),(x+.05,y+.10*(rg.random()-.5)),(x+.10+.10*rg.random(),y+.20*(rg.random()-.5))]),1.5+3*rg.random(),('#8f8678','#a79d8d','#e4dccd')[i%3],.55)
+    c.mat('band',tex=p.save()); c.part('band',wrap(H,(0,.010,h+.1560*k),.20,((-.0130,-.004),(-.0128,.0030),(-.0010,.0040),(.0000,.0058),(.0122,.0052),(.0126,-.004))),'band',['head'])
+    kz=h+.1560*k-.026; c.part('bkn',sculpt(S().add(ell((-.013,.143*k,kz+.002),(.015,.010,.0125),rotm(ry=20))).add(ell((.014,.143*k,kz-.001),(.015,.010,.0125),rotm(ry=-24)),.002).add(ell((0,.147*k,kz),(.008,.010,.012)),.002),(-.05,.09,kz-.05),(.05,.20,kz+.05),.0042),'band',['head'],tris=360)
+    for i,(x,l) in enumerate(((.024,.27),(-.022,.22))):
+        P=curve([(x*.5,.138,kz),(x*1.3,.166,kz-.05),(x*2.0,.176,kz-l*.62),(x*2.4,.170,kz-l)],3); b=dyn(c,f'sr{i}','head',P); c.part('btl',ribbon(curve(P,8),lambda t:.026+.008*t,.005),'band',b,p=4)
+    def bind(Q,i,r,n,b,nm='bw',**kw):      # horsehair wound n times round a braid
+        d=Q[i+1]-Q[i-1]; d/=np.linalg.norm(d)
+        for j in range(n): q=Q[i]+d*(j-(n-1)/2)*.0074; c.part(nm,loft([(q-d*.0036,r,r*.94),(q,r+.0022,r*.94+.0022),(q+d*.0036,r,r*.94)],12,lip=.003),'trim',b,p=4,**kw)
+    def brush(e,d,r,b,l=.12,**kw): c.part('tas',tube([e,e+d*l*.3,e+d*l],lambda t:r*(.75+.75*math.sin(min(1,t*1.6)*math.pi*.5))*(1-.75*max(0,t-.45)/.55),10),'trim',b,**kw)
+    P=curve([(0,.104,h+.060),(0,.150,h-.030),(0,.176,h-.170),(0,.172,h-.335),(0,.166,h-.500)],5); b=dyn(c,'braid','head',P); R=lambda t:.0315-.010*t
+    V,F,U,Q=plait(P,R,3.6,48,8); c.part('braid',(V,F,U),'plait',b,p=4); bind(Q,3,.0290,4,b); bind(Q,46,.0195,5,[b[-1]]); e=Q[-1]; d=(Q[-1]-Q[-4])/np.linalg.norm(Q[-1]-Q[-4]); brush(e,d,.0165,[b[-1]])
+    # ---- deel: dark undyed wool. The flap goes from the collar over her heart to the right side: one white border, three knots of cord
+    T=body(J); D=T.grow(.0125); D.keep(plane((0,0,1),z(.532)),.006); D.keep(plane((0,0,-1),-z(.045)),.004)
     y0,y1=z(-.05),z(.56); v=lambda t:(z(t)-y0)/(y1-y0); rng=np.random.default_rng(9)
     def weave(p,n,cols):       # flecks of undyed wool
         for _ in range(n): x,y=rng.random(2); p.line([(x,y),(x+.006+.01*rng.random(),y+.004*(rng.random()-.5))],2,cols[int(rng.integers(len(cols)))],.55)
-    p=Paint('suren_deel',2048,1024,deel); weave(p,2600,('#6f5e52','#4a3d36','#7d6b5d')); fl=[(.5,v(.54)),(.475,v(.47)),(.42,v(.40)),(.36,v(.37)),(.29,v(.36))]
-    for w,cc in((74,dk),(48,wh)): p.line(p.smooth(fl),w,cc)
-    p.rect(0,v(.49),1,1,wh); p.rect(0,v(.482),1,.010,dk); c.mat('deel',tex=p.save())
-    c.part('deel',sculpt(D,(-.32,-.23,z(-.02)),(.32,.23,z(.565)),.0078),'deel',['hips','spine','chest','shoulder_L','shoulder_R'],uv=uv_cyl((0,0,y0),(0,0,y1)),tris=4200,smooth=1)
-    c.part('collar',loft([((0,.012,z(.515)),.069,.069),((0,.009,z(.547)),.061,.061),((0,.005,z(.578)),.063,.063)],28),'trim',['chest','neck'])
-    # a sleeveless felt coat over it, stiff at the shoulders, open in front, edged with white
-    Z=T.grow(.034); Z.mir(lambda s:cap((s*.12,.008,z(.485)),(s*.243,.008,z(.478)),.052,.047),.03); Z.keep(plane((0,0,-1),-z(.035)),.005); Z.cut(cap((0,-.01,z(.5)),(0,-.02,z(.72)),.090),.012); Z.keep(plane((0,0,1),z(.548)),.01)
-    Z.mir(lambda s:cap((s*.262,.0,z(.36)),(s*.262,.0,z(.44)),.060,.047),.012,'cut')
-    p=Paint('suren_vest',1024,1024,vest); weave(p,1800,('#4a4042','#262021','#574b4c')); c.mat('vest',tex=p.save()); wd=lambda q:.030+.115*np.maximum(0,q-z(.05))      # the opening: a hand wide at the neck, closed by the belt
-    Z.cut(lambda p:np.maximum(np.abs(p[:,0])-wd(p[:,2]),p[:,1]-.02),.004)
-    c.part('vest',sculpt(Z,(-.36,-.27,z(-.0)),(.36,.27,z(.60)),.0078),'vest',['hips','spine','chest','shoulder_L','shoulder_R'],uv=uv_cyl((0,0,y0),(0,0,y1),urep=2),tris=5600,smooth=1)
-    G=T.grow(.034); G.mir(lambda s:cap((s*.12,.008,z(.485)),(s*.243,.008,z(.478)),.052,.047),.03)
-    for s in(1,-1):
-        E=drape(G,[(s*(wd(z(t))+.006),-.5,z(t)) for t in np.linspace(.05,.525,16)],t=.001); c.part('edge',tube(curve(E,18),.0088,8,flat=.8),'trim',['hips','spine','chest'])
-        Rm=[]
-        for t in np.linspace(0,2*math.pi,25): Rm.append(np.array((s*.232,.004-.081*math.sin(t),z(.415)+.108*math.cos(t))))
-        Rm=drape(G,[r+A(s*.4,0,0) for r in Rm],out=(s,0,0),t=.001); c.part('arm',tube(Rm,.0072,7),'trim',['chest','shoulder_'+('L' if s>0 else 'R')])
-    # sleeves of the deel, white at the wrist
-    a,e,w=J['S'],J['E'],J['W']; s=Paint('suren_sleeve',1024,1024,deel); weave(s,1500,('#6f5e52','#4a3d36','#7d6b5d')); s.rect(0,.885,1,.115,wh); s.rect(0,.872,1,.013,dk); c.mat('sleeve',tex=s.save())
-    pair(c,'sleeve',sculpt(s_arm(J,M*.94,.016).keep(plane(AD,float(w@AD)-.012),.004),(.08,-.13,w[2]-.07),(w[0]+.10,.13,a[2]+.12),.0072),'sleeve',['shoulder_L','upperarm_L','forearm_L'],uv=lambda s:uv_cyl(a*A(s,1,1),w*A(s,1,1)),tris=2600,smooth=1)
-    pair(c,'fist',sculpt(s_fist(J,GK),w-A(.09,.09,.14),w+A(.14,.09,.07),.005),'skin',['hand_L'],tris=1400,smooth=1,cav=True)
+    p=Paint('suren_deel',2048,1024,deel); weave(p,2600,('#6f5e52','#4a3d36','#7d6b5d')); FL=[(.004,.548),(-.012,.505),(-.036,.455),(-.066,.415),(-.104,.390),(-.150,.372)]
+    fl=[(math.atan2(q[0],-q[1])/(2*math.pi)+.5,(q[2]-y0)/(y1-y0)) for q in drape(D,[(x,-.5,z(t)) for x,t in FL],t=0)]; fl+=[(fl[-1][0]-.05,v(.360)),(fl[-1][0]-.07,v(.10))]
+    for w,cc in((62,dk),(44,wh),(5,'#8a7f70')): p.line(p.smooth(fl,40),w,cc)
+    c.mat('deel',tex=p.save()); c.part('deel',sculpt(D,(-.32,-.23,z(-.02)),(.32,.23,z(.565)),.0072),'deel',['hips','spine','chest','shoulder_L','shoulder_R'],uv=uv_cyl((0,0,y0),(0,0,y1)),tris=4600,smooth=1)
+    for q in drape(D,[(x,-.5,z(t)) for x,t in((-.004,.520),(-.034,.458),(-.074,.408))],t=.003): c.part('knot',sculpt(S().add(ell(tuple(q+A(0,-.002,0)),(.0068,.0060,.0068))),q-.012,q+.012,.0024),'silver',['chest'],tris=120)
+    p=Paint('suren_collar',1024,128,wh); p.rect(0,.86,1,.14,dk); p.rect(0,.60,1,.05,'#8a7f70',.8); p.line([(.505,0),(.492,1)],9,dk)
+    c.mat('collar',tex=p.save()); c.part('collar',loft([((0,.012,z(.508)),.0660,.0670,(0,-.10,1)),((0,.010,z(.530)),.0590,.0600,(0,-.14,1)),((0,.005,z(.562)),.0570,.0580,(0,-.18,1))],32,lip=.006),'collar',['chest','neck'])
+    # ---- a sleeveless felt coat over it, cut in at the shoulders, open to the belt so that the deel can be seen, and an edge of white cord
+    O=T.grow(.0265); wd=lambda q:np.interp(q,[z(t) for t in(.05,.12,.20,.28,.36,.44,.52)],(.020,.027,.044,.064,.078,.083,.080)); front=lambda p:np.maximum((np.abs(p[:,0])-wd(p[:,2]))*.9,p[:,1]-.0); neck=cap((0,-.012,z(.505)),(0,-.02,z(.72)),.080)
+    mouth=lambda p:np.minimum(front(p),neck(p)); hole=lambda p:np.minimum(*[cap((s*.262,.002,z(.375)),(s*.262,.002,z(.60)),.092,.092)(p) for s in(1,-1)])
+    Z=S(); Z.ops=list(O.ops); Z.keep(plane((0,0,-1),-z(.052)),.005); Z.cut(mouth,.003); Z.cut(hole,.003)
+    p=Paint('suren_vest',1024,1024,vest); weave(p,1800,('#4a4042','#262021','#574b4c')); c.mat('vest',tex=p.save())
+    c.part('vest',sculpt(Z,(-.30,-.24,z(.0)),(.30,.24,z(.60)),.0070),'vest',['hips','spine','chest','shoulder_L','shoulder_R'],uv=uv_cyl((0,0,y0),(0,0,y1),urep=2),tris=5200,smooth=1)
+    low_=lambda f:(lambda p:np.maximum(f(p),(z(.065)-p[:,2])))
+    c.part('edge',sculpt(low_(piping(O,mouth,.0036,.0085)),(-.13,-.21,z(.05)),(.13,.13,z(.60)),.0036),'trim',['hips','spine','chest'],tris=2000,smooth=1)
+    for s in(1,-1): c.part('arme',sculpt(piping(O,hole,.0036,.0068),(min(s*.12,s*.25),-.16,z(.20)),(max(s*.12,s*.25),.16,z(.60)),.0036),'trim',['chest','shoulder_'+('L' if s>0 else 'R')],tris=760,smooth=1)
+    # the braid that lies over the left shoulder: it rests on the coat, so the chest carries it, and only its beginning turns with her head
+    top=[(.030,.100,h+.050),(.066,.082,h+.004),(.098,.048,z(.548))]; P=drapeline(Z,top+[tuple(q) for q in lift(Z,[(.112,-.004,z(.535)),(.108,-.070,z(.500)),(.100,-.115,z(.420)),(.092,-.140,z(.330)),(.080,-.115,z(.235)),(.072,-.110,z(.150))],.019)],.019,3)
+    V,F,U,Q=plait(P,lambda t:.0265-.0075*t,4.2,54,8); ws=lambda co:(lambda a,b_:{'head':a,'neck':b_,'chest':1-a-b_})((t:=np.clip((co[:,2]-(h-.035))/.075,0,1)),(1-t)*np.clip((co[:,2]-z(.535))/.05,0,1)); c.part('braidf',(V,F,U),'plait',[],weights=ws)
+    bind(Q,4,.0250,3,[],weights=ws); bind(Q,52,.0170,5,['chest']); d=(Q[-1]-Q[-4])/np.linalg.norm(Q[-1]-Q[-4]); brush(Q[-1],d,.0145,['chest','spine'],.10)
+    # what the wind has pulled out from under the band
+    L=[]
+    for s in(1,-1): L+=[([(s*x*k,(y-.005),h+zz*k) for x,y,zz in P],w) for P,w in(([(.0655,-.0600,.150),(.0740,-.0600,.128),(.0755,-.0520,.098),(.0705,-.0500,.066),(.0665,-.0560,.034)],.0068),([(.0720,-.0460,.140),(.0790,-.0430,.116),(.0775,-.0340,.086),(.0715,-.0330,.058)],.0058),([(.0560,-.0780,.161),(.0655,-.0800,.146),(.0725,-.0700,.124),(.0745,-.0640,.108)],.0036))]
+    L+=[([(x*k,y,h+zz*k) for x,y,zz in P],.0040) for P in([(-.052,.050,.060),(-.062,.052,.030),(-.060,.044,.002),(-.068,.034,-.022)],[(.040,.060,.050),(.056,.056,.018),(.052,.046,-.010)])]
+    for s in(1,-1): q=np.array(q_(s*.0790,.010,.0610)); c.part('ear',sculpt(S().add(ell(tuple(q),(.0042,.0055,.0058))).add(ell(tuple(q-A(0,0,.0115)),(.0036,.0046,.0068)),.002),q-A(.012,.012,.026),q+A(.012,.012,.014),.0022),'silver',['head'],tris=130)
+    c.part('wisp',wisps(L),'wisp',['head'],ao=False)
+    # ---- sleeves of the deel, white at the wrist
+    a,e,w=J['S'],J['E'],J['W']; s=Paint('suren_sleeve',1024,1024,deel); weave(s,1500,('#6f5e52','#4a3d36','#7d6b5d')); s.rect(0,.905,1,.095,wh); s.rect(0,.892,1,.013,dk); c.mat('sleeve',tex=s.save())
+    pair(c,'sleeve',sculpt(arm(J,.013).keep(plane(AD,float(w@AD)-.012),.004),(.08,-.13,w[2]-.07),(w[0]+.10,.13,a[2]+.12),.0068),'sleeve',['shoulder_L','upperarm_L','forearm_L'],uv=lambda s:uv_cyl(a*A(s,1,1),w*A(s,1,1)),tris=2800,smooth=1)
+    grip_part(c,J,'skin',tris=2700,k=1.0,at=.058*GK,r=.0285,slim=.96)
     # right forearm: worn leather. Left forearm: a rope of black and white horsehair, wound nine times
-    mR=A(-1,1,1); er,wr=e*mR,w*mR; c.part('guard',loft([(er*.62+wr*.38,.062,.062),(er*.4+wr*.6,.058,.058),(er*.14+wr*.86,.049,.049)],24),'leather',['forearm_R'])
-    for t in(.46,.66,.82): q=er*(1-t)+wr*t; r=.0635-.017*t; c.part('gst',loft([(q-AD*mR*.005,r,r),(q+AD*mR*.005,r,r)],20),'dark',['forearm_R'])
-    p=Paint('suren_twist',512,64,'#f0ebe0')
+    mR=A(-1,1,1); er,wr=e*mR,w*mR; c.part('guard',loft([(er*.63+wr*.37,.0615,.0600),(er*.4+wr*.6,.0555,.0550),(er*.14+wr*.86,.0450,.0450)],24),'leather',['forearm_R'])
+    for t in(.46,.66,.82): q=er*(1-t)+wr*t; r=np.interp(t,(.37,.6,.86),(.0615,.0555,.0450))+.0010; c.part('gst',loft([(q-AD*mR*.005,r,r),(q+AD*mR*.005,r,r)],20),'dark',['forearm_R'])
+    p=Paint('suren_twist',512,64,'#d6cdbd')
     for i in range(-2,66): p.poly([(i/64,0),((i+.5)/64,0),((i+2.0)/64,1),((i+1.5)/64,1)],'#17120f')
     c.mat('twist',tex=p.save()); sd,fr_,d=frame(w-e); P=[]
-    for t in np.linspace(0,1,150): an=t*9*2*math.pi; q=e*(1-(.30+.52*t))+w*(.30+.52*t); r=.0645-.0125*t+.004*math.sin(t*17); P.append(q+(sd*math.sin(an)+fr_*math.cos(an))*r)
+    for t in np.linspace(0,1,150): an=t*9*2*math.pi; q=e*(1-(.30+.52*t))+w*(.30+.52*t); r=.0590-.0130*t+.0032*math.sin(t*17); P.append(q+(sd*math.sin(an)+fr_*math.cos(an))*r)
     def swap(g): V,F,U=g; return V,F,np.stack([U[:,1]*7,U[:,0]],1)
-    c.part('rope',swap(tube(P,.0092,7)),'twist',['forearm_L'])
+    c.part('rope',swap(tube(P,.0085,7)),'twist',['forearm_L'])
     e0=P[-1]; P=[e0,e0+A(-.02,-.02,-.05),e0+A(-.03,-.02,-.12),e0+A(-.03,-.015,-.20)]; b=dyn(c,'sr2','forearm_L',P); V,F,U=tube(curve(P,10),lambda t:.0085+.004*(t>.86),7); c.part('ropet',(V,F,np.stack([U[:,1]*1.1,U[:,0]],1)),'twist',b,p=4)
-    # belt, and the one old silver awl
-    sash(c,z(.045),z(.105),.166,.151,'belt',knot=False)
-    c.part('bk',sculpt(S().add(box((.0,-.165,z(.075)),(.026,.010,.026),.008)),(-.05,-.20,z(.01)),(.05,-.13,z(.14)),.004),'iron',['hips'],tris=200)
-    q=A(-.100,-.142,z(.075)); c.part('awl',tube([q+A(0,-.012,.035),q+A(-.004,-.020,-.03),q+A(-.012,-.026,-.145)],lambda t:.0085*(1-t)**.6+.0012,9),'silver',['hips']); c.part('awlh',sculpt(S().add(ell(tuple(q+A(0,-.012,.045)),(.016,.015,.020))).add(ell(tuple(q+A(0,-.012,.020)),(.012,.011,.006)),.003),q-A(.04,.05,.02),q+A(.04,.03,.08),.0038),'silver',['hips'],tris=260)
+    # ---- belt, and the one old silver awl
+    Y=lambda t:-float(drape(Z,[(.06,-.5,z(t))],t=0)[0][1]); xs=np.linspace(.05,.25,201); bx=float(xs[O(np.stack([xs,xs*0,xs*0+z(.078)],1).astype(np.float32))<0].max())+.003; by=Y(.078)/math.sqrt(1-(.06/bx)**2)+.003; print('belt',bx,by)
+    sash(c,z(.046),z(.110),bx,by,'belt',knot=False); fy=-by-.0145
+    c.part('bk',sculpt(S().add(box((.0,fy,z(.078)),(.026,.010,.027),.008)).cut(box((0,fy-.012,z(.078)),(.015,.008,.016),.004),.002),(-.05,fy-.03,z(.01)),(.05,fy+.04,z(.14)),.004),'iron',['hips'],tris=300)
+    q=A(-.082,fy+.030,z(.078)); c.part('awl',tube([q+A(0,-.012,.035),q+A(-.004,-.020,-.03),q+A(-.012,-.026,-.145)],lambda t:.0085*(1-t)**.6+.0012,9),'silver',['hips']); c.part('awlh',sculpt(S().add(ell(tuple(q+A(0,-.012,.048)),(.0125,.0120,.0165))).add(ell(tuple(q+A(0,-.012,.024)),(.0115,.0105,.006)),.003),q-A(.04,.05,.02),q+A(.04,.03,.08),.0036),'silver',['hips'],tris=260)
     c.part('awll',loft([(q+A(-.001,-.014,.004),.0145,.0125),(q+A(-.002,-.016,-.012),.0145,.0125)],12),'leather',['hips'])
     # a small pouch on the left of the belt: a comb for horsehair is in it
-    q=A(.112,-.128,z(.012)); o_=rotm(rz=38); c.mat('pouch',hexc('#7a4c2e')); shade.KIND['pouch']='leather'
-    c.part('pouch',sculpt(S().add(box(tuple(q),(.036,.020,.040),.016,o_)).add(box(tuple(q+A(.004,-.006,.020)),(.039,.021,.017),.008,o_),.002),q-A(.07,.06,.07),q+A(.07,.06,.07),.0042),'pouch',['hips'],tris=420)
-    c.part('pst',sculpt(S().add(ell(tuple(q+A(.017,-.023,.004)),(.0075,.0075,.0075))),q-A(.02,.06,.03),q+A(.06,.03,.03),.003),'silver',['hips'],tris=80)
+    q=A(.100,-.112,z(.010)); o_=rotm(rz=38); c.mat('pouch',hexc('#7a4c2e')); shade.KIND['pouch']='leather'
+    c.part('pouch',sculpt(S().add(box(tuple(q),(.034,.020,.038),.016,o_)).add(box(tuple(q+A(.004,-.006,.020)),(.037,.021,.017),.008,o_),.002),q-A(.07,.06,.07),q+A(.07,.06,.07),.0042),'pouch',['hips'],tris=420)
+    c.part('pst',sculpt(S().add(ell(tuple(q+A(.017,-.023,.004)),(.0070,.0070,.0070))),q-A(.02,.06,.03),q+A(.06,.03,.03),.003),'silver',['hips'],tris=80)
     # the skirt of the deel to the shin, and four panels of the felt coat over it
     p=Paint('suren_skirt',2048,1024,deel); weave(p,3200,('#6f5e52','#4a3d36','#7d6b5d')); p.rect(0,.93,1,.07,wh); p.rect(0,.919,1,.011,dk)
     for q_,cc in((40,dk),(24,wh)): p.line([(.30,0),(.305,.45),(.31,.92)],q_,cc)
-    c.mat('skirt',tex=p.save()); wv=lambda t,v:.05*v*math.sin(t*8+.6)+.018*v*math.sin(t*3); R_=[(.075,.142,.124),(-.03,.186,.164),(-.18,.216,.200),(-.40,.242,.234),(-.58,.262,.258),(-.72,.280,.276)]
+    c.mat('skirt',tex=p.save()); wv=lambda t,v:.05*v*math.sin(t*8+.6)+.018*v*math.sin(t*3); R_=[(.075,bx-.016,by-.016),(-.03,.158,.140),(-.18,.200,.185),(-.40,.234,.226),(-.58,.258,.254),(-.72,.278,.274)]
     c.part('skirt',loft([((0,.004,z(q)),x,y) for q,x,y in R_],64,wave=wv),'skirt',[],weights=wide(J,z(.0),z(-.26),.95,.85))
     p=Paint('suren_panel',2048,512,vest); weave(p,2000,('#4a4042','#262021','#574b4c')); GAP=(0.,.25,.5,.75,1.)
     p.rect(0,.90,1,.10,wh)
     for g in GAP: p.rect(g-.030 if g else 0,0,.060,1,wh)
-    c.mat('panel',tex=p.save()); V,F,U=loft([((0,.004,z(.07)),.152,.136),((0,.004,z(-.03)),.200,.178),((0,.006,z(-.16)),.231,.214),((0,.008,z(-.36)),.262,.250)],96)
+    c.mat('panel',tex=p.save()); V,F,U=loft([((0,.004,z(.07)),bx-.006,by-.006),((0,.004,z(-.03)),.172,.154),((0,.006,z(-.16)),.214,.198),((0,.008,z(-.36)),.254,.242)],96)
     keep=[q for q in F if min(abs(np.mean([U[i][0] for i in q])-g) for g in GAP)>.018+.02*np.mean([U[i][1] for i in q])]; c.part('panel',(V,keep,U),'panel',[],weights=wide(J,z(.0),z(-.26),.95,.85))
-    c.mat('trouser',hexc('#3a302d')); pair(c,'leg',sculpt(s_leg(J,.98,.012).keep(plane((0,0,1),J['knee']-.055),.01),(-.0,-.15,.1),(.26,.15,J['hipj']+.05),.0085),'trouser',['hips','thigh_L','shin_L'],tris=1600,smooth=1,p=6)
+    c.mat('trouser',hexc('#3a302d')); pair(c,'leg',sculpt(s_leg(J,.98,.012).keep(plane((0,0,1),J['knee']-.055),.01),(-.0,-.15,.1),(.26,.15,J['hipj']+.05),.0085),'trouser',['hips','thigh_L','shin_L'],tris=1200,smooth=1,p=6)
     p=Paint('suren_boot',1024,1024,'#4e3020'); p.rect(0,.90,1,.1,wh); p.rect(0,.885,1,.015,'#241510'); p.rect(0,0,1,.16,'#341f16')
     for i in range(46): x,y=rng.random(2); p.line([(x,y*.85),(x+.02*rng.random(),y*.85+.03*rng.random())],3,'#6b452f' if i%2 else '#392217',.6)
     boots(c,p.save(),top=.43,k=1.0,m=1.02)
@@ -119,7 +157,7 @@ def laps(c,weave,deel,dk,vest,wh):
     on=lambda co:{'hips':np.ones(len(co))}
     # -- crossed legs: ground at z=.808+.052y, knees at (.285,-.418) and (-.394,-.352)
     q=AWAY; gr=lambda y:.812+.052*y; e=lambda x,y,z,*r:ell((x,y+q,z),r); kp=lambda a,b,ra,rb:cap((a[0],a[1]+q,a[2]),(b[0],b[1]+q,b[2]),ra,rb)
-    L=S().add(e(0,.012,.955,.150,.138,.150)).add(e(-.03,-.20,.86,.27,.23,.075),.07)
+    L=S().add(e(0,.010,.955,.130,.118,.150)).add(e(-.03,-.20,.86,.27,.23,.075),.07)
     L.add(kp((.09,-.02,.965),(.292,-.412,.925),.082,.070),.05).add(kp((-.09,-.02,.965),(-.392,-.350,.945),.082,.072),.05)
     L.add(kp((.285,-.42,.905),(-.05,-.50,.865),.066,.062),.05).add(kp((-.385,-.36,.920),(-.02,-.49,.870),.068,.062),.05).add(e(-.05,-.20,gr(-.2)+.004,.452,.405,.028),.05)
     wav=lambda t:1+.040*math.sin(t*5+1.9)+.022*math.sin(t*9)
@@ -137,7 +175,7 @@ def laps(c,weave,deel,dk,vest,wh):
     q2=2*AWAY; ss=lambda t:(lambda u:u*u*(3-2*u))(np.clip(t,0,1)); gd=lambda y:.449-.069*y
     hem=lambda x,y:gd(y)+.215*ss((-.06-y)/.30)*ss((x+.26)/.34)+.012*np.sin(np.arctan2(x,-y)*7)      # it hangs off the raised knee and lies on the ground behind her
     e=lambda x,y,z,*r:ell((x,y+q2,z),r); kp=lambda a,b,ra,rb:cap((a[0],a[1]+q2,a[2]),(b[0],b[1]+q2,b[2]),ra,rb)
-    K=S().add(e(0,.004,1.02,.150,.136,.115)).add(kp((.075,-.02,.975),(.216,-.425,.975),.098,.078),.05).add(kp((-.06,.0,.95),(-.325,.02,.66),.118,.095),.06).add(kp((0,.05,.93),(-.06,.25,.56),.135,.15),.06)
+    K=S().add(e(0,.004,1.02,.130,.116,.115)).add(kp((.075,-.02,.975),(.216,-.425,.975),.098,.078),.05).add(kp((-.06,.0,.95),(-.325,.02,.66),.118,.095),.06).add(kp((0,.05,.93),(-.06,.25,.56),.135,.15),.06)
     path=curve([(.262,-.400),(.215,-.478),(.13,-.44),(-.02,-.315),(-.20,-.175),(-.365,-.055),(-.425,.06),(-.36,.22),(-.20,.37),(.0,.40),(.13,.29),(.20,.10),(.262,-.14),(.285,-.32),(.262,-.400)],56)
     top=curve([(.95,0),(.965,0),(.90,0),(.80,0),(.72,0),(.66,0),(.63,0),(.62,0),(.60,0),(.60,0),(.68,0),(.80,0),(.90,0),(.95,0),(.95,0)],56)
     for i,(P,h_) in enumerate(zip(path[:-1],top)): x,y=float(P[0]),float(P[1]); r=.030 if i%3 else .046; K.add(kp((x*.93,y*.93,float(h_[0])),(x,y,float(hem(x,y))-.03),r*.9,r),.045)

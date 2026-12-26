@@ -23,8 +23,25 @@ const KIND = {
     none: 7,
     coat: 8,
     people: 9,
+    combed: 10,
+    visage: 1,
   },
-  FOLD = { cloth: 1.55, skin: 1, metal: 0.55, plate: 0.9, hair: 1, fur: 1, leather: 0.9, horn: 1, wood: 1, hide: 1.15, rope: 1, coat: 1 };
+  FOLD = {
+    cloth: 1.55,
+    skin: 1,
+    metal: 0.55,
+    plate: 0.9,
+    hair: 1,
+    fur: 1,
+    leather: 0.9,
+    horn: 1,
+    wood: 1,
+    hide: 1.15,
+    rope: 1,
+    coat: 1,
+    combed: 1,
+    visage: 1,
+  };
 // Smear: vertices on the trailing side of a fast move are pulled back to where the body was a moment ago, like a drawn smear frame.
 const SMEAR_V = `
       #if defined(USE_SMEAR) && defined(USE_SKINNING)
@@ -149,6 +166,13 @@ export function toonMaterial(src, local, smear) {
           else if (vColor.g < .625) { float band = N.y * .8 + N.z * .35; outgoingLight += (base * 1.2 + vec3(.06, .055, .08)) * smoothstep(.62, .70, band) * smoothstep(.90, .80, band) * smoothstep(-.1, .3, nl); }
           else if (vColor.g < .875) outgoingLight += base * smoothstep(.35, .9, fr) * .40;
           else outgoingLight += (base * .6 + .4) * (smoothstep(.86, .90, nh) * .35 + smoothstep(.95, .97, nh) * .6);
+        #elif KIND == 10 // combed hair (blender/finer.py): one band of light, whose edges are as long as the strands that are painted there; along a plait it runs down each strand
+          float sL = dot(base, vec3(.33)), st = smoothstep(.004, .030, sL) - .5; vec3 Nh = normalize(mix(G, N, .35)); float key = .35;
+          #if NUM_DIR_LIGHTS > 0
+            key = .12 + .88 * min(1., dot(directionalLights[0].color, vec3(.33)) * .42);
+          #endif
+          float bandH = Nh.y * .80 + Nh.z * .42 + st * .085, h1 = smoothstep(.735, .755, bandH) * smoothstep(.862, .845, bandH), h2 = smoothstep(.925, .94, dot(Nh, normalize(vec3(.30, .32, .9))) + st * .05);
+          outgoingLight = outgoingLight * 1.1 + (base * 2.4 + vec3(.115, .100, .108)) * mix(h1, h2 * .75, step(.3, gloss)) * key * smoothstep(-.35, .15, nl);
         #elif KIND == 6 // the Mangas: cracked hide, cold wet light on every ridge
           outgoingLight += vec3(.42, .34, .62) * (smoothstep(.86, .92, nh) * .20 + smoothstep(.955, .97, nh) * .30) + vec3(.55, .14, .04) * smoothstep(.05, -.25, nl) * .10;
         #endif

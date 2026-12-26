@@ -5,12 +5,13 @@ import {
   BoxGeometry,
   BufferAttribute,
   BufferGeometry,
+  CanvasTexture,
   CylinderGeometry,
-  DoubleSide,
   Group,
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
+  SRGBColorSpace,
   SphereGeometry,
   TorusGeometry,
   Vector3,
@@ -250,6 +251,22 @@ const box = (w, h, d, c, o = {}) => {
   m.castShadow = !o.flat;
   return m;
 };
+/** a lock of white horsehair from edge to edge: ink, and a few strands between */
+let LOCK;
+const lock = () => {
+  if (LOCK) return LOCK;
+  const c = document.createElement('canvas');
+  c.width = 32;
+  c.height = 4;
+  const x = c.getContext('2d');
+  ['#241a1c', '#a79c8c', '#efe7d8', '#fffaf0', '#cfc5b4', '#fff8ea', '#b8ad9c', '#241a1c'].forEach((q, i) => {
+    x.fillStyle = q;
+    x.fillRect(i * 4, 0, 4, 4);
+  });
+  LOCK = new CanvasTexture(c);
+  LOCK.colorSpace = SRGBColorSpace;
+  return LOCK;
+};
 /** loose white hairs, held at one end: root(i, v) puts v where hair i is held. f.w is the wind in them: 0 hangs, 1 streams along f.dir */
 const flow = (s, n, root, o = {}) => {
   const N = 12,
@@ -264,17 +281,30 @@ const flow = (s, n, root, o = {}) => {
   for (let i = 0; i < n; i++)
     for (let j = 0; j < N - 1; j++) {
       const k = (i * N + j) * 2;
-      I.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
+      I.push(k, k + 1, k + 2, k + 1, k + 3, k + 2, k, k + 2, k + 1, k + 1, k + 2, k + 3);
     }
   g.setAttribute('position', new BufferAttribute(P, 3));
   g.setIndex(I);
-  const m = new Mesh(g, new MeshBasicMaterial({ color: WHITE, side: DoubleSide })),
+  // Every ribbon is a lock with an inked edge. It takes the light as hair does, round about its own length. Both sides are drawn with the same normal
+  g.setAttribute('normal', new BufferAttribute(new Float32Array(n * N * 6), 3));
+  g.setAttribute(
+    'uv',
+    new BufferAttribute(
+      new Float32Array(n * N * 4).map((_, k) => (k % 2 ? (((k >> 2) % N) + 0.5) / N : (k >> 1) % 2)),
+      2,
+    ),
+  );
+  const Q = g.attributes.normal,
+    m = new Mesh(g, new MeshLambertMaterial({ color: '#e6ddcc', map: lock() })),
+    sun = new Vector3(),
     f = { m, w: 0, dir: [1, 0.25, 0], len: 0.5, wide: 0.0045, n, ...o };
   m.frustumCulled = false;
   s.g.add(m);
   s.tick.push((q) => {
     const t = q.life,
-      w = f.w;
+      w = f.w,
+      key = q.view.stage.key;
+    sun.copy(key.position).sub(key.target.position).normalize();
     for (let i = 0; i < n; i++) {
       root(i, r, q);
       const L = i < f.n ? f.len * (0.8 + 0.2 * Math.sin(i * 2.4)) : 0;
@@ -296,6 +326,9 @@ const flow = (s, n, root, o = {}) => {
           .normalize()
           .multiplyScalar(f.wide * (1 - u * 0.75));
         const k = (i * N + j) * 6;
+        c.normalize();
+        a.copy(sun).addScaledVector(c, -sun.dot(c)).normalize();
+        for (let h = 0; h < 6; h++) Q.array[k + h] = a.getComponent(h % 3);
         P[k] = b.x + d.x;
         P[k + 1] = b.y + d.y;
         P[k + 2] = b.z + d.z;
@@ -305,7 +338,7 @@ const flow = (s, n, root, o = {}) => {
         a.copy(b);
       }
     }
-    g.attributes.position.needsUpdate = true;
+    g.attributes.position.needsUpdate = Q.needsUpdate = true;
   });
   return f;
 };

@@ -1,0 +1,158 @@
+"""Finer hands, hair and faces, for whoever is seen from close by. Süren has them (suren.py); any other fighter can take them the same way.
+  grip()      a hand with four fingers and a thumb that closes round a pole
+  comb(), plait(), wisps()   hair: combed to one place, plaited out of three real strands, and what the wind has pulled loose. Material kind `combed`
+              (shade.py, js/toon.js): the strands are painted, the light on them is one clean band. comb_paint() paints them
+  Portrait    a painted face like Face in chars.py, with brush strokes that swell and taper
+  piping()    an edge sewn on wherever two shapes meet;  wrap() a band of cloth round anything;  lift() lays a line on a body"""
+from chars import *
+import shade
+shade.KIND.update(combed='combed',plait='combed',wisp='combed')
+
+# ------------------------------------------------------------------ shapes
+def piping(a,b,ra=.005,rb=.008):
+    """cloth sewn on where the surface a meets the surface b: ra thick, rb wide"""
+    return lambda p:(np.hypot(a(p)/ra,b(p)/rb)-1)*min(ra,rb)
+def lift(f,pts,r,n=40):
+    """push points out of f until they are r away from it"""
+    P=np.array(pts,np.float32); e=.002
+    for _ in range(n):
+        d=f(P); g=np.stack([f(P+np.float32(q))-f(P-np.float32(q)) for q in np.eye(3)*e],1); g/=np.linalg.norm(g,axis=1)[:,None]+1e-9; P=P+g*np.maximum(r-d,0)[:,None]*.7
+    return P
+def drapeline(f,pts,r,hold,n=28,it=30):
+    """a rope that lies on f: a curve through pts without kinks, nowhere nearer than r. The first `hold` points stay where they are"""
+    P=np.array(curve(pts,n),float)
+    for _ in range(it): Q=P.copy(); Q[1:-1]=.5*P[1:-1]+.25*(P[:-2]+P[2:]); Q[:hold]=P[:hold]; Q[hold:]=lift(f,Q[hold:],r,6); P=Q
+    return [tuple(q) for q in P]
+def wrap(f,c,tilt,prof,seg=56,rmax=.2):
+    """a band round f: c the middle, tilt how much the front is higher than the back, prof (height, away from f) for each edge of its section"""
+    V=[];UV=[];F=[]; m=seg+1; n=len(prof); hs=[q[0] for q in prof]; h0,h1=min(hs),max(hs)
+    for h,t in prof:
+        a=np.linspace(0,2*math.pi,m); D=np.stack([np.sin(a),-np.cos(a),np.cos(a)*tilt],1); D/=np.linalg.norm(D[:,:2],axis=1)[:,None]; P=np.array(c)+D*rmax+np.array((0,0,h)); r=np.full(m,rmax)
+        for _ in range(60): r=r-np.maximum(f((np.array(c)+D*r[:,None]+np.array((0,0,h))).astype(np.float32))*.8,0)
+        V+=list(np.array(c)+D*(r+t)[:,None]+np.array((0,0,h))); UV+=[(k/seg,(h-h0)/(h1-h0)) for k in range(m)]
+    for j in range(n):
+        for k in range(seg): a,b=j*m+k,((j+1)%n)*m+k; F.append((a,a+1,b+1,b))
+    V=np.array(V); q=F[seg//4]; nn=np.cross(V[q[1]]-V[q[0]],V[q[2]]-V[q[0]]); o=V[list(q)].mean(0)-np.array(c)
+    if nn@o<0: F=[tuple(reversed(x)) for x in F]
+    return V,F,np.array(UV)
+
+# ------------------------------------------------------------------ a hand round a pole
+def grip(J,k=1,at=.0609,r=.0285,slim=1.):
+    """The hand of the left arm, closed round a pole of radius r that runs along y, `at` metres past the wrist. Inside it is filled a little less than
+    the pole is thick, so that without a pole it is a closed fist"""
+    W=J['W']; o=np.array((.694,0,.72)); y=np.array((0,1.,0)); c=W+AD*at; q=lambda a,b,h:c+(AD*a+y*b+o*h)*k; b=S(); s=slim*k; g=r-.0285
+    b.add(cap(W-AD*.03,W+AD*.012,.0275*s,.027*s))
+    b.add(cap(W+AD*.008-y*.004,q(-.034,-.022,-.012),.020*s,.0165*s),.014).add(cap(W+AD*.008+y*.006,q(-.031,.020,-.010),.019*s,.0155*s),.014)
+    b.add(cap(c-y*.030*k,c+y*.030*k,r*.90),.004)
+    F=((-.0305,.98,.0112),(-.0102,1.04,.0115),(.0100,1.0,.0110),(.0290,.90,.0098))
+    K=[q(.012*l,yy,(.0372 if i<3 else .0345)+g) for i,(yy,l,_) in enumerate(F)]
+    for i,(yy,l,rr) in enumerate(F): b.add(cap(W+AD*.004+o*.005+y*yy*.45,K[i]-o*.0015,.0135*s,.0112*s),.011)      # the back of the hand
+    for i,(yy,l,rr) in enumerate(F):
+        rr*=slim; P,D_,T=q((.0445+g)*l,yy*1.02,.012),q((.0375+g)*l,yy*1.0,-(.0275+g)),q(.006+(l-1)*.1,yy*.95,-(.0425+g))
+        b.add(ell(K[i]+o*.001,(rr*1.10*k,)*3),.004).add(cap(K[i],P,rr*1.02*k,rr*.96*k),.0022).add(ell(P,(rr*1.05*k,)*3),.002).add(cap(P,D_,rr*.96*k,rr*.90*k),.0012).add(cap(D_,T,rr*.90*k,rr*.78*k),.0012)
+    b.add(cap(q(-.040,-.026,-.004),q(-.031,-.047,-.022),.0150*s,.0128*s),.009).add(cap(q(-.031,-.047,-.022),q(-.004,-.050,-(.0475+g)),.0122*s,.0112*s),.003).add(cap(q(-.004,-.050,-(.0475+g)),q(.024,-.040,-(.0500+g)),.0110*s,.0085*s),.002)
+    return b
+def grip_part(c,J,mat,tris=2600,name='fist',vox=.0032,**k):
+    W=J['W']; pair(c,name,sculpt(grip(J,**k),W-A(.07,.085,.12),W+A(.13,.075,.075),vox),mat,['hand_L'],tris=tris,smooth=1,cav=True)
+
+# ------------------------------------------------------------------ hair
+def comb_paint(name,dark='#0d090b',base='#1d1517',mid='#33272a',light='#574549',n=150,seed=4,grey=()):
+    """strands along v, side by side in u. It can be laid end to end in both directions. grey: places in u where a few white hairs grow"""
+    p=Paint(name,1024,1024,base); g=np.random.default_rng(seed)
+    def strand(x,w,col,a,am=.006,y0=0,y1=1):
+        f,q=g.random()*6.28,int(g.integers(1,3)); Y=np.linspace(y0,y1,26); s=am*(.4+g.random())
+        for d in(-1,0,1):
+            if -.05<x+d<1.05: p.line([(x+d+s*math.sin(2*math.pi*t*q+f),t) for t in Y],w,col,a)
+    for i in range(n): strand((i+g.random())/n,3+9*g.random(),(dark,mid,base,mid,dark)[int(g.integers(5))],.55+.4*g.random())
+    for i in range(n//3): strand((i+g.random())/(n//3),1.5+3*g.random(),light,.75,.005)
+    for i in range(n//4): strand((i+g.random())/(n//4),2+3*g.random(),'#050304',.9,.004)
+    for x in grey: strand(x,2.2,'#8f8784',.85,.003)
+    return p.save()
+def comb(shape,front,nape,clumps=(13,23,37,61),amp=.0016,seed=2):
+    """shape, combed from the point `front` to the point `nape`: ridges that run from one to the other. Returns the sculpt and its uv"""
+    a,b=np.array(front,float),np.array(nape,float); d=(b-a)/np.linalg.norm(b-a); L=np.linalg.norm(b-a); sd=np.cross(d,(0,0,1.)); sd/=np.linalg.norm(sd); up=np.cross(sd,d); f=np.random.default_rng(seed).random(len(clumps))*6.28
+    def ang(p): q=p-a; return np.arctan2(q@sd,q@up),np.hypot(q@sd,q@up),(q@d)/L
+    def g(p):
+        t,r,_=ang(p); h=sum(np.sin(t*n+f[i])/(1+.35*i) for i,n in enumerate(clumps)); return shape(p)+np.float32(amp)*(np.abs(h)-.9)*np.clip((r-.02)/.05,0,1)
+    def uv(V,N): t,_,v=ang(V); return np.stack([t/(2*math.pi)+.5,np.clip(v,0,1)*.9+.05],1),1
+    return g,uv
+def plait(path,r,turns,n=44,seg=8,k=.62):
+    """three strands over and under each other along path. r(t) is half the width. Three tubes, with the hair running along each"""
+    Q=[np.array(q,float) for q in curve(path,n)]; R=r if callable(r) else lambda t:r; V=[];F=[];U=[]
+    for s in range(3):
+        P=[]
+        for i,q in enumerate(Q):
+            d=Q[min(i+1,n)]-Q[max(i-1,0)]; sd,fr,_=frame(d); t=i/n; a=2*math.pi*(t*turns+s/3); P.append(q+sd*math.sin(a)*R(t)*.52+fr*math.sin(2*a)*R(t)*.30)
+        v,f,u=tube(P,lambda t:R(t)*k,seg,flat=.86); o=sum(map(len,V)); V.append(v); F+=[tuple(x+o for x in q) for q in f]; U.append(np.stack([.02+s*.31+u[:,0]*.22,u[:,1]],1))
+    return np.concatenate(V),F,np.concatenate(U),Q
+def wisps(L,w=.0042,n=11):
+    """loose strands: every one a flat blade that ends in a point. L: lists of points, or (points, width)"""
+    V=[];F=[];U=[]; o=0
+    for j,q in enumerate(L):
+        pts,ww=q if isinstance(q,tuple) else (q,w); P=curve(pts,n); c=sum(P)/len(P); side=np.cross(P[-1]-P[0],c*np.array((1,1,0))); v,f,u=ribbon(P,lambda t:ww*(min(1,.45+t*3)*(1-t)**.7+.02),.0012,side=side/np.linalg.norm(side)); V.append(v); F+=[tuple(x+o for x in a) for a in f]; U.append(np.stack([.13*j+u[:,0]*.03,u[:,1]*.6],1)); o+=len(v)
+    return np.concatenate(V),F,np.concatenate(U)
+
+# ------------------------------------------------------------------ a face
+class Portrait(Face):
+    """Face, painted half as large again and with strokes that have a beginning and an end: t(points, widths in millimetres, colour)"""
+    BIG=1.5
+    def __init__(s,name,skin,expr=None):
+        Paint.__init__(s,name,int(820*s.BIG),int(1024*s.BIG),skin); s.name,s.skin,s.expr=name,skin,expr; s.log=[]; s.deep=0
+        for f in('eye','brow','nose','lips','wind','B','L','P','t','hatch'): setattr(s,f,s._rec(f,getattr(s,f)))
+    def stroke(s,w): super().stroke(w*s.BIG)
+    def save(s):
+        if not s.expr:
+            for e in s.EXPR:
+                q=type(s)(s.name+'_'+e,s.skin,e)
+                for f,a,k in s.log: getattr(q,f)(*a,**k)
+                q.save()
+        return Paint.save(s)
+    def both(s,fn):
+        for g in(1,-1): fn(g)
+    def t(s,pts,w,col,a=1,n=26):
+        P=np.array([q[:2] for q in curve([(x,z,0) for x,z in pts],n)]); d=np.gradient(P,axis=0); d/=np.linalg.norm(d,axis=1)[:,None]+1e-9; N=np.stack([-d[:,1],d[:,0]],1); W=np.interp(np.linspace(0,1,n+1),np.linspace(0,1,len(w)),w)[:,None]*.0005
+        s.poly([s.T(*q) for q in np.concatenate([P+N*W,(P-N*W)[::-1]])],col,a)
+    def clip(s,o,fn):
+        s.c.save(); q=[s.T(*p) for p in o]; pp=s.smooth(q+[q[0]],48); s.c.move_to(*pp[0]); [s.c.line_to(*r) for r in pp[1:]]; s.c.clip(); fn(); s.c.restore()
+    def eye(s,c=.0335,w=.0205,z=.1025,iris='#3a2114',ring='#7d4a27',lid='#6b3b28',lash='#150c0b',up=.0022,white='#e6dad0'):
+        """long, the upper lid flat and heavy, the outer corner a little higher. The lid cuts the iris: that is what makes a look sharp"""
+        e=s.expr
+        for g in(1,-1):
+            X=lambda t:g*(c+t*w); shut=e in('blink','pain'); o=.0016 if e=='shout' else 0
+            s.B(X(-.1),z+.0055,.030,.0125,lid,.40); s.B(X(-1.05),z+.003,.010,.012,lid,.30)
+            if shut:
+                y=-.0030 if e=='blink' else .0; s.B(X(0),z+.001,.026,.011,s.skin,.75)
+                s.t([(X(-1),z-.0014),(X(-.4),z-.0018+y),(X(.35),z-.0010+y),(X(1.02),z+up+.0006),(X(1.24),z+up+.0022)],(.5,1.6,2.4,2.6,.2),lash); s.t([(X(-.85),z+.0050),(X(0),z+.0072),(X(1.0),z+.0062+up)],(.2,.8,.2),lid,.9)
+                if e=='pain': [s.t([(X(1.05),z+a),(X(1.55),z+b)],(.8,.1),lid,.8) for a,b in((.0035,.0075),(.0005,.0008),(-.002,-.0055))]; s.t([(X(-.8),z-.0055),(X(.1),z-.0075),(X(.9),z-.0040)],(.2,1,.2),lid,.8)
+                continue
+            top=[(X(-1.02),z-.0024),(X(-.60),z+.0026+o),(X(-.05),z+.0047+o),(X(.52),z+.0045+up+o),(X(1),z+.0010+up)]; bot=[(X(.55),z-.0036),(X(-.05),z-.0056-o*.4),(X(-.62),z-.0046)]; out=top+bot
+            def inside():
+                s.P([(X(-1.2),z-.02),(X(1.2),z-.02),(X(1.2),z+.02),(X(-1.2),z+.02)],white,1,False); s.B(X(-1.0),z-.002,.0042,.0030,'#b8705c',.8); ix=X(.02)
+                s.B(ix,z+.0002,.0086,.0092,'#140b09',1,False); s.B(ix,z+.0002,.0077,.0083,iris,1,False); s.B(ix,z-.0034,.0062,.0052,ring,.95); s.B(ix,z+.0002,.0037,.0041,'#070304',1,False)
+                s.t([(p[0],p[1]-.0011) for p in top],(3.4,4.4,4.6,4.0,3),'#2a1420',.42); s.B(ix+.0026,z+.0032,.0017,.0019,'#fffaf0',1,False); s.B(ix-.0028,z-.0028,.0009,.0010,'#e9d7c0',.7,False)
+            s.P(out,white); s.clip(out,inside)
+            s.t(top[:1]+top[1:]+[(X(1.20),z+.0030+up)],(.7,1.9,2.5,3.1,2.8,.2),lash); s.t([(X(1.02),z+.0004+up),(X(.55),z-.0040),(X(-.1),z-.0060-o*.4)],(1.3,.7,.1),'#3a1d16',.85)
+            s.t([(X(-1.0),z+.0018),(X(-.55),z+.0072+o),(X(.05),z+.0096+o),(X(.62),z+.0090+up+o),(X(1.16),z+.0052+up)],(.2,.8,1.0,.9,.1),lid,.95)      # the fold of the lid
+            s.t([(X(-.85),z-.0098),(X(-.1),z-.0118),(X(.62),z-.0090)],(.1,.7,.1),lid,.42)
+    def brow(s,col='#1b1210',z=.1262,w=5.2,arch=.0046,stern=.0026):
+        e=s.expr; k=.0040 if e in('shout','pain') else 0; b=.0016 if e=='talk' else 0
+        for g in(1,-1):
+            P=[(g*(.0122-k*.35),z-.0030-stern-k+b),(g*.0240,z+.0012-stern*.3-k*.4+b),(g*.0410,z+arch+b),(g*.0545,z+arch*.55+b),(g*.0640,z-.0012+b)]; s.t(P,(w*.62,w*1.05,w,w*.62,.15),col)
+            for i in range(7): x=.0122+i*.0026; y=z-.0036-stern-k*(1-i/9)+b+i*.00085; s.t([(g*x,y),(g*(x+.0018),y+.0048)],(.2,.9,.1),col,.8)
+            if k or stern: s.t([(g*(.0048-k*.2),z-.0085),(g*.0040,z-.001),(g*.0052,z+.0045)],(.1,.7+k*110,.1),'#7a4630',.45+k*90)
+    def nose(s,shade='#8f5238',z=.0655):
+        for g in(1,-1): s.B(g*.0072,z-.0032,.0044,.0024,'#3a1912',.95); s.t([(g*.0165,z+.0068),(g*.0182,z+.0006),(g*.0148,z-.0040)],(.1,.9,.2),shade,.75); s.B(g*.0145,z+.021,.0052,.022,shade,.26)
+        s.B(0,z-.0055,.010,.0042,shade,.45)
+    def lips(s,up='#8a473c',low='#a3604f',line='#451a16',w=.0205,z=.0352,shine='#cf9078',set_=-.0004):
+        """set_: how the corners of the mouth lie: below nought they are firm, above it she is about to smile"""
+        if s.expr in('talk','shout','pain'): s.mouth(up,line,w); s.B(0,z-.0165,.012,.003,'#8f5238',.35); return
+        s.P([(-w,z+set_),(-w*.52,z+.0036),(-.0040,z+.0062),(0,z+.0050),(.0040,z+.0062),(w*.52,z+.0036),(w,z+set_),(0,z-.0004)],up,.96)
+        s.P([(-w*.93,z+set_),(0,z+.0002),(w*.93,z+set_),(w*.55,z-.0062),(0,z-.0084),(-w*.55,z-.0062)],low,.94); s.B(.001,z-.0042,.0078,.0018,shine,.55)
+        s.t([(-w*1.08,z+set_*1.6),(-w*.55,z+.0008),(0,z-.0004),(w*.55,z+.0008),(w*1.08,z+set_*1.6)],(1.6,1.0,1.25,1.0,1.6),line); s.both(lambda g:s.B(g*w*1.10,z+set_-.0004,.0032,.0030,'#7a3a2c',.55)); s.B(0,z-.0128,.0125,.0032,'#8f5238',.50)
+    def wind(s,col='#ab4530',a=.36,n=26,spot='#8a4c33',seed=5):
+        """what sun and wind leave: colour on the cheekbones and across the nose, and small spots"""
+        r=np.random.default_rng(seed)
+        for g in(1,-1): s.B(g*.0485,.0800,.0250,.0150,col,a); s.B(g*.0600,.0870,.0160,.0120,col,a*.6)
+        s.B(0,.0830,.0150,.0110,col,a*.55); s.B(0,.0705,.0090,.0060,col,a*.55)
+        for _ in range(n): g=1 if r.random()<.5 else -1; x,z=g*(.024+.036*r.random()),.071+.017*r.random(); q=.0005+.0006*r.random(); s.B(x,z,q,q,spot,.38,False)
+    def hatch(s,pts,col,a=1): [s.t(q,(1.1,.8,.1),col,a) for q in pts]
