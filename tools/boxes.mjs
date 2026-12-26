@@ -36,7 +36,7 @@ const HELD = {
   };
 /** Which limb strikes. Without an entry it is the arm (…p) or the leg (…k) that reaches furthest, with what it holds.
  *  head, body: all of it. Names: aL aR (arms), lL lR (legs), head, neck, torso, pole,
- *  point (the pole beyond the hands) */
+ *  butt (the pole behind her hands) */
 const WITH = {
   khuder: { s2: ['head', 'torso', 'uL', 'uR'], sup1: ['aL', 'aR'], sup3: ['aL', 'aR'] },
   nomin: { s2: ['lL', 'lR'], sup3: ['lR'] },
@@ -58,7 +58,7 @@ const WITH = {
     sup1: ['head', 'neck', 'torso', 'aR', 'aL'],
     sup3: ['head', 'neck', 'torso'],
   },
-  suren: { jk: ['lL', 'lR'], sup1: ['lL', 'lR'], sup3: ['pole'], s2: ['point'] },
+  suren: { lk: ['butt'], clk: ['butt'], jk: ['butt'], sup1: ['lL', 'lR'], sup3: ['pole'], s2: ['pole'] }, // she kicks with the other end of the pole
   erkhem: { jp: ['aR', 'torso'], s2: ['aL', 'torso'], s3: ['lR'], sup1: ['aL', 'torso', 'head'], sup: ['aL', 'aR'], sup3: ['aL', 'aR'] },
   zairan: { s3: ['aL'], sup3: ['aL'] },
   mangas: { s3: ['aR', 'aL'], sup3: ['aR', 'aL'] },
@@ -266,11 +266,11 @@ function chain(list) {
 }
 /** the pieces of a striking limb: [boxes that hit, boxes that can be hit] */
 function limb(P, name, id) {
-  if (name === 'point') {
-    // the pole from a step in front of her hands to the iron: it goes past whoever stands inside it
-    const [hit, flesh] = limb(P, 'pole', id);
-    return [hit.sort((p, q) => p[1] - q[1]).slice(2), flesh];
-  }
+  if (name === 'butt')
+    return [
+      [P.pole0, P.pole1],
+      [P.aL, P.aR],
+    ]; // from the iron shoe to her right hand
   const s = name.at(-1),
     held = Object.keys(P).filter((k) => (name === 'pole' ? /^pole\d/ : name[0] === 'a' ? new RegExp(`^w${s}\\d`) : /^$/).test(k)),
     flesh =
@@ -349,12 +349,13 @@ export async function measure(id) {
         wide = m.sup && !m.multi ? SUPER : mv[0] === 'j' ? AIR : REACH;
       for (let f = s; f < s + a; f++) {
         // where it is now, and half a frame ago; an uppercut comes up from below, through whoever stands there
-        const pole = who[0][0] === 'p',
+        const pole = /^(pole|butt)$/.test(who[0]),
+          tip = who[0] === 'butt' ? 0 : TIP,
           put = (q, _, all) => [
             pole ? Math.max(q[0], BACK) : q[0],
             // only the point of a pole is shortened, or there would be holes in it
             pole
-              ? Math.max(BACK, q[1] + (all.every((o) => o[1] <= q[1]) ? TIP : 0))
+              ? Math.max(BACK, q[1] + (all.every((o) => o[1] <= q[1]) ? tip : 0))
               : q[1] + wide[0] + (RISES(id, mv) ? 0 : LONGER[id] || 0),
             q[2] - wide[2],
             q[3] + wide[1],
@@ -378,7 +379,7 @@ export async function measure(id) {
       ]);
     }
     // the body, over the whole move
-    const legs = who.filter((w) => (id === 'salkhi' ? /^[al][LR]$/.test(w) : w[0] !== 'p')), // her head, neck and barrel are always part of the body
+    const legs = who.filter((w) => (id === 'salkhi' ? /^[al][LR]$/.test(w) : !/^(pole|butt)$/.test(w))), // her head, neck and barrel are always part of the body
       full = [];
     for (let f = 1; f < n; f++) {
       const b = body(P(mv, f), id, f >= s - 2 && f < s + a + 8 ? legs : []);

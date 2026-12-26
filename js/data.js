@@ -792,25 +792,25 @@ export const CHARS = {
       'Сүрэн ишийг байранд нь босгоод, эмээгийнхээ заасан ёсоор хялгасыг нэг нэгээр нь уяв. Салхи ирэхэд тэр гараа тугнаас авлаа.',
     ],
     fd: {
-      lp: [6, 3, 22],
-      clp: [6, 3, 22],
+      lp: [7, 3, 25],
+      clp: [7, 3, 25],
       lk: [8, 3, 23],
-      clk: [7, 3, 21],
+      clk: [9, 3, 24],
       hp: [13, 4, 39],
-      hk: [17, 4, 44],
+      hk: [18, 4, 46],
       chp: [9, 5, 40],
-      chk: [13, 4, 42],
+      chk: [16, 4, 45],
       jp: [8, 9, 32],
       jk: [9, 11, 33],
       s2: [19, 4, 55],
     }, // startup, active, total frames
-    // the banner is 3.85 m long, as long as the eight others: she needs time to move it, and the thrust passes over whoever stands inside it
+    // the banner is 3.85 m long, as long as the eight others: she needs time to move it, and kicks with the end that has no iron
     moves: {
-      lp: { dmg: 33, hs: 20, kb: 0.055 },
-      clp: { dmg: 31, hs: 20, kb: 0.05 },
+      lp: { dmg: 31, hs: 20, bs: 13, kb: 0.055 },
+      clp: { dmg: 28, hs: 20, bs: 13, kb: 0.05 },
       lk: { dmg: 46, kb: 0.06, hs: 22 },
       hp: { dmg: 74, hs: 29, kb: 0.1 },
-      hk: { dmg: 84, hs: 34 },
+      hk: { dmg: 84, hs: 36 },
       chp: { dmg: 68 },
       chk: { dmg: 64 },
       s1: {
@@ -839,8 +839,8 @@ export const CHARS = {
       s2: {
         name: ['The Thrust That Stops', 'Тас зогсоох хатгалт'],
         d: [
-          'One step, and all of the pole. It passes over whoever stands too close.',
-          'Нэг алхаад ишээ бүтнээр нь хатгана. Хэт ойр байвал онохгүй.',
+          'One step, and all of the pole. For whoever stands too close she steps back instead and takes it shorter.',
+          'Нэг алхаад ишээ бүтнээр нь хатгана. Хэт ойр хүнд бол ухарч, ишээ богиносгож барина.',
         ],
         dmg: 106,
         adv: [16, 19, 0.06],
@@ -885,7 +885,7 @@ export const CHARS = {
         d: ['The rope, the sweep, the silence, and the ninth banner', 'Дээс, хадалт, нам гүм, тэгээд ес дэх туг'],
         cine: 1,
         dmg: 60,
-        adv: [8, 11, 0.06],
+        adv: [9, 13, 0.06],
         bs: 24,
         kb: 0.1,
         stop: 13,
