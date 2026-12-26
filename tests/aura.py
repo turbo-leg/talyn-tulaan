@@ -36,7 +36,7 @@ def rules(p):
     b,pg=begin(p,640,360); E=pg.evaluate
     E("()=>{const r=TT.view.r;r.render=()=>{};TT.view.fade=0;Object.assign(TT.G,{mode:'cpu',p:['suren','tselmeg'],stage:'naadam',time:'',S:null})}")
     left='''()=>{const V=TT.view,s=V.stage;return JSON.stringify([V.scene.children.length,V.aura.mine.length,s.still,s.lull.value.y,+!!s.crowd?.bow,s.u.mt.every(m=>m.visible),+(document.querySelector('.nmB')?.style.opacity||0)])}'''
-    E("()=>{TT.title()}"); base=E(left)
+    E("()=>{localStorage.setItem('tt.hero','suren');TT.title()}"); base=E(left) # the home page shows whoever fought last
     shots="()=>TT.cut.shots.map(s=>[s.aura||'',s.dur||0])"
     E("()=>TT.opening(TT.fight)"); s=E(shots); a=[q for q in s if q[0]]
     ok('each of them has a picture, right before the fight',[q[0] for q in a]==['suren','tselmeg'] and s[-1][0]=='' and s[-2][0]=='tselmeg' and s[-3][0]=='suren',s)
@@ -48,14 +48,14 @@ def rules(p):
     E("()=>{for(let i=0;i<70;i++)TT.tick()}"); ok('the round has begun',E("TT.F.phase")=='fight')
     E("()=>TT.fight()"); ok('a rematch begins at once, as it always did',E("[TT.G.screen,TT.F.opt.intro??110,TT.view.came].join()")=='hud,110,false',E("[TT.G.screen,TT.F.opt.intro??110,TT.view.came].join()"))
     E("()=>{TT.title()}"); E("()=>TT.opening(TT.fight)"); a=[q[1] for q in E(shots) if q[0]]; ok('the second time it is short',len(a)==2 and all(q<1.4 for q in a),a)
-    E("()=>{TT.cut.done=null;TT.endCut();TT.title()}"); ok('nothing stays behind',E(left)==base,(base,E(left)))
+    E("()=>{TT.cut.done=null;TT.endCut();localStorage.setItem('tt.hero','suren');TT.title()}"); ok('nothing stays behind',E(left)==base,(base,E(left)))
     # everybody against everybody next to them, everywhere, with everything full, a last super, and then away
     n=0
     for i,a in enumerate(IDS):
         c=IDS[(i+4)%9]; st=['naadam','orkhon','altai','khuvsgul','waste','home'][i%6]
         r=E('''async([a,c,st])=>{const T=TT;Object.assign(T.G,{mode:'cpu',p:[a,c],stage:st,time:''});T.opening(T.fight);let n=0;while(T.cut.busy)await new Promise(r=>setTimeout(r,3));while(T.cut&&n++<3000){T.cut.v=null;T.tickCut(1/30);if(T.cut)T.view.idleActors(1/30)}if(T.G.screen!=='hud')return T.G.screen;
          const q=[];for(const who of [0,1]){if(who)T.fight();const F=T.F;for(let i=0;i<60;i++)T.tick();F.opt.training=1;F.phase='fight';F.clock=1e9;F.p.forEach(p=>{p.meter=300;p.st=9});const inp=[{},{}];for(let i=0;i<200;i++){inp[who]=i>60&&i<64?{y:-1,su:1}:{};F.step(inp);T.view.events(F,()=>{});T.view.sync(F);T.view.camera(1/60);T.view.stage.update(1/60,0);if(T.view.aura.big&&!q.includes(who))q.push(who)}}
-         const k=q.join();T.title();return k}''',[a,c,st]); l=E(left); r=='0,1' and l==base or ok(f'{a} and {c}, {st}',False,(r,l,base)); n+=1
+         const k=q.join();localStorage.setItem('tt.hero','suren');T.title();return k}''',[a,c,st]); l=E(left); r=='0,1' and l==base or ok(f'{a} and {c}, {st}',False,(r,l,base)); n+=1
     ok('nine fights in six places: both last supers seen, and nothing left',not bad or not any(' and ' in q for q in bad),n)
     b.close(); b,pg=begin(p,640,360,reduced_motion='reduce'); E=pg.evaluate; E("()=>{TT.view.r.render=()=>{};Object.assign(TT.G,{mode:'cpu',p:['suren','tselmeg'],stage:'naadam',S:null});TT.opening(TT.fight)}")
     a=[q[1] for q in E(shots) if q[0]]; ok('reduced motion: short from the beginning',len(a)==2 and all(q<1.4 for q in a),a); b.close()
