@@ -1,5 +1,6 @@
 // Keyboard, gamepad and touch, merged into one input object per player.
 // The current mapping lives here too: keyLabel(), padLabel() and promptLabel() say what to print on a button.
+import { Stick, Repeat, norm, okMap } from './stick.js';
 export const DIRS = ['u', 'l', 'd', 'r'],
   ACTS = ['lp', 'hp', 'lk', 'hk', 'sp', 'su', 'wi', 'th', 'dash'];
 const ALL = [...DIRS, ...ACTS],
@@ -29,14 +30,24 @@ export const LAYOUTS = {
   },
 };
 const padOf = (s) => Object.fromEntries(s.split(' ').map((q, i) => [ACTS[i], q.split('/').map(Number)]));
-/** gamepad buttons by standard number: 0 A, 1 B, 2 X, 3 Y, 4 LB, 5 RB, 6 LT, 7 RT, 10 and 11 the sticks */
-export const PADS = { arcade: padOf('2 3 0 1 5 7 10/11 4 6'), face: padOf('2 3 4 5 0 1 7 6 10/11') };
+/** gamepad buttons by standard number: 0 A, 1 B, 2 X, 3 Y, 4 LB, 5 RB, 6 LT, 7 RT, 10 and 11 the sticks. quick is what a new player gets:
+    the wind has a shoulder of its own, and a click of the stick dashes the way it is pushed */
+export const PADS = { quick: padOf('2 3 0 1 5 7 6 4 10/11'), arcade: padOf('2 3 0 1 5 7 10/11 4 6'), face: padOf('2 3 4 5 0 1 7 6 10/11') };
 const PADDIR = { 12: 'u', 13: 'd', 14: 'l', 15: 'r' },
   copy = (v) => JSON.parse(JSON.stringify(v));
 
 /** what is in force now. Change it with bind() and bindPad(), so that nothing is ever left without a key. */
-export const MAP = { solo: copy(LAYOUTS.solo.wasd), two: copy(LAYOUTS.two.laptop), pad: copy(PADS.arcade) };
-const now = { two: false, device: globalThis.matchMedia?.('(pointer:coarse)').matches ? 'touch' : 'key', layout: null };
+export const MAP = { solo: copy(LAYOUTS.solo.wasd), two: copy(LAYOUTS.two.laptop), pad: copy(PADS.quick), raw: {} }; // raw: what the player told us about gamepads that the browser does not know, by their name
+const now = {
+  two: false,
+  device: globalThis.matchMedia?.('(pointer:coarse)').matches ? 'touch' : 'key',
+  layout: null,
+  pad: -1, // the gamepad used last
+  seat: [null, null],
+  key: [0, 0], // when each of two players last used the keyboard, and each gamepad its buttons
+  hand: {},
+  look: { art: 'auto', ok: 'auto' },
+};
 globalThis.navigator?.keyboard
   ?.getLayoutMap?.()
   .then((m) => (now.layout = m))
@@ -59,7 +70,8 @@ export function setMap(v) {
       p &&
       ACTS.every((a) => Array.isArray(p[a]) && p[a].length && p[a].every((n) => Number.isInteger(n) && padFree(n))) &&
       distinct(ACTS.flatMap((a) => p[a]));
-  MAP.pad = copy(ok ? p : PADS.arcade);
+  MAP.pad = copy(ok ? p : PADS.quick);
+  MAP.raw = Object.fromEntries(Object.entries(v?.raw && typeof v.raw === 'object' ? v.raw : {}).filter(([, m]) => okMap(m)));
 }
 /** Start pauses and the cross moves, so neither can be given away */
 export const padFree = (n) => n >= 0 && n < 17 && n !== 9 && !PADDIR[n];
@@ -128,16 +140,49 @@ export function keyLabel(player, action, two = now.two) {
   const m = (two || player ? MAP.two : MAP.solo)[player];
   return action === 'move' ? DIRS.map((d) => codeName(m[d][0])).join(' ') : codeName(m[action]?.[0] || '');
 }
-const XB = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menu', 'L3', 'R3'],
-  PS = ['✕', '○', '□', '△', 'L1', 'R1', 'L2', 'R2', 'Share', 'Options', 'L3', 'R3'];
-const plugged = () => [...(globalThis.navigator?.getGamepads?.() || [])].filter((p) => p?.connected !== false && p);
-export const padName = (n) =>
-  (/054c|sony|dualsense|dualshock|playstation/i.test(plugged()[0]?.id || '') ? PS : XB)[n] || (n === 16 ? 'Home' : 'B' + n);
+const NAMED = {
+  xbox: ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menu', 'L3', 'R3'],
+  ps: ['✕', '○', '□', '△', 'L1', 'R1', 'L2', 'R2', 'Share', 'Options', 'L3', 'R3'],
+  nin: ['B', 'A', 'Y', 'X', 'L', 'R', 'ZL', 'ZR', '−', '+', 'L3', 'R3'],
+  any: [['bottom button', 'доод товч'], ['right button', 'баруун товч'], ['left button', 'зүүн товч'], ['top button', 'дээд товч'], 'L1', 'R1', 'L2', 'R2', 'Select', 'Start', 'L3', 'R3'], // prettier-ignore
+};
+/** every gamepad as the browser gives it. A page inside a frame may be forbidden to ask, and then there is none */
+export function rawPads() {
+  try {
+    return [...(globalThis.navigator?.getGamepads?.() || [])].filter((p) => p && p.connected !== false);
+  } catch {
+    return [];
+  }
+}
+/** every gamepad in the standard order of buttons, also one that only the player could explain (Settings, Gamepad) */
+export const pads = () => rawPads().map((p) => norm(p, Object.hasOwn(MAP.raw, p.id) ? MAP.raw[p.id] : null));
+const plugged = pads;
+export const makeOf = (id = '') =>
+  /054c|sony|dualsense|dualshock|playstation|^wireless controller/i.test(id)
+    ? 'ps'
+    : /057e|nintendo|joy-?con|switch|pro controller/i.test(id)
+      ? 'nin'
+      : /045e|28de|xbox|xinput/i.test(id) || !id
+        ? 'xbox'
+        : 'any';
+/** the gamepad of a player: the one used last, or the one in the seat when two play */
+export const padOfPlayer = (i = 0, all = plugged()) =>
+  all.find((p) => p.index === (now.two ? now.seat[i] : now.pad)) || (now.two ? null : all[0] || null);
+/** whose pictures to print: xbox, ps, nin or any */
+export const brand = (i = 0) => (now.look.art === 'auto' ? makeOf((padOfPlayer(i) || rawPads()[0])?.id) : now.look.art);
+/** what the player set: art 'auto' or a brand; ok, the button that confirms: 'auto', 'low' (the bottom one) or 'right' */
+export const look = (v) => Object.assign(now.look, v);
+/** the button that confirms in menus. On a Nintendo pad that is the right one */
+export const okOf = (p) => (now.look.ok === 'auto' ? (makeOf(p?.id) === 'nin' ? 1 : 0) : now.look.ok === 'right' ? 1 : 0);
+export const padName = (n, i) => {
+  const v = NAMED[brand(i)][n] || (n === 16 ? 'Home' : 'B' + n);
+  return Array.isArray(v) ? v[mn() ? 1 : 0] : v;
+};
 /** the gamepad button for an action */
-export const padLabel = (action) => {
+export const padLabel = (action, i) => {
   if (action === 'move') return mn() ? 'Зүүн савх' : 'Left stick';
   if (DIRS.includes(action)) return { u: '↑', d: '↓', l: '←', r: '→' }[action];
-  return (MAP.pad[action] || []).map(padName).join(' / ');
+  return (MAP.pad[action] || []).map((n) => padName(n, i)).join(' / ');
 };
 const TOUCH = {
   wi: ['WIND', 'САЛХИ'],
@@ -151,9 +196,29 @@ const TOUCH = {
 };
 export const touchLabel = (action) => [].concat(TOUCH[action] || action.toUpperCase()).at(mn() ? -1 : 0);
 /** what to press on the device used last: 'key', 'pad' or 'touch' */
-export const promptLabel = (player, action, two) =>
-  now.device === 'touch' ? touchLabel(action) : now.device === 'pad' ? padLabel(action) : keyLabel(player, action, two);
+export const promptLabel = (player, action, two) => {
+  const d = deviceOf(player, two);
+  return d === 'touch' ? touchLabel(action) : d === 'pad' ? padLabel(action, player) : keyLabel(player, action, two);
+};
 export const device = () => now.device;
+/** when two play, each has a device of their own */
+export const deviceOf = (i, two = now.two) =>
+  !two || !now.two || now.device === 'touch'
+    ? now.device
+    : now.seat[i] !== null && (now.hand[now.seat[i]] || 0) > now.key[i]
+      ? 'pad'
+      : 'key';
+/** f runs whenever the prompts on the screen have become wrong: another device, or a gamepad of another make */
+export const onDevice = (f) => told.push(f);
+const told = [],
+  state = () => [0, 1].map((i) => (deviceOf(i) === 'pad' ? brand(i) : deviceOf(i))).join() + now.device;
+let last = '';
+function changed() {
+  const s = state();
+  if (s === last) return;
+  last = s;
+  for (const f of told) f();
+}
 
 /** One button as the fight sees it. A press shorter than a frame is still reported once, and a new press always comes after a release. */
 class Latch {
@@ -180,11 +245,16 @@ export class Input {
     this.nav = [];
     this.pp = {};
     this.pr = {};
+    this.st = {}; // one Stick and one Repeat for each gamepad
     this.seat = [null, null];
+    last = state();
     this.on = false;
     this.grab = null;
     addEventListener('keydown', (e) => {
       now.device = 'key';
+      const at = performance.now();
+      if (now.two) MAP.two.forEach((m, i) => ALL.some((a) => m[a].includes(e.code)) && (now.key[i] = at));
+      changed();
       if (this.grab) {
         e.preventDefault();
         e.stopImmediatePropagation();
@@ -217,7 +287,8 @@ export class Input {
   }
   set two(v) {
     now.two = !!v;
-    this.seat = [null, null];
+    this.seat = now.seat = [null, null];
+    if (v) this.mine(0);
   }
   /** true while the fight reads the buttons. Buttons that are down at that moment belonged to the menu, so they must be let go first. */
   get active() {
@@ -244,7 +315,11 @@ export class Input {
       const s = this.seat[1] === null ? 1 : this.seat[0] === null ? 0 : -1;
       if (s >= 0) this.seat[s] = p.index;
     }
+    now.seat = this.seat;
     return all.filter((p) => p.index === this.seat[i]);
+  }
+  stick(p) {
+    return (this.st[p.index] ??= { stick: new Stick(), rep: new Repeat() });
   }
   free(id, down) {
     if (!down) this.wait.delete(id);
@@ -262,12 +337,15 @@ export class Input {
     if (i === 0) for (const a of ALL) if (this.latch('t.' + a).read(this.tp[a])) s[a] = 1;
     for (const p of this.mine(i)) {
       const down = (n) => p.buttons[n]?.pressed;
-      for (const a of ACTS) for (const n of MAP.pad[a]) if (this.free(`p${p.index}.${n}`, down(n))) s[a] = 1;
-      for (const n in PADDIR) if (down(n)) s[PADDIR[n]] = 1;
-      if (p.axes[0] < -0.45) s.l = 1;
-      if (p.axes[0] > 0.45) s.r = 1;
-      if (p.axes[1] < -0.55) s.u = 1;
-      if (p.axes[1] > 0.5) s.d = 1;
+      for (const a of ACTS)
+        for (const n of MAP.pad[a]) {
+          const id = `p${p.index}.${n}`;
+          if (this.latch(id).read(this.free(id, down(n)))) s[a] = 1;
+        }
+      const { x, y, dash } = this.stick(p).stick.step(p);
+      if (x) s[x < 0 ? 'l' : 'r'] = 1;
+      if (y) s[y < 0 ? 'd' : 'u'] = 1;
+      if (dash) s.dash = 1;
     }
     return {
       x: (s.r ? 1 : 0) - (s.l ? 1 : 0),
@@ -275,32 +353,52 @@ export class Input {
       ...Object.fromEntries(ACTS.map((a) => [a, s[a]])),
     };
   }
-  pads(cb) {
-    // menu navigation from a gamepad
+  /** Once per picture. cb(what, index of the gamepad, whether it repeats): up down left right (held: again and again), ok, back, start,
+      and tabL, tabR for the upper shoulder buttons */
+  pads(cb, at = performance.now()) {
     for (const p of plugged()) {
       const b = p.buttons.map((q) => !!q.pressed),
         old = this.pr[p.index] || [],
-        fresh = b.findIndex((q, n) => q && !old[n]);
+        fresh = b.findIndex((q, n) => q && !old[n]),
+        { stick, rep } = this.stick(p);
       this.pr[p.index] = b;
-      b.forEach((q, n) => q || this.wait.delete(`p${p.index}.${n}`));
-      if (fresh >= 0) now.device = 'pad';
-      const cur = {
-          up: b[12] || p.axes[1] < -0.6,
-          down: b[13] || p.axes[1] > 0.6,
-          left: b[14] || p.axes[0] < -0.6,
-          right: b[15] || p.axes[0] > 0.6,
-          ok: b[0],
-          back: b[1],
-          start: b[9],
-        },
+      b.forEach((q, n) => {
+        const id = `p${p.index}.${n}`;
+        if (!q) this.wait.delete(id);
+        // on a quick screen there are pictures without a step of the fight in between: a press must not fall through there
+        if (this.on && q !== !!old[n] && !this.wait.has(id)) this.latch(id)[q ? 'press' : 'rel'] = 1;
+      });
+      const [dir, again] = rep.step(stick.aim(p), at),
+        yes = okOf(p),
+        cur = { ok: b[yes], back: b[1 - yes], start: b[9], tabL: b[4], tabR: b[5] },
         was = this.pp[p.index] || {};
+      if (this.on) rep.hush(); // held since the fight: that was not meant for the menu that opens now
+      if (fresh >= 0 || (dir && !again)) this.took(p.index, at);
       this.pp[p.index] = cur;
       if (this.grab) {
-        if (fresh >= 0) this.grab.pad(fresh);
+        if (fresh >= 0) this.grab.pad(fresh, p.index);
         continue;
       }
-      for (const k in cur) if (cur[k] && !was[k]) cb(k, p.index);
+      if (dir) cb(dir, p.index, again);
+      for (const k in cur) if (cur[k] && !was[k]) cb(k, p.index, false);
     }
+  }
+  /** somebody has this gamepad in their hands */
+  took(index, at) {
+    now.device = 'pad';
+    now.pad = index;
+    now.hand[index] = at;
+    if (now.two) this.mine(0); // so that it is known whose it is
+    changed();
+  }
+  /** the gamepad that a player holds now, or null: where a vibration goes. With two players the one in the seat, else the one used last */
+  hand(i) {
+    if (now.two) return (this.mine(i), deviceOf(i) === 'pad') ? padOfPlayer(i) : null;
+    return !i && now.device === 'pad' ? padOfPlayer(0) : null;
+  }
+  /** whether a gamepad was in use: one that falls asleep in a drawer must not stop the fight */
+  used(index) {
+    return now.two ? this.seat.includes(index) || now.seat.includes(index) : now.device === 'pad' && now.pad === index;
   }
   touch(root) {
     const pad = root.querySelector('.stick'),
@@ -329,7 +427,7 @@ export class Input {
         DIRS.forEach((n) => put(n, 0));
         nub.style.transform = '';
       };
-    root.addEventListener('pointerdown', () => (now.device = 'touch'), true);
+    root.addEventListener('pointerdown', () => ((now.device = 'touch'), changed()), true);
     pad.addEventListener('pointerdown', (e) => {
       id = e.pointerId;
       pad.setPointerCapture(id);

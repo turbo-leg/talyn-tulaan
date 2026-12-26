@@ -3,7 +3,9 @@ import { View, BOXC } from './view.js';
 import { Fight } from './sim.js';
 import { AI } from './ai.js';
 import { reachOf } from './body.js';
-import { Input, promptLabel, keyLabel, padLabel, touchLabel, device } from './input.js';
+import { Input, keyLabel, touchLabel, device, onDevice, padOfPlayer } from './input.js';
+import { promptArt as promptLabel, padArt, side } from './padart.js';
+import * as rumble from './rumble.js';
 import * as settings from './settings.js';
 import * as dev from './dev.js';
 import { Sound } from './audio.js';
@@ -26,6 +28,7 @@ import * as room from './labmenu.js';
 import * as arenas from './arena.js';
 import { Select } from './select.js';
 import { Callout } from './callout.js';
+import { Home, ghost } from './home.js';
 const $ = (s) => document.querySelector(s),
   $$ = (s) => [...document.querySelectorAll(s)],
   store = {
@@ -156,6 +159,7 @@ function show(id) {
   if (id !== 'hud' && id !== 'win') lastLine(false);
   if (id !== 'arena') arenas.close(id);
   cine.bars(id === 'cut');
+  home.close();
   if (id !== 'cut') cine.clear();
   dev.line(null);
   if (id !== 'hud') {
@@ -182,6 +186,7 @@ function btns() {
 function hot(b) {
   if (!b) return;
   btns().forEach((x) => x.classList.toggle('hot', x === b));
+  if (G.screen === 'title') home.react(b.dataset.k || b.id);
 }
 function texts() {
   document.documentElement.lang = L ? 'mn' : 'en';
@@ -230,39 +235,41 @@ function prefs(back, open, two) {
 }
 
 // ---------- title
-const MENU = ['story', 'arcade', 'cpu', 'two', 'learn', 'train', 'lore', 'how'];
+const MENU = ['story', 'arcade', 'cpu', 'two', 'learn', 'train', 'lore', 'how'],
+  FEW = 4; // these are for playing now; the others stand under them, smaller
+const home = new Home({
+  view,
+  cine,
+  box: (q) => $(q).getBoundingClientRect(),
+  hero: () => {
+    const id = store.get('hero', HERO); // whoever fought last
+    return ORDER.includes(id) ? id : HERO;
+  },
+});
+/** keep 1: only the words are new (the language); 2: something is about to lie on top, so nothing has to be written */
 function title(keep) {
-  show('title');
-  if (keep !== 1) $$('#corner .hot').forEach((b) => b.classList.remove('hot'));
+  if (keep !== 1) {
+    show('title');
+    $$('#corner .hot').forEach((b) => b.classList.remove('hot'));
+  }
   texts();
-  const fresh = isNew(); // somebody who has never been here: the lessons come first, this one time
+  const fresh = isNew(), // somebody who has never been here: the lessons come first, this one time
+    was = keep === 1 && $('#menu .hot')?.dataset.k,
+    list = fresh ? ['learn', ...MENU.filter((k) => k !== 'learn')] : MENU;
   $('#hello').textContent = fresh ? t('hello') : '';
-  $('#menu').innerHTML = (fresh ? ['learn', ...MENU.filter((k) => k !== 'learn')] : MENU)
-    .map(
-      (k, i) =>
-        `<button data-k="${k}" class="${i === 0 && !$('#corner .hot') ? 'hot' : ''}"><b>${t(k)}</b><small>${T[k + 'D'] ? t(k + 'D') : ''}</small></button>`,
-    )
+  $('#menu').innerHTML = list
+    .map((k, i) => `<button data-k="${k}" class="${i < FEW + fresh ? '' : (i - fresh) % 2 ? 'few r' : 'few'}">${t(k)}</button>`)
     .join('');
   $$('#menu button').forEach((b) => {
     b.onpointerenter = () => hot(b);
     b.onclick = () => pick(b.dataset.k);
   });
+  if (!$('#corner .hot')) $(`#menu [data-k=${was || list[0]}]`).classList.add('hot');
   if (keep === 1) return;
   F = null;
   view.F = null;
-  view.stage.set('orkhon');
-  view.stage.hero(true);
-  view.setActors([{ id: HERO }, { id: 'tomor' }, { id: 'nomin' }, { id: 'khuder' }, { id: 'tselmeg' }]);
-  [
-    // it is her story: she stands in front of them, turned to whoever is looking
-    [1.55, 0.95, { pf: 1, turn: 1.95, show: 'stand' }],
-    [0.2, 0],
-    [2.4, -0.75],
-    [3.15, 0.1],
-    [4.2, -0.3],
-  ].forEach(([x, z, o], i) => Object.assign(view.actors[i], { px: x - 0.3, pz: z, pf: -1, show: 'idle', tt: i * 23, ...o }));
-  view.mode = 'title';
-  view.cut = keep !== 2;
+  home.open({ still: keep === 2 });
+  home.react(list[0]);
   snd.music('title');
 }
 function pick(k) {
@@ -914,6 +921,7 @@ function fight() {
     ...G.coach?.opts,
   });
   tipsStart(!G.coach && !G.demo && G.mode !== 'train' && G.mode !== 'two');
+  if (!G.coach && !G.demo) store.set('hero', G.p[0]); // who stands on the home page
   view.cheerer(G.mode === 'story' && G.S.flags.boy === 'yes');
   if (fallen()) cine.lay('mangas');
   G.best = G.last = [0, 0];
@@ -1114,14 +1122,18 @@ view.say = (k, v, x, late) => snd.play(k, v, X({ x }), late);
 view.onBlow = (e) => {
   impact(e, e.heavy || e.big);
   read(e);
+  shiver(e);
   if (G.screen === 'hud' && !out.k) out.duck(0.34);
 };
 view.duck = (v) => out.duck(v);
 view.onBoy = () => {
   snd.play('bodyfall', 0.5);
 };
+/** what is felt in the hands: each player's own gamepad, never the computer's side */
+const shiver = (e) => rumble.feel(e, (i) => (ai[i] || (i && G.mode !== 'two') ? null : inp.hand(i)));
 function onEvent(e) {
   out.event(e);
+  if (view.brute.owed !== e) shiver(e);
   switch (e.type) {
     case 'wind':
       snd.play('wind', 1, X(e));
@@ -1552,7 +1564,7 @@ function practice() {
   $('#sheet').scrollTop = 0;
 }
 $('#pauseB').onclick = () => pause();
-addEventListener('gamepaddisconnected', () => pause('unplug'));
+addEventListener('gamepaddisconnected', (e) => (!e.gamepad || inp.used(e.gamepad.index)) && pause('unplug'));
 function moves(id, back) {
   const D = '↓',
     key = (a, b) => `<div><span>${a}</span><span class="k"><kbd>${b}</kbd></span></div>`;
@@ -1596,8 +1608,8 @@ function moves(id, back) {
   sheet(
     () => {
       const m = CHARS[id].moves;
-      return `<h2 class="big">${t('how')}</h2><div class="tabs">${ORDER.map((c) => `<button data-c="${c}" class="${c === id ? 'hot' : ''}" aria-label="${CHARS[c].name[0]}"><img src="${faces[c]}" alt=""></button>`).join('')}</div><h3>${tx(CHARS[id].name)}</h3><div class="mv">${key(tx(m.s1.name), `${btn('sp')}</kbd> ${t('or')} <kbd>↓ ↘ → + ${btn('lp')}`)}${key(tx(m.s2.name), `→ + ${btn('sp')}</kbd> ${t('or')} <kbd>→ ↓ ↘ + ${btn('lp')}`)}${key(tx(m.s3.name), `${D} + ${btn('sp')}</kbd> ${t('or')} <kbd>↓ ↙ ← + ${btn('lp')}`)}${m.ag ? key(tx(m.ag.name), `↑ + ${btn('th')}`) : ''}${key(`${tx(m.sup1.name)} (${t('su')}, ${t('lv')} 1)`, btn('su'))}${key(`${tx(m.sup.name)} (${t('su')}, ${t('lv')} 2)`, `→ + ${btn('su')}`)}${key(`${tx(m.sup3.name)} (${t('su')}, ${t('lv')} 3)`, `↓ + ${btn('su')}`)}</div><p style="margin-top:10px">${t('bars').replaceAll('{su}', btn('su'))}</p><h3>${t('strands')}</h3><p>${t('windT')}</p><h3>${t('reads')}</h3><p>${t('readsT')}</p><h3>${t('routes')}</h3><div class="mv">${ROUTES.map((q) => key(tx(q.n), combo(q.alt?.[id]?.[0] || q.k))).join('')}</div><h3>${t('frames')}: ${tx(CHARS[id].name)}, ${CHARS[id].hp} ${t('health').toLowerCase()}</h3><p>${t('fdT')}</p>${table()}
-    ${device() === 'touch' ? `<h3>${t('touchB')}</h3>${keyT(touchLabel)}` : ''}<h3>${t('alone')}</h3>${keyT((a) => keyLabel(0, a, false))}${settings.arrowsToo() ? `<p style="margin-top:10px">${t('solo')}</p>` : ''}<h3>${t('two')}: ${t('pl1')}</h3>${keyT((a) => keyLabel(0, a, true))}<h3>${t('two')}: ${t('pl2')}</h3>${keyT((a) => keyLabel(1, a, true))}<h3>${t('gamepad')}</h3>${keyT(padLabel)}<p style="margin-top:14px">${t('block')}</p><p>${t('tips')} ${t('dashT')}</p>`;
+      return `<h2 class="big">${t('how')}</h2><div class="tabs">${side(4)}${ORDER.map((c) => `<button data-c="${c}" class="${c === id ? 'hot' : ''}" aria-label="${CHARS[c].name[0]}"><img src="${faces[c]}" alt=""></button>`).join('')}${side(5)}</div><h3>${tx(CHARS[id].name)}</h3><div class="mv">${key(tx(m.s1.name), `${btn('sp')}</kbd> ${t('or')} <kbd>↓ ↘ → + ${btn('lp')}`)}${key(tx(m.s2.name), `→ + ${btn('sp')}</kbd> ${t('or')} <kbd>→ ↓ ↘ + ${btn('lp')}`)}${key(tx(m.s3.name), `${D} + ${btn('sp')}</kbd> ${t('or')} <kbd>↓ ↙ ← + ${btn('lp')}`)}${m.ag ? key(tx(m.ag.name), `↑ + ${btn('th')}`) : ''}${key(`${tx(m.sup1.name)} (${t('su')}, ${t('lv')} 1)`, btn('su'))}${key(`${tx(m.sup.name)} (${t('su')}, ${t('lv')} 2)`, `→ + ${btn('su')}`)}${key(`${tx(m.sup3.name)} (${t('su')}, ${t('lv')} 3)`, `↓ + ${btn('su')}`)}</div><p style="margin-top:10px">${t('bars').replaceAll('{su}', btn('su'))}</p><h3>${t('strands')}</h3><p>${t('windT')}</p><h3>${t('reads')}</h3><p>${t('readsT')}</p><h3>${t('routes')}</h3><div class="mv">${ROUTES.map((q) => key(tx(q.n), combo(q.alt?.[id]?.[0] || q.k))).join('')}</div><h3>${t('frames')}: ${tx(CHARS[id].name)}, ${CHARS[id].hp} ${t('health').toLowerCase()}</h3><p>${t('fdT')}</p>${table()}
+    ${device() === 'touch' ? `<h3>${t('touchB')}</h3>${keyT(touchLabel)}` : ''}<h3>${t('alone')}</h3>${keyT((a) => keyLabel(0, a, false))}${settings.arrowsToo() ? `<p style="margin-top:10px">${t('solo')}</p>` : ''}<h3>${t('two')}: ${t('pl1')}</h3>${keyT((a) => keyLabel(0, a, true))}<h3>${t('two')}: ${t('pl2')}</h3>${keyT((a) => keyLabel(1, a, true))}<h3>${t('gamepad')}</h3>${keyT((a) => padArt(a))}<p style="margin-top:14px">${t('block')}</p><p>${t('tips')} ${t('dashT')}</p>`;
     },
     [
       ['back', back],
@@ -1625,6 +1637,30 @@ function turnPage(cur, to, d) {
   e.scrollTop += d * q.height * 0.6;
   return Math.abs(e.scrollTop - y) > 1;
 }
+/** the shoulder buttons of a gamepad: along the tabs of a sheet, where it has some */
+function tabs(d) {
+  if (!$('#over').classList.contains('on')) return;
+  if (G.nav) return G.nav.nav(d < 0 ? 'tabL' : 'tabR');
+  const l = $$('#sheet .tabs button'),
+    i = l.findIndex((b) => b.classList.contains('hot'));
+  if (l.length) (snd.play('ui_move'), l[(i + d + l.length) % l.length].click());
+}
+/** from a gamepad: what, which one, and whether it is a direction that is being held */
+function padNav(k, i, again) {
+  const over = $('#over').classList.contains('on');
+  if (/^tab/.test(k)) return tabs(k === 'tabL' ? -1 : 1);
+  // where a direction changes something heavy or turns it over and over, it counts once
+  if (again && !over && G.screen !== 'title' && !(G.screen === 'select' && /left|right/.test(k))) return;
+  if (k === 'ok') rumble.play(inp.hand(i) || padOfPlayer(0), 'tick');
+  if (G.screen === 'select' && !over) sel.pad(k, i);
+  else nav(k);
+}
+/** another device in the hands: the prompts on the screen follow at once */
+onDevice(() => {
+  if (inp.grab || G.screen === 'load') return;
+  if (G.screen === 'select') sel.draw();
+  if ($('#over').classList.contains('on') && G.screen !== 'win') G.sheet?.();
+});
 function nav(k) {
   if (G.screen === 'load' || out.nav(k) || arenas.nav(k)) return;
   const over = $('#over').classList.contains('on'),
@@ -1851,7 +1887,7 @@ function frame(now) {
   const dt = Math.max(0, Math.min(0.1, (now - last) / 1000 || 0));
   last = now;
   if (G.auto) return;
-  inp.pads((k, i) => (G.screen === 'select' && !$('#over').classList.contains('on') ? sel.pad(k, i) : nav(k)));
+  inp.pads(padNav);
   if (G.screen === 'hud') poll();
   if (G.screen === 'hud' && F && !paused && F.phase !== 'end') {
     acc += dt * 60 * out.rate(dt) * view.brute.rate(dt) * (G.coach?.rate?.() ?? 1) * room.rate() + (room.step() ? 1 : 0);
@@ -1867,12 +1903,14 @@ function frame(now) {
   } else if (G.screen !== 'hud') {
     view.idleActors(dt);
     if (!document.hidden && !$('#over').classList.contains('on')) tickCut(dt);
+    home.tick(dt);
   }
   arenas.update(dt);
   if (!out.still) view.render(dt); // behind a poster there is nothing to draw
 }
 texts();
 $('#loadT').textContent = t('loading');
+$('#load .hB').innerHTML = ghost();
 view
   .load((p) => ($('#load .bar i').style.width = p * 100 + '%'))
   .then(() => {
@@ -1895,6 +1933,7 @@ view
       : 'The fighters could not load. Reload the page to try again.';
   });
 window.TT = {
+  home,
   room,
   arenas,
   dev,

@@ -3,7 +3,8 @@ import { CHARS } from './data.js';
 import { near } from './settings.js';
 import { Lab, OPT, ACT, WHEN, PRESET, SLOTS, clean } from './lab.js';
 import { Meter, Keys, LOOK } from './meter.js';
-import { MAP, device, padName, codeName } from './input.js';
+import { MAP, device, codeName, pads } from './input.js';
+import { glyph, side } from './padart.js';
 const $ = (s) => document.querySelector(s);
 
 /** every word, [English, Mongolian]. Counter and Punish stay English in both: that is what players call them */
@@ -343,7 +344,7 @@ let held = 0,
   used = false,
   was = [];
 function pad() {
-  const p = [...(navigator.getGamepads?.() || [])].find((q) => q && q.buttons?.[8]),
+  const p = pads().find((q) => q.buttons[8]),
     b = p ? p.buttons.map((q) => q.pressed) : [];
   if (!p || Object.values(MAP.pad).flat().includes(8)) return false;
   const v = b[8],
@@ -430,13 +431,13 @@ function bar(now, pop) {
     key = (id) => {
       const k = KEYS.find((q) => q[0] === id);
       if (few || dev === 'touch') return '';
-      if (dev === 'pad') return `<kbd>${id === 'reset' ? padName(8) : padName(8) + '+' + padName(k[2])}</kbd>`;
+      if (dev === 'pad') return `<kbd>${id === 'reset' ? glyph(8) : glyph(8) + '+' + glyph(k[2])}</kbd>`;
       return Object.values(MAP.solo[0]).flat().includes(k[1]) ? '' : `<kbd>${codeName(k[1])}</kbd>`;
     },
     b = (id, txt, cls = '') => `<button data-l="${id}" tabindex="-1" class="${cls}${pop === id ? ' pop' : ''}">${key(id)}${txt}</button>`,
     v = (k) => `<b>${w(k + '.' + s[k])}</b>`,
     h = [
-      `<button data-l="menu" tabindex="-1">${few || dev === 'touch' ? '☰ ' : `<kbd>${dev === 'pad' ? padName(9) : 'Esc'}</kbd>`}${w('menu')}</button>`,
+      `<button data-l="menu" tabindex="-1">${few || dev === 'touch' ? '☰ ' : `<kbd>${dev === 'pad' ? glyph(9) : 'Esc'}</kbd>`}${w('menu')}</button>`,
       b('reset', w('reset')),
       b('spot', v('spot'), s.spot === 'mid' ? '' : 'set'),
       b('read', `${s.read === 'off' ? w('read') + ': ' : ''}${v('read')}`, s.read === 'off' ? '' : 'set'),
@@ -555,7 +556,7 @@ export function menu({ box, done }) {
         ) +
         (device() === 'touch'
           ? ''
-          : `<h3>${w('shortT')}</h3><div class="labK">${KEYS.map(([id, k, p]) => `<div><span>${w({ rec: 'recGo', play: 'play' }[id] || id)}</span><kbd>${device() === 'pad' ? (p === null ? '' : '+ ') + padName(p ?? 8) : codeName(k)}</kbd></div>`).join('')}</div><p>${device() === 'pad' ? w('padT', { v: padName(8) }) + '. ' : ''}${w('reset')}: ${w('hold')}</p>`),
+          : `<h3>${w('shortT')}</h3><div class="labK">${KEYS.map(([id, k, p]) => `<div><span>${w({ rec: 'recGo', play: 'play' }[id] || id)}</span><kbd>${device() === 'pad' ? (p === null ? '' : '+ ') + glyph(p ?? 8) : codeName(k)}</kbd></div>`).join('')}</div><p>${device() === 'pad' ? w('padT', { v: glyph(8) }) + '. ' : ''}${w('reset')}: ${w('hold')}</p>`),
     },
     FOOT = [
       ['trials', 'trials'],
@@ -576,11 +577,11 @@ export function menu({ box, done }) {
   }
   function draw(top) {
     const y = top === true ? 0 : box.scrollTop;
-    box.innerHTML = `<div class="set lab"><div class="setH"><div><h2 class="big">${w('title')}</h2><button class="btn" data-f="back">${w('go')}</button></div><div class="setT">${TABS.map(
+    box.innerHTML = `<div class="set lab"><div class="setH"><div><h2 class="big">${w('title')}</h2><button class="btn" data-f="back">${w('go')}</button></div><div class="setT">${side(4)}${TABS.map(
       (k) => `<button data-f="tab:${k}" aria-pressed="${k === tab}">${w(k)}</button>`,
     ).join(
       '',
-    )}</div></div>${PAGE[tab]()}<div class="foot">${FOOT.map(([k, q]) => `<button class="btn" data-f="out:${k}">${C.t(q)}</button>`).join('')}</div></div>`;
+    )}${side(5)}</div></div>${PAGE[tab]()}<div class="foot">${FOOT.map(([k, q]) => `<button class="btn" data-f="out:${k}">${C.t(q)}</button>`).join('')}</div></div>`;
     const root = box.firstElementChild;
     root.onclick = (e) => {
       const b = e.target.closest('[data-f]');
@@ -648,6 +649,8 @@ export function menu({ box, done }) {
   }
   function nav(k) {
     if (k === 'esc' || k === 'back') return press('back');
+    if (k === 'tabL' || k === 'tabR')
+      return press('tab:' + TABS[(TABS.indexOf(tab) + (k === 'tabL' ? -1 : 1) + TABS.length) % TABS.length]);
     const now = find(cur) || find('tab:' + tab),
       head = now.closest('.setH');
     if (k === 'ok') return press(now.dataset.f);
