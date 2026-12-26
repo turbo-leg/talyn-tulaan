@@ -761,11 +761,11 @@ export function surenStory({ who, others, STANDS, KHAAN, OLD, AWAY, R, L, DAWN, 
           cam: {
             p: [
               [0.35, 0.35, 3.3],
-              [0.55, 1.6, 4.9],
+              [0.6, 1.9, 6.2],
             ],
             t: [
               [-0.75, 0.5, 0],
-              [-0.55, 2.3, 0],
+              [-0.5, 2.4, 0],
             ],
             ease: 'io',
             fov: 38,
@@ -1178,7 +1178,7 @@ export function surenStory({ who, others, STANDS, KHAAN, OLD, AWAY, R, L, DAWN, 
         set: 'altai',
         hide: 'all',
         cast: {
-          me: { ...S, x: 0.72, z: 0.0, yaw: L + 0.6, do: 'stand', over: offerL, gaze: 'd' },
+          me: { ...S, ...EMPTY, x: 0.72, z: 0.0, yaw: L + 0.6, do: 'stand', over: offerL, gaze: 'd' },
           d: { ...STANDS, x: -0.62, z: 0.25, yaw: R - 0.6, do: 'stand', gaze: 'me', talks: false },
         },
         build(s) {
@@ -1429,25 +1429,27 @@ export function surenStory({ who, others, STANDS, KHAAN, OLD, AWAY, R, L, DAWN, 
       const few = [...new Set([...(x.met || []).filter((c) => !/salkhi|suren|zairan/.test(c)), ...others(x)])]
           .filter((c) => c !== 'salkhi')
           .slice(0, 3),
-        BARE = /^(bow|horn|string|blade|drum)$/;
+        BARE = /^(bow|horn|string|blade|drum)$/,
+        KNOT = () => ({ aL: [-62, 0, -26], fL: [0, -36, 0], aR: [-62, 0, 26], fR: [0, 36, 0], nk: [12, 0, 0], hd: [10, 0, 0] }),
+        WASTE = { set: 'waste', hide: ['tug_black', 'fires', 'bones'] };
       return [
         {
-          set: 'waste',
-          hide: ['tug_black', 'fires', 'bones'],
+          // for the first time in eight hundred years it comes down to somebody
+          ...WASTE,
           look: { reach: 7 },
           cast: {
-            me: { ...SPEAKS, x: 0.1, z: 0.1, yaw: -0.1, do: 'stand', gaze: [1.2, 1.7, 0.6] },
+            me: { ...SPEAKS, x: -1.7, z: 0.1, yaw: R - 0.12, do: 'idle', rate: 0.25, gaze: [0.7, 1.5, 0.2] },
             ...Object.fromEntries(
               few.map((id, i) => [
                 'f' + i,
                 {
                   id,
-                  x: [-1.35, 1.25, 2.2][i],
-                  z: [0.0, -0.1, -0.9][i],
-                  yaw: [R - 0.3, L + 0.35, L + 0.6][i],
+                  x: [-0.82, -0.02, 0.95][i],
+                  z: [-0.62, -0.66, -0.4][i],
+                  yaw: [0.35, -0.4, L + 0.6][i],
                   do: 'stand',
-                  over: i < 2 ? 'tie' : undefined,
-                  gaze: [-0.35, i < 2 ? 2.6 : 2.0, 0.2],
+                  over: KNOT,
+                  gaze: [-0.45, 1.2, 0.1],
                   without: BARE,
                   talks: false,
                 },
@@ -1460,54 +1462,39 @@ export function surenStory({ who, others, STANDS, KHAAN, OLD, AWAY, R, L, DAWN, 
           },
           cam: {
             p: [
-              [-0.25, 0.75, 5.4],
-              [-0.15, 0.95, 4.9],
+              [-0.5, 1.15, 5.0],
+              [-0.45, 1.25, 4.4],
             ],
             t: [
-              [0.05, 1.75, 0],
-              [0.05, 1.65, 0],
+              [-0.42, 1.4, 0],
+              [-0.42, 1.38, 0],
             ],
             ease: 'lin',
-            fov: 38,
-            fit: [0.05, 1.7, 0],
-            w: 1.75,
-            far: 10,
+            fov: 36,
+            fit: [-0.45, 1.4, 0],
+            w: 1.7,
+            far: 11,
           },
         },
         {
           // she looks at the knot, not at the hand
           at: 0.66,
-          set: 'waste',
-          hide: ['tug_black', 'fires', 'bones'],
-          cast: {
-            me: { ...SPEAKS, x: 0, z: 0, yaw: -0.3, do: 'stand', gaze: [-0.8, 2.5, 0.4] },
-            f: {
-              id: few[0],
-              x: -1.15,
-              z: -0.25,
-              yaw: R - 0.2,
-              do: 'stand',
-              over: 'tie',
-              gaze: [-0.4, 2.5, 0.1],
-              without: BARE,
-              talks: false,
-            },
-          },
-          build: still,
+          keep: 1,
+          start: (s) => s.sfx('strand', 1.1),
           on: [
-            [0.3, (s) => (s.sfx('strand', 1.1), s.gaze('f', 'me'))],
-            [0.62, (s) => s.gaze('me', [0.9, 1.55, 3])],
+            [0.35, (s) => s.gaze('f0', 'me')],
+            [0.62, (s) => s.gaze('me', 'f0')],
           ],
           cam: {
             p: [
-              [0.25, 1.6, 2.9],
-              [0.2, 1.6, 2.5],
+              [-0.6, 1.4, 3.0],
+              [-0.65, 1.42, 2.7],
             ],
-            t: [-0.22, 1.68, 0],
+            t: [-1.1, 1.45, 0],
             ease: 'lin',
             fov: 34,
-            fit: [-0.2, 1.68, 0],
-            w: 1.1,
+            fit: [-1.1, 1.48, 0],
+            w: 0.95,
           },
         },
       ];

@@ -1569,7 +1569,7 @@ export class View {
       const t = this.t;
       if (asp > 1.1) {
         P.set(0.1 + Math.sin(t * 0.12) * 0.3, 1.12 + Math.sin(t * 0.17) * 0.06, Math.max(8.9, need(4.3)));
-        T.set(0.1, 1.62, 0);
+        T.set(0.1, 1.72, 0);
       } else {
         P.set(0.6 + Math.sin(t * 0.12) * 0.15, 1.0, need(2.25));
         T.set(0.6, 3.55, 0);
