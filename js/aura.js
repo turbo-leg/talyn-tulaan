@@ -26,6 +26,8 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   _a = V(),
   _b = V(),
   _c = V(),
+  _d = V(),
+  _f = V(),
   _q = new THREE.Quaternion(),
   END = '\n#include <colorspace_fragment>\n}';
 
@@ -931,23 +933,21 @@ PIC.mangas = {
           s.stage.look(RED(0), RED(1), k);
           s.stage.speed = 1 - k;
           s.e.forEach(([h, q, g], i) => {
-            s.headOf('a', h, g.position);
-            g.position.x += q * 0.042;
-            g.position.z += 0.1;
+            headAt(a, h, q, g.position);
             g.material.opacity = span(T, 0.75 + Math.abs(h) * 0.14, 0.8 + Math.abs(h) * 0.14);
           });
           a.at('chest', s.belly.position);
           s.belly.position.y -= 0.5;
           s.belly.position.z += 0.3;
-          s.belly.material.opacity = 0.22 * k * fire;
+          s.belly.material.opacity = 0.13 * k * fire;
           s.lamp(s.belly.position.x, s.belly.position.y + 0.1, s.belly.position.z + 0.35, 1.6 * k * fire, '#ff5a1a');
           a.look.flashColor.value.set('#030102');
           a.look.flash.value = 0.8 * k;
           s.at(1.62, () => (s.sfx('jaws', 1.1), s.shake(0.1)));
           // and at the end all six of them have found you
           const see = T < 1.62 ? 0 : Math.exp(-(T - 1.62) * 5);
-          s.e.forEach(([, , g]) => g.scale.setScalar(0.07 * (1 + 1.5 * see)));
-          s.belly.material.opacity += 0.4 * see;
+          s.e.forEach(([, , g]) => g.scale.set(0.042 * (1 + 0.9 * see), 0.02 * (1 + 0.9 * see), 1));
+          s.belly.material.opacity += 0.22 * see;
         },
         cam: {
           fit: [0.3 * d, 1.5, 0],
@@ -1043,8 +1043,10 @@ const headAt = (a, h, q, o) => {
   const b = a.bones[h < 0 ? 'dyn_hR_0' : h > 0 ? 'dyn_hL_0' : 'head'];
   b.updateWorldMatrix(true, false);
   b.localToWorld(h ? o.set(0.03 * h, 0.2, 0.02) : o.set(0, 0.11, 0.07));
-  o.x += q * 0.042;
-  o.z += 0.1;
+  // a little apart and a little in front of the bone, whichever way it stands
+  const c = a.pivot.localToWorld(_d.set(0, 0, 0)),
+    n = a.root.scale.y || 1;
+  o.add(a.pivot.localToWorld(_f.set((q * (h ? 0.033 : 0.048)) / n, h ? 0 : -0.034 / n, (h ? 0.1 : 0.17) / n)).sub(c));
   return o;
 };
 /* what a fighter has in a fight.
@@ -1251,7 +1253,7 @@ const FIGHT = {
   },
   mangas: {
     dim: 0.97,
-    make: (P) => ({ e: EYES6.map(() => P.own(MAKE.glow('#ffa040', 0.08, 0))) }),
+    make: (P) => ({ e: EYES6.map(() => P.own(MAKE.glow('#ffa040', 0.06, 0))) }),
     still(P, o, a, p, k, F) {
       // the day gets a little darker, and it is looking at you
       P.stage.sag = Math.max(P.stage.sag, 0.62 * k);
