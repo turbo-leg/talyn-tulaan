@@ -5,6 +5,10 @@
 //   read  'counter' or 'punish': the first hit counts as one
 // tools/combos.mjs plays a combo against everybody and finds new ones; tests/trials.mjs asks that every one of them works.
 import khuder from './combos/khuder.js';
+import suren from './combos/suren.js';
+import erkhem from './combos/erkhem.js';
+import zairan from './combos/zairan.js';
+import mangas from './combos/mangas.js';
 import { TRIALS } from './trials_old.js';
 export const GROUP = {
   first: ['First steps', 'Эхний алхам'],
@@ -17,7 +21,15 @@ export const GROUP = {
 };
 /** the six short trials of whoever has no list of their own yet, put into the same groups */
 const old = (l) => l.map((q) => ({ g: /wind/.test(q.s) ? 'wind' : /sup/.test(q.s) ? 'super' : /jump/.test(q.s) ? 'air' : 'first', ...q }));
-export const COMBOS = Object.fromEntries(Object.entries({ ...TRIALS, khuder }).map(([id, l]) => [id, l === khuder ? l : old(l)]));
+/** the lists of their own; they take the place of the six short ones */
+const OWN = {
+  khuder,
+  suren,
+  erkhem,
+  zairan,
+  mangas,
+};
+export const COMBOS = Object.fromEntries(Object.entries({ ...TRIALS, ...OWN }).map(([id, l]) => [id, OWN[id] ? l : old(l)]));
 const rank = Object.keys(GROUP);
 for (const l of Object.values(COMBOS)) {
   l.sort((a, b) => rank.indexOf(a.g) - rank.indexOf(b.g));
