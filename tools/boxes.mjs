@@ -36,7 +36,7 @@ const HELD = {
   };
 /** Which limb strikes. Without an entry it is the arm (…p) or the leg (…k) that reaches furthest, with what it holds.
  *  head, body: all of it. Names: aL aR (arms), lL lR (legs), head, neck, torso, pole,
- *  point (the pole beyond the hands) */
+ *  point (the pole beyond the hands), butt (the pole behind them) */
 const WITH = {
   khuder: { s2: ['head', 'torso', 'uL', 'uR'], sup1: ['aL', 'aR'], sup3: ['aL', 'aR'] },
   nomin: { s2: ['lL', 'lR'], sup3: ['lR'] },
@@ -58,7 +58,7 @@ const WITH = {
     sup1: ['head', 'neck', 'torso', 'aR', 'aL'],
     sup3: ['head', 'neck', 'torso'],
   },
-  suren: { jk: ['lL', 'lR'], sup1: ['lL', 'lR'], sup3: ['pole'], s2: ['point'] },
+  suren: { lk: ['butt'], clk: ['butt'], jk: ['butt'], sup1: ['lL', 'lR'], sup3: ['pole'], s2: ['point'] }, // she kicks with the other end of the pole
   erkhem: { jp: ['aR', 'torso'], s2: ['aL', 'torso'], s3: ['lR'], sup1: ['aL', 'torso', 'head'], sup: ['aL', 'aR'], sup3: ['aL', 'aR'] },
   zairan: { s3: ['aL'], sup3: ['aL'] },
   mangas: { s3: ['aR', 'aL'], sup3: ['aR', 'aL'] },
@@ -271,6 +271,7 @@ function limb(P, name, id) {
     const [hit, flesh] = limb(P, 'pole', id);
     return [hit.sort((p, q) => p[1] - q[1]).slice(2), flesh];
   }
+  if (name === 'butt') return [[P.pole0, P.pole1], [P.aL, P.aR]]; // from the iron shoe to her right hand
   const s = name.at(-1),
     held = Object.keys(P).filter((k) => (name === 'pole' ? /^pole\d/ : name[0] === 'a' ? new RegExp(`^w${s}\\d`) : /^$/).test(k)),
     flesh =
