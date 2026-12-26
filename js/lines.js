@@ -156,8 +156,8 @@ export const DUELS = {
   'tomor-suren': [
     [
       'dolgor',
-      'He was on guard the night the banners were cut. She had slept that night, because he was on guard.',
-      'Туг хайчилсан шөнө Төмөр манаанд байсан. Төмөр манаанд байгаа болохоор Сүрэн тэр шөнө санаа амар унтжээ.',
+      'He was on guard the night the hairs were taken. She had slept that night, because he was on guard.',
+      'Хялгас алга болсон шөнө Төмөр манаанд байсан. Төмөр манаанд байгаа болохоор Сүрэн тэр шөнө санаа амар унтжээ.',
     ],
     ['tomor', 'If you came to hit me, hit me, Süren. I won’t dodge.', 'Цохих гэж ирсэн бол цохь, Сүрэн ээ. Би бултахгүй.'],
     [

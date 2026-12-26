@@ -66,8 +66,8 @@ export const NIGHTS = [
         'Хорин хоёр жил тэр нэг ч манаа таслаагүй. Салхи намдсан шөнө нэг эмгэн түүнд цай авчирч өгчээ. Сайхан цай байсан. Төмөр баярлалаа гэсэн юм.',
       ],
       [
-        'He woke with the shears in his own hand. He did not say that it was not him. He took off his helmet in front of all those people, and he said, it was my watch.',
-        'Сэрэхэд нь хайч өөрийнх нь гарт байв. Би биш гэж тэр хэлсэнгүй. Олон түмний өмнө дуулгаа тайлж аваад, «Миний манаа байсан юм» гэжээ.',
+        'He woke with a white hair in his fist. He did not say that it was not him. He took off his helmet in front of all those people, and he said, it was my watch.',
+        'Сэрэхэд нь атганд нь цагаан хялгас байв. Би биш гэж тэр хэлсэнгүй. Олон түмний өмнө дуулгаа тайлж аваад, «Миний манаа байсан юм» гэжээ.',
       ],
     ],
   },
