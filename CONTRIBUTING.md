@@ -21,6 +21,7 @@ Plain ES modules, no build step. three.js 0.187 comes from an importmap in `inde
 - `tests/impact.py`: the weight of the blows. A contact sheet per fighter, or `clean` (nothing left behind) and `rules` (the picture never changes the fight).
 - `tests/victory.py`: the end of a match. `posters <en|mn> <WxH>`, `move <id>`, `press` (nothing is skipped by a held button, nothing is left behind) and `calm`.
 - `tests/places.py`: one night of the story is one place at one hour. Numbers for every chapter, `heroes` for every hero, or `sheet` for pictures.
+- `tests/newcomer.py`: somebody who has never seen the game. Alone it checks what they are told; `walk <story|cpu|learn> [en|mn] [WxH] [wait|press|skip] [pics] [pad]` counts seconds, presses and words up to the first fight. `node tests/newcomer.mjs 120 0` lets people who only mash play the first fights on Easy (1, 2: Normal, Hard).
 - `tests/arena.py`: the choice of an arena and the VS moment. Alone it presses everything there is; `pics <en|mn> <WxH>`, `hours`, `vs` and `cost` for pictures and numbers.
 - `window.TT` exposes the game's internals for tests.
 

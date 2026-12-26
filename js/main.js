@@ -1408,7 +1408,9 @@ function roundOver() {
   newRound();
 }
 /** after a defeat, for somebody who has never sat down with grandmother */
-const lessonAct = () => (store.get('learn', '') ? [] : [['learn', () => (title(), openLearn())]]);
+const lessonAct = () => (store.get('learn', '') ? [] : [['learn', () => (title(), openLearn())]]),
+  /** what helps after a defeat: an easier opponent, or, when there is none, the lessons. One button, there is no room for more */
+  help = () => (G.level ? [levelAct(-1)] : lessonAct());
 function result(w) {
   if (G.mode === 'story' && !G.demo) {
     G.done = true;
@@ -1456,10 +1458,10 @@ function result(w) {
               },
             ],
           ]
-        : [['again', fight], levelAct(G.level ? -1 : 1), ...lessonAct(), ['menu', () => title()]]
+        : [['again', fight], ...help(), ['menu', () => title()]]
       : [
           [lost && G.mode === 'cpu' ? 'again' : 'rematch', fight],
-          ...(lost && G.mode === 'cpu' ? [levelAct(G.level ? -1 : 1), ...lessonAct()] : []),
+          ...(lost && G.mode === 'cpu' ? help() : []),
           [
             'select',
             () => {
@@ -1472,9 +1474,9 @@ function result(w) {
   out.finish(w, acts);
 }
 /** Somebody who has been pressing through a scene has not read the question that follows it yet: until they stop for a moment, nothing is
- *  chosen for them */
+ *  chosen for them. Not in developer mode, where one runs through the whole story */
 let deaf = 0;
-const listen = (ms) => (deaf = ms && !G.auto ? performance.now() + ms : 0),
+const listen = (ms) => (deaf = ms && !G.auto && !dev.on() ? performance.now() + ms : 0),
   tooSoon = () => performance.now() < deaf && !!listen(350);
 function sheet(html, acts, onDraw) {
   let was = 0;
@@ -1674,7 +1676,9 @@ function turnPage(cur, to, d) {
     q = e.getBoundingClientRect(),
     out = (b) => (b.getBoundingClientRect().top - q.bottom + 20) * d > 0 && (b.getBoundingClientRect().bottom - q.top - 20) * d > 0,
     y = e.scrollTop;
-  if (!out(to) && !out(cur)) return false;
+  // a row that always stays in sight: it says nothing about what has been read
+  const row = (b) => b.parentElement.classList.contains('row') && getComputedStyle(b.parentElement).position === 'sticky';
+  if (!out(to) && !out(cur) && !(row(to) && row(cur))) return false;
   e.scrollTop += d * q.height * 0.6;
   return Math.abs(e.scrollTop - y) > 1;
 }

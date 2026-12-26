@@ -79,7 +79,7 @@ def checks(p):
     for _ in range(40):
         if w.st()['over']: break
         pg.keyboard.press('Enter'); pg.wait_for_timeout(400)
-    a=E("[...document.querySelectorAll('#sheet .row button')].map(b=>b.dataset.k).join()"); ok('after a defeat: again, easier or harder, the lessons',a=='again,level,learn,select,menu',a); pg.wait_for_timeout(500); E("document.querySelector('#sheet [data-k=learn]').click()"); pg.wait_for_timeout(500); ok('and the lessons begin',E("TT.G.mode==='learn'&&TT.G.screen==='hud'"),w.st())
+    a=E("[...document.querySelectorAll('#sheet .row button')].map(b=>b.dataset.k).join()"); ok('after a defeat on Easy: again, the lessons',a=='again,learn,select,menu',a); pg.wait_for_timeout(500); E("document.querySelector('#sheet [data-k=learn]').click()"); pg.wait_for_timeout(500); ok('and the lessons begin',E("TT.G.mode==='learn'&&TT.G.screen==='hud'"),w.st())
     E("localStorage.clear();localStorage.setItem('tt.met','1')"); pg.reload(); pg.wait_for_function('window.TT&&TT.G.screen==="title"',timeout=120000); ok('who has been here before keeps Normal',E('TT.G.level')==1); w.b.close()
     w=Walk(p,'mn',how='skip',pad=True,tag='c'); w.enter('story'); w.pg.wait_for_timeout(500); w.key('',0); w.pg.wait_for_timeout(700); h=w.pg.evaluate("document.querySelector('#cutH').textContent"); ok('a scene names the buttons of the gamepad',h.startswith('A: ') and 'Enter' not in h,h); w.pg.keyboard.press('ArrowUp'); w.pg.wait_for_timeout(100); h=w.pg.evaluate("document.querySelector('#cutH').textContent"); ok('and the keys once a key is used',h.startswith('Enter'),h); w.b.close()
     return bad
