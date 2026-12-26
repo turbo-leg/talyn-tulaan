@@ -806,8 +806,8 @@ export const CHARS = {
     }, // startup, active, total frames
     // the banner is 3.85 m long, as long as the eight others: she needs time to move it, and kicks with the end that has no iron
     moves: {
-      lp: { dmg: 31, hs: 20, kb: 0.055 },
-      clp: { dmg: 28, hs: 20, kb: 0.05 },
+      lp: { dmg: 31, hs: 20, bs: 13, kb: 0.055 },
+      clp: { dmg: 28, hs: 20, bs: 13, kb: 0.05 },
       lk: { dmg: 46, kb: 0.06, hs: 22 },
       hp: { dmg: 74, hs: 29, kb: 0.1 },
       hk: { dmg: 84, hs: 36 },
