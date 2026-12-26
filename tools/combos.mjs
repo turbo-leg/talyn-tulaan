@@ -17,7 +17,7 @@ export function play(me, op, c, delay = 0, side = 0) {
   d.demo(delay);
   let dmg = 0,
     hits = 0;
-  for (let i = 0, end = 0; i < 1100 && !d.track.drop && end < 70; i++) {
+  for (let i = 0, end = 0; i < 1500 && !d.track.drop && (end < 70 || F.p[0].combo); i++) {
     F.step(d.inputs({}));
     d.after();
     dmg = Math.max(dmg, F.p[0].comboDmg);

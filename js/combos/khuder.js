@@ -73,7 +73,7 @@ export default [
     g: 'wind',
     n: ['Mother sees everything', 'Ээж бүгдийг харна'],
     s: 'hp hk s2 wind hp hk s2 sup3',
-    tip: ['Three full bars. For the end of a round.', 'Гурван дүүрэн хэсэг. Үе дуусгахад.'],
+    tip: ['Three full bars. For the end of a round.', 'Гурван дүүрэн хэсэг. Даваа дуусгахад.'],
   },
   {
     g: 'wind',

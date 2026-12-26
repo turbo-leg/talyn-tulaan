@@ -31,7 +31,8 @@ Open http://localhost:8000 (needs internet for three.js and the fonts).
 | `js/zairan.js` | What is inside Zairan’s drum, the holes he opens in the ground, and his shadow |
 | `js/ai.js` | Computer opponent |
 | `js/tutorial.js` | "Learn to fight": the lessons, what Dolgor says in them, and the tips of the first six fights |
-| `js/trials.js` | Combo trials: `TRIALS` holds the steps, and `tests/trials.mjs` proves that each one is possible |
+| `js/combos/`, `js/combos.js` | The combos of every fighter, with names and advice; `tests/trials.mjs` proves that each one is possible |
+| `js/trials.js` | Combo practice: the list on screen and the room |
 | `js/coach.js` | Shared by both: button prompts for keyboard, gamepad and touch, the panel, combo tracking |
 | `js/input.js` | Keyboard, gamepad and touch, the ready-made layouts, and `keyLabel()`: what to print for a key |
 | `js/settings.js` | The settings screen, and how settings are saved and checked |

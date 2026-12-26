@@ -1,4 +1,4 @@
-# Combo trials, lessons and tips, in the real game with real key presses: python3 practice.py   (the practice room: lab.py)
+# Combo trials, lessons and tips, in the real game with real key presses: python3 practice.py   ('all': every combo of everybody by hand; the practice room: lab.py)
 from learn import *
 bad=0
 def check(name,ok,note=''):
@@ -36,7 +36,7 @@ if __name__=='__main__':
                 hand.want(s['i']); pg.evaluate('TT.tick()')
             hand.want({}); pg.evaluate("()=>{const T=B.current().track;for(let i=0;i<200&&B.current().track===T;i++)TT.tick()}"); return bool(got and got['done'])
         for c in ('khuder','nomin','tomor','tselmeg','salkhi','suren','erkhem','zairan','mangas'):
-            todo=range(nof[c]) if c=='khuder' else (0,nof[c]-1); miss=[]
+            todo=range(nof[c]) if c=='khuder' or 'all' in sys.argv else (0,nof[c]-1); miss=[]
             for i in todo:
                 pg.evaluate("([c,i])=>B.startTrial(c,i)",[c,i])
                 if not once(): miss.append(i+1)
