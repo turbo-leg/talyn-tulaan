@@ -1568,11 +1568,11 @@ export class View {
     } else if (this.mode === 'title') {
       const t = this.t;
       if (asp > 1.1) {
-        P.set(0.1 + Math.sin(t * 0.12) * 0.3, 1.05 + Math.sin(t * 0.17) * 0.06, Math.max(8.2, need(4.3)));
-        T.set(0.1, 1.42, 0);
+        P.set(0.1 + Math.sin(t * 0.12) * 0.3, 1.12 + Math.sin(t * 0.17) * 0.06, Math.max(8.9, need(4.3)));
+        T.set(0.1, 1.62, 0);
       } else {
-        P.set(2.25 + Math.sin(t * 0.12) * 0.15, 1.0, need(2.25));
-        T.set(2.25, 3.55, 0);
+        P.set(0.6 + Math.sin(t * 0.12) * 0.15, 1.0, need(2.25));
+        T.set(0.6, 3.55, 0);
       }
       k = 0.06;
     } else if (this.mode === 'select') {

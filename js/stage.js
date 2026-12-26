@@ -139,7 +139,14 @@ export class Stage {
   set(id, time = '', { air = 1, absent = null, poles = 0, water: wet = null } = {}) {
     const there = this.id === id,
       T = TIMES[id]?.[time];
-    if (there && this.hour === time && this.air === air && this.absent === absent && !this.nine === !poles && (this.wet || null) === wet)
+    if (
+      there &&
+      this.hour === time &&
+      this.air === air &&
+      this.absent === absent &&
+      (this.nine ? this.poles : 0) === poles &&
+      (this.wet || null) === wet
+    )
       return;
     this.ease(null);
     this.hour = time;
@@ -150,7 +157,7 @@ export class Stage {
     if (!there) this.build(id);
     if (this.u.mt.length && (!there || this.hills !== hills)) this.paint(hills ? this.P : PAL[id]);
     this.hills = hills;
-    if (!poles !== !this.nine) this.stand(poles);
+    if ((this.nine ? this.poles : 0) !== poles) this.stand(poles);
     if ((this.wet || null) !== wet) water(this, wet);
     this.calm = air;
     this.look(null);
@@ -442,7 +449,7 @@ export class Stage {
   hero(on) {
     if (!on) return this.dress(null);
     this.g.children.forEach((o) => {
-      if (o.userData.prop && o.position.x < -1.5) o.visible = false;
+      if (o.userData.prop && (o.position.x < -1.5 || o.userData.name === 'tug_white')) o.visible = false; // the only pole is hers
     });
   }
   put(name, x, z, s = 1, ry = 0, ink = 0.012) {
@@ -484,17 +491,35 @@ export class Stage {
       col.needsUpdate = true;
     }
   }
-  /** the nine poles of the hill in the Altai, in a half circle behind the fight */
-  stand(on) {
+  /** the nine poles of the hill in the Altai, in a half circle behind the fight. 8: one has been pulled out, and there is a hole */
+  stand(n) {
     this.nine?.forEach((o) => o.removeFromParent());
     this.nine = null;
-    if (!on || !this.u.gr) return;
+    this.poles = n;
+    if (!n || !this.u.gr) return;
     this.nine = Array.from({ length: 9 }, (_, i) => {
       const a = ((i - 4) / 4) * 1.35,
-        o = this.put('tug_white', Math.sin(a) * 4.6, -3.6 - Math.cos(a) * 2.4, 1, i * 0.7);
+        x = Math.sin(a) * 4.6,
+        z = -3.6 - Math.cos(a) * 2.4,
+        o = n === 8 && i === 5 ? this.hole(x, z) : this.put('tug_white', x, z, 1, i * 0.7);
       o.userData.name = 'poles';
       return o;
     });
+  }
+  hole(x, z) {
+    const g = new THREE.Group();
+    for (const [r, c, y] of [
+      [0.34, '#f4f8fb', 0.014],
+      [0.12, '#26313d', 0.018],
+    ]) {
+      const m = new THREE.Mesh(new THREE.CircleGeometry(r, 32).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: c }));
+      m.position.y = y;
+      g.add(m);
+    }
+    g.position.set(x, 0, z);
+    g.userData.prop = 1;
+    this.g.add(g);
+    return g;
   }
   decor(P, R) {
     this.fans = [];

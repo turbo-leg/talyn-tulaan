@@ -97,7 +97,7 @@ export function state(me, ch, smoke, end) {
 }
 /** the page with all nights. go(state) starts there; state null means a new story */
 export function page(faces, go) {
-  let me = 'khuder';
+  let me = ORDER[0];
   const L = () => E.lang();
   return {
     html: () =>

@@ -10,7 +10,7 @@ import { Sound } from './audio.js';
 import { CHARS, ORDER, STAGES, ARENA_TEXT, PROLOGUE, T } from './data.js';
 import { isCue, shown } from './lines.js';
 import { duel, NIGHTS, TALE_AFTER, voice, fill } from './story.js';
-import { SAGA, num, hears, BARKS, TURN, FINAL, FINAL_RULE, ENDS, BOONS, SHADE, LAST_WORD } from './saga.js';
+import { SAGA, num, hears, BARKS, TURN, FINAL, FINAL_RULE, ENDS, BOONS, SHADE, LAST_WORD, BY, lines, besides } from './saga.js';
 import { ROUTES } from './data.js';
 import { Outcome } from './outcome.js';
 import { Teller } from './dolgor.js';
@@ -49,10 +49,11 @@ const view = new View($('#c')),
   snd = new Sound();
 view.mouth = () => snd.mouth();
 const cine = new Cine(view, snd);
+const HERO = ORDER[0]; // whose story it is
 let faces = {},
   F = null,
   ai = [null, null],
-  G = { screen: 'load', mode: 'cpu', p: ['khuder', 'nomin'], stage: 'naadam', level: +store.get('level', 1) },
+  G = { screen: 'load', mode: 'cpu', p: ORDER.slice(0, 2), stage: 'naadam', level: +store.get('level', 1) },
   paused = false,
   acc = 0,
   last = 0;
@@ -249,13 +250,15 @@ function title(keep) {
   view.F = null;
   view.stage.set('orkhon');
   view.stage.hero(true);
-  view.setActors([{ id: 'tomor' }, { id: 'nomin' }, { id: 'khuder' }, { id: 'tselmeg' }]);
+  view.setActors([{ id: HERO }, { id: 'tomor' }, { id: 'nomin' }, { id: 'khuder' }, { id: 'tselmeg' }]);
   [
-    [0.55, 0.5],
-    [1.6, -0.1],
-    [2.75, 0.45],
-    [3.95, -0.1],
-  ].forEach(([x, z], i) => Object.assign(view.actors[i], { px: x - 0.3, pz: z, pf: -1, show: 'idle', tt: i * 23 }));
+    // it is her story: she stands in front of them, turned to whoever is looking
+    [1.55, 0.95, { pf: 1, turn: 1.95, show: 'stand' }],
+    [0.2, 0],
+    [2.4, -0.75],
+    [3.15, 0.1],
+    [4.2, -0.3],
+  ].forEach(([x, z, o], i) => Object.assign(view.actors[i], { px: x - 0.3, pz: z, pf: -1, show: 'idle', tt: i * 23, ...o }));
   view.mode = 'title';
   view.cut = keep !== 2;
   snd.music('title');
@@ -265,13 +268,13 @@ function pick(k) {
   snd.play('ui_ok');
   met();
   if (k === 'learn') return openLearn();
-  if (k === 'how') return moves('khuder');
+  if (k === 'how') return moves(HERO);
   if (k === 'lore') return tales();
   if (k === 'story') return story();
   G.mode = k;
   G.turn = 0;
   if (k === 'arcade') G.p[1] = null;
-  else G.p[1] ??= 'nomin';
+  else G.p[1] ??= ORDER.find((c) => c !== G.p[0]);
   select();
 }
 
@@ -522,18 +525,30 @@ const save = {
   set: (v) => store.set('saga', v ? JSON.stringify(v) : 'null'),
 };
 function story() {
-  const S = save.get();
+  const S = save.get(),
+    saved = S && CHARS[S.me];
   if (S?.flags?.road === 'plane') S.flags.road = 'smoke';
   G.mode = 'story';
-  const pick = () => {
-    G.turn = 0;
-    G.p[1] = null;
-    if (G.p[0] === 'mangas') G.p[0] = 'khuder';
-    select();
-  };
-  const jump = [
-    'jump',
-    () => {
+  const begin = () => {
+      G.p = [HERO, null];
+      newStory();
+    },
+    /** one story is kept at a time: ask before it is written over */
+    fresh = () =>
+      sheet(
+        () => `<h2 class="big">${t('freshT')}</h2><p>${tx(CHARS[S.me].name)}, ${chName(S.ch)}. ${t('freshD')}</p>`,
+        [
+          ['fresh', begin],
+          ['back', story],
+        ],
+      ),
+    other = () => {
+      G.turn = 0;
+      G.p[1] = null;
+      if (/^(mangas|dolgor)$/.test(G.p[0]) || G.p[0] === HERO) G.p[0] = ORDER.find((c) => c !== HERO);
+      select();
+    },
+    jump = () => {
       const p = dev.page(faces, (to, me) => {
         closeSheet();
         G.p[0] = me;
@@ -544,25 +559,28 @@ function story() {
       });
       sheet(p.html, [['back', null]], () => p.draw($('#sheet'), () => G.sheet()));
     },
-  ];
-  if ((!S || !CHARS[S.me]) && dev.on()) return sheet(() => `<h2 class="big">${t('story')}</h2>`, [['fresh', pick], jump, ['back', null]]);
-  if (!S || !CHARS[S.me]) return pick();
+    go = () => {
+      G.S = S;
+      G.p[0] = S.me;
+      chapter();
+    },
+    who = saved ? S.me : HERO;
   sheet(
     () =>
-      `<h2 class="big">${t('story')}</h2><p>${t('savedAt')} <b>${tx(CHARS[S.me].name)}</b>, ${chName(S.ch)}: ${tx(SAGA[S.ch].t)}</p>${nine(S.ch)}`,
+      `<div class="road" style="--c:${CHARS[who].color}"><img src="${faces[who]}" alt=""><div><h2 class="big">${t('nights')}</h2><h3>${tx(CHARS[who].name)}<small>${tx(CHARS[who].title)}</small></h3>${
+        saved ? `<p>${t('savedAt')} <b>${chName(S.ch)}: ${tx(SAGA[S.ch].t)}</b></p>${nine(S.ch)}` : `<p>${tx(CHARS[who].story)}</p>`
+      }</div></div>`,
     [
-      [
-        'cont',
-        () => {
-          G.S = S;
-          G.p[0] = S.me;
-          chapter();
-        },
-      ],
+      ...(saved
+        ? [
+            ['cont', go],
+            ['fresh', fresh, { label: () => t(S.me === HERO ? 'fresh' : 'hers') }],
+          ]
+        : [['begin', begin]]),
       levelAct(1),
-      ['fresh', pick],
-      ...(dev.on() ? [jump] : []),
-      ['back', null],
+      ['other', other, { quiet: 1 }],
+      ...(dev.on() ? [['jump', jump, { quiet: 1 }]] : []),
+      ['back', null, { quiet: 1 }],
     ],
   );
 }
@@ -586,12 +604,18 @@ const tied = (ch) => (ch > 0 ? parseInt(num(ch), 10) - (typeof num(ch) === 'numb
 function newStory() {
   G.S = { me: G.p[0], ch: 0, got: [], met: [], flags: {} };
   save.set(G.S);
-  const me = G.p[0];
+  G.C = null;
+  const me = G.p[0],
+    legend = PROLOGUE.slice(0, 2).map((p, i) => told('prologue_' + i, p, i, i ? '' : t('legend'))),
+    own = BY[me];
   play(
-    [
-      ...PROLOGUE.slice(0, 2).map((p, i) => told('prologue_' + i, p, i, i ? '' : t('legend'))),
-      told('story_' + me, CHARS[me].story, 0, tx(CHARS[me].name), tx(CHARS[me].title)),
-    ],
+    own // somebody whose story it is begins it, and only then does it get its name
+      ? [
+          ...own.open.map((q, i) => tell(`open_${own.tag}_${i}`, q, i)),
+          { dur: 4.6, title: t('nights'), sub: tx(CHARS[me].title), cuts: scene(`open_${own.tag}_t`, cast()) },
+          ...legend,
+        ]
+      : [...legend, told('story_' + me, CHARS[me].story, 0, tx(CHARS[me].name), tx(CHARS[me].title))],
     chapter,
   );
 }
@@ -626,8 +650,9 @@ function chapter() {
   const own = C.foe === S.me,
     list =
       C.foe === 'gauntlet' ? S.met.filter((c) => c !== S.me && CHARS[c]).slice(-2) : [C.foe === 'self' ? S.me : own ? 'mangas' : C.foe];
-  let a = C.a.map((x, j) => [`${G.Cid}_${j}`, x]),
-    z = [G.Cid + '_z', C.z];
+  let a = lines(C, 'a', S.me, G.Cid),
+    [z] = lines(C, 'z', S.me, G.Cid);
+  G.C = C = { ...C, ...besides(S.me, G.Cid) };
   if (own) {
     a = [...a.slice(0, i ? 1 : 2), ...SHADE.a.map((x, j) => ['home_' + j, x])];
     if (i !== 5) z = ['home_z', SHADE.z];
@@ -697,8 +722,7 @@ function storyWon() {
   if (C.last) {
     if (G.half) return finale();
     G.half = 1;
-    const lines = TURN.map((q, i) => tell('turn_' + i, q, i));
-    return play(lines, () =>
+    return play(said(TURN, 'turn_'), () =>
       ask(FINAL, (v) => {
         S.flags.end = v;
         if (v === 'enough') return finale(); // sitting down ends it
@@ -708,7 +732,10 @@ function storyWon() {
     );
   }
   for (const c of S.queue) if (!S.met.includes(c) && c !== S.me && c !== 'mangas') S.met.push(c);
-  const shots = [tell(G.Cz[0], G.Cz[1], 1), ...said(C.k || [], `saga_${num(S.ch)}_k`)],
+  const shots = [
+      tell(G.Cz[0], G.Cz[1], 1),
+      ...lines(C, 'k', S.me, G.Cid, `saga_${num(S.ch)}`).flatMap(([id, q], i) => (hears(q, S.me) ? [tell(id, q, i)] : [])),
+    ],
     next = () => {
       S.ch++;
       reached(Math.min(9, S.ch));
@@ -1379,7 +1406,7 @@ function sheet(html, acts, onDraw) {
   const d = (G.sheet = () => {
     $('#sheet').innerHTML =
       html() +
-      `<div class="row">${acts.map(([k, , o], i) => `<button class="btn ${i === was ? 'hot' : ''}" data-k="${k}" data-i="${i}">${o?.label?.() ?? t(k)}</button>`).join('')}</div>`;
+      `<div class="row">${acts.map(([k, , o], i) => `<button class="btn ${i === was ? 'hot' : ''} ${o?.quiet ? 'quiet' : ''}" data-k="${k}" data-i="${i}">${o?.label?.() ?? t(k)}</button>`).join('')}</div>`;
     $$('#sheet .row button').forEach((b) => {
       b.onclick = () => {
         const [, go, o] = acts[+b.dataset.i];

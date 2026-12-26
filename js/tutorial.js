@@ -786,7 +786,7 @@ const learn = {
       [
         ...(w === 0 ? [] : [['again', () => startLesson(LESSONS.length - 1)]]),
         ['story', () => (C.title(), C.pick('story'))],
-        ['trials', () => (C.title(), trialList(YOU))],
+        ['trials', () => (C.title(), trialList())],
         ['menu', () => C.title()],
       ],
     );
@@ -819,7 +819,7 @@ export function lessonList(back = null) {
       ).join('')}</div>`,
     [
       [all ? 'again' : 'cont', () => startLesson(all ? 0 : prog.at)],
-      ['trials', () => trialList(YOU, C.G.screen === 'hud' ? () => C.pause() : null)],
+      ['trials', () => trialList(undefined, C.G.screen === 'hud' ? () => C.pause() : null)],
       ['back', back],
     ],
     () =>

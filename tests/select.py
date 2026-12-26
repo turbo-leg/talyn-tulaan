@@ -7,7 +7,7 @@
 from g1 import *
 from PIL import Image
 import io, sys, os
-OUT=ROOT+'/tests/out/'; IDS=['khuder','nomin','tomor','tselmeg','salkhi','suren','erkhem','zairan','mangas']; errs=[]; bad=[]
+OUT=ROOT+'/tests/out/'; IDS=['suren','khuder','nomin','tomor','tselmeg','salkhi','erkhem','zairan','mangas']; errs=[]; bad=[]
 def ok(n,v,x=''): print('ok  ' if v else 'FAIL',n,x if not v or x!='' else '',flush=True); v or bad.append(n)
 def lang(pg,l): pg.evaluate("l=>{if((document.documentElement.lang==='mn')!==(l==='mn'))document.querySelector('#lang').onclick()}",l)
 def go(pg,mode,a,b,turn=0): pg.evaluate("([m,a,b,t])=>{TT.title();Object.assign(TT.G,{mode:m,p:[a,b],turn:t});TT.select()}",[mode,a,b,turn])
@@ -51,9 +51,9 @@ def press(p):
     # nothing needs to be drawn for this, so it runs at full speed: only the clock and the buttons
     E("()=>{const r=TT.view.r;window.R0=r.render;r.render=()=>{};TT.G.auto=0}")
     wait=lambda f,t=4000:pg.wait_for_function(f,timeout=t)
-    go(pg,'cpu','khuder','nomin'); seen=[]
+    go(pg,'cpu','suren','nomin'); seen=[]
     for i in range(10): seen.append(st()['a']); k('ArrowRight')
-    ok('keyboard: everybody and the bone, and round again',seen==IDS+['shagai'] and st()['a']=='khuder',seen)
+    ok('keyboard: everybody and the bone, and round again',seen==IDS+['shagai'] and st()['a']=='suren',seen)
     k('ArrowLeft',2); ok('and back',st()['a']=='mangas'); ok('the bone never becomes a fighter',st()['p']=='mangas,nomin',st()['p'])
     E("dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowRight',repeat:true}))"); ok('a held key does nothing',st()['a']=='mangas')
     k('ArrowUp'); lv=E('TT.G.level'); k('ArrowDown'); ok('up and down: difficulty',E('TT.G.level')!=lv)
@@ -77,12 +77,12 @@ def press(p):
     ok('mouse: looking at somebody shows them',got==IDS,got); pg.mouse.down(); pg.mouse.up(); ok('and a click takes them',st()['la'] and st()['a']=='mangas')
     go(pg,'cpu','khuder','nomin'); r=pg.locator('#opts [data-a=go]').bounding_box(); pg.mouse.move(r['x']+r['width']/2,r['y']+r['height']/2); pg.mouse.down(); pg.mouse.up(); ok('mouse: the button takes them, too',st()['la']); pg.click('#opts [data-a=back]'); ok('and back',not st()['la'] and st()['s']=='select'); lv=E('TT.G.level'); pg.click('#opts [data-a=level]'); ok('difficulty',E('TT.G.level')==(lv+1)%3)
     # a finger
-    go(pg,'cpu','khuder','nomin'); tap=lambda i:(lambda r:pg.touchscreen.tap(r['x']+r['width']/2,r['y']+r['height']*.6))(pg.locator(f'#grid [data-id={i}]').bounding_box()); okt=True
+    go(pg,'cpu',IDS[0],'nomin'); tap=lambda i:(lambda r:pg.touchscreen.tap(r['x']+r['width']/2,r['y']+r['height']*.6))(pg.locator(f'#grid [data-id={i}]').bounding_box()); okt=True
     for i in IDS[1:]: tap(i); okt=okt and st()['a']==i and not st()['la']
     ok('finger: the first touch chooses',okt); tap('mangas'); ok('the second one takes',st()['la']); tap('nomin'); s=st(); ok('a touch on somebody else goes on and chooses for the other side',s['t']==1 and s['b']=='nomin' and not s['lb'],s)
     # gamepad
     E(PAD); btn=lambda i,n:(E("([i,n])=>PADS[i].buttons[n].pressed=true",[i,n]),pg.wait_for_timeout(60),E("([i,n])=>PADS[i].buttons[n].pressed=false",[i,n]),pg.wait_for_timeout(60))
-    go(pg,'arcade','khuder',None); got=[]
+    go(pg,'arcade',IDS[0],None); got=[]
     for i in range(10): got.append(st()['a']); btn(0,15)
     ok('gamepad: everybody',got==IDS+['shagai'],got); E("PADS[0].buttons[0].pressed=true"); pg.wait_for_timeout(200); ok('a held button takes once',st()['la'] and st()['s']=='select'); E("PADS[0].buttons[0].pressed=false"); pg.wait_for_timeout(60); btn(0,1); ok('B: back',not st()['la'])
     # two players at once
@@ -97,7 +97,7 @@ def press(p):
     ok('the bone falls on somebody, and they can still say no',len(lots)>2,lots); E("TT.setPick('shagai')"); k('Enter',2); ok('a second press stops it at once',st()['a'] in IDS and not st()['la'])
     # language and window while we are here
     E("TT.setPick('nomin')"); pg.click('#lang') if pg.locator('#lang').is_visible() else E("document.querySelector('#lang').onclick()"); ok('Mongolian at once',E("document.querySelector('#pickT').textContent")=='Дүрээ сонго' and 'Номин' in E("document.querySelector('#w0').textContent")); lang(pg,'en')
-    lab=E("[...document.querySelectorAll('#grid button')].every(b=>b.getAttribute('aria-label')&&b.hasAttribute('aria-pressed'))"); ok('labels',lab); E("document.querySelector('#grid button').focus()"); pg.keyboard.press('Tab'); f=E("document.activeElement.dataset.id"); ok('Tab goes along the row',f=='nomin',f)
+    lab=E("[...document.querySelectorAll('#grid button')].every(b=>b.getAttribute('aria-label')&&b.hasAttribute('aria-pressed'))"); ok('labels',lab); E("document.querySelector('#grid button').focus()"); pg.keyboard.press('Tab'); f=E("document.activeElement.dataset.id"); ok('Tab goes along the row',f==IDS[1],f)
     # minutes of browsing
     E("()=>{TT.G.auto=1;TT.view.r.render=R0}"); go(pg,'two','khuder','nomin'); E("()=>{for(const id of [...Object.keys(TT.sel.pic)])for(const i of [0,1]){TT.sel.pick(id,i);TT.view.own(1/60)}}")
     cnt="()=>{const m=TT.view.r.info;return [m.memory.geometries,m.memory.textures,m.programs.length,Object.keys(TT.sel.cast).length]}"; E("()=>{for(let k=0;k<18;k++){TT.sel.pick(TT.sel.list[k%9],0);TT.sel.pick(TT.sel.list[k%9],1);TT.view.own(1/60)}}"); m0=E(cnt)

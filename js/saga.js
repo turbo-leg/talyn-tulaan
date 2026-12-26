@@ -1,6 +1,8 @@
 // Story mode: nine nights. Text is [English, Mongolian]. {me} is the player's fighter, {op} the opponent.
 // stage, time: where and at what hour the whole night plays (js/places.js); absent: what is not there; poles: the nine of them are.
+// What Süren hears, whose story it is: js/suren_lines.js.
 // foe: who you meet (the game swaps in someone else if that is you). o: rules for the fight, read by sim.js.
+import { NIGHTS, OPENING, TURNS, LAST_LINE } from './suren_lines.js';
 export const SAGA = [
   {
     t: ['The Naadam with no prize', 'Бай шагналгүй наадам'],
@@ -594,6 +596,7 @@ export const BARKS = {
   combo: ['No, no. I told it better than that.', 'Үгүй, үгүй. Би үүнийг арай сайхан ярьсан даа.'],
   stove: ['The stove is behind you. It always was.', 'Зуух ард чинь байна. Үргэлж тэнд байсан.'],
 };
+const hers = (q) => ({ ...q, id: 'su', only: ['suren'] });
 /** she is down on one knee: between the two halves of the last fight */
 export const TURN = [
   {
@@ -603,7 +606,9 @@ export const TURN = [
       'Жаран жил би хоёр аяга тавьсан. Хоосон аяга ямар чанга дуугардгийг чи мэдэх үү?',
     ],
   },
+  hers(TURNS),
   {
+    id: 1,
     who: 'khaan',
     x: [
       'I had a brother named Bekhter. I was angry with him over one fish. And I had a bow in my hand… I’d give half the lands I conquered to see him walk through that door.',
@@ -721,6 +726,7 @@ export const ENDS = {
     },
   ],
 };
+for (const k in ENDS) ENDS[k].push(hers(LAST_LINE[k]));
 /** the last word, whichever way it ended */
 export const LAST_WORD = {
   who: 'khaan',
@@ -763,5 +769,25 @@ export const SHADE = {
 };
 /** the number of a chapter in the ids of its lines: those of the nine nights count, the others carry their own */
 export const num = (i) => SAGA[i].id ?? i + 1;
+/** a hero who has lines of their own in the nights: tag is what their ids are made of, open is told before anything else */
+export const BY = { suren: { tag: 'su', open: OPENING, nights: NIGHTS } };
+/** what one hero hears in a night, as [id, line]. part: 'a' before the fight, 'z' right after it, 'k' the talk that follows.
+ *  C is the night (or its other road, or its other side), id what its ids begin with; those of the talk begin with kid */
+export function lines(C, part, me, id, kid = id) {
+  const all = new Map([
+      ...C.a.map((q, j) => ['a' + j, [`${id}_${j}`, q]]),
+      ['z', [id + '_z', C.z]],
+      ...(C.k || []).map((q, j) => ['k' + (q.id ?? j), [`${kid}_k${q.id ?? j}`, q]]),
+    ]),
+    from = part === 'k' ? kid : id,
+    own = BY[me]?.nights[from.slice(5)]?.[part];
+  if (!own) return [...all].filter(([ref]) => ref[0] === part).map(([, l]) => l);
+  return [own].flat().map((q) => (typeof q === 'string' ? all.get(q) : [`${from}${BY[me].tag}_${q.n}`, q]));
+}
+/** what else is different in that night: how many poles stand on the hill, the rule */
+export const besides = (me, id) => {
+  const { a, z, k, ...o } = BY[me]?.nights[id.slice(5)] || {};
+  return o;
+};
 /** some lines are not for every hero: because they say it themselves, or because it is only between two people */
 export const hears = (q, me) => ![q.not].flat().includes(me) && (!q.only || q.only.includes(me));
