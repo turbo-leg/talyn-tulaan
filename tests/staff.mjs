@@ -128,12 +128,14 @@ function measure(rows) {
     if (!a) continue;
     const w = q.u.angleTo(a.u);
     put('turn', deg(w), q);
-    put('kink', deg(Math.abs(w - last)), q);
+    if (!(q.stop > 0 || a.stop > 0 || rows[i - 2]?.stop > 0)) put('kink', deg(Math.abs(w - last)), q);
     last = w;
     put('slide', Math.abs(q.r - a.r), q);
     // the place where she holds it, seen from her: it does not start or stop within one frame
-    const b = rows[i - 2];
-    if (b) put('jolt', q.g.clone().sub(a.g).sub(a.g).add(b.g).length(), q);
+    // a blow that lands stands still for some frames, and then goes on: that is the hit stop of the rules, not her hand
+    const b = rows[i - 2],
+      halt = q.stop > 0 || a.stop > 0 || b?.stop > 0;
+    if (b && !halt) put('jolt', q.g.clone().sub(a.g).sub(a.g).add(b.g).length(), q);
   }
   return { m, where };
 }
