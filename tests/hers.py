@@ -28,6 +28,14 @@ def press(p):
             k('Enter',70 if s[1] else 130)
         early=[i for i in ids if ids.index(i)<ids.index('saga_9_k2') and E("i=>import('./js/story.js').then(m=>/I cut them|Би хайчилсан/.test((m.allLines().find(l=>l.id===i)||{}).en))",i)]
         ok(f'to the end: {end}',s[0]=='title' and not hud and [i for i in own if i not in ids]==[] and f'fin_{end}_su' in ids and ids[-1]=='fin_last' and not early,(len(ids),[i for i in own if i not in ids],ids[-4:]))
+    b.close()
+    # by finger, on a phone held upright, and by gamepad
+    b,pg=game(p,390,844,has_touch=True); pg.on('pageerror',lambda e:errs.append(str(e))); E=pg.evaluate; E("TT.view.render=()=>{};TT.G.auto=0;localStorage.setItem('tt.met','1');TT.title()")
+    pg.tap('#menu [data-k=story]'); pg.tap('#sheet [data-k=begin]'); pg.wait_for_function("TT.cut&&!TT.cut.busy"); ok('finger: Story, Begin, and she speaks',at()[:3]==['cut','suren,','open_su_0'],at())
+    E("TT.title();localStorage.removeItem('tt.saga')"); pg.tap('#menu [data-k=story]'); pg.tap('#sheet [data-k=other]'); ok('finger: someone else',at()[:2]==['select','khuder,'],at())
+    E("()=>{TT.title();window.PAD={index:0,id:'x',mapping:'standard',connected:true,buttons:Array.from({length:17},()=>({pressed:false})),axes:[0,0,0,0]};navigator.getGamepads=()=>[PAD]}")
+    press=lambda n:(E("n=>PAD.buttons[n].pressed=true",n),pg.wait_for_timeout(90),E("n=>PAD.buttons[n].pressed=false",n),pg.wait_for_timeout(90))
+    press(0); ok('gamepad: the sheet',hot()=='begin',hot()); press(15); ok('gamepad: along the row',hot()=='level',hot()); press(1); ok('gamepad: B closes',not at()[3]); press(0); press(0); pg.wait_for_function("TT.cut&&!TT.cut.busy",timeout=5000); ok('gamepad: and she speaks',at()[:3]==['cut','suren,','open_su_0'],at())
     print('ERR',errs[:4],'BAD',bad); b.close()
 TURN=lambda ids:'turn_1' in ids
 TO='''async([id,lang,U])=>{const S=await import('./js/story.js'),C=await import('./js/scenes.js'),T=TT,G=T.G,q=S.allLines().find(l=>l.id===id);
