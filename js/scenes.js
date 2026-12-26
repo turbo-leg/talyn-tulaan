@@ -16,7 +16,7 @@ import {
   TorusGeometry,
   Vector3,
 } from 'three';
-import { entrance } from './aura.js';
+import { entrance, khaan } from './aura.js';
 import { CHARS } from './data.js';
 import { LIES, MAKE, ease, span } from './cine.js';
 import { DAWN, NIGHT, SUMMER, SUNSET, lit, ofLine } from './places.js';
@@ -244,7 +244,7 @@ const HEAD = (k, n, ang, d) => ({
 });
 
 // ---------- the last chapter: her ger at night, the nine strands, and the man from the middle banner
-const KHAAN = { id: 'khaan', talks: true };
+const KHAAN = { id: 'khaan', talks: false }; // he never speaks. What happens where he is: khaan() in js/aura.js
 /** who sits down to tea: a horse does not come in, the boy does */
 const guest = (x, o = {}) => ({ id: x.me === 'salkhi' ? 'boy' : x.me, without: /^(bow|horn|string|blade|drum)$/, ...o });
 const box = (w, h, d, c, o = {}) => {
@@ -3324,12 +3324,14 @@ const SCENES = {
       set: 'khuvsgul',
       hide: 'all',
       look: { off: [2.6, 4.2, 4.8] },
-      cast: { k: { ...KHAAN, x: 0, z: 0, yaw: 0.12, do: 'turn', tt: 0, rate: 0.62 } },
+      cast: {
+        k: { ...KHAAN, x: 0, z: 0, yaw: 0.12, do: 'turn', tt: 0, rate: 0.62 },
+        h1: { id: 'salkhi', bare: 1, tint: '#8f9bd0', x: -1.75, z: -1.0, yaw: 0.85, do: 'crouch', tt: 30, rate: 0.2 },
+        h2: { id: 'salkhi', bare: 1, tint: '#e8ecff', x: 1.95, z: -1.25, yaw: -0.8, do: 'crouch', tt: 50, rate: 0.2 },
+      },
       build(s) {
-        s.wind = 0;
-        s.tug(0.62, -0.5, { ry: 0.4 });
-        s.tug(-2.1, -2.6);
-        s.tug(3.2, -2.4);
+        s.wind = 1;
+        NINE(s, 0, -1.5, 1.05);
         s.sfx('drum', 0.5);
       },
       run(s) {
@@ -3339,15 +3341,15 @@ const SCENES = {
       },
       cam: {
         p: [
-          [-0.7, 1.35, 3.6],
-          [-0.25, 1.6, 1.9],
+          [-0.3, 0.42, 4.9],
+          [-0.12, 0.62, 3.9],
         ],
         t: [
-          [0.15, 1.3, 0],
-          [0.06, 1.5, 0],
+          [0.05, 1.75, 0],
+          [0.03, 1.72, 0],
         ],
         ease: 'io',
-        fov: [34, 28],
+        fov: [40, 36],
         fit: 'k',
         w: 0.42,
       },
@@ -6465,7 +6467,7 @@ const SCENES = {
         look: day,
         in: ['#fff3d8', 0.3],
         music: 'title',
-        cast: { k: { ...KHAAN, x: -0.12, z: 0, yaw: 0.2, do: 'talk', tt: 10, wind: 0, gaze: 'cam' } },
+        cast: { k: { ...KHAAN, free: 1, x: -0.12, z: 0, yaw: 0.2, do: 'idle', tt: 10, wind: 0, gaze: 'cam' } },
         build(s) {
           s.wind = 0;
           NINE(s, 0.55, -0.6, 1.6);
@@ -7335,7 +7337,8 @@ export function scene(id, x) {
   x = { ...x, y: FACE[x.me] || 1.6, k: x.me === 'salkhi' ? 1.35 : x.me === 'mangas' ? 1.2 : 1, oy: FACE[x.op] || 1.6 };
   id = ID(id);
   const w = ofLine(id) || (/^home_/.test(id) ? x : null); // the night that this line belongs to
-  return lit(SCENES[id] ? SCENES[id](x) : TALE[id] ? tale(id, x) : [seat(x.n || 0)], w && { ...w, poles: 0 });
+  const cuts = SCENES[id] ? SCENES[id](x) : TALE[id] ? tale(id, x) : [seat(x.n || 0)];
+  return lit(cuts.map(khaan), w && { ...w, poles: 0 });
 }
 
 // ================================================================= before a fight: how each of them arrives

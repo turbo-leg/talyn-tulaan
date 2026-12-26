@@ -17,6 +17,7 @@ import { Teller } from './dolgor.js';
 import { GER_WALL } from './ger.js';
 import { Cine } from './cine.js';
 import { scene, staged } from './scenes.js';
+import { entrance } from './aura.js';
 import { where, CHOICES, HOURS } from './places.js';
 import { init, poll, place, keyName } from './coach.js';
 import { openLearn, isNew, met, tipsStart, tipsAfter, tipsOn, setTips } from './tutorial.js';
@@ -487,7 +488,7 @@ function opening(done, extra = []) {
           : []),
       // nobody says anything any more: each of them is there (js/aura.js)
       ...by.enter.map((q, i) => (quiet && !i ? { ...place, ...q } : q)),
-      { dur: by.enter.length ? 0.5 : 1.1, cuts: by.face },
+      { dur: by.enter.length ? 0.35 : 1.1, cuts: by.face },
     ],
     (whole) => {
       done();
@@ -495,7 +496,7 @@ function opening(done, extra = []) {
       if (by.enter.length) {
         // they have come already: no second arrival, and "Fight" follows sooner
         view.entered();
-        F.opt.intro ??= 66;
+        F.opt.intro ??= 58;
       }
       if (whole) view.matched = 1;
       if (by.veil) view.stage.ease(by.veil);
@@ -523,7 +524,8 @@ function bout() {
     const S = G.S,
       op = (G.p[1] = S.queue[G.leg]);
     G.stage = G.C.stage;
-    if (G.half || G.leg || G.C.last) return fight(); // she has already said what there is to say
+    if (G.C.last && !G.half && !dev.skips()) return play([entrance({ id: 'dolgor', short: false })], fight); // she has already said what there is to say
+    if (G.half || G.leg || G.C.last) return fight();
     return opening(fight);
   }
   const op = (G.p[1] = G.path[G.step]);

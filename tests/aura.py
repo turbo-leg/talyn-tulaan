@@ -8,7 +8,7 @@ OUT=ROOT+'/tests/out/'; os.makedirs(OUT,exist_ok=True); errs=[]
 IDS=['suren','khuder','nomin','tomor','tselmeg','salkhi','erkhem','zairan','mangas']
 HOME=dict(suren='naadam',khuder='naadam',nomin='orkhon',tomor='altai',tselmeg='khuvsgul',salkhi='orkhon',erkhem='naadam',zairan='waste',mangas='waste',dolgor='home',khaan='altai')
 OPEN='''async([id,d,stage,short,foe])=>{const A=await import('./js/aura.js'),P=await import('./js/places.js'),T=TT;T.G.mode='cpu';T.G.stage=stage;T.G.time='';T.G.S=null;T.title();
- const q=A.entrance({id,d,place:{set:stage},short,foe:{id:foe}});T.play([q,{dur:9,cuts:q.cuts}],()=>{});while(T.cut.busy)await new Promise(r=>setTimeout(r,4));window.R0??=T.view.render.bind(T.view);T.view.render=()=>{};return q.dur}'''
+ const q=A.entrance({id,d,set:stage,short,foe:{id:foe}});T.play([q,{dur:9,cuts:q.cuts}],()=>{});while(T.cut.busy)await new Promise(r=>setTimeout(r,4));window.R0??=T.view.render.bind(T.view);T.view.render=()=>{};return q.dur}'''
 TO='''t=>{const c=TT.cut,V=TT.view;while(c.i===0&&c.t<t-1e-4){const d=Math.min(1/60,t-c.t);TT.tickCut(d);if(c.i)break;V.idleActors(d);V.camera(d);V.stage.update(d,0)}V.camera(0);V.scene.updateMatrixWorld();R0(1e-6)}'''
 def begin(p,W=1280,H=720,lang='mn',**k):
     b,pg=game(p,W,H,**k); pg.on('pageerror',lambda e:errs.append(str(e)))
@@ -34,7 +34,7 @@ if __name__=='__main__':
             sheet(ims,4,OUT+f'aura_strip_{id}.jpg')
         if what=='still':
             id,t=A[0],float(A[1]); d=int(A[2]) if len(A)>2 else 1; st=A[3] if len(A)>3 and A[3]!='-' else HOME[id]; W,H=map(int,(A[4] if len(A)>4 else '1280x720').split('x'))
-            b,pg=begin(p,W,H); pg.evaluate(OPEN,[id,d,st,False,'khuder' if id!='khuder' else 'tomor']); f=OUT+f'aura_{id}.jpg' if len(A)<3 else OUT+f'aura_{id}_{d}_{st}_{W}.jpg'; pic(pg,t).save(f,quality=93); print(f)
+            b,pg=begin(p,W,H); pg.evaluate(OPEN,[id,d,st,False,'khuder' if id!='khuder' else 'tomor']); f=OUT+f'aura_{id}.jpg' if len(A)<3 else OUT+f'aura_{id}_{t}_{d}_{st}_{W}.jpg'; pic(pg,t).save(f,quality=93); print(f)
         if what in('super','quiet'):
             id=A[0]; b,pg=begin(p,640,360); fight(pg,id,st=A[1] if len(A)>1 else None); ims=[]
             for i in range(12):

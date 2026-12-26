@@ -1192,22 +1192,34 @@ const HELP = {
       const w = o.wind?.(s) ?? s.wind ?? 0,
         t = s.life,
         k = w * (0.75 + 0.22 * Math.sin(t * 5 + ph) + 0.1 * Math.sin(t * 11 + ph * 2));
-      const c = Math.cos(g.rotation.y),
-        n = Math.sin(g.rotation.y);
+      const C = Math.cos(g.rotation.y),
+        S = Math.sin(g.rotation.y),
+        L = s.lean; // js/aura.js: hair that turns to somebody without any wind
+      let c = k * C,
+        n = k * S,
+        up = Math.min(0.35, k * 0.3);
+      if (L?.k) {
+        const dx = L.x - g.position.x,
+          dz = L.z - g.position.z,
+          q = L.k / Math.max(0.4, Math.hypot(dx, dz));
+        c += q * (dx * C - dz * S);
+        n += q * (dx * S + dz * C);
+        up = Math.max(up, 0.22 * L.k);
+      }
       for (const m of hair)
         m.matrix.set(
           1,
-          -k * c,
+          -c,
           0,
-          3.16 * k * c,
+          3.16 * c,
           0,
-          1 - Math.min(0.35, k * 0.3),
+          1 - up,
           0,
-          3.16 * Math.min(0.35, k * 0.3),
+          3.16 * up,
           0,
-          -k * n,
+          -n,
           1,
-          3.16 * k * n,
+          3.16 * n,
           0,
           0,
           0,

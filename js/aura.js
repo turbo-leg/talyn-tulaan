@@ -332,7 +332,7 @@ const NONE = {
     hemi: ['#ffffff', '#d8d0ff', 2.2],
     ground: ['#efeaff', '#e4defa', '#f6f3ff'],
     grass: ['#b8b0dc', '#ffffff'],
-    mt: '#ffffff',
+    mt: new THREE.Color(9, 9, 9), // whatever colour the hills are, now they have none
     rim: '#ffffff',
     speed: 0,
   },
@@ -396,6 +396,12 @@ const NONE = {
     wx: 0,
   });
 
+/** no hills: only the steppe, and whoever stands on it */
+const plain = (s) => {
+  const L = s.stage.u.mt;
+  L.forEach((m) => (m.visible = false));
+  s.undo.push(() => L.forEach((m) => (m.visible = true)));
+};
 const BARE = ['falcon', 'fans', 'ger', 'pony', 'tug_white', 'tug_black', 'poles', 'ovoo', 'bones', 'fires'];
 
 /** Süren: she plants the pole, and everything stops except the hair that was cut */
@@ -420,6 +426,7 @@ PIC.suren = {
         }),
         cast: { a: { x: 0, z: 0, yaw: 0.75 * d, do: 'stand', tt: 60, gaze: [2.4 * d, 1.75, 1.5] } },
         build(s) {
+          plain(s);
           s.hair = s.add(streamer(150, 4.6, 0.0085));
           s.air = s.add(motes(420, [-4, 4, 0, 4.6, -5, 2.3], { size: 0.05, c: '#ffffff' }));
         },
@@ -449,7 +456,7 @@ PIC.khuder = {
   short: 1.25,
   name: { x: 0.82, y: 17, h: 54, c: '#fbeccb', at: 0.95, len: 0.45 },
   cuts: [
-    [0, (x, d) => ({ ...WEIGHT(d), build: loose, run: rise, cam: { p: (k, o, s) => o.set(1.0 * d, 0.13, 1.5), t: (k, o) => o.set(0.42 * d, 0.36, 0), fov: 44 } })], // prettier-ignore
+    [0, (x, d) => ({ ...WEIGHT(d), build: loose, run: rise, cam: { p: (k, o, s) => o.set(1.0 * d, 0.12, 1.5), t: (k, o) => o.set(0.42 * d, 0.27, 0), fov: 38 } })], // prettier-ignore
     [
       0.78,
       (x, d) => ({
@@ -466,7 +473,7 @@ PIC.khuder = {
     return { full: 1, sp: [2 + 4 * k, 0, 0], aL: [-10, 0, -30], aR: [-10, 0, 30], fL: [0, -28, 0], fR: [0, 28, 0], tL: [-2, 0, 9], tR: [-58 * k - 2, 0, -9], sR: [74 * k, 0, 0], kR: [-16 * k, 0, 0] }; // prettier-ignore
   },
 };
-const FALLS = 1.8;
+const FALLS = 1.68;
 const WEIGHT = (d) => ({
   hide: BARE,
   look: flat(['#4a3350', '#d07a48', '#ffd890'], ['#e2a064', 6, 40], {
@@ -482,6 +489,7 @@ const WEIGHT = (d) => ({
   cast: { a: { x: 0, z: 0, yaw: 0.42 * d, do: 'stand', over: [() => PIC.khuder.step()], gaze: [1.1 * d, 1.5, 3], mood: 'rest' } },
 });
 function loose(s) {
+  plain(s);
   const B = s.view.brute;
   B.clear();
   B.ground();
@@ -661,8 +669,9 @@ PIC.tselmeg = {
       (x, d) => ({
         hide: BARE,
         look: STORM,
-        cast: { a: { x: 0, z: 0, yaw: 0.25 * d, do: 'stand', over: [() => LOWERED], gaze: 'cam', mood: 'rest' } },
+        cast: { a: { x: 0, z: 0, yaw: 0.2 * d, do: 'stand', over: [() => LOWERED], gaze: 'cam', mood: 'rest' } },
         build(s) {
+          plain(s);
           const G = (s.them = s.add(new THREE.Group())),
             put = (n, x, z, k, o = {}) => (s.prop(n, x, z, k, o.ry ?? 0.1 * d, { dark: '#05040c', noShadow: 1, ink: 0.02, quiet: 1, ...o }), s.g.children.at(-1));
           for (const [n, X, z, k, o] of THEM) G.attach(put(n, X * d, z, k, o));
@@ -700,6 +709,7 @@ PIC.salkhi = {
           s.view.brute.clear();
           s.view.brute.ground();
           s.undo.push(() => s.view.brute.clear());
+          plain(s);
           s.sfx('trample', 1.1);
           s.sfx('horse', 0.8, -0.4 * d);
           s.n = 0;
@@ -719,7 +729,7 @@ PIC.salkhi = {
             s.n++;
             for (let i = 0; i < 4; i++) {
               const z = 4.4 - R() * 6,
-                x = 0.85 * d + (R() - 0.5) * (6.6 - z) * 0.62;
+                x = -0.35 * d + (R() - 0.5) * (6.6 - z) * 0.66;
               s.smoke(x, 0.1 + R() * 0.3, z, { k: 4, vx: 0.05 * d + (R() - 0.5) * 0.03, vy: 0.012 + R() * 0.016, vz: 0.03, s: 0.16 + R() * 0.16, gs: 0.012, life: 40 + R() * 36, r: 0.93, g: 0.66, b: 0.38, a: 0.5 }); // prettier-ignore
             }
           }
@@ -734,7 +744,7 @@ PIC.salkhi = {
 
 /** Erkhem: he walks out between them and looks at nobody. The silk settles. Nobody makes a sound */
 PIC.erkhem = {
-  dur: 2.15,
+  dur: 2.1,
   short: 1.2,
   name: { x: 0.86, y: 17, h: 50, c: '#fbf1dc', at: 1.35, len: 0.45 },
   cuts: [
@@ -844,7 +854,7 @@ PIC.zairan = {
 
 /** the Mangas: the light goes out of the day. What is left is what it has eaten */
 PIC.mangas = {
-  dur: 2.15,
+  dur: 2.1,
   short: 1.2,
   name: { x: 0.84, y: 17, h: 52, c: '#ff8a3a', at: 1.2, len: 0.5 },
   cuts: [
@@ -888,6 +898,25 @@ PIC.mangas = {
 };
 export const AURA = PIC;
 
+// ================================================================= on the choosing screen
+/* one flat sheet for each side, printed like the rest of that poster. A taste of it, when somebody has stood there for half a second, and again
+   from time to time: t is seconds since. [number in the shader, in front of the figure or behind, comes back after so many seconds] */
+export const TASTE = { suren: [1, 0, 0], khuder: [2, 0, 0], nomin: [3, 1, 6], tomor: [4, 1, 5.5], tselmeg: [5, 0, 5], salkhi: [6, 0, 6], zairan: [8, 0, 0], mangas: [9, 0, 0] };
+/** P is the place on the screen in heights of it, y goes down; f is the middle and the crown of the figure, z its size, d the way it looks */
+export const TASTE_F = `uniform float kind,t,d,z,cutS;uniform vec2 f;uniform vec3 ink,pap,cut;
+${SHAPE}
+void main(){if(sg*(dot(sp.xy,P)-sp.z)<0.||passed(P)<0.||cutS*(dot(cut.xy,P)-cut.z)>-.03)discard;vec2 q=(P-f)*vec2(d,1.)/z;float a=0.;vec3 c=ink;
+if(kind<1.5){float k=smoothstep(0.,1.4,t),x=q.x+.95;c=pap;for(int i=0;i<22;i++){float g=float(i),s=h(vec2(g,3.)),l=(1.15+.8*s)*k,u=x/l;if(u<0.||u>1.)continue;float y=.10+.018*g*(.35+u)+.055*sin(t*1.25-u*4.2+s*1.7)*u-.10*u*u;float w=.0052*(1.-u)+.0014;a=max(a,smoothstep(w,w*.4,abs(q.y-y))*(1.-u*u*.7));}}
+else if(kind<2.5){float up=1.-exp(-t*1.1);for(int i=0;i<26;i++){float g=float(i),s=h(vec2(g,1.)),r=h(vec2(g,7.));vec2 m=vec2((s-.5)*1.7,.92-up*(.12+.95*r)+.010*sin(t*.9+g));float w=.007+.019*h(vec2(g,9.))*h(vec2(g,4.));vec2 e=q-m;float an=g+t*.25;e=vec2(e.x*cos(an)-e.y*sin(an),e.x*sin(an)+e.y*cos(an));a=max(a,step(max(abs(e.x)*.8+abs(e.y)*.62,abs(e.y)),w)*step(m.y,.9));}}
+else if(kind<3.5){float k=t/.95;if(k<1.){vec2 o=vec2(mix(-1.6,1.7,k),mix(.05,.62,k));vec2 e=(q-o);float cs=cos(.30),sn=sin(.30);e=vec2(e.x*sn-e.y*cs,e.x*cs+e.y*sn)*vec2(1.,1.)/.62;vec2 p=vec2(abs(e.x),e.y);p.x/=1.-.10*sin(t*15.);float body=length(p*vec2(5.4,1.75)-vec2(0.,.12))-.72,top=.30-.30*p.x*p.x+.22*sin(p.x*3.1),low=.02+.10*p.x-.12*p.x*p.x-.12*step(.1,p.x)*(.5+.5*cos(p.x*46.))*smoothstep(.45,.95,p.x);
+float wing=max(max(p.y-top,low-p.y),p.x-.97)*2.2;vec2 g=vec2(p.x,-p.y);float tail=max(max(g.x-(.05+.20*smoothstep(.35,.95,g.y)),g.y-.86),.2-g.y)*3.;a=smoothstep(.02,-.02,min(min(body,wing),tail))*.55;}}
+else if(kind<4.5){float y=q.y-.205+q.x*.05,k=smoothstep(0.,.14,t),x=q.x+1.3;c=vec3(1.);a=smoothstep(.0045,.0012,abs(y))*step(x,k*3.2)*smoothstep(1.5,.35,t)+.35*exp(-abs(y)*60.)*step(x,k*3.2)*smoothstep(.6,.1,t);}
+else if(kind<5.5){if(t<.09||(t>.14&&t<.17)){c=pap;a=1.;for(int i=0;i<8;i++){float g=float(i),s=1.05+.55*h(vec2(g,2.));vec2 e=vec2(q.x-(g-3.5)*.27-.05*h(vec2(g,5.)),1.05-q.y)/s*1.25;if(man(e,mod(g,3.)<1.?1.:0.,0.,0.)<.004)c=ink;}}}
+else if(kind<6.5){float k=smoothstep(0.,.2,t)*smoothstep(1.7,.8,t);c=mix(pap,vec3(.93,.66,.36),.35);for(int i=0;i<22;i++){float g=float(i),s=h(vec2(g,4.)),x=mix(-1.2,1.2,fract(h(vec2(g,2.))+t*(.5+.5*s)));vec2 e=q-vec2(x,.76-.12*s*k);a=max(a,step(length(e*vec2(1.,1.25)),(.05+.11*s)*k));}a*=.9;}
+else if(kind<8.5){for(int i=0;i<6;i++){float g=float(i),k=smoothstep(.15+g*.28,.5+g*.28,t),an=(g-2.5)*.42+.10*sin(t*.5+g*2.);vec2 e=q-vec2(0.,.93);e=vec2(e.x*cos(an)+e.y*sin(an),-e.x*sin(an)+e.y*cos(an));if(man(vec2(e.x,-e.y)/vec2(1.,k*1.05+.01)*1.12,mod(g,2.),clamp(sin(t*.7+g*2.2)*2.,0.,1.),t)<.004&&k>.02)a=max(a,.74*k);}}
+else{float k=smoothstep(0.,1.6,t),r=length(q*vec2(.8,1.)-vec2(0.,.3))+.16*n(q*5.+t*.1);c=ink*.35;a=.93*smoothstep(1.35-1.05*k,1.42-.72*k,r);}
+if(a<.01)discard;gl_FragColor=vec4(c,a);}`;
+
 // ================================================================= in a fight
 /** a pale round thing that stands behind somebody, like the sun behind a hill */
 function orb(c) {
@@ -925,7 +954,7 @@ function rubble(n) {
         top = (0.25 + high * hash(i + 60)) * (1 - Math.exp(-Math.max(0, up - 0.06 * h) * 2.7)) + up * 0.05,
         Z = Math.sin(a) * r * 0.9;
       _m.compose(
-        _a.set(x + Math.cos(a) * r, Math.max(0.015, top - 15 * fall * fall), Z),
+        _a.set(x + Math.cos(a) * r, Math.max(0.015, top - 21 * fall * fall), Z),
         _q.setFromEuler(_e.set(up * q * 0.9 + i, up * q * 0.7 + i, i)),
         _b.setScalar((0.007 + 0.034 * hash(i + 80) ** 2.6) * (Z > 0.3 ? 0.5 : 1) * big), // what is close to us is small
       );
@@ -1327,6 +1356,66 @@ export class Presence {
 }
 
 // ================================================================= before a fight
+/** Dolgor. Only met at the end of the story, and only there (js/main.js). The steam goes back into her kettle, and when it is all in, she looks up */
+PIC.dolgor = {
+  dur: 2.1,
+  short: 1.3,
+  name: { x: 0.85, y: 15, h: 54, c: '#ffdca8', at: 1.35, len: 0.45 },
+  cuts: [
+    [
+      0,
+      () => ({
+        set: 'home',
+        look: { key: ['#8a7ab8', 0.3], hemi: ['#4a3a5c', '#0a0612', 0.3], lamp: 0 },
+        cast: { a: { x: 0.62, z: -0.35, yaw: -0.3, do: 'stance', tt: 40, rate: 0.12, gaze: [-0.5, 0.75, 0.9], without: /^(bone|tea)$/, wind: 0 } },
+        build(s) {
+          s.k = s.make('kettle', -0.42, 0.62, 1.1, 0.3, 1.15);
+          s.add(new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.62, 20).translate(0, 0.31, 0), new THREE.MeshLambertMaterial({ color: '#1c1416' })), -0.42, 0, 1.1); // prettier-ignore
+          s.hz = s.add(haze(s.view));
+          s.undo.push(() => s.hz.free());
+          s.sfx('fire', 0.2);
+          s.up = [];
+        },
+        run(s, T) {
+          const a = s.a.a,
+            on = span(T, 1.1, 1.35);
+          a.bl = 99;
+          // it comes from everywhere and goes in at the spout
+          const x = -0.17,
+            y = 0.785,
+            z = 1.02;
+          if (T < 0.85)
+            for (let i = s.up.length ? 3 : 80; i--;) {
+              const old = s.up.length < 80 ? R() * 0.9 : 0, // there has been steam all the time
+                X = x + (R() - 0.4) * 0.55,
+                Y = y + 0.3 + R() * 0.42,
+                n = 34 + R() * 12,
+                q = s.fx.mix.put(0, X, Y, z + (R() - 0.5) * 0.3, ((x - X) / n) * 0.55, ((y - Y) / n) * 0.45, 0, 0.15, n, 0.96, 0.92, 0.9, 0.12);
+              Object.assign(q, { life: n * (1 - old), s: 0.15 * (1 - old * 0.8), gs: -0.12 / n, X, Y, n });
+              s.up.push(q);
+            }
+          for (const q of s.up)
+            if (q.life > 0) {
+              // slowly at first, then it is pulled in
+              const k = 1 - q.life / q.n,
+                e = k * k;
+              q.x = mix(q.X, x, e) + 0.03 * Math.sin(k * 7 + q.n) * (1 - k);
+              q.y = mix(q.Y, y, e);
+              q.vx = q.vy = 0;
+            }
+          s.at(1.1, () => (s.sfx('hush', 0.9), s.gaze('a', 'cam')));
+          s.lamp(mix(-0.75, 0.15, on), mix(0.55, 0.9, on), mix(1.5, 0.75, on), mix(1.5, 0.75, on), '#ff8a3a');
+          s.hz.aim(on < 0.5 ? _c.set(-0.26, 0.92, 1.05) : a.at('mouth', _c));
+          s.hz.blur = 0.9;
+          s.hz.material.uniforms.r.value.set(0.36, 0.44);
+          a.look.flashColor.value.set('#0a0610');
+          a.look.flash.value = 0.95 - 0.6 * on;
+        },
+        cam: { p: (k, o, s) => o.set(-0.02, 0.98, 2.5 - 0.06 * s.T), t: (k, o) => o.set(0.04, 1.06, 1), fov: 40 },
+      }),
+    ],
+  ],
+};
 const seen = new Set(); // the second time in one sitting it is only the end of it
 /** the picture of somebody who comes to fight, as a shot for js/main.js. o: { id, tint, d, set, foe: { id, tint }, short }.
  *  What it looks like does not depend on the place: this is where they are at home. Reduced motion always gets the short one */
@@ -1371,5 +1460,62 @@ export function entrance({ id, tint, d = 1, set = 'orkhon', foe, short = seen.ha
           },
         };
       }),
+  };
+}
+
+// ================================================================= Chinggis Khaan
+/** He does not come in. One notices that he is there: the wind has stopped, the hair of every banner hangs toward him, the horses have put
+ *  their heads down, and nobody looks him in the face. He says nothing, he does not blink, and he only looks.
+ *  Takes a cut with him in it and gives it back changed; js/scenes.js sends every cut of the story through here. A cut without him, or the
+ *  living man of the year 1206 (alive), stays as it is. In the cast: free: 1 leaves the wind to the scene. */
+export function khaan(cut) {
+  const key = Object.keys(cut.cast || {}).find((k) => cut.cast[k].id === 'khaan');
+  if (!key || cut.cast[key].alive) return cut;
+  const K = cut.cast[key],
+    free = K.free,
+    face = [K.x || 0, /^sit/.test(K.do) ? 1.0 : 1.7, K.z || 0],
+    feet = [face[0], 0.15, face[2] + 0.25],
+    /** a look into his face becomes a look at the ground in front of him */
+    low = (g) => (g === key || (Array.isArray(g) && Math.hypot(g[0] - face[0], g[1] - face[1], g[2] - face[2]) < 0.75) ? feet : g),
+    cast = {};
+  for (const [k, q] of Object.entries(cut.cast)) {
+    if (k === key) cast[k] = { ...q, talks: false, mood: null, do: { talk: 'idle', sit_talk: 'sit' }[q.do] || q.do };
+    else cast[k] = { ...q, ...(q.gaze ? { gaze: low(q.gaze) } : {}), ...(q.id === 'salkhi' && /^(idle|stand)$/.test(q.do || 'idle') ? { do: 'crouch' } : {}) };
+  }
+  const { build, run, start } = cut,
+    /** the same for what happens later in the cut */
+    tame = (s) => {
+      if (s.tamed) return;
+      s.tamed = 1;
+      const { gaze, act } = s;
+      s.gaze = (k, at) => gaze.call(s, k, k === key ? at : low(at));
+      s.act = (k, what) => act.call(s, k, k === key ? { talk: 'idle', sit_talk: 'sit' }[what] || what : what);
+    };
+  return {
+    ...cut,
+    cast,
+    build(s) {
+      tame(s);
+      s.lean = { x: face[0], z: face[2], k: 0 };
+      build?.(s);
+      s.w0 = s.wind ?? 1;
+      if (!free) s.sfx('hush', 0.35);
+    },
+    start(s) {
+      tame(s);
+      start?.(s);
+    },
+    run(s, more) {
+      run?.(s, more);
+      const a = s.a[key];
+      a.bl = 99; // he does not blink
+      a.mood = null;
+      if (free) return;
+      // the air needs a moment to notice
+      const k = s.calm ? 1 : io(clamp(s.life / 0.9));
+      s.wind = Math.min(s.wind ?? 1, s.w0 * (1 - k));
+      s.stage.speed = Math.min(s.stage.speed, mix(1, 0.015, k));
+      s.lean.k = 0.42 * io(clamp((s.life - 0.35) / 1.5));
+    },
   };
 }

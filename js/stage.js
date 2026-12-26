@@ -624,7 +624,7 @@ export class Stage {
           k: { value: kind === 'snow' ? 34 : kind === 'ember' ? 26 : 22 },
         },
         vertexShader:
-          'attribute float s;uniform float t,k,b;uniform vec2 v;varying float a;void main(){vec3 p=position;float q=t*(.6+s*.8);p.x=mod(p.x+v.x*q*b+sin(t*1.3+s*40.)*.3+10.,20.)-10.;p.y=mod(p.y+v.y*q+cos(t+s*30.)*.12,7.);vec4 m=modelViewMatrix*vec4(p,1.);gl_PointSize=k*(.4+s)/max(-m.z,1.)*3.;a=(.45+.55*sin(t*3.*(.4+s)+s*60.))*smoothstep(.0,.6,p.y);gl_Position=projectionMatrix*m;}',
+          'attribute float s;uniform float t,k,b;uniform vec2 v;varying float a;void main(){vec3 p=position;float q=t*(.6+s*.8);p.x=mod(p.x+v.x*q*b+sin(t*1.3+s*40.)*.3+10.,20.)-10.;p.y=mod(p.y+v.y*q+cos(t+s*30.)*.12,7.);vec4 m=modelViewMatrix*vec4(p,1.);gl_PointSize=k*(.4+s)/max(-m.z,1.)*3.;a=max(0.,.45+.55*sin(t*3.*(.4+s)+s*60.))*smoothstep(.0,.6,p.y);gl_Position=projectionMatrix*m;}',
         fragmentShader:
           'uniform vec3 c;varying float a;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(c,smoothstep(.5,.15,d)*a);\n#include <colorspace_fragment>\n}',
       }),
