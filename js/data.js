@@ -773,7 +773,7 @@ export const CHARS = {
     style: ['Banner pole and horsehair rope', 'Тугийн иш, хялгасан дээс'],
     color: '#7d8a96',
     stage: 'altai',
-    hp: 1060,
+    hp: 1080,
     w: 0.28,
     h: 1.8,
     walk: 0.029,
@@ -792,24 +792,25 @@ export const CHARS = {
       'Сүрэн ишийг байранд нь босгоод, эмээгийнхээ заасан ёсоор хялгасыг нэг нэгээр нь уяв. Салхи ирэхэд тэр гараа тугнаас авлаа.',
     ],
     fd: {
-      lp: [6, 3, 20],
-      clp: [6, 3, 20],
+      lp: [6, 3, 22],
+      clp: [6, 3, 22],
       lk: [8, 3, 23],
       clk: [7, 3, 21],
-      hp: [12, 4, 35],
-      hk: [14, 4, 38],
-      chp: [9, 5, 38],
-      chk: [12, 4, 39],
-      jp: [7, 9, 30],
+      hp: [13, 4, 39],
+      hk: [17, 4, 44],
+      chp: [9, 5, 40],
+      chk: [13, 4, 42],
+      jp: [8, 9, 32],
       jk: [9, 11, 33],
+      s2: [19, 4, 55],
     }, // startup, active, total frames
-    // the iron is 2.2 m away from the hands: the long blows pass over whoever stands inside them
+    // the banner is 3.85 m long, as long as the eight others: she needs time to move it, and the thrust passes over whoever stands inside it
     moves: {
-      lp: { dmg: 33, hs: 20 },
-      clp: { dmg: 30, hs: 19 },
-      lk: { dmg: 42, kb: 0.06 },
-      hp: { dmg: 76 },
-      hk: { dmg: 84, hs: 32 },
+      lp: { dmg: 33, hs: 20, kb: 0.055 },
+      clp: { dmg: 31, hs: 20, kb: 0.05 },
+      lk: { dmg: 46, kb: 0.06, hs: 22 },
+      hp: { dmg: 74, hs: 29, kb: 0.1 },
+      hk: { dmg: 84, hs: 34 },
       chp: { dmg: 68 },
       chk: { dmg: 64 },
       s1: {
@@ -830,7 +831,7 @@ export const CHARS = {
               from: 5,
               to: 11,
               life: 16,
-              m: { dmg: 86, launch: [0.012, 0.1], bs: 16, low: 1, stop: 11, big: 1, fx: 'dust' },
+              m: { dmg: 86, launch: [0.012, 0.108], bs: 16, low: 1, stop: 11, big: 1, fx: 'dust' },
             });
           }
         },
@@ -841,8 +842,8 @@ export const CHARS = {
           'One step, and all of the pole. It passes over whoever stands too close.',
           'Нэг алхаад ишээ бүтнээр нь хатгана. Хэт ойр байвал онохгүй.',
         ],
-        dmg: 114,
-        adv: [13, 16, 0.06],
+        dmg: 106,
+        adv: [16, 19, 0.06],
         hs: 28,
         bs: 17,
         kb: 0.13,
@@ -1986,7 +1987,10 @@ CINE.dolgor = {
 };
 /** Chinggis Khaan speaks in the story only: nobody plays or fights him */
 CHARS.khaan = { name: ['Chinggis Khaan', 'Чингис хаан'], color: '#d9b45b', h: 1.8 };
-export const ORDER = ['khuder', 'nomin', 'tomor', 'tselmeg', 'salkhi', 'suren', 'erkhem', 'zairan', 'mangas'];
+/** the order in which they are shown. The story is Süren's, so she comes first; the first one is also who is chosen when nobody has been */
+export const ORDER = ['suren', 'khuder', 'nomin', 'tomor', 'tselmeg', 'salkhi', 'erkhem', 'zairan', 'mangas'];
+/** the order in the ids of recordings and scenes ('khuder-suren'). It never changes: a recording is found by its id. Somebody new goes to the end */
+export const IDS = ['khuder', 'nomin', 'tomor', 'tselmeg', 'salkhi', 'suren', 'erkhem', 'zairan', 'mangas'];
 export const STAGES = {
   naadam: { name: ['Naadam field', 'Наадмын талбай'] },
   orkhon: { name: ['Orkhon valley', 'Орхоны хөндий'] },
@@ -2141,12 +2145,17 @@ export const T = {
   dash: ['Dash', 'Ухасхийх'],
   dashT: ['Tap a direction twice to dash, or press Dash.', 'Нэг зүгт хоёр дарах юм уу Ухасхийх товчоор ухасхийнэ.'],
   story: ['Story: nine nights', 'Түүх: есөн шөнө'],
-  storyD: ['Choices, strands and a road into the red waste', 'Сонголт, хялгас, улаан цөл рүүх зам'],
+  storyD: ['Süren wants to know who cut the banners', 'Тугийг хэн хайчилсныг Сүрэн олох гэж мордлоо'],
+  nights: ['Nine nights', 'Есөн шөнө'],
   chapter: ['Night', '-р шөнө'],
   cont: ['Continue', 'Үргэлжлүүлэх'],
   jump: ['Jump to a night', 'Шөнө сонгох'],
   fresh: ['New story', 'Шинээр эхлэх'],
-  savedAt: ['You have a story in progress.', 'Танд дуусаагүй түүх байна.'],
+  freshT: ['Begin again?', 'Шинээр эхлэх үү?'],
+  freshD: ['That story will be forgotten.', 'Тэр түүх мартагдана.'],
+  hers: ['Süren’s story', 'Сүрэнгийн түүх'],
+  other: ['Walk it as someone else', 'Өөр хүнээр туулах'],
+  savedAt: ['The story goes on.', 'Түүх үргэлжилж байна.'],
   boonT: ['Tie something to your banner', 'Тугтаа нэг юм уя'],
   choose: ['What do you do?', 'Та яах вэ?'],
   yours: ['On your banner', 'Тугт чинь'],

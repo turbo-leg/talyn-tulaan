@@ -126,7 +126,7 @@ export const POSE = {
   point: () => ({ aL: [-88, 0, -40], fL: [0, -4, 0], aR: [-4, 0, 42], sp: [0, -10, 0] }),
   up: () => ({ aL: [0, 0, 62], fL: [0, 0, 18], hL: [0, 0, 0] }),
   upR: () => ({ aR: [0, 0, -62], fR: [0, 0, -18], hR: [0, 0, 0] }),
-  tie: () => ({ aL: [-112, 0, -38], fL: [0, -24, 0], aR: [-52, 0, 42], fR: [0, 56, 0], nk: [-6, 0, 0] }),
+  tie: () => ({ aL: [-138, 0, -34], fL: [0, -14, 0], aR: [-84, 0, 40], fR: [0, 48, 0], nk: [-12, 0, 0] }),
   down: () => ({ nk: [16, 0, 0], hd: [14, 0, 0], ch: [6, 0, 0] }),
   /** holds an ear to the thing in the left hand */
   listen: () => ({ nk: [8, 0, -18], hd: [6, 18, -20], aL: [-62, 0, -8], fL: [0, -108, 0], aR: [-30, 0, 38], fR: [0, 60, 0] }),
@@ -838,10 +838,11 @@ export class Cine {
     a.look2 = q.gaze ?? null;
     a.expr = undefined;
     a.express(null);
+    if (a.id === 'suren') a.kit.tie(q.tie); // how many tufts of the hair are back; without a number, what the story says (js/main.js)
     a.bare = a.id === 'suren' && !!q.without?.test('blade'); // where the others leave a weapon outside, she leaves the pole
     if (/^(khaan|suren|zairan)$/.test(a.id)) {
       a.lap = undefined;
-      a.seated(LAP(q.do), a.bare ? new RegExp(`${q.without.source}|^(wood|iron)$`) : q.without);
+      a.seated(LAP(q.do), a.bare ? new RegExp(`${q.without.source}|^(wood|iron|gilt|steel)$`) : q.without);
     } else
       a.model.traverse((o) => {
         if (o.isMesh && !o.userData.ink) {

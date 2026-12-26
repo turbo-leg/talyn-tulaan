@@ -7,7 +7,7 @@
 from st3h import *
 import sys
 # chapter in SAGA, hero, flags
-CH={'1':(0,'tomor',{}),'1e':(0,'khuder',{}),'2':(1,'nomin',{}),'2h':(1,'salkhi',{}),'3':(2,'suren',{}),'4':(3,'khuder',{}),'4h':(3,'nomin',{}),'5':(4,'nomin',{}),'5h':(4,'tomor',{}),
+CH={'1':(0,'tomor',{}),'1e':(0,'khuder',{}),'2':(1,'nomin',{}),'2h':(1,'salkhi',{}),'3':(2,'suren',{}),'4':(3,'khuder',{}),'4h':(3,'nomin',{}),'5':(4,'nomin',{}),'5su':(4,'suren',{}),'5h':(4,'tomor',{}),
     '6':(5,'khuder',{'road':'drum','name':1}),'6h':(5,'tselmeg',{'road':'drum','name':1}),'6b':(5,'khuder',{'road':'smoke','box':1}),'7':(6,'tomor',{}),'8':(7,'suren',{}),'8z':(8,'tomor',{}),'8y':(8,'zairan',{}),
     '9':(9,'nomin',{}),'9s':(10,'erkhem',{}),'9t':(10,'suren',{}),'10':(11,'khuder',{}),'3z':(2,'zairan',{})}
 # what may differ, and why

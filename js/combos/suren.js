@@ -1,5 +1,6 @@
 // Süren's combos, from easy to hard inside each group. The fields are explained in js/combos.js; tools/combos.mjs plays and finds them.
-// The iron is far away from her hands: the thrust (s2) can pass over somebody who hangs close in front of her, most of all in the corner.
+// The banner is four metres long: the thrust (s2) passes over whoever stands or hangs close in front of her, most of all in the corner.
+// hp and s2 push a long way, so that the next blow lands where the iron is.
 export default [
   {
     g: 'first',
@@ -58,7 +59,7 @@ export default [
   {
     g: 'air',
     n: ['A knock on the ground', 'Газрыг тогших'],
-    s: 'hp hk s1 2hp jump ap ap ap ak',
+    s: 'hp hk s1 hp 2hp jump ap ak',
     tip: [
       'No khiimori, no strands, and more than a third of their health.',
       'Хийморь ч, хялгас ч хэрэггүй. Тэгсэн ч амийн гуравны нэгээс илүүг авна.',
@@ -88,37 +89,34 @@ export default [
   {
     g: 'wind',
     n: ['The ninth pole', 'Ес дэх иш'],
-    s: 'hp hk s2 wind hk s1 lp s2 sup1',
+    s: 'hp hk s2 wind hp hk s1 lp s2 sup1',
     tip: ['One strand and one bar for about half of their health.', 'Нэг хялгас, нэг хэсэг хийморь. Амийн тал орчмыг авна.'],
   },
   {
     g: 'wind',
     n: ['For the ninth', 'Ес дэхийн төлөө'],
-    s: 'hp hk s2 wind hk s1 hp hk sup3',
+    s: 'hp hk s2 wind hp hk s1 hp sup3',
     tip: [
-      'All three bars, to end a round. The two heavies catch them low, just before they land.',
-      'Гурван хэсэг хийморь, даваа дуусгахад. Хоёр хүнд цохилт газардахын өмнөхөн тосно.',
+      'All three bars, to end a round. The last thrust catches them low, just before they land.',
+      'Гурван хэсэг хийморь, даваа дуусгахад. Сүүлчийн хатгалт газардахын өмнөхөн тосно.',
     ],
   },
   {
     g: 'corner',
     n: ['No way back', 'Буцах замгүй'],
-    s: 'lk hp hk s1 hp hk sup1',
+    s: 'lk hp hk s1 lp hk sup1',
     at: 'corner',
     tip: [
-      'Against the wall the thrust can pass over them. Use the two heavies instead.',
-      'Хананд тулсан үед хатгалт дээгүүр нь өнгөрч магадгүй. Оронд нь хоёр хүнд цохилт хэрэглэ.',
+      'Against the wall the iron ends up behind them. A jab holds them, and then the pole falls on them.',
+      'Хананд тулсан үед төмөр нь ард нь гарчихдаг. Хөнгөн цохилтоор тогтоогоод, ишээ дээрээс нь буулга.',
     ],
   },
   {
     g: 'corner',
     n: ['Against the mountain', 'Ууланд тулгаж'],
-    s: 'hp hk s1 hp hk 2hp jump ap ap ak',
+    s: 'hp hk s1 hp 2hp jump ap ap ak',
     at: 'corner',
-    tip: [
-      'The wall keeps them in reach: two more heavies, and then up.',
-      'Хана холдуулахгүй. Дахиад хоёр хүнд цохилт амжуулаад, дараа нь хөөргө.',
-    ],
+    tip: ['The wall keeps them in reach: one more thrust, and then up.', 'Хана холдуулахгүй. Дахиад нэг хатгаад, дараа нь хөөргө.'],
   },
   {
     g: 'counter',
@@ -153,14 +151,14 @@ export default [
     s: 'hk hp hk s1 lp hk s2',
     read: 'punish',
     tip: [
-      'A heavy PUNISH brings them to their knees. No khiimori, no strands, and almost half of their health.',
-      'Хүнд PUNISH өвдөг сөхрүүлнэ. Хийморь, хялгасгүйгээр амийн тал шахмыг авна.',
+      'A heavy PUNISH brings them to their knees. No khiimori, no strands, and about two fifths of their health.',
+      'Хүнд PUNISH өвдөг сөхрүүлнэ. Хийморь, хялгасгүйгээр амийн тавны хоёр орчмыг авна.',
     ],
   },
   {
     g: 'punish',
     n: ['The bill for nine banners', 'Есөн тугийн өртөг'],
-    s: 'hk hp hk s2 wind hk s1 hp sup1',
+    s: 'hk hp hk s2 wind hp hk s1 lp s2 sup1',
     read: 'punish',
     tip: [
       'One mistake, one strand, one bar: more than half of their health.',

@@ -40,7 +40,7 @@ const STYLE = {
   tselmeg: { want: 2.2, press: 0.8, zone: 2.2, jump: 0.7, hold: 0.7, back: 1.5, dash: 0.6 },
   salkhi: { want: 1.6, press: 1.2, zone: 0.7, jump: 1.3, hold: 0.6, back: 1.6, dash: 1.8 },
   // she keeps people at the end of the pole and does not like it when they come inside
-  suren: { want: 1.9, press: 0.75, zone: 1.2, jump: 0.25, hold: 0.6, back: 1.5, dash: 0.45 },
+  suren: { want: 2.4, press: 0.75, zone: 1.2, jump: 0.25, hold: 0.6, back: 1.5, dash: 0.45 },
   // he lets them come, and does not chase anybody
   erkhem: { want: 0.75, press: 1.15, zone: 0, jump: 0.35, hold: 2.1, back: 0.6, dash: 1.8 },
   // she has told this story before: she waits, and she knows what comes next
@@ -908,7 +908,7 @@ export class AI {
             : 0,
         song: p.id === 'dolgor' && this.may('sup1') && p.meter >= 100 && gap < 3.6 ? 0.35 * learn : 0,
         reel: p.id === 'dolgor' && gap < 2.75 ? 0.9 : 0, // the strands bring them to her
-        reach: p.id === 'suren' && gap < 2.6 ? 1.3 : 0, // nobody else can touch anybody from here
+        reach: p.id === 'suren' && gap < kit.s2.far - 0.1 ? 0.4 : 0, // nobody else can touch anybody from here
         rest: 0.5 * S.back + (1 - learn) * 1.4,
       };
       switch (this.pick(w)) {
@@ -945,7 +945,18 @@ export class AI {
           this.plan({ n: 2, ...BTN.s2 });
           break;
         case 'reach':
-          this.plan({ n: 2, ...BTN[gap < 2.2 && this.r() < 0.5 ? 's3' : 's2'] });
+          this.plan({
+            n: 2,
+            ...BTN[
+              this.pick({
+                s3: gap < kit.s3.far - 0.1 ? 0.9 : 0,
+                hp: gap < kit.hp.far - 0.1 ? 1 : 0,
+                chk: gap < kit.chk.far - 0.1 ? 0.6 : 0,
+                hk: gap < kit.hk.far - 0.1 ? 0.4 : 0,
+                s2: 0.9,
+              })
+            ],
+          });
           break;
         default:
           this.plan({ n: 16 + this.r() * 14, dir: this.r() < 0.35 * S.back ? -1 : 0 });

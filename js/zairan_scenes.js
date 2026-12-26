@@ -1267,9 +1267,9 @@ export function zairanMeets({ AWAY, R, L, HEAD, door, held }) {
       suren: (x, m) =>
         flip(-m, [
           at(x, {
-            cast: { o: { id: 'suren', x: 0, z: 0, yaw: 0.6, do: 'idle', tt: 50, rate: 0.3, gaze: [2.0, 1.66, 1.8], talks: true } },
+            cast: { o: { id: 'suren', x: -0.1, z: 0, yaw: 1.0, do: 'idle', tt: 50, rate: 0.3, gaze: [2.0, 1.66, 1.8], talks: true } },
             build: still,
-            cam: cam([0.7, 0.75, 2.8], [0.6, 0.8, 2.45], [0.03, 1.38, 0], 35, [0.03, 1.44, 0], 0.62),
+            cam: cam([0.7, 0.75, 3.2], [0.6, 0.8, 2.85], [0.18, 1.38, 0], 38, [0.08, 1.44, 0], 0.72),
           }),
           at(x, {
             at: 0.6,

@@ -19,6 +19,7 @@ import { CHARS } from './data.js';
 import { LIES, MAKE, ease, span } from './cine.js';
 import { DAWN, NIGHT, SUMMER, SUNSET, lit, ofLine } from './places.js';
 import { surenScenes, surenMeets, ninthNight, flip } from './suren_scenes.js';
+import { surenStory } from './suren_story.js';
 import { erkhemScenes, erkhemMeets } from './erkhem_scenes.js';
 import { zairanScenes, zairanMeets, veiled } from './zairan_scenes.js';
 import { replies, answer } from './replies.js';
@@ -107,7 +108,9 @@ const who = (x, o = {}) => ({
     ...o,
     ...(x.me === 'salkhi' && o.path && !o.path.v ? { path: { ...o.path, clip: 25, show: 'walkF' } } : {}),
   }),
-  foe = (x, o = {}) => ({ id: x.op, tint: x.tint, ...o });
+  foe = (x, o = {}) => ({ id: x.op, tint: x.tint, ...o }),
+  /** a shot of somebody who walks away from us. With Süren it is wider and higher: the banner on her shoulder is as long as the others are tall */
+  broad = (x, c) => (x.me === 'suren' ? { ...c, t: c.t.map(([a, b, d]) => [a, b + 0.35, d]), fov: c.fov * 1.14, w: c.w * 1.15 } : c);
 const hold =
   (g, k = 0.02) =>
   (s) => {
@@ -1503,16 +1506,19 @@ const SCENES = {
       set: 'naadam',
       look: { speed: 0.1 },
       hide: ['tug_white', 'pony'],
-      cast: { me: who(x, { x: -1.0 * x.k, z: 0, yaw: R, do: 'idle' }), op: foe(x, { x: 1.0, z: 0, yaw: L, do: 'idle' }) },
+      cast: {
+        me: who(x, { x: x.me === 'suren' ? -1.5 : -1.0 * x.k, z: 0, yaw: R, do: 'idle' }),
+        op: foe(x, { x: 1.0, z: 0, yaw: L, do: 'idle' }),
+      },
       cam: {
         p: [
           [0, 0.35, 5.0],
           [0, 0.6, 4.3],
         ],
-        t: [0, 1.25, 0],
+        t: [x.me === 'suren' ? -0.4 : 0, 1.25, 0],
         fov: 32,
         fit: [0, 1.3, 0],
-        w: 1.45 * x.k,
+        w: x.me === 'suren' ? 1.9 : 1.45 * x.k,
       },
     },
     {
@@ -3519,7 +3525,7 @@ const SCENES = {
         if (rnd() < 0.5)
           s.smoke(1.95, 3.75, -5.2, { a: 0.3, s: 0.12, gs: 0.007, life: 170, vy: 0.013, vx: 0.003, r: 0.62, g: 0.68, b: 0.82 });
       },
-      cam: {
+      cam: broad(x, {
         p: [
           [-3.4, 1.0, 6.0],
           [-2.4, 1.3, 5.2],
@@ -3531,7 +3537,7 @@ const SCENES = {
         fov: 40,
         fit: [0.6, 1.8, -3],
         w: 1.9,
-      },
+      }),
     },
     {
       at: 0.36,
@@ -4393,7 +4399,7 @@ const SCENES = {
       build(s) {
         s.sfx('wind', 0.5);
       },
-      cam: {
+      cam: broad(x, {
         p: [
           [1.5, 0.7, 6.6],
           [1.0, 1.0, 5.6],
@@ -4406,7 +4412,7 @@ const SCENES = {
         fov: 34,
         fit: [0.3, 1.5, -2],
         w: 1.5,
-      },
+      }),
     },
     {
       at: 0.42,
@@ -4790,7 +4796,7 @@ const SCENES = {
           // the shadow of the first night, and now we see who threw it
           s.wind = 0;
           s.stage.speed = 0.03;
-          s.tug(0.25, 0, { ry: 0.4, k: 0.86 });
+          s.tug(0.25, 0, { ry: 0.4 });
           s.tug(-2.2, -2.6);
           s.tug(2.6, -2.8);
           s.sh = s.give('d', 'handL', MAKE.shears(), [0.06, 0.06, 0.02], [0, 0.4, -0.9]);
@@ -5157,7 +5163,7 @@ const SCENES = {
             b: 0.88,
           });
       },
-      cam: {
+      cam: broad(x, {
         p: [
           [-3.0, 0.9, 5.6],
           [-2.3, 1.1, 4.9],
@@ -5169,7 +5175,7 @@ const SCENES = {
         fov: 40,
         fit: [0.3, 1.8, -2.6],
         w: 1.7,
-      },
+      }),
     },
     {
       at: 0.79,
@@ -6353,7 +6359,7 @@ const SCENES = {
         if (Math.cos(s.u * 12.6) < 0 && rnd() < 0.5)
           s.smoke(-3 + rnd() * 6, 0.05, -4 + rnd() * 4, { r: 0.75, g: 0.32, b: 0.24, a: 0.3, s: 0.25, gs: 0.006, life: 70 });
       },
-      cam: {
+      cam: broad(x, {
         p: [
           [-1.2, 0.6, 6.4],
           [-0.8, 0.85, 5.4],
@@ -6365,7 +6371,7 @@ const SCENES = {
         fov: 36,
         fit: [0.2, 1.2, -1],
         w: 1.4,
-      },
+      }),
     },
   ],
   /** I gave him his boots: only the older tales still tell it out here in the red waste */
@@ -6468,6 +6474,7 @@ const SCENES = {
                 do: 'idle',
                 tt: i * 37,
                 gaze: [0, 2.6, -0.5],
+                ...(id === 'suren' ? { do: 'stand', without: /^blade$/ } : {}), // hers is one of the nine again
               },
             ]),
           ),
@@ -6769,7 +6776,7 @@ const SCENES = {
       cast: { me: { id: 'tomor', x: -0.42, z: 0.1, yaw: 1.3, do: 'stand', over: 'tie', gaze: [0.4, 1.8, 0.3], without: /^blade$/ } },
       build(s) {
         s.wind = 0;
-        s.tug(0.2, 0, { k: 0.86, ry: 0.4 });
+        s.tug(0.2, 0, { ry: 0.4 });
         s.tug(-2.2, -2.4);
         s.tug(2.5, -2.4);
         s.hair(
@@ -6992,7 +6999,7 @@ const SCENES = {
       cast: { me: { id: 'suren', x: -0.42, z: 0.1, yaw: 1.3, do: 'stand', over: 'tie', gaze: [0.4, 1.8, 0.3], without: /^blade$/ } },
       build(s) {
         s.wind = 0;
-        s.tug(0.2, 0, { k: 0.86, ry: 0.4 });
+        s.tug(0.2, 0, { ry: 0.4 });
         s.tug(-2.2, -2.4);
         s.tug(2.5, -2.4);
         s.sfx('strand', 1);
@@ -7252,8 +7259,9 @@ const SCENES = {
 const KIT = {
   ...{ who, foe, others, people, STANDS, KHAAN, OLD, CAM, AWAY, R, L, DAWN, NIGHT, FLAT, SUNSET, HOME_NIGHT, NINE, HEAD, FACE },
   ...{ flow, door, barefoot, steam, ring, box, knock },
+  ...{ table, wrists, indoors, mound, clasp },
 };
-Object.assign(SCENES, surenScenes(KIT), erkhemScenes(KIT), zairanScenes(KIT));
+Object.assign(SCENES, surenScenes(KIT), erkhemScenes(KIT), zairanScenes(KIT), surenStory(KIT));
 /** the older tales: she tells them in the ger, and we look away to a picture that another scene already has */
 const TALE = {
   night_1_0: ['prologue_0', 0],

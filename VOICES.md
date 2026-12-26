@@ -1,5 +1,20 @@
 # Recording job: what is not recorded yet
 
+## Süren's own story: 30 new lines
+`js/suren_lines.js`, in both languages. All six voices exist already. **The owner starts this himself, after he has read the lines.** Until then they are shown as text and timed by their length.
+
+| Voice | Lines | Mongolian | English |
+|---|---|---|---|
+| Süren | 21 | 1,523 characters | 1,676 |
+| Dolgor | 5 | 547 | 545 |
+| Tömör, Nomin, Chinggis Khaan, Zairan | 1 each | 309 | 307 |
+
+Mongolian: `node tools/voice.mjs --dry --lang mn` must say 30 recordings and 2,379 characters; then the same without `--dry`. English: `node tools/voice.mjs --lang en --who suren`, and so on for each of them, because `--lang en` alone also records Dolgor's old English lines.
+How she says them: exact and quiet, like somebody reading a report. «Есөн туг. Салхитай. Бүгд бүрэн.» is always said the same way, as she has written it every night of her life; only the last time, in `fin_name_su`, may one hear what it means.
+
+## The older job: Dolgor
+Dolgor in Mongolian has been recorded since this was written; her English is still open.
+
 Part 1, the characters and the shouts, is recorded (25 December 2026). What is left is Dolgor, the grandmother who tells the story. **The owner starts this job himself, by sending the prompt below. Nobody records her before that.**
 
 | Step | Clips | Characters |

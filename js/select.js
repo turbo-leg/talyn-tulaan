@@ -31,6 +31,7 @@ const LOCK = 1.05, // seconds from the choice to the next step
    lock   [clip, from, to, frames per frame, turn, crown, metres]: the signature move; the last two only where it is much taller than they are
    hear   what is heard when they are looked at, and when they are taken: [sound, loudness]
    back   they stand the other way round until they are taken, 2: on both sides. What they hold would cover their name
+   alone  [clip, frame, turn, crown, metres]: what they do instead when nobody else stands beside them; they look to the right
    other  what they do on the right side instead of land; front: their turn there when they are taken
    hard   how hard they are to play: 0 easy, 1 medium, 2 hard
    tile   the small picture: [clip, frame, turn, metres in sight, up, sideways]
@@ -111,6 +112,7 @@ export const POSE = {
     h: 1.65,
     turn: 38,
     land: ['win2', 46],
+    alone: ['idle', 0, 62, 1.92, 1.76], // the banner comes out of the picture, past the camera
     lock: ['s1', 2, 26, 0.85, 44],
     hear: [
       ['pole', 0.8],
@@ -868,7 +870,9 @@ export class Select {
   /** how they arrive */
   arrive(S) {
     const P = poseOf(S.id),
-      [clip, f] = (this.right(S) && P.other) || P.land;
+      one = !this.two && P.alone;
+    if (one) return { clip: one[0], f: one[1], rate: 1, turn: one[2], alone: one };
+    const [clip, f] = (this.right(S) && P.other) || P.land;
     return { clip, f, rate: 1, turn: P.turn };
   }
   /** one step of a fighter: clip, frame, where they look, side */
@@ -1725,8 +1729,8 @@ export class Select {
       R.f = R.to + (1 - Math.exp(-(R.f - R.to) / 30)) * 6;
       f = Math.min(f, R.to + 6);
       if (S.lt >= LOCK && !this.sent) {
-        const { clip } = this.arrive(S);
-        S.run = { clip, f: fd[clip].h ?? 0, turn: P.turn, slow: 1 };
+        const { clip, turn, alone } = this.arrive(S);
+        S.run = { clip, f: fd[clip].h ?? 0, turn, alone, slow: 1 };
       }
     }
     if (P.then && R.clip === P.land[0] && R.f >= fd[R.clip].n - 1) S.run = { clip: P.then, f: 0, turn: P.turn, slow: 1 };
@@ -1736,7 +1740,7 @@ export class Select {
       R.clip,
       f,
       S.turn + 2.5 * Math.sin(this.t * 0.45),
-      this.right(S) ? (P.back === 2 && !R.lock ? 1 : -1) : P.back && !R.lock ? -1 : 1,
+      this.right(S) ? (P.back === 2 && !R.lock ? 1 : -1) : P.back && !R.lock && !R.alone ? -1 : 1,
       R.slow ? 14 : 5,
     );
     const loud = E.snd.said && !E.snd.said.dead && S.locked && S.lt < 4 ? E.snd.mouth() : 0;
@@ -1749,10 +1753,10 @@ export class Select {
     const P = C.a.bone ? { top: 0.72, h: 2.7 } : poseOf(C.id),
       [, crown, size] = sl.f,
       wide = (S.wide = this.tall ? Math.min(1.1, this.asp * 1.5) : 1.25),
-      up = S.run?.lock ? P.lock : [],
+      [tall, room] = S.run?.lock ? P.lock.slice(5) : S.run?.alone?.slice(3) || [],
       k = S.t < 0.02 ? 1 : 0.16,
-      top = (S.top = mix(S.top ?? P.top, up[5] || P.top, k)), // a horse that rears needs more room
-      see = (S.see = mix(S.see ?? P.h, up[6] || P.h, k)) / size,
+      top = (S.top = mix(S.top ?? P.top, tall || P.top, k)), // a horse that rears needs more room
+      see = (S.see = mix(S.see ?? P.h, room || P.h, k)) / size,
       px = Math.min(this.pr, 1500 / this.h) * this.h,
       H = Math.max(8, Math.round(px)),
       W = Math.max(8, Math.round(px * wide));

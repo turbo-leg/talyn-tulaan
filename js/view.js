@@ -383,9 +383,9 @@ const SHOTS = {
     [16, 2.7, 0.8, 3.4, 1.0, 1.1],
     [38, 0.6, 0.5, 3.7, 0.8, 0.75],
     [54, 0.9, 0.9, 4.4, 0.9, 0.95],
-    [84, -0.5, 0.35, 5.0, 0.6, 1.5],
-    [117, 1.0, 0.9, 5.4, 1.1, 1.15],
-    [152, 2.4, 0.9, 5.0, 1.2, 1.0],
+    [84, -0.7, 0.35, 7.0, 0.7, 2.05], // all of it, and it is as tall as the eight behind her
+    [117, 1.0, 0.9, 7.4, 1.0, 1.75],
+    [152, 2.4, 0.9, 5.6, 1.2, 1.2],
     [178, 1.0, 1.25, 3.4, 0.25, 1.4],
   ],
   // close to the two of them, for longer than is comfortable; then far back, because that is where the ground is
@@ -1510,13 +1510,18 @@ export class View {
       const [a, b] = F.p,
         mid = (a.x + b.x) / 2,
         d = Math.abs(a.x - b.x),
-        z = Math.max(6.1, need(Math.max(d / 2 + 1.15, asp < 1 ? 1.75 : 2.5))),
+        pole = asp > 1.2 && F.p.filter((p) => p.id === 'suren'), // four metres of banner: a little more room on the side of its butt
+        z = Math.max(6.1, need(Math.max(d / 2 + (pole.length ? 1.45 : 1.15), asp < 1 ? 1.75 : pole.length ? 3.1 : 2.5))),
         edge = F.wall - 2,
-        cx = Math.max(-edge, Math.min(edge, mid)),
+        cx = Math.max(-edge, Math.min(edge, mid - (pole.length === 1 ? pole[0].face * 0.2 : 0))),
         hy = Math.max(a.y, b.y);
       const up = Math.max(0, hy - 0.35) + (b.c.h > 2 || a.c.h > 2 ? 0.14 : 0);
       P.set(cx, 1.32 + up * 0.4 + (z - 6) * 0.05, z + up * 0.7);
       T.set(cx, 1.08 + up * 0.42 + (asp < 1 ? 0.25 : 0), 0);
+      const top = this.aloft(z, dt);
+      P.y += 0.25 * top;
+      P.z += 1.9 * top;
+      T.y += 0.52 * top;
       const sky = F.p.find((p) => p.state === 'grab' && p.gm?.me);
       if (sky && sky.y + 0.8 > T.y) {
         // a hold high in the air: go up with them, and come down with them faster
@@ -1568,11 +1573,11 @@ export class View {
     } else if (this.mode === 'title') {
       const t = this.t;
       if (asp > 1.1) {
-        P.set(0.1 + Math.sin(t * 0.12) * 0.3, 1.05 + Math.sin(t * 0.17) * 0.06, Math.max(8.2, need(4.3)));
-        T.set(0.1, 1.42, 0);
+        P.set(0.1 + Math.sin(t * 0.12) * 0.3, 1.12 + Math.sin(t * 0.17) * 0.06, Math.max(8.9, need(4.3)));
+        T.set(0.1, 1.72, 0);
       } else {
-        P.set(2.25 + Math.sin(t * 0.12) * 0.15, 1.0, need(2.25));
-        T.set(2.25, 3.55, 0);
+        P.set(0.6 + Math.sin(t * 0.12) * 0.15, 1.0, need(2.25));
+        T.set(0.6, 3.55, 0);
       }
       k = 0.06;
     } else if (this.mode === 'select') {
@@ -1655,6 +1660,18 @@ export class View {
     B.a.value += (br - B.a.value) * 0.3;
     B.t.value = this.t * 6;
     this.burst.visible = B.a.value > 0.02;
+  }
+  /** how far the banner in Süren's hands stands out of the top of the picture, 0 to 1. It follows slowly: a quick blow hardly moves the camera */
+  aloft(z, dt) {
+    let top = 0;
+    for (const a of this.actors)
+      if (a.id === 'suren' && a.root.visible) {
+        const h = a.at('blade1', _v3);
+        top = Math.max(top, Math.min(1, (1.3 + ((h.y - a.root.position.y - 1.3) * z) / Math.max(3, z - h.z) - 2.75) / 1.1));
+      }
+    this.top ??= 0;
+    this.top += (top - this.top) * (1 - Math.pow(top > this.top ? 0.93 : 0.955, dt * 60));
+    return this.top;
   }
   /** focal length, and how far the picture is raised to clear the subtitles */
   setLens(fov, lift) {

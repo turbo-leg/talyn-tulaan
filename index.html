@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Талын Тулаан</title>
-<meta name="claude:search" content="Талын Тулаан (Talyn Tulaan, Battle of the Steppe) is a playable 2D fighting game with 3D cel-shaded characters, in the style of classic arcade one-on-one fighters. Players pick a Mongolian wrestler, archer, sabre guard, shaman, race horse or the three-headed Mangas and fight the computer or a second player. It has voiced cutscenes told by a grandmother, a nine-chapter story with choices, long combos, training with frame data, supers, five stages, and Mongolian and English text.">
+<meta name="claude:search" content="Талын Тулаан (Talyn Tulaan, Battle of the Steppe) is a playable 2D fighting game with 3D cel-shaded characters, in the style of classic arcade one-on-one fighters. The story follows Süren, who keeps the ninth white banner and looks for whoever cut it. Players pick her, or a Mongolian wrestler, archer, sabre guard, shaman, race horse or the three-headed Mangas, and fight the computer or a second player. It has voiced cutscenes told by a grandmother, a nine-chapter story with choices, long combos, training with frame data, supers, five stages, and Mongolian and English text.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:ital,wght@0,700;0,900;1,900&family=Sofia+Sans+Semi+Condensed:wght@400;600;800&display=swap" rel="stylesheet">
@@ -174,6 +174,8 @@ html.flip .stick{left:auto;right:18px}html.flip .keys{right:auto;left:12px}
 <style>
 #over{background:#170e1c99;z-index:6}#over.on{display:grid;place-items:center}
 #sheet{width:min(960px,95vw);max-height:92vh;overflow:auto;padding:24px 28px;touch-action:pan-y;user-select:text}#sheet h2{margin:0 0 14px;font-size:clamp(38px,7vh,60px)}#sheet h3{margin:20px 0 8px;font:italic 900 28px/1 var(--big);color:var(--gold)}#sheet p{margin:0 0 10px;max-width:68ch}#sheet .col{display:grid;gap:10px;justify-items:start}#sheet .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+#sheet .btn.quiet{background:none;box-shadow:inset 0 0 0 2px #f8f1e240;font-weight:600}#sheet .btn.quiet.hot,#sheet .btn.quiet:hover,#sheet .btn.quiet:focus-visible{background:var(--door);box-shadow:none}
+.road{display:grid;grid-template-columns:clamp(96px,21vw,196px) 1fr;gap:clamp(14px,2.6vw,28px);align-items:center}.road img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:linear-gradient(100deg,var(--khadag) 34%,var(--c) 35%);transform:skewX(-6deg)}#sheet .road h2{margin:0 0 6px}#sheet .road h3{margin:0 0 8px}.road h3 small{margin-left:.6em;font:600 16px/1.2 var(--txt);color:var(--felt);opacity:.85}.road .nine{margin:0;flex-wrap:nowrap}.road .nine i{flex:0 1 26px}@media(max-aspect-ratio:11/10){.road{align-items:start}.road img{margin-top:6px}}
 .keysT{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px 22px}.keysT div,.mv div{display:flex;justify-content:space-between;gap:12px;align-items:center;border-bottom:1px solid #f8f1e233;padding:4px 0}
 kbd{font:800 15px/1 var(--txt);background:var(--felt);color:var(--ink);padding:5px 8px;border-radius:3px;white-space:nowrap}
 .tabs{display:flex;gap:6px;flex-wrap:wrap}.tabs button{padding:0;width:62px;height:62px;border:3px solid var(--ink);border-radius:4px;background:var(--khadag);overflow:hidden}.tabs img{width:100%;display:block}.tabs .hot{border-color:var(--gold)}
