@@ -182,7 +182,7 @@ check('labels follow the mapping', () => {
   fresh();
   const a = [I.keyLabel(0, 'lp'), I.keyLabel(0, 'move'), I.keyLabel(1, 'lp'), I.keyLabel(0, 'dash')];
   I.bind('solo', 0, 'lp', 'KeyZ');
-  return same([...a, I.keyLabel(0, 'lp'), I.padLabel('dash')], ['U', 'W A S D', 'I', 'Space', 'Z', 'LT']);
+  return same([...a, I.keyLabel(0, 'lp'), I.padLabel('dash')], ['U', 'W A S D', 'I', 'Space', 'Z', 'L3 / R3']);
 });
 check('a taken key is swapped, and the fight follows', () => {
   const i = fresh(),

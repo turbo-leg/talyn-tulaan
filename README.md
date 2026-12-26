@@ -40,6 +40,9 @@ Open http://localhost:8000 (needs internet for three.js and the fonts).
 | `js/trials.js` | Combo practice: the list on screen and the room |
 | `js/coach.js` | Shared by both: button prompts for keyboard, gamepad and touch, the panel, combo tracking |
 | `js/input.js` | Keyboard, gamepad and touch, the ready-made layouts, and `keyLabel()`: what to print for a key |
+| `js/stick.js` | What a stick and a cross mean: dead zone, eight directions, double push, held directions in menus, gamepads the browser does not know |
+| `js/rumble.js` | Vibration: what each event of a fight feels like |
+| `js/padart.js` | Pictures of gamepad buttons, and the pad in the button test |
 | `js/settings.js` | The settings screen, and how settings are saved and checked |
 | `js/view.js`, `stage.js`, `fx.js`, `toon.js` | Camera, places, effects, cel shading |
 | `js/toon.js` | The cel shader: how skin, cloth, metal, fur, hide and leather take light, and the smear on fast moves |

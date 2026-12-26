@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { CHARS } from './data.js';
 import { VIC } from './victory.js';
+import { rawPads } from './input.js';
 import { Poster, rng, brush, spatter, hammer, horns, grain, poly, fit, word } from './poster.js';
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)),
   RAD = Math.PI / 180,
@@ -365,7 +366,7 @@ export class Clash {
     if (!this.on) return;
     this.t += dt;
     // the menus know only A, B and the cross; here every button will do, if it was up a moment ago
-    const down = [...(navigator.getGamepads?.() || [])]
+    const down = rawPads()
         .flatMap((p) => (p ? p.buttons.map((b, i) => b.pressed && p.index * 32 + i + 1) : []))
         .filter(Boolean),
       fresh = this.pads && down.some((b) => !this.pads.includes(b));
