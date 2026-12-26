@@ -19,6 +19,7 @@ import { CHARS } from './data.js';
 import { LIES, MAKE, ease, span } from './cine.js';
 import { DAWN, NIGHT, SUMMER, SUNSET, lit, ofLine } from './places.js';
 import { surenScenes, surenMeets, ninthNight, flip } from './suren_scenes.js';
+import { surenStory } from './suren_story.js';
 import { erkhemScenes, erkhemMeets } from './erkhem_scenes.js';
 import { zairanScenes, zairanMeets, veiled } from './zairan_scenes.js';
 import { replies, answer } from './replies.js';
@@ -7252,8 +7253,9 @@ const SCENES = {
 const KIT = {
   ...{ who, foe, others, people, STANDS, KHAAN, OLD, CAM, AWAY, R, L, DAWN, NIGHT, FLAT, SUNSET, HOME_NIGHT, NINE, HEAD, FACE },
   ...{ flow, door, barefoot, steam, ring, box, knock },
+  ...{ table, wrists, indoors, mound, clasp },
 };
-Object.assign(SCENES, surenScenes(KIT), erkhemScenes(KIT), zairanScenes(KIT));
+Object.assign(SCENES, surenScenes(KIT), erkhemScenes(KIT), zairanScenes(KIT), surenStory(KIT));
 /** the older tales: she tells them in the ger, and we look away to a picture that another scene already has */
 const TALE = {
   night_1_0: ['prologue_0', 0],

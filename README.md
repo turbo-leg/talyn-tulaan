@@ -2,6 +2,9 @@
 
 A 2.5D fighting game: Blender characters, fought on a flat plane in the browser.
 
+## The story
+Süren keeps the ninth of the nine white banners, as her family has done for eight hundred years. One morning they have been cut. She pulls the ninth pole out of the ground and walks nine nights to find out who did it. An old woman tells the story, and keeps changing the subject. The other fighters can walk the same nights ("Walk it as someone else").
+
 ## Run it
     cd talyn-tulaan
     python -m http.server 8000
@@ -23,6 +26,8 @@ Open http://localhost:8000 (needs internet for three.js and the fonts).
 | `js/sim.js` | Fight rules: hits, blocks, combos, throws. No graphics in here. |
 | `js/data.js` | Health, damage, reach, special moves, story text in both languages |
 | `js/saga.js` | Story mode: the nine nights, their rules, choices, gifts and endings |
+| `js/suren_lines.js` | What is different when Süren walks them: the opening, her own lines, her three last words |
+| `js/suren_story.js` | The pictures for those lines |
 | `js/story.js` | Cutscene dialogue and the grandmother's tales, in both languages |
 | `js/lines.js` | What two fighters say to each other before the bell. A text in [brackets] is a sound of the Mangas, made by `js/cues.js` |
 | `js/replies.js` | Pictures for single lines of that talk |
