@@ -5,8 +5,6 @@ const HEADS = {
   l: { f: 96, k: 1.24, rough: 31, pan: -0.45, noise: 0.5, nose: 0 },
   m: { f: 52, k: 0.82, rough: 23, pan: 0, noise: 0.3, nose: 0 },
   r: { f: 72, k: 1.02, rough: 27, pan: 0.45, noise: 0.35, nose: 1 },
-  // somebody small, a long way down
-  kid: { f: 430, k: 1.5, rough: 0, pan: 0.05, noise: 0.12, nose: 0, far: 1 },
 };
 const VOWEL = {
   a: [730, 1150, 2500],
@@ -223,17 +221,12 @@ export const CUES = {
     bark(C, t + 4.1, 'l', 0.2, 0.6); // it chokes on it
     bark(C, t + 4.36, 'l', 0.18, 0.5);
   },
-  // the growling stops, and somebody small laughs in there
+  // two go on growling. The third one stops, and draws a breath, as a man does
   'tselmeg-mangas': (C, t) => {
-    growl(C, t, 'l', 1.0, 0.7);
-    growl(C, t + 0.1, 'm', 1.15, 0.85);
-    growl(C, t + 0.05, 'r', 1.05, 0.7);
-    [0, 0.13, 0.26, 0.42, 0.55].forEach((s, i) =>
-      throat(C, t + 2.0 + s, 'kid', 0.1, [1.25 - i * 0.05, 1.05 - i * 0.05], { v: 0.55, say: 'i', att: 0.01, rel: 0.6 }),
-    );
-    [0, 0.14, 0.27].forEach((s, i) =>
-      throat(C, t + 2.95 + s, 'kid', 0.1, [1.35 - i * 0.08, 1.1], { v: 0.45, say: 'i', att: 0.01, rel: 0.6 }),
-    );
+    growl(C, t, 'l', 1.9, 0.7);
+    growl(C, t + 0.1, 'm', 2.0, 0.85);
+    growl(C, t + 0.05, 'r', 0.75, 0.8);
+    air(C, t + 2.25, 'r', 0.75, 700, 1100, 0.7, { q: 1.0, att: 0.3 });
   },
   'salkhi-mangas': (C, t) => {
     sneeze(C, t, 'l', 0.8);

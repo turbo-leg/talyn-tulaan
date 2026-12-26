@@ -45,9 +45,8 @@ export const DUELS = {
   ],
   'nomin-tselmeg': [
     ['dolgor', 'Neither of them blinked. Something in the grass did.', 'Хоёулаа нүд ирмэсэнгүй. Өвсөн дотор нэг юм ирмэлээ.'],
-    ['tselmeg', 'Let go of her hand, would you?', 'Наад гарыг нь тавьчих даа.'],
-    ['nomin', 'I’m not holding anyone’s hand.', 'Би хэний ч гараас бариагүй шүү дээ.'],
-    ['tselmeg', 'I wasn’t talking to you, Nomin.', 'Чамд хэлээгүй ээ, Номин оо.'],
+    ['tselmeg', 'Everything you ever shot is standing behind you, Nomin.', 'Чиний харваж унагасан бүхэн ард чинь зогсож байна, Номин оо.'],
+    ['nomin', 'Then they already know I don’t miss.', 'Тэгвэл намайг алддаггүйг тэд мэдэх байх даа.'],
   ],
   'nomin-mangas': [
     [
@@ -65,13 +64,12 @@ export const DUELS = {
       'He was waiting to be punished. She had brought him something heavier. The truth.',
       'Төмөр шийтгэл хүлээж байв. Цэлмэг түүнээс хүнд юм авчирчээ. Үнэнийг.',
     ],
-    ['tselmeg', 'Take off your helmet for me, Tömör.', 'Төмөр өө, дуулгаа тайл даа.'],
-    ['tomor', 'You stop beating that drum first.', 'Чи эхлээд наад хэнгэргээ нүдэхээ боль.'],
     [
       'tselmeg',
-      'That’s not my drum. Someone’s knocking from inside your helmet.',
-      'Хэнгэрэг биш ээ. Дуулгыг чинь дотроос нь хүн тогшоод байна.',
+      'The spirits do not blame you, Tömör. Only you do.',
+      'Онгод чамайг буруутгахгүй байна, Төмөр өө. Чи л өөрийгөө буруутгаад байна.',
     ],
+    ['tomor', 'I didn’t ask the spirits.', 'Онгодоос асуугаагүй.'],
   ],
   'tomor-mangas': [
     [
@@ -88,9 +86,9 @@ export const DUELS = {
   ],
   'tselmeg-mangas': [
     ['dolgor', 'Everybody else had come to break the door down. She knocked.', 'Бусад нь хаалгыг эвдэх гэж ирсэн. Цэлмэг тогшлоо.'],
-    ['tselmeg', 'Quiet for a moment, all three of you.', 'Та гурав түр чимээгүй бай даа.'],
-    ['mangas', '[The growling stops. A child giggles inside its belly.]', '[Архирах чимээ тасарна. Гэдсэн дотроос нь хүүхэд инээнэ.]'],
-    ['tselmeg', 'Oh, is that where you’ve been hiding?', 'Өө, чи энд нуугдаж байсан юм уу?'],
+    ['tselmeg', 'One of you three is not a beast. Which one?', 'Та гурвын нэг нь мангас биш. Аль нь вэ?'],
+    ['mangas', '[Two heads growl. The third goes silent.]', '[Хоёр толгой нь архирна. Гурав дахь нь чимээгүй болно.]'],
+    ['tselmeg', 'Found you. Hold on.', 'Олчихлоо. Чи тэсээрэй.'],
   ],
   'khuder-salkhi': [
     [
@@ -156,7 +154,7 @@ export const DUELS = {
   ],
   'nomin-suren': [
     ['dolgor', 'Both of them look at a thing for a long time before they strike it.', 'Хоёулаа цохихынхоо өмнө удаан хардаг хүмүүс.'],
-    ['nomin', 'Shall I tie your strand to an arrow and send it over, ma’am?', 'Хялгасыг чинь сумандаа уяад явуулчих уу, Сүрэн гуай?'],
+    ['nomin', 'Shall I tie your strand to an arrow and send it over, ma’am?', 'Хялгасыг тань сумандаа уяад явуулчих уу, Сүрэн гуай?'],
     ['suren', 'Bring it yourself. Present it with both hands. Then apologize.', 'Өөрөө авчир. Хоёр гардаж өг. Тэгээд уучлалт гуй.'],
   ],
   'tomor-suren': [
@@ -239,10 +237,10 @@ export const DUELS = {
     ['dolgor', 'She called the others. He waited until they came.', 'Цэлмэг бусдыгаа дуудлаа. Эрхэм иртэл нь хүлээв.'],
     [
       'tselmeg',
-      'Who’s hanging on to your wrestling jacket? Both my hands are right here.',
-      'Зодогноос чинь хэн зуурчихаад тавихгүй байна даа? Миний хоёр гар энд байна.',
+      'Somebody has hold of your jacket and will not let go, Erkhem. He is not alive.',
+      'Зодогноос чинь нэг хүн зуурчихсан, тавихгүй байна, Эрхэм ээ. Амьд хүн биш.',
     ],
-    ['erkhem', 'Tell them to hang on. I’ll throw the pair of you.', 'Тавих хэрэггүй гэж хэлээрэй. Хоёуланг чинь хамт хаячихъя.'],
+    ['erkhem', 'Tell him to hang on. I’ll throw the pair of you.', 'Тавих хэрэггүй гэж хэлээрэй. Хоёуланг чинь хамт хаячихъя.'],
   ],
   'salkhi-erkhem': [
     ['dolgor', 'Nobody had ever thrown that mare.', 'Тэр гүүг хэн ч хаяж үзээгүй.'],

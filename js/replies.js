@@ -4,7 +4,7 @@ import { ease, span } from './cine.js';
 import { flip } from './suren_scenes.js';
 import { veiled } from './zairan_scenes.js';
 const cam = (p0, p1, t, fov, fit, w, more = {}) => ({ p: [p0, p1], t, ease: 'lin', fov, fit, w, ...more });
-export function replies({ held, DIM, HEAD }) {
+export function replies({ held, DIM, HEAD, thing }) {
   const at = (x, o) => ({ set: x.stage, hide: ['falcon', 'fans', 'pony'], ...o }),
     says = (id, x, way, o = {}) => held(id, x, way, { a: { talks: true, mood: null, ...o } }),
     calm = (s) => {
@@ -58,48 +58,30 @@ export function replies({ held, DIM, HEAD }) {
         ]),
     },
     'nomin-tselmeg': {
-      // Let go of her hand, would you?
+      // Everything you ever shot is standing behind you, Nomin.
       tselmeg: (x, m) =>
         flip(m, [
           says('tselmeg', x, -1),
           at(x, {
             at: 0.48,
             look: DIM,
-            cast: {
-              o: { id: 'nomin', x: 0.1, z: 0, yaw: 0.35, do: 'stand', gaze: [2, 1.5, 1.6], without: /^(bow|horn|string)$/, talks: false },
-              g: {
-                id: 'dolgor',
-                as: 'dark',
-                dark: '#07060d',
-                without: /^(tea|scarf)$/,
-                x: -0.34,
-                z: 0.06,
-                yaw: 0.3,
-                do: 'stand',
-                size: 0.66,
-                gaze: 'o',
-                talks: false,
-              },
+            cast: { o: { id: 'nomin', x: 0.1, z: 0.2, yaw: 0.35, do: 'stand', gaze: [2, 1.5, 1.6], talks: false } },
+            build(s) {
+              calm(s);
+              s.sfx('wrong', 0.8);
+              s.e = [
+                [-1.15, -1.3, 1.0, 0.3],
+                [1.05, -1.6, 1.05, -0.25],
+                [-0.42, -2.3, 1.2, 0.1],
+                [1.9, -2.7, 1.1, -0.4],
+                [-2.1, -2.8, 1.15, 0.45],
+              ].map(([X, z, k, ry]) => thing(s, X, z, k, ry));
+              s.e.forEach((e) => e.look(0));
             },
-            build: (s) => (calm(s), s.sfx('wrong', 0.8)),
-            cam: cam([0.3, 0.85, 3.9], [0.22, 0.88, 3.5], [-0.05, 1.2, 0], 34, [-0.05, 1.25, 0], 1.0),
+            // one pair of eyes after another
+            run: (s) => s.e.forEach((e, i) => e.look(span(s.u, 0.1 + i * 0.13, 0.17 + i * 0.13))),
+            cam: cam([0.3, 0.95, 4.3], [0.22, 0.98, 3.9], [0, 1.05, -0.3], 36, [0, 1.1, -0.3], 1.35),
           }),
-        ]),
-    },
-    'tomor-tselmeg': {
-      // That’s not my drum. Someone’s knocking from inside your helmet.
-      tselmeg: (x, m) => flip(m, [says('tselmeg', x, -1)]),
-      tselmeg2: (x, m) =>
-        flip(m, [
-          says('tselmeg', x, -1),
-          {
-            ...held('tomor', x, 1, { a: { gaze: [0.5, 1.6, 2] } }),
-            at: 0.44,
-            on: [
-              [0.5, (s) => s.sfx('knock', 0.9)],
-              [0.72, (s) => (s.sfx('knock', 1.1), s.gaze('a', [0.7, 2.6, 1.2]))],
-            ],
-          },
         ]),
     },
     'tselmeg-suren': {
@@ -146,7 +128,7 @@ export function replies({ held, DIM, HEAD }) {
         ]),
     },
     'tselmeg-erkhem': {
-      // Who’s hanging on to your wrestling jacket? Both my hands are right here.
+      // Somebody has hold of your jacket and will not let go, Erkhem. He is not alive.
       tselmeg: (x, m) =>
         flip(m, [
           says('tselmeg', x, 1),

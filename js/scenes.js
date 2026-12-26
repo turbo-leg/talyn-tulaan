@@ -757,7 +757,7 @@ const SCENES = {
       },
     },
   ],
-  // So a Naadam is called with no prize. Whoever is left standing takes the ninth strand into the red waste, alone.
+  // So a Naadam is called with no prize. Whoever is left standing takes all nine strands into the red waste, alone.
   prologue_2: (x) => [
     {
       set: 'naadam',
@@ -4470,7 +4470,7 @@ const SCENES = {
         music: null,
         cast: {
           me: who(x, { x: 1.25 * x.k, z: 1.5, yaw: AWAY + 0.45, do: 'stand', gaze: 'm' }),
-          m: { id: 'mangas', x: -0.45, z: -1.3, yaw: AWAY - 0.12, do: 'slump', size: 1.45 },
+          m: { id: 'mangas', x: -0.45, z: -1.3, yaw: AWAY - 0.12, do: 'slump', size: 1.45, talks: false },
         },
         cam: {
           p: [
@@ -4497,8 +4497,8 @@ const SCENES = {
           me: who(x, { x: -1.25 * x.k, z: -3.0, yaw: 0.35, do: 'stand', gaze: 'm' }),
         },
         on: [
-          // the eyes open. Nothing else
-          [0.42, (s) => ((s.a.m.mood = null), (s.a.m.bl = 1e4), s.sfx('wrong', 0.6))],
+          // the eyes open, and it growls
+          [0.42, (s) => ((s.a.m.mood = null), (s.a.m.bl = 1e4), s.sfx('roar', 0.6))],
         ],
         cam: {
           p: [
@@ -7262,6 +7262,7 @@ const KIT = {
   ...{ table, wrists, indoors, mound, clasp },
 };
 Object.assign(SCENES, surenScenes(KIT), erkhemScenes(KIT), zairanScenes(KIT), surenStory(KIT));
+SCENES.saga_5su_1 = SCENES.saga_5_1; // the same bowl, five nights old
 /** the older tales: she tells them in the ger, and we look away to a picture that another scene already has */
 const TALE = {
   night_1_0: ['prologue_0', 0],
@@ -7824,7 +7825,7 @@ const { mirror: both, ...theirs } = zairanMeets({ ...KIT, held, DIM });
 Object.assign(MEETS, theirs);
 MEETS.mirror.zairan = both;
 MEETS.mirror.line = {};
-answer(MEETS, replies({ ...KIT, held, DIM }));
+answer(MEETS, replies({ ...KIT, held, DIM, thing }));
 /** the empty ger of the smoke road: something that was sitting by the stove gets up, and the door has already shut behind you */
 const guestless = (x, A, B) => [
   {

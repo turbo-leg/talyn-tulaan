@@ -315,7 +315,7 @@ export function surenStory({ who, others, STANDS, KHAAN, OLD, AWAY, R, L, DAWN, 
         },
       },
     ],
-    // With one hair missing, it is not a banner. It is a stick. I will carry it until it is a banner again.
+    // A banner with even one hair missing is not flown. I took down the rest myself. Until it is whole, I carry the pole.
     open_su_2: () => [
       {
         ...MORNING,
@@ -1499,7 +1499,7 @@ export function surenStory({ who, others, STANDS, KHAAN, OLD, AWAY, R, L, DAWN, 
       ];
     },
     // ================= the edge of the waste
-    // You think it was me, keeper. I would have cut them to the wood. This one took a single hair from each, and stopped. That is not greed. That is need.
+    // You think it was me, keeper? I would have cut them to the wood. Whoever takes one hair from each does not want to destroy a banner. They needed the hair.
     saga_8zsu_0: () => [
       {
         set: 'waste',
@@ -1593,7 +1593,7 @@ export function surenStory({ who, others, STANDS, KHAAN, OLD, AWAY, R, L, DAWN, 
       },
     ],
     // ================= night 9
-    // You tied every one of them on for me. With those hands.
+    // I have known who for a long time. I walked all this way to learn why.
     saga_9su_k0: () => [
       {
         set: 'waste',
@@ -1614,53 +1614,79 @@ export function surenStory({ who, others, STANDS, KHAAN, OLD, AWAY, R, L, DAWN, 
         },
       },
       {
-        // the first morning: she looked straight ahead, as one does, and did not see whose hands they were
-        at: 0.36,
-        set: 'naadam',
-        time: 'morning',
-        air: 0,
-        hide: ['tug_white', 'pony'],
-        cast: {
-          me: { ...S, tie: 0, x: 0.35, z: 0.55, yaw: 0.35, do: 'stand', gaze: [1.6, 1.7, 4] },
-          d: { ...STANDS, x: -0.75, z: 0.0, yaw: R - 0.5, do: 'stand', over: 'tie', gaze: [-0.1, 1.9, 0.5], talks: false },
+        // the bowl from Tömör's path. She had it with her all along
+        at: 0.52,
+        set: 'waste',
+        hide: ['tug_black', 'fires'],
+        cast: { me: { ...SPEAKS, ...EMPTY, x: 0, z: 0, yaw: -0.2, do: 'stand', over: offerL, gaze: [0.15, 1.0, 0.7] } },
+        build(s) {
+          still(s);
+          bowl(s, 'me');
+          s.sfx('hush', 0.4);
         },
+        on: [[0.55, (s) => s.gaze('me', [-0.9, 1.0, 1.4])]],
+        cam: {
+          p: [
+            [0.4, 1.5, 2.9],
+            [0.34, 1.5, 2.6],
+          ],
+          t: [0.05, 1.42, 0.1],
+          ease: 'lin',
+          fov: 34,
+          fit: [0.03, 1.45, 0.1],
+          w: 0.72,
+        },
+      },
+    ],
+    // Eight of them I left along your road. I needed somebody strong enough to bring me to him.
+    saga_9su_k1: () => [
+      {
+        // some night or other, ahead of her
+        set: 'orkhon',
+        hide: 'all',
+        time: 'late',
+        air: 0,
+        music: null,
+        look: { ...NIGHT, aurora: 0, speed: 0.02 },
+        cast: { d: { ...STANDS, x: 0, z: 0, yaw: 0.6, do: 'stand', over: [K.clasp, low], gaze: [0.35, 0.6, 0.9], talks: false } },
         build(s) {
           still(s);
           one(s, 'd', 'handL', { len: 0.45, w: 0 });
           s.sfx('strand', 0.8);
         },
+        on: [[0.7, (s) => s.gaze('d', [-2.5, 1.2, 1.0])]],
         cam: {
           p: [
-            [-0.7, 1.45, 3.7],
-            [-0.6, 1.5, 3.1],
+            [0.9, 1.1, 4.0],
+            [0.75, 1.12, 3.5],
           ],
-          t: [-0.12, 1.5, 0.2],
+          t: [0.05, 1.0, 0.1],
           ease: 'lin',
           fov: 34,
-          fit: [-0.15, 1.55, 0.2],
-          w: 1.15,
+          fit: [0.05, 1.05, 0.1],
+          w: 0.85,
         },
       },
       {
         // those hands
-        at: 0.7,
+        at: 0.5,
         set: 'waste',
         hide: ['tug_black', 'fires'],
-        cast: { d: { ...STANDS, x: 0, z: 0, yaw: 0.2, do: 'stand', over: [K.clasp, low], gaze: [0.1, 0.8, 0.8], talks: false } },
+        cast: { d: { ...STANDS, x: 0, z: 0, yaw: 0.2, do: 'stand', over: [K.clasp, low], gaze: [0.1, 0.8, 0.8], talks: true } },
         build(s) {
           still(s);
           one(s, 'd', 'handL', { len: 0.5, w: 0 });
         },
         cam: {
           p: [
-            [0.35, 1.2, 1.75],
-            [0.28, 1.18, 1.5],
+            [0.35, 1.35, 2.3],
+            [0.28, 1.33, 2.0],
           ],
-          t: [0.0, 1.12, 0.05],
+          t: [0.0, 1.28, 0.05],
           ease: 'lin',
           fov: 32,
-          fit: [0, 1.14, 0.1],
-          w: 0.36,
+          fit: [0, 1.3, 0.1],
+          w: 0.5,
         },
       },
     ],
