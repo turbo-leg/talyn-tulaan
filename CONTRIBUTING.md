@@ -68,6 +68,9 @@ The winner of a match makes one move, and on its accent the picture freezes into
 
 Without an entry the fighter still gets a poster in their own colour; without the clip it stops on `win`. Look at it with `tests/victory.py move <id>`, and at 1280x720, 844x390 and 390x844 in both languages.
 
+## The presence of a new fighter
+`js/aura.js` says what the world does when somebody is there; nobody glows. First write one sentence that is true for this fighter only (the wind stops, the light leaves, the ground gives way). Then: `PIC` (their picture before the first round, 1.6 to 2.4 seconds, one held picture and one decisive movement; it must work for `d` 1 and -1 and on a tall screen), `FIGHT` (`still` when they stand there with everything full: only on the ground, behind or on themselves; `burst` when the last super begins) and `TASTE` (the choosing screen). Look at it with `tests/aura.py strip <id>`, `quiet <id>` and `super <id>`, and run `tests/aura.py rules`. Cuts with Chinggis Khaan go through `khaan()` by themselves.
+
 ## A new fighter on the choosing screen
 `js/select.js` draws the whole screen itself (`view.own`). A new fighter needs an entry in `POSE` (how they arrive, their move when they are taken, sounds, how hard they are to play, the small picture), a painter in `ORN` (two layers of ornament behind them) and a sign in `SIGN` (their seal). The colours come from `pal` and `look` in `js/victory.js`. Where everything stands is in the table `SLOT`. Check with `tests/select.py`: `press`, `fit`, `look <WxH> <en|mn> [ids]`, `film <id> <id>`, `calm`.
 
