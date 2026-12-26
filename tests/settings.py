@@ -31,14 +31,14 @@ def tap(pg):
     r = pg.evaluate("""()=>{for(const t of['keydown','keyup'])dispatchEvent(new KeyboardEvent(t,{code:'KeyU',bubbles:true,cancelable:true}));for(let i=0;i<3;i++)TT.tick();return TT.F.p[0].move}""")
     check('a tap between two frames gives a punch', r == 'lp', r)
 def esc(pg):
-    fight(pg, 'train'); key(pg, 'Escape'); push(pg, 'Controls'); key(pg, 'Escape'); check('Esc in the move list goes back to the pause menu', head(pg) == 'Paused', head(pg))
+    fight(pg, 'cpu'); key(pg, 'Escape'); push(pg, 'Controls'); key(pg, 'Escape'); check('Esc in the move list goes back to the pause menu', head(pg) == 'Paused', head(pg))
 def padback(pg):
-    fight(pg, 'train'); key(pg, 'Escape'); push(pg, 'Controls'); press(pg, 1); check('gamepad B in the move list goes back too', head(pg) == 'Paused', head(pg))
+    fight(pg, 'cpu'); key(pg, 'Escape'); push(pg, 'Controls'); press(pg, 1); check('gamepad B in the move list goes back too', head(pg) == 'Paused', head(pg))
 def dashes(pg):
-    pg.evaluate("TT.moves('khuder')"); txt = pg.evaluate("document.querySelector('#sheet').innerText"); check('the controls page names the dash keys', 'Space' in txt and 'LT' in txt, '')
+    pg.evaluate("TT.moves('khuder')"); txt = pg.evaluate("document.querySelector('#sheet').innerText"); check('the controls page names the dash keys', 'Space' in txt and 'L3' in txt, '')
 def resume(pg):
     for n, nm in ((0, 'A'), (1, 'B')):
-        fight(pg, 'train'); pg.evaluate("TT.pause()"); pg.wait_for_timeout(60)
+        fight(pg, 'cpu'); pg.evaluate("TT.pause()"); pg.wait_for_timeout(60)
         pg.evaluate("n=>pad(n)", n); pg.wait_for_timeout(250); r = pg.evaluate("[TT.F.p[0].move,document.querySelector('#over').classList.contains('on')]"); pg.evaluate("pad()"); pg.wait_for_timeout(60)
         check(f'resuming with gamepad {nm} does not attack', r == [None, False], r)
 def unplug(pg):
@@ -111,7 +111,12 @@ def screen(pg):
         press(pg, 14)
     press(pg, 0); check('the settings open with a gamepad', head(pg) == 'Settings', head(pg))
     press(pg, 15)
-    press(pg, 0, 13, 13); c = cur(); press(pg, 0, 5); note = pg.evaluate("document.querySelector('.note').textContent")
+    press(pg, 0)
+    for _ in range(9):
+        press(pg, 13)
+        if str(cur()).startswith('cap'): break
+    for _ in range(4): press(pg, 14)
+    c = cur(); press(pg, 0, 5); note = pg.evaluate("document.querySelector('.note').textContent")
     check('a gamepad button is moved with the gamepad', c == 'cap:p:lp' and S()['map']['pad']['lp'] == [5] and S()['map']['pad']['sp'] == [2], (c, note, S().get('map', {}).get('pad')))
     press(pg, 1); check('B closes the settings', not over(pg), '')
     # values
@@ -133,7 +138,7 @@ def touch(pg):
     box = lambda q: pg.evaluate("q=>{const r=document.querySelector(q).getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2,r.width,r.height]}", q)
     pg.evaluate("TT.G.auto=1"); x, y, w, h = box('#pads [data-b=th]'); pg.touchscreen.tap(x, y); r = pg.evaluate("()=>{for(let i=0;i<3;i++)TT.tick();return TT.F.p[0].move}"); check('a short tap on Throw throws', r == 'throw', r)
     names = pg.evaluate("import('./js/input.js').then(m=>[m.promptLabel(0,'lp'),m.promptLabel(0,'th')])"); check('prompts name the buttons on the screen', names == ['LP', 'THROW'], names)
-    pg.evaluate("TT.G.auto=0;TT.pause()"); pg.wait_for_timeout(60); x, y, w, h = box('#sheet [data-k=settings]'); pg.touchscreen.tap(x, y); pg.wait_for_timeout(80); check('the settings open from pause, on the touch page', head(pg) == 'Settings' and pg.evaluate("!!document.querySelector('.pv')"), head(pg))
+    pg.evaluate('TT.title()'); fight(pg, 'cpu'); pg.evaluate("TT.G.auto=0;TT.pause()"); pg.wait_for_timeout(60); x, y, w, h = box('#sheet [data-k=settings]'); pg.touchscreen.tap(x, y); pg.wait_for_timeout(80); check('the settings open from pause, on the touch page', head(pg) == 'Settings' and pg.evaluate("!!document.querySelector('.pv')"), head(pg))
     W, H = pg.viewport_size['width'], pg.viewport_size['height']
     for side in ('left', 'right'):
         for size in 'sml':
