@@ -1039,6 +1039,7 @@ export class Cine {
   strike() {
     const s = this.s;
     if (!s) return;
+    s.undo?.forEach((f) => f(s)); // what js/aura.js has put beside the picture
     s.g.removeFromParent();
     s.g.traverse((o) => {
       o.userData.tex?.dispose();
