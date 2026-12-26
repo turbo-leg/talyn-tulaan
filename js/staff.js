@@ -149,7 +149,7 @@ export class Staff {
       for (const v of [hip.x, hip.v, rod.x, rod.v, rod.px, rod.pv, rod.s, rod.sv]) v.set(0, 0, 0);
       this.hold = want.on;
     } else if (change) {
-      this.w = [clamp(3.2 / soft, 0.3, 0.8), clamp(2.9 / soft, 0.28, 0.55)];
+      this.w = [clamp(3.2 / soft, 0.3, 0.6), clamp(2.9 / soft, 0.28, 0.46)];
       for (const [b, o] of this.off) {
         toArrow(_q.copy(b.quaternion).invert().premultiply(o.last), o.x);
         toArrow(_q.copy(o.was).invert().premultiply(o.last), o.v).clampLength(0, 0.25);

@@ -24,7 +24,8 @@ const PLANT = { s1: [20, 0.8], sup: [46, 1.4], cine: [120, 1.4], win: [24, 1], w
 /** poses of js/cine.js that need her right hand: the pole stands on its own meanwhile */
 const BUSY = { reach: 1, offer: 1, behold: 1, upR: 1, tie: 1, listen: 1, shears: 1, hug: 1, hugwalk: 1, slump: 1, point: 1 };
 /** nearer than this, from middle to middle, is chest to chest */
-const CLOSE = 1.2;
+const CLOSE = 1.2,
+  LUNGE = 3.28; // how far in front of her the point is at the end of the long thrust
 /** blows that end on the point, and blows that come down on somebody */
 const THRUST = /^(c?lp|s2|sup3)$/,
   CHOP = /^(hp|jp)$/,
@@ -94,8 +95,8 @@ export class Keeper {
     this.pole = a.bones.pole;
     const { butt, blade1 } = a.pt;
     this.staff = new Staff(a.bones, { butt: butt.position, tip: blade1.position, disc: { s: 3.145, r: 0.26 } });
-    this.guide = { back: 0, yaw: 0, lift: 0 };
-    this.pace = { back: 0, yaw: 0, lift: 0 };
+    this.guide = { back: 0, yaw: 0, lift: 0, grip: 0 };
+    this.pace = { back: 0, yaw: 0, lift: 0, grip: 0 };
     this.tufts = [];
   }
   dispose() {
@@ -189,11 +190,11 @@ export class Keeper {
     if (a.bare) return S.cut();
     if (a.resetDyn > 1 && !p) S.cut(); // a new scene
     S.floor = p ? -p.y : 0;
-    S.after({ change, still, soft: blend, bend: p && ((o) => this.lead(o, p, still)) });
+    S.after({ change, still, soft: blend, bend: p && ((o) => this.steer(o, p, still)) });
   }
   /** Whoever stands in the way of the wood is in the way of her hands too. A thrust goes no further than the body it meets, a blow from above
    *  comes to rest on a shoulder, and when somebody is closer than the pole is long she draws it in, and then holds it past them, on our side */
-  lead(o, p, still) {
+  steer(o, p, still) {
     const S = this.staff,
       G = this.guide,
       c = this.a.name,
@@ -205,29 +206,58 @@ export class Keeper {
     let back = 0,
       yaw = 0,
       lift = 0,
-      k = 0.22;
-    if (here && o.u.z > 0.5 && (READY.test(c) || THRUST.test(c))) {
-      const hit = THRUST.test(c),
-        over = tip.z - front - (hit ? 0.16 : -0.1);
-      if (hit) k = 0.6;
+      k = 0.22,
+      kl = 0.16,
+      grip = /^c?hk$/.test(c) ? G.grip : 0, // how much further up the wood she holds it: she does that while she stands or draws back, never in a swing
+      kg = p.state === 'attack' ? 0.42 : 0.2;
+    if (p.state === 'attack' && p.f <= 1) this.need = here ? clamp(LUNGE - front - 0.6, 0, c === 's2' ? 0.8 : 0.45) : 0;
+    if (here && /^(idle|walk[FB]|crouch|c?lp)$/.test(c)) grip = clamp((1.75 - front) * 0.4, 0, 0.24);
+    if (here && o.u.z > 0.2 && READY.test(c)) {
+      // she lifts the iron out of his face: only until the point is short of him, or, when he is closer than that, until it passes over his head
+      const ahead = S.len - o.r,
+        room = front - 0.05 - o.g.z,
+        now = Math.atan2(o.u.y, o.u.z),
+        short = Math.acos(clamp(room / ahead, 0.35, 1)),
+        head = (/^crouch|C$/.test(this.view.actors[q.idx]?.name || '') ? 1.5 : 1.95) + q.y - p.y,
+        over = Math.atan2(head + 0.52 - o.g.y, Math.max(0.3, room + 0.1));
+      lift = clamp(Math.min(short, over, 0.98) - now, 0, 0.8);
+    } else if (here && o.u.z > 0.5 && THRUST.test(c)) {
+      const over = tip.z - front - 0.16;
+      if (/^s/.test(c)) {
+        // the long thrust: how far it will go is known when it begins, and so is how much of the wood she needs for it
+        const s = p.fd[p.move]?.s ?? 19;
+        grip = this.need * span(p.f, 2, s - 3) * (1 - span(p.f, s + 12, s + 34));
+        kg = 0.8;
+      }
+      k = 0.6;
+      kl = 0.5;
       if (over > 0 && tip.y > 0.1 && tip.y < q.y + 1.95) {
-        back = Math.min(over, hit ? 0.5 : 0.32);
+        back = Math.min(over, 0.5);
         yaw = Math.atan2(0.4, Math.max(0.35, front) + 0.25) * io((over - back) / 0.4);
       }
     } else if (here && CHOP.test(c) && o.u.z > 0.2) {
       // how high the wood is where he stands, and how much it would have to turn to lie on his shoulder
       const s = (front + 0.1 - o.lo.z) / o.u.z,
         y = o.lo.y + o.u.y * s,
-        top = q.y + (/crouch|C$/.test(this.view.actors[q.idx]?.name || '') ? 0.95 : 1.42) - p.y;
+        top = q.y + (/^crouch|C$/.test(this.view.actors[q.idx]?.name || '') ? 0.95 : 1.42) - p.y;
+      kl = 0.35;
       if (s > o.r + 0.2 && s < S.len && y < top && p.f >= (p.fd[p.move]?.s ?? 0) - 1) {
         lift = Math.min(0.9, Math.atan2(top - o.g.y, front + 0.1 - o.g.z) - Math.atan2(y - o.g.y, front + 0.1 - o.g.z));
+        kl = 0.9;
       }
-    }
+    } else if (here && c === 'hk' && p.contact && o.u.z > 0.4) {
+      // a blow from the side stops at the body: whoever keeps standing is not cut in two by it
+      const s = (far - o.lo.z) / o.u.z,
+        side = -(o.lo.x + o.u.x * s);
+      if (s < S.len + 0.1 && side < 0.3) yaw = clamp(Math.atan2(0.3 - side, far - o.g.z), 0, 0.9);
+      k = 0.7;
+    } else if (p.state === 'attack') kl = 0.35;
     if (!still)
       for (const [n, to, w] of [
         ['back', back, k],
         ['yaw', yaw, k],
-        ['lift', lift, lift ? 0.9 : 0.3],
+        ['lift', lift, kl],
+        ['grip', grip, kg],
       ]) {
         // a spring that does not swing: what leads the wood never tugs at it
         const e = Math.exp(-w),
@@ -236,7 +266,8 @@ export class Keeper {
         G[n] = to + (x + a) * e;
         this.pace[n] = (this.pace[n] - w * a) * e;
       }
-    if (G.back > 0.002) (o.g.addScaledVector(o.u, -G.back), (o.l += G.back)); // the hand behind goes with the wood, the one in front lets it run
+    if (G.grip > 0.002) ((o.r += G.grip), (o.l = Math.max(o.l, o.r + 0.32)));
+    if (G.back > 0.002) ((o.g.z -= G.back), (o.l += G.back * o.u.z)); // the hand behind goes with the wood, the one in front lets it run
     if (G.yaw > 0.002) turn(o, UP, -G.yaw);
     if (G.lift > 0.002) turn(o, _b.set(1, 0, 0), -G.lift);
   }

@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "start": "npx --yes serve .",
-    "test": "node tools/packs.mjs --check && node tools/boxes.mjs --check && node tests/input.mjs && node tests/rules.mjs && node tests/lab.mjs && node tests/punish.mjs && node tests/routes.mjs && node tests/trials.mjs && node tests/lessons.mjs && node tests/bal.mjs 12 && node tests/strategies.mjs 2 && node tests/boss.mjs 2",
+    "test": "node tools/packs.mjs --check && node tools/boxes.mjs --check && node tests/input.mjs && node tests/rules.mjs && node tests/lab.mjs && node tests/punish.mjs && node tests/routes.mjs && node tests/trials.mjs && node tests/staff.mjs && node tests/lessons.mjs && node tests/bal.mjs 12 && node tests/strategies.mjs 2 && node tests/boss.mjs 2",
     "boxes": "node tools/boxes.mjs",
     "pack": "node blender/pack.mjs",
     "voice": "node tools/voice.mjs",

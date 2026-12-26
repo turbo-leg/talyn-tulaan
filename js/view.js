@@ -269,6 +269,12 @@ export class Actor {
       this.past = [];
       this.look.smear.value = 0;
     }
+    if (this.kit && this.look.smear.value > 0.01) {
+      // the smear outlives the blow by a few frames: what is stiff must not stay behind meanwhile
+      S.update();
+      this.kit.stiff(T.image.data, S);
+      T.needsUpdate = true;
+    }
     if (held) {
       this.look.smear.value *= 0.5;
       return;
