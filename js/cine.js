@@ -838,10 +838,11 @@ export class Cine {
     a.look2 = q.gaze ?? null;
     a.expr = undefined;
     a.express(null);
+    if (a.id === 'suren') a.kit.tie(q.tie); // how many tufts of the hair are back; without a number, what the story says (js/main.js)
     a.bare = a.id === 'suren' && !!q.without?.test('blade'); // where the others leave a weapon outside, she leaves the pole
     if (/^(khaan|suren|zairan)$/.test(a.id)) {
       a.lap = undefined;
-      a.seated(LAP(q.do), a.bare ? new RegExp(`${q.without.source}|^(wood|iron)$`) : q.without);
+      a.seated(LAP(q.do), a.bare ? new RegExp(`${q.without.source}|^(wood|iron|gilt|steel)$`) : q.without);
     } else
       a.model.traverse((o) => {
         if (o.isMesh && !o.userData.ink) {

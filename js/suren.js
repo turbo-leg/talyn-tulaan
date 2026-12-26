@@ -1,7 +1,7 @@
 // Süren in motion: the horsehair rope that leaves her arm, the ground that answers the pole, and the hair that is not there.
 // Also the pole itself in cutscenes, where poses move her hands. js/sim.js decides what hits; nothing here changes a fight.
 import * as THREE from 'three';
-import { toonify } from './toon.js';
+import { toonify, toonMaterial, inkMaterial } from './toon.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   R = Math.random,
   clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)),
@@ -14,16 +14,30 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   _c = V(),
   _q = new THREE.Quaternion(),
   _m = new THREE.Matrix4(),
-  _s = V();
+  _s = V(),
+  _e = V(),
+  _w = V();
 /** the frame at which the butt of the pole meets the ground, and how much of the wind comes with it */
 const PLANT = { s1: [20, 0.8], sup: [46, 1.4], cine: [120, 1.4], win: [24, 1], win2: [25, 1.1] };
 /** poses of js/cine.js that need her right hand: the pole stands on its own meanwhile */
 const BUSY = { reach: 1, offer: 1, behold: 1, upR: 1, tie: 1, listen: 1, shears: 1, hug: 1, hugwalk: 1, slump: 1, point: 1 };
 const THRUST = /^(lp|clp|hp|s2|sup3)$/;
-const HAIRS = 34,
+const HAIRS = 45,
   HP = 9,
   RP = 26, // points along the rope
   RS = 6; // corners of its section
+/** the eyes under the disc sit on a circle of this radius; hair that comes back is tied to them in this order */
+const EYES = 0.212,
+  ORDER = [0, 5, 2, 7, 4, 8, 1, 6, 3];
+/** one tuft: a thick strand and two thin ones, each a tube of so many corners along SEG pieces */
+const SEG = 6,
+  STRANDS = [
+    [6, 1, 0, 0],
+    [3, 0.42, 0.8, 0.86],
+    [3, 0.38, -2.2, 1.12],
+  ], // corners, how thick, where it leaves the middle, how long
+  TIP = 1.4, // no closer than this to her does the iron come when it slides back: the disc must stay in front of her hand
+  CORNERS = STRANDS.reduce((n, q) => n + (q[0] + 1) * (SEG + 1), 0);
 let TWIST;
 const twist = () => {
   if (TWIST) return TWIST;
@@ -64,9 +78,11 @@ export class Keeper {
       this.tick();
     };
     this.pole = a.bones.pole;
+    this.grip = this.pole.quaternion.clone(); // the clips slide it through her hand, but never turn it there
+    this.tufts = [];
   }
   dispose() {
-    for (const m of [this.rope, this.ropeInk, this.hair]) {
+    for (const m of [this.rope, this.ropeInk, this.hair, this.mane]) {
       m?.removeFromParent();
       m?.geometry.dispose();
       m?.material.dispose();
@@ -83,8 +99,13 @@ export class Keeper {
       c = a.name,
       f = this.f;
     this.t++;
+    const at = this.pole.position; // while a clip holds still the mixer writes nothing: take back what was moved here a frame ago
+    if (this.left && at.equals(this.left)) at.copy(this.clean);
+    (this.clean ??= V()).copy(at);
+    this.pole.quaternion.copy(this.grip);
     if (a.poses?.length) this.rest();
     this.touch(c);
+    (this.left ??= V()).copy(at);
     const P = PLANT[c];
     if (P && this.clip === c && this.was < P[0] && f >= P[0] && f < P[0] + 8) this.blow(P[1]);
     this.clip = c;
@@ -95,13 +116,14 @@ export class Keeper {
     if (!low && this.low) a.seated(false);
     this.low = low;
     this.throwRope(c, f);
+    this.hang();
     this.ghost();
     this.banners(c === 'cine' ? hill(f, 84, 98, 117, 124) : 0);
     for (const w of this.waits) if (!w.done && w.q.t >= (w.q.from || 0)) this.burst(w);
     this.waits = this.waits.filter((w) => !w.done && !w.q.dead);
   }
 
-  /** cloth and arms may smear in a fast move; two metres of wood and iron may not */
+  /** cloth and arms may smear in a fast move; four metres of wood and iron may not */
   stiff(past, S) {
     this.bone ??= S.bones.indexOf(this.pole);
     const o = this.bone * 16;
@@ -121,9 +143,9 @@ export class Keeper {
     M.updateWorldMatrix(true, false);
     const inv = _m.copy(M.matrixWorld).invert().multiply(this.pole.parent.matrixWorld); // from the hand to the body
     // where the butt goes and which way the iron points, for a body that looks along +z with its left hand on +x
-    if (sit) (_a.set(-0.62, 0.03, -0.95), _b.set(0.04, 0, 1));
-    else if (walk) (_a.set(-0.42, 0.62, -0.2), _b.set(0.5, 0.86, -0.02));
-    else (_a.set(-0.46, 0, 0.1), _b.set(0.015, 1, -0.02));
+    if (sit) (_a.set(-0.66, 0.03, -1.75), _b.set(0.03, 0.073, 1));
+    else if (walk) (_a.set(-0.42, 0.2, -0.3), _b.set(0.3, 0.95, 0.04));
+    else (_a.set(-0.46, 0, 0.1), _b.set(0.008, 1, -0.012));
     const e0 = a.pt.butt.position,
       e1 = a.pt.blade1.position,
       along = _c.copy(e1).sub(e0).normalize();
@@ -137,20 +159,158 @@ export class Keeper {
     b.updateMatrixWorld(true);
   }
 
-  /** a thrust ends on the body in front of it, not behind it: the wood slides back through her hands */
+  /** A thrust ends on the body in front of it, not behind it: the wood slides back through her hands, as far as the disc lets it.
+   *  Whoever stands closer than that is struck by the wood itself, so the pole goes past them on the side of the camera */
   touch(c) {
     const p = this.p,
       q = p && this.view.F.p[1 - p.idx];
-    let k = 0;
-    if (q && THRUST.test(c) && p.contact && q.y < 1 && c === p.move) {
-      const over = (this.a.at('blade1', _a).x - q.x) * p.face + q.c.w * 0.55;
-      k = clamp(over, 0, 1.3);
+    let k = 0,
+      turn = 0;
+    if (q && p.contact && q.y < 1 && c === p.move && /^(c?lp|hp|c?hk|s2|sup3)$/.test(c)) {
+      const tip = (this.a.at('blade1', _a).x - p.x) * p.face,
+        gap = (q.x - p.x) * p.face,
+        over = tip - gap + q.c.w * 0.55;
+      if (THRUST.test(c)) k = clamp(over, 0, Math.max(0, tip - TIP));
+      if (over - k > 0.25) turn = Math.min(0.42, Math.atan2(q.c.w * 0.8 + 0.1, gap + 0.35));
     }
     this.back = k > 0 ? k : (this.back || 0) * 0.7;
-    if (this.back < 0.01) return;
+    this.side = turn > 0 ? turn : (this.side || 0) * 0.7;
+    if (this.back < 0.01 && this.side < 0.01) return;
+    const b = this.pole;
+    if (this.side > 0.01) {
+      // turned in the world, written down in the hand
+      const M = _m.copy(b.parent.matrixWorld).invert(),
+        d = this.a.at('blade1', _b).sub(this.a.at('butt', _c)).normalize(),
+        n = Math.hypot(d.x, d.z),
+        g = Math.atan2(d.z, Math.abs(d.x)) + this.side,
+        e = V(Math.sign(d.x) * Math.cos(g) * n, d.y, Math.sin(g) * n);
+      b.quaternion.premultiply(_q.setFromUnitVectors(d.transformDirection(M), e.transformDirection(M)));
+    }
     const e = _c.copy(this.a.pt.blade1.position).sub(this.a.pt.butt.position).normalize();
-    this.pole.position.addScaledVector(e.applyQuaternion(this.pole.quaternion), -this.back);
-    this.pole.updateMatrixWorld(true);
+    b.position.addScaledVector(e.applyQuaternion(b.quaternion), -this.back);
+    b.updateMatrixWorld(true);
+  }
+
+  // ---------- hair that has come back
+  /** n of the nine tufts hang from the disc, whatever the story says; without a number it is what the story says (`view.tied`, js/main.js) */
+  tie(n) {
+    this.own = n;
+  }
+  hang() {
+    const n = this.a.bare ? 0 : (this.own ?? this.view.tied?.(this.a) ?? 0);
+    if (!n) {
+      if (this.mane) this.mane.visible = false;
+      return;
+    }
+    if (!this.mane) this.grow();
+    const a = this.a,
+      T = this.t,
+      axis = _b.copy(a.at('blade1', _b)).sub(a.at('butt', _c)).normalize(),
+      mid = a.at('butt', V()).addScaledVector(axis, 3.05 * (a.root.scale.y || 1)),
+      u = a.at('eye0', V()).sub(mid),
+      v = a.at('eye1', V()).sub(mid),
+      wind = (a.wind ?? (this.view.mode === 'fight' ? 0 : this.view.breeze) ?? 0) * a.face,
+      inv = _m.copy(a.root.matrixWorld).invert(),
+      G = this.mane.geometry.attributes,
+      k = 1 / SEG;
+    let o = 0;
+    for (let i = 0; i < n; i++) {
+      const t = (ORDER[i] / 9) * 6.283,
+        q = (this.tufts[i] ??= { p: Array.from({ length: SEG + 1 }, () => V()), w: Array.from({ length: SEG + 1 }, () => V()), new: 1 }),
+        L = (0.72 + 0.1 * Math.sin(i * 2.3)) * k * (a.root.scale.y || 1),
+        root = _a.copy(mid).addScaledVector(u, Math.cos(t)).addScaledVector(v, Math.sin(t));
+      if (q.new || q.p[0].distanceToSquared(root) > 0.5) {
+        q.p.forEach((p, j) => q.w[j].copy(p.copy(root).setY(root.y - j * L)));
+        q.new = 0;
+      }
+      // a chain of small weights: each one falls, drags behind, and is pulled back to its neighbour
+      for (let j = 1; j <= SEG; j++) {
+        const p = q.p[j],
+          w = q.w[j],
+          x = clamp(p.x - w.x, -0.09, 0.09) * 0.93,
+          y = clamp(p.y - w.y, -0.09, 0.09) * 0.93,
+          z = clamp(p.z - w.z, -0.09, 0.09) * 0.93;
+        w.copy(p);
+        p.x += x + wind * 0.0016 + Math.sin(T * 0.045 + i * 1.7 + j * 0.5) * 0.00012 * j;
+        p.y += y - 0.0042;
+        p.z += z + Math.sin(T * 0.037 + i * 2.9) * 0.0001 * j;
+      }
+      q.p[0].copy(root);
+      for (let r = 0; r < 3; r++)
+        for (let j = 1; j <= SEG; j++) {
+          const p = q.p[j],
+            d = _c.copy(p).sub(q.p[j - 1]),
+            l = d.length() || 1;
+          p.addScaledVector(d, (L / l - 1) * (j > 1 ? 0.7 : 1));
+          if (j > 1) q.p[j - 1].addScaledVector(d, -(L / l - 1) * 0.3);
+          if (p.y < 0.03) p.y = 0.03;
+        }
+      q.p[0].copy(root);
+      // the strands around that chain, in the frame of her body, so that whatever happens to her happens to them
+      for (const [N, thick, off, long] of STRANDS)
+        for (let j = 0; j <= SEG; j++) {
+          const f = j * k,
+            P = _a.copy(q.p[j]);
+          if (long > 1 && j === SEG) P.addScaledVector(_c.copy(q.p[j]).sub(q.p[j - 1]), long - 1);
+          else if (long && long < 1) P.lerp(q.p[Math.max(0, j - 1)], (1 - long) * f);
+          if (off) ((P.x += Math.cos(off + i) * 0.055 * f), (P.z += Math.sin(off + i) * 0.055 * f));
+          const d = _c
+              .copy(q.p[Math.min(SEG, j + 1)])
+              .sub(q.p[Math.max(0, j - 1)])
+              .normalize(),
+            s = _s.set(1, 0, 0).addScaledVector(d, -d.x),
+            r = thick * (f < 0.34 ? 0.016 + 0.1 * f : 0.05 - 0.062 * (f - 0.34)) * (1 + 0.14 * Math.sin(j * 2.1 + i));
+          (s.lengthSq() < 0.05 ? s.set(0, 0, 1).addScaledVector(d, -d.z) : s).normalize();
+          const e = _e.crossVectors(d, s);
+          for (let h = 0; h <= N; h++) {
+            const g = (h / N) * 6.283,
+              x = Math.cos(g),
+              z = Math.sin(g),
+              nx = s.x * x + e.x * z,
+              ny = s.y * x + e.y * z,
+              nz = s.z * x + e.z * z,
+              W = _w.set(P.x + nx * r, P.y + ny * r, P.z + nz * r).applyMatrix4(inv);
+            G.position.setXYZ(o, W.x, W.y, W.z);
+            G.normal.setXYZ(o++, nx * a.face, ny, nz);
+          }
+        }
+    }
+    G.position.needsUpdate = G.normal.needsUpdate = true;
+    this.mane.geometry.setDrawRange(0, n * this.each);
+    this.mane.visible = true;
+  }
+  /** one mesh for all nine, white as on the other banners */
+  grow() {
+    const g = new THREE.BufferGeometry(),
+      ix = [],
+      n = CORNERS * 9,
+      own = (a) => new THREE.BufferAttribute(new Float32Array(n * a), a);
+    g.setAttribute('position', own(3).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('normal', own(3).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3));
+    let o = 0;
+    for (let i = 0; i < 9; i++) {
+      for (const [N] of STRANDS) {
+        for (let j = 0; j < SEG; j++)
+          for (let h = 0; h < N; h++) {
+            const p = o + j * (N + 1) + h,
+              q = p + N + 1;
+            ix.push(p, p + 1, q, p + 1, q + 1, q);
+          }
+        o += (N + 1) * (SEG + 1);
+      }
+      this.each ??= ix.length;
+    }
+    g.setIndex(ix);
+    let src;
+    this.view.props.tug_white.traverse((m) => (src ??= m.isMesh && m.material.name === 'white' ? m.material : undefined));
+    this.mane = new THREE.Mesh(g, toonMaterial(src || new THREE.MeshStandardMaterial({ color: '#f3ede0' }), this.a.look));
+    const ink = new THREE.Mesh(g, inkMaterial(0.0052));
+    ink.userData.ink = true;
+    this.mane.add(ink);
+    for (const m of [this.mane, ink]) m.frustumCulled = false;
+    this.mane.castShadow = true;
+    this.a.root.add(this.mane);
   }
 
   // ---------- hair that is not there
@@ -232,8 +392,8 @@ export class Keeper {
     for (let i = 0; i < HAIRS; i++) {
       const t = (i / HAIRS) * 6.283,
         L = 0.78 + 0.24 * Math.sin(i * 2.3),
-        hx = h.x + Math.cos(t) * 0.088,
-        hz = h.z + Math.sin(t) * 0.088;
+        hx = h.x + Math.cos(t) * EYES,
+        hz = h.z + Math.sin(t) * EYES;
       for (let j = 0; j < HP; j++) {
         const u = j / (HP - 1),
           s = Math.sin(T * 0.21 + i * 1.7 - u * 3.4) * u;
@@ -439,8 +599,7 @@ export class Keeper {
           m.depthWrite = false;
         });
         g.traverse((o) => o.isMesh && ((o.castShadow = false), (o.renderOrder = 7)));
-        g.position.set(s * 0.72, 0, -1.25 - 0.12 * (i % 2));
-        g.scale.setScalar(0.72);
+        g.position.set(s * 0.95, 0, -1.7 - 0.2 * (i % 2)); // as tall as hers: the ninth of the nine
         g.rotation.y = i * 1.3;
         this.lk.push(lk);
         this.nine.add(g);

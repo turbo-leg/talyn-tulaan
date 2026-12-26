@@ -583,6 +583,16 @@ const chName = (i) => (SAGA[i].n ? tx(SAGA[i].n) : L ? `${num(i)}${t('chapter')}
       .join('')}</div>`;
 /** how many of the nine nights are behind you when chapter ch begins */
 const tied = (ch) => (ch > 0 ? parseInt(num(ch), 10) - (typeof num(ch) === 'number' && num(ch) < 10 ? 1 : 0) : 0);
+/** the hair that is back on Süren's banner in her own story (js/suren.js); before the last fight Dolgor takes all of it */
+const tufts = (a) =>
+  G.mode !== 'story' || G.S?.me !== 'suren' || !/^(cut|hud|win)$/.test(G.screen) || (view.mode === 'fight' && a !== view.actors[0])
+    ? 0
+    : G.half || G.S.flags.end
+      ? 9
+      : G.C?.last && G.screen === 'hud'
+        ? 0
+        : tied(G.S.ch);
+view.tied = tufts;
 function newStory() {
   G.S = { me: G.p[0], ch: 0, got: [], met: [], flags: {} };
   save.set(G.S);
