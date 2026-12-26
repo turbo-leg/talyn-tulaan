@@ -10,9 +10,9 @@ SET='''([a,b,g,st])=>{const T=TT;T.G.mode='cpu';T.G.p=[a,b];T.G.stage=st;T.fight
  window.go=(i)=>{F.step([i,{}]);T.view.events(F,()=>{});T.view.sync(F);T.view.camera(1/60);T.view.stage.update(1/60,F.t/60);film(1/60);return [p.move||'',p.f,p.state,p.stop]}}'''
 if __name__=='__main__':
     who,what=sys.argv[1:3]; gap=float(sys.argv[3]) if len(sys.argv)>3 else 1.7; foe=sys.argv[4] if len(sys.argv)>4 else 'tomor'; W,H=map(int,(sys.argv[5] if len(sys.argv)>5 else '960x540').split('x'))
-    d=ROOT+'/tests/out/film'; subprocess.run(['rm','-rf',d]); os.makedirs(d); n=0; ims=[]
+    HUD=os.environ.get("CLEAN"); d=ROOT+'/tests/out/film'; subprocess.run(['rm','-rf',d]); os.makedirs(d); n=0; ims=[]
     with sync_playwright() as p:
-        b,pg=game(p,W,H); pg.on('pageerror',lambda e:errs.append(str(e)))
+        b,pg=game(p,W,H); HUD and pg.add_style_tag(content="#tip,#pause,#touch{display:none!important}"); pg.on('pageerror',lambda e:errs.append(str(e)))
         for part in what.split('|'):
             keys=part.split(); pg.evaluate(SET,[who,foe,gap,'naadam']); i=0; t=0; idle=0; wait=10
             while t<700 and idle<26:
