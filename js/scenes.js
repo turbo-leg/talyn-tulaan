@@ -259,7 +259,7 @@ const lock = () => {
   c.width = 32;
   c.height = 4;
   const x = c.getContext('2d');
-  ['#241a1c', '#a79c8c', '#efe7d8', '#fffaf0', '#cfc5b4', '#fff8ea', '#b8ad9c', '#241a1c'].forEach((q, i) => {
+  ['#2a2024', '#e9e4dc', '#ffffff', '#d3ccc4', '#ffffff', '#f6f2ea', '#cfc8c0', '#4a3e40'].forEach((q, i) => {
     x.fillStyle = q;
     x.fillRect(i * 4, 0, 4, 4);
   });
@@ -295,7 +295,7 @@ const flow = (s, n, root, o = {}) => {
     ),
   );
   const Q = g.attributes.normal,
-    m = new Mesh(g, new MeshLambertMaterial({ color: '#e6ddcc', map: lock() })),
+    m = new Mesh(g, new MeshLambertMaterial({ color: '#f4efe6', map: lock() })),
     sun = new Vector3(),
     f = { m, w: 0, dir: [1, 0.25, 0], len: 0.5, wide: 0.0045, n, ...o };
   m.frustumCulled = false;

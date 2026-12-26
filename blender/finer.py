@@ -36,6 +36,12 @@ def wrap(f,c,tilt,prof,seg=56,rmax=.2):
     if nn@o<0: F=[tuple(reversed(x)) for x in F]
     return V,F,np.array(UV)
 
+def face_uv(J,k,back=.030):
+    """uv_planar for a head of size k, triangle by triangle: none reaches from the cheek to the plain corner of the picture and drags the mouth along"""
+    h=J['head']
+    def f(V,N): u=np.stack([(V[:,0]/k-FX0)/(FX1-FX0),((V[:,2]-h)/k-FZ0)/(FZ1-FZ0)],1).clip(.004,.996); m=np.repeat(V[:,1].reshape(-1,3).mean(1)>back,3); u[m]=(.01,.01); return u,False
+    return f
+
 # ------------------------------------------------------------------ a hand round a pole
 def grip(J,k=1,at=.0609,r=.0285,slim=1.):
     """The hand of the left arm, closed round a pole of radius r that runs along y, `at` metres past the wrist. Inside it is filled a little less than
@@ -43,7 +49,7 @@ def grip(J,k=1,at=.0609,r=.0285,slim=1.):
     W=J['W']; o=np.array((.694,0,.72)); y=np.array((0,1.,0)); c=W+AD*at; q=lambda a,b,h:c+(AD*a+y*b+o*h)*k; b=S(); s=slim*k; g=r-.0285
     b.add(cap(W-AD*.03,W+AD*.012,.0275*s,.027*s))
     b.add(cap(W+AD*.008-y*.004,q(-.034,-.022,-.012),.020*s,.0165*s),.014).add(cap(W+AD*.008+y*.006,q(-.031,.020,-.010),.019*s,.0155*s),.014)
-    b.add(cap(c-y*.030*k,c+y*.030*k,r*.90),.004)
+    b.add(cap(c-y*.004*k,c+y*.022*k,r*.88),.004)
     F=((-.0305,.98,.0112),(-.0102,1.04,.0115),(.0100,1.0,.0110),(.0290,.90,.0098))
     K=[q(.012*l,yy,(.0372 if i<3 else .0345)+g) for i,(yy,l,_) in enumerate(F)]
     for i,(yy,l,rr) in enumerate(F): b.add(cap(W+AD*.004+o*.005+y*yy*.45,K[i]-o*.0015,.0135*s,.0112*s),.011)      # the back of the hand
@@ -58,7 +64,7 @@ def grip_part(c,J,mat,tris=2600,name='fist',vox=.0032,**k):
 # ------------------------------------------------------------------ hair
 def comb_paint(name,dark='#0d090b',base='#1d1517',mid='#33272a',light='#574549',n=150,seed=4,grey=()):
     """strands along v, side by side in u. It can be laid end to end in both directions. grey: places in u where a few white hairs grow"""
-    p=Paint(name,1024,1024,base); g=np.random.default_rng(seed)
+    p=Paint(name,1024,512,base); g=np.random.default_rng(seed)
     def strand(x,w,col,a,am=.006,y0=0,y1=1):
         f,q=g.random()*6.28,int(g.integers(1,3)); Y=np.linspace(y0,y1,26); s=am*(.4+g.random())
         for d in(-1,0,1):
@@ -137,7 +143,7 @@ class Portrait(Face):
     def brow(s,col='#1b1210',z=.1262,w=5.2,arch=.0046,stern=.0026):
         e=s.expr; k=.0040 if e in('shout','pain') else 0; b=.0016 if e=='talk' else 0
         for g in(1,-1):
-            P=[(g*(.0122-k*.35),z-.0030-stern-k+b),(g*.0240,z+.0012-stern*.3-k*.4+b),(g*.0410,z+arch+b),(g*.0545,z+arch*.55+b),(g*.0640,z-.0012+b)]; s.t(P,(w*.62,w*1.05,w,w*.62,.15),col)
+            P=[(g*(.0122-k*.35),z-.0030-stern-k+b),(g*.0240,z+.0012-stern*.3-k*.4+b),(g*.0410,z+arch+b),(g*.0545,z+arch*.55+b),(g*.0640,z-.0012+b)]; s.t(P,(w*.30,w*.95,w,w*.62,.15),col)
             for i in range(7): x=.0122+i*.0026; y=z-.0036-stern-k*(1-i/9)+b+i*.00085; s.t([(g*x,y),(g*(x+.0018),y+.0048)],(.2,.9,.1),col,.8)
             if k or stern: s.t([(g*(.0048-k*.2),z-.0085),(g*.0040,z-.001),(g*.0052,z+.0045)],(.1,.7+k*110,.1),'#7a4630',.45+k*90)
     def nose(s,shade='#8f5238',z=.0655):
@@ -149,6 +155,21 @@ class Portrait(Face):
         s.P([(-w,z+set_),(-w*.52,z+.0036),(-.0040,z+.0062),(0,z+.0050),(.0040,z+.0062),(w*.52,z+.0036),(w,z+set_),(0,z-.0004)],up,.96)
         s.P([(-w*.93,z+set_),(0,z+.0002),(w*.93,z+set_),(w*.55,z-.0062),(0,z-.0084),(-w*.55,z-.0062)],low,.94); s.B(.001,z-.0042,.0078,.0018,shine,.55)
         s.t([(-w*1.08,z+set_*1.6),(-w*.55,z+.0008),(0,z-.0004),(w*.55,z+.0008),(w*1.08,z+set_*1.6)],(1.6,1.0,1.25,1.0,1.6),line); s.both(lambda g:s.B(g*w*1.10,z+set_-.0004,.0032,.0030,'#7a3a2c',.55)); s.B(0,z-.0128,.0125,.0032,'#8f5238',.50)
+    def mouth(s,lip,line,w,low='#a3604f',z=.0352):
+        """open: to speak, to shout, or with the teeth together. The lips stay hers, only a little thinner"""
+        t,b,k,d={'talk':(.0066,-.0088,.86,.0),'shout':(.0112,-.0185,.96,.0010),'pain':(.0066,-.0092,1.14,-.0008)}[s.expr]; w*=k
+        rim=lambda q,r:[(-w*r,z-.0004+d),(-w*.52,z+t*.80+q),(-.0040,z+t+q),(0,z+t-.0012+q),(.0040,z+t+q),(w*.52,z+t*.80+q),(w*r,z-.0004+d),(w*.58,z+b*.80-q*1.2),(0,z+b-q*1.3),(-w*.58,z+b*.80-q*1.2)]
+        o=rim(0,1); r=rim(.0026,1.08); s.P(r[:7]+[(w*.4,z),(-w*.4,z)],lip,.96); s.P([r[0],(-w*.4,z),(w*.4,z)]+r[6:],low,.95); s.P(o,'#260a0b')
+        def inside():
+            box=lambda y0,y1,c,x=1.:s.P([(-w*x,y0),(w*x,y0),(w*x,y1),(-w*x,y1)],c,1,False)
+            if s.expr=='pain':
+                box(z+t+.002,z+b-.002,'#d8ccb9'); s.t([(-w,z-.0010),(0,z-.0016),(w,z-.0010)],(1.2,1.5,1.2),'#4a2420'); [s.t([(i*w/4.2,z+t*.7),(i*w/4.2,z+b*.8)],(.2,.6,.2),'#8a6a58',.55) for i in range(-3,4)]
+            else:
+                box(z+t+.002,z+t-.0052,'#dfd4c3',.86); s.t([(-w*.86,z+t-.0052),(0,z+t-.0060),(w*.86,z+t-.0052)],(.3,.9,.3),'#8d7a6a',.7)
+                s.B(0,z+b-.0002,w*.66,.0058 if s.expr=='shout' else .0030,'#9c4745',1,False)
+            s.t([(-w*.9,z+t*.75),(0,z+t+.0002),(w*.9,z+t*.75)],(1,2.6,1),'#1c0708',.55)
+        s.clip(o,inside); s.t(o[:7],(.6,1.5,1.7,1.5,.6),line); s.t([o[6],o[7],o[8],o[9],o[0]],(.5,1.0,1.2,1.0,.5),line,.85)
+        if s.expr!='talk': s.both(lambda g:s.t([(g*w*1.30,z+.0120),(g*w*1.46,z+.0010),(g*w*1.30,z-.0110)],(.1,1.3,.1),'#8a5238',.6))
     def wind(s,col='#ab4530',a=.36,n=26,spot='#8a4c33',seed=5):
         """what sun and wind leave: colour on the cheekbones and across the nose, and small spots"""
         r=np.random.default_rng(seed)

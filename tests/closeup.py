@@ -14,7 +14,7 @@ SHOTS=dict(
  night=s(NIGHT,P([.55,1.70,1.35],F)), red=s(RED,P([-.6,1.62,1.35],F)), fire=s(FIRE,P([.55,1.62,1.35],F)),
  med=s(SNOW,P([.25,1.45,3.1],M,32)), medidle=s(SNOW,P([-.2,1.35,3.4],M,34),do='idle'), full=s(SNOW,P([.3,1.2,5.4],[0,1.02,0],30)), side=s(SNOW,P([4.6,1.2,1.6],[0,1.02,0],30)),
  hands=s(SNOW,P([-.9,1.25,1.35],[-.12,1.12,.25],30),do='idle'), hands2=s(SNOW,P([.8,1.3,1.6],[.0,1.12,.25],30),do='idle'), fist=s(SNOW,P([-.75,1.25,1.1],[-.42,1.05,.1],26)),
- medred=s(RED,P([.6,1.4,2.6],[0,1.4,0],32),do='idle'), mednight=s(NIGHT,P([.4,1.4,2.6],[0,1.4,0],32),do='idle'), sit=s(FIRE,P([.4,1.2,2.6],[0,.7,0],34),do='sit',without='BLADE'), kneel=s(SNOW,P([.9,1.1,2.8],[0,.7,0],34),do='kneel',without='BLADE'))
+ medred=s(RED,P([.6,1.4,2.6],[0,1.4,0],32),do='idle'), mednight=s(NIGHT,P([.4,1.4,2.6],[0,1.4,0],32),do='idle'), sit=s(FIRE,P([-.35,1.15,2.75],[.75,.62,1.2],36),do='sit',without='BLADE',x=.75,z=1.2,yaw=-.5), kneel=s(SNOW,P([.9,1.1,2.8],[0,.7,0],34),do='kneel',without='BLADE'))
 JS='''async([id,k,cut])=>{const T=TT,G=T.G;let cuts;
  const x={me:'suren',op:'dolgor',stage:'home',met:['khuder','salkhi','nomin','tomor','tselmeg'],boy:true,n:1};
  if(cut){for(const a of Object.values(cut.cast))if(a.without)a.without=/^blade$/;cuts=[cut];k=0}

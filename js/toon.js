@@ -92,6 +92,7 @@ export function toonMaterial(src, local, smear) {
   const m = new THREE.MeshToonMaterial({ color: src.color, map: src.map, gradientMap: ramp, vertexColors: true, side: src.side });
   m.name = src.name;
   m.defines = { ...m.defines, KIND: kind };
+  if (kd === 'visage') m.defines.VISAGE = 1;
   if (smear) m.defines.USE_SMEAR = 1;
   if (src.emissiveIntensity && src.emissive.r + src.emissive.g + src.emissive.b > 0) {
     m.emissive = src.emissive.clone();
@@ -147,7 +148,12 @@ export function toonMaterial(src, local, smear) {
         #if KIND == 0 // cloth and silk: soft sheen on the crest of each fold, velvet edge
           outgoingLight += base * (smoothstep(.80, .90, nh) * .16 + smoothstep(.945, .965, nh) * .20) + (base * .7 + .08) * smoothstep(.55, .95, fr) * .22;
         #elif KIND == 1 // skin: warm blood in the edge of the shadow, a small oily highlight
-          outgoingLight += base * vec3(.24, -.02, -.07) * smoothstep(-.12, .10, nl) * smoothstep(.42, .16, nl); outgoingLight += smoothstep(.965, .978, nh) * .07 + base * smoothstep(.84, .90, nh) * .05;
+          outgoingLight += base * vec3(.24, -.02, -.07) * smoothstep(-.12, .10, nl) * smoothstep(.42, .16, nl); 
+          #ifdef VISAGE // a painted face from close by: no patches of oil on it
+            outgoingLight += base * smoothstep(.90, .985, nh) * .10;
+          #else
+            outgoingLight += smoothstep(.965, .978, nh) * .07 + base * smoothstep(.84, .90, nh) * .05;
+          #endif
         #elif KIND == 2 // metal: a drawn sky and ground reflected in it
           vec3 R = reflect(-V, N); float y = R.y + N.x * .18; vec3 sky = mix(vec3(.50, .56, .66), vec3(1.5, 1.52, 1.5), smoothstep(.30, .36, y)); sky = mix(sky, vec3(.98, 1., 1.06), smoothstep(.74, .78, y));
           vec3 env = mix(vec3(.62, .48, .40) * (.8 + .4 * smoothstep(-.7, -.3, y)), vec3(.20, .19, .25), smoothstep(-.30, -.22, y)); env = mix(env, sky, smoothstep(.02, .06, y));
@@ -189,7 +195,7 @@ export function toonMaterial(src, local, smear) {
         #include <opaque_fragment>`,
       );
   };
-  m.customProgramCacheKey = () => `toon${kind}${baked}${!!smear}`;
+  m.customProgramCacheKey = () => `toon${kind}${kd === 'visage'}${baked}${!!smear}`;
   return m;
 }
 /** torn: { wear, tear } of the cloth this is the outline of, so that both end at the same ragged edge */

@@ -240,7 +240,11 @@ export function surenStory({ who, others, STANDS, KHAAN, OLD, AWAY, R, L, DAWN, 
           still(s);
           eight(s, 0.9, -0.6, 1.15);
           s.over('me', lift, 1, 1);
-          s.h = flow(s, 7, (i, v) => (s.a.me.at('handL', v), (v.x += (i - 3) * 0.008), v), { len: 0.42, w: 0, wide: 0.007 });
+          s.h = flow(s, 26, (i, v) => (s.a.me.at('handL', v), (v.x += ((i % 9) - 4) * 0.0055), (v.z += ((i * 7) % 5) * 0.006 - 0.012), v), {
+            len: 0.42,
+            w: 0,
+            wide: 0.0042,
+          });
           s.sfx('step_snow', 0.5);
         },
         on: [[0.42, (s) => s.gaze('me', [-0.4, 1.1, 1.2])]],
