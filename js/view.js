@@ -18,6 +18,7 @@ import { Hands } from './erkhem.js';
 import { Hollow } from './zairan.js';
 import { Brute } from './brute.js';
 import { Wear } from './wear.js';
+import { Presence } from './aura.js';
 import { CHARS, ORDER, CINE } from './data.js';
 import { stretch, hitBoxes } from './body.js';
 const V = () => new THREE.Vector3(),
@@ -524,6 +525,7 @@ export class View {
     this.stage.folk = this.folk;
     this.fx = new FX(this.scene, this.low);
     this.brute = new Brute(this);
+    this.aura = new Presence(this);
     onProgress(1);
   }
   size() {
@@ -552,6 +554,7 @@ export class View {
   }
   setActors(list) {
     this.actors.forEach((a) => a.dispose());
+    this.came = false;
     this.actors = list.map((q) => q && new Actor(this, q.id, q.tint)).filter(Boolean);
     for (const a of this.actors) if (a.c.hp && !a.c.stand) a.wear = new Wear(a); // what a fight does to their clothes
     this.fan?.dispose();
@@ -575,7 +578,7 @@ export class View {
       s = this.speaker,
       talk = s?.who === 'boy' && (this.actors.indexOf(a) === (s.side ?? 0) || this.actors.length < 2) ? (this.mouth?.() ?? 0) : 0;
     let expr = talk > 0.62 ? 'shout' : talk > 0.14 ? 'talk' : b.blink() ? 'blink' : null;
-    const intro = F && F.phase === 'intro' && F.round === 1,
+    const intro = F && F.phase === 'intro' && F.round === 1 && !this.came,
       sad = a.at('saddle', _v3);
     if (F && !intro && a.boyS === 'ride') a.boyS = 'spot';
     if (a.boyS === 'ride' && !(intro && F.pt >= 45)) {
@@ -628,6 +631,16 @@ export class View {
     b.look.smear.value = 0;
     b.trail.update();
   }
+  /** both have shown themselves already (js/aura.js): they stand there, and the boy is in the grass */
+  entered() {
+    this.came = true;
+    this.actors.forEach((a, i) => {
+      if (!a.boy) return;
+      a.boyS = 'spot';
+      a.boy.spot = [i ? 3.0 : -3.0, -1.75];
+      a.boy.up = 100;
+    });
+  }
   /** the boy at every fight, if the player let him come along */
   cheerer(on) {
     if (on && !this.actors.some((a) => a.boy)) {
@@ -637,6 +650,7 @@ export class View {
   }
   clearProj(ground) {
     ground ? this.brute.settle() : this.brute?.clear();
+    this.aura?.clear();
     (this.guests || []).forEach((w) => w.g.removeFromParent());
     this.guests = [];
     this.falconPass?.g.removeFromParent();
@@ -701,6 +715,7 @@ export class View {
       this.kit?.event(e);
       for (const a of this.actors) a.kit?.event(e);
       this.brute.event(e, F);
+      this.aura.event(e);
       switch (e.type) {
         case 'block':
           fx.block(e.x, e.y, e.dir);
@@ -984,6 +999,7 @@ export class View {
     this.F = F;
     this.kit?.step(F);
     this.brute.step(F);
+    this.aura.step(F);
     for (const p of F.p) {
       const a = this.actors[p.idx],
         bl =
@@ -1004,7 +1020,7 @@ export class View {
                     : p.state === 'dash' && a.id === 'salkhi' // she is off the ground in two frames
                       ? 3
                       : 7;
-      if (/^(salkhi|dolgor|suren|erkhem|zairan)$/.test(p.id) && F.phase === 'intro' && F.round === 1 && F.pt < a.fd.intro.n)
+      if (/^(salkhi|dolgor|suren|erkhem|zairan)$/.test(p.id) && F.phase === 'intro' && F.round === 1 && !this.came && F.pt < a.fd.intro.n)
         a.play('intro', F.pt, 6);
       else {
         const own = this.brute.clip(p) || (a.id === 'salkhi' && this.round(a, p));
@@ -1025,9 +1041,9 @@ export class View {
       a.place(p.x + j + a.ox, p.y + a.oy, p.face, 0);
       a.root.visible = p.vis > 0;
       extras(a, a.name, p.f);
-      a.physics((this.stage.id === 'altai' ? -0.8 : 0.5) * this.stage.air);
+      a.physics(((this.stage.id === 'altai' ? -0.8 : 0.5) * this.stage.air + (a.gale || 0)) * (1 - (a.lee || 0)));
       a.flash = Math.max(0, (a.flash || 0) - 1);
-      a.look.flash.value = a.flash > 0 ? Math.min(0.22, a.flash * 0.06) : a.hard || 0;
+      a.look.flash.value = a.flash > 0 ? Math.min(0.22, a.flash * 0.06) : a.hard || a.dusk || 0;
       {
         const f0 = p.move && p.fd[p.move],
           on = f0?.s !== undefined && p.f >= f0.s - 4 && p.f <= f0.s + f0.a + 2,
@@ -1097,11 +1113,7 @@ export class View {
         a.trail.push(_v1, _v2);
       } else a.trail.fade();
       a.trail.update();
-      if (p.meter >= 300 && F.t % 5 === 0 && a.root.visible && F.phase === 'fight') {
-        const c = _c.set(p.c.color);
-        this.fx.aura(p.x, p.y + 0.1, [c.r + 0.2, c.g + 0.2, c.b + 0.2]);
-      }
-      if (/^sup/.test(p.move || '') && p.f < 40 && p.stop <= 0 && F.t % 2 === 0) {
+      if (/^sup1?$/.test(p.move || '') && p.f < 40 && p.stop <= 0 && F.t % 2 === 0) {
         const c = _c.set(p.c.color);
         this.fx.aura(p.x, p.y, [c.r + 0.3, c.g + 0.3, c.b + 0.3]);
       }
@@ -1475,7 +1487,7 @@ export class View {
     return g;
   }
   burnFires() {
-    if (this.stage.cold) return;
+    if (this.stage.cold || this.aura.big) return;
     for (const [x, z] of this.stage.fires) {
       const h = Math.random();
       this.fx.add.emit({
@@ -1552,8 +1564,8 @@ export class View {
         P.set(s.x + s.face * (1.7 - t * 0.012), s.y + 1.25 * big, 3.1 * big * Math.max(1, 0.8 / asp));
         T.set(s.x + s.face * 0.12, s.y + 1.32 * big, 0);
         k = t < 8 ? 0.38 : 0.2;
-        dim = 0.82;
-        br = 1;
+        dim = this.aura.big ? this.aura.dim : 0.82;
+        br = this.aura.big ? 0 : 1;
         this.burst.position.set(s.x, s.y + 1.3 * big, -1.4);
       } else if (F.p.some((p) => /^sup/.test(p.move || '') && p.f < 90)) {
         dim = 0.42;
@@ -1660,7 +1672,9 @@ export class View {
     if (lens?.roll) this.cam.rotateZ(lens.roll);
     this.setLens(lens?.fov || aim?.fov || 30, lens?.lift || 0);
     const D = this.dim.material;
-    D.opacity += (dim - D.opacity) * 0.25;
+    const white = this.mode === 'fight' && this.aura?.white; // Tselmeg's lightning
+    D.color.set(white ? '#f1ecff' : (this.mode === 'fight' && this.aura?.tone) || '#0a0716');
+    D.opacity = white ? 0.97 : D.opacity + (dim - D.opacity) * 0.25;
     this.dim.visible = D.opacity > 0.01;
     const B = this.burst.material.uniforms;
     B.a.value += (br - B.a.value) * 0.3;

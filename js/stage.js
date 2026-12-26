@@ -111,6 +111,8 @@ export class Stage {
     this.pull = { value: new THREE.Vector3() }; // grass that leans toward somebody: x, strength
     this.breath = { value: 1 }; // the wind in the grass: 0 is the story, until its last picture
     this.sag = 0; // how much of the light somebody is swallowing
+    this.still = 0; // 1: nothing in the world moves, whatever its speed (js/aura.js)
+    this.lull = { value: new THREE.Vector2() }; // no wind in the grass around somebody: x, how much
     this.g = null;
     this.cheer = 0;
     this.key = new THREE.DirectionalLight('#fff', 2.5);
@@ -348,12 +350,13 @@ export class Stage {
             br: this.breath,
             wv: this.wave,
             pl: this.pull,
+            lu: this.lull,
             a: { value: C(P.grass[0]) },
             b: { value: C(P.grass[1]) },
             f: { value: C(P.fog[0]) },
           },
           vertexShader:
-            'attribute float hh;attribute vec4 ip;uniform float t,br;uniform vec4 wv;uniform vec3 pl;varying float v,z,r;void main(){v=hh;r=ip.w;vec3 p=position;p.y*=ip.z;p.xz*=1.+ip.z*2.;float w=sin(t*1.9+ip.x*.55+ip.y*.4)+.45*sin(t*4.3+ip.x*1.7);p.x+=hh*w*.045*br+hh*.03;if(wv.w>.01){vec2 d=ip.xy-wv.xy;float l=length(d)+.01,k=wv.w*exp(-pow((l-wv.z)*1.7,2.));p.xz+=d/l*k*hh*.22;p.y*=1.-min(.75,k*.6);}if(pl.y>.01){vec2 d=ip.xy-vec2(pl.x,0.);float l=length(d)+.01;p.xz-=d/l*hh*pl.y*.14*exp(-l*l*.16);}p.x+=ip.x;p.z+=ip.y;vec4 m=viewMatrix*vec4(p,1.);z=-m.z;gl_Position=projectionMatrix*m;}',
+            'attribute float hh;attribute vec4 ip;uniform float t,br;uniform vec4 wv;uniform vec3 pl;uniform vec2 lu;varying float v,z,r;void main(){v=hh;r=ip.w;vec3 p=position;p.y*=ip.z;p.xz*=1.+ip.z*2.;float w=sin(t*1.9+ip.x*.55+ip.y*.4)+.45*sin(t*4.3+ip.x*1.7);if(lu.y>.01)w=mix(w,-.4,lu.y*exp(-pow(ip.x-lu.x,2.)*.22-ip.y*ip.y*.10));p.x+=hh*w*.045*br+hh*.03;if(wv.w>.01){vec2 d=ip.xy-wv.xy;float l=length(d)+.01,k=wv.w*exp(-pow((l-wv.z)*1.7,2.));p.xz+=d/l*k*hh*.22;p.y*=1.-min(.75,k*.6);}if(pl.y>.01){vec2 d=ip.xy-vec2(pl.x,0.);float l=length(d)+.01;p.xz-=d/l*hh*pl.y*.14*exp(-l*l*.16);}p.x+=ip.x;p.z+=ip.y;vec4 m=viewMatrix*vec4(p,1.);z=-m.z;gl_Position=projectionMatrix*m;}',
           fragmentShader: `varying float v,z,r;uniform vec3 a,b,f;void main(){vec3 c=mix(a,b,v*.85+r*.15);c=mix(c,f,smoothstep(16.,70.,z)*.8);gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>
       }`,
@@ -621,7 +624,7 @@ export class Stage {
           k: { value: kind === 'snow' ? 34 : kind === 'ember' ? 26 : 22 },
         },
         vertexShader:
-          'attribute float s;uniform float t,k,b;uniform vec2 v;varying float a;void main(){vec3 p=position;float q=t*(.6+s*.8);p.x=mod(p.x+v.x*q*b+sin(t*1.3+s*40.)*.3+10.,20.)-10.;p.y=mod(p.y+v.y*q+cos(t+s*30.)*.12,7.);vec4 m=modelViewMatrix*vec4(p,1.);gl_PointSize=k*(.4+s)/max(-m.z,1.)*3.;a=(.45+.55*sin(t*3.*(.4+s)+s*60.))*smoothstep(.0,.6,p.y);gl_Position=projectionMatrix*m;}',
+          'attribute float s;uniform float t,k,b;uniform vec2 v;varying float a;void main(){vec3 p=position;float q=t*(.6+s*.8);p.x=mod(p.x+v.x*q*b+sin(t*1.3+s*40.)*.3+10.,20.)-10.;p.y=mod(p.y+v.y*q+cos(t+s*30.)*.12,7.);vec4 m=modelViewMatrix*vec4(p,1.);gl_PointSize=k*(.4+s)/max(-m.z,1.)*3.;a=max(0.,.45+.55*sin(t*3.*(.4+s)+s*60.))*smoothstep(.0,.6,p.y);gl_Position=projectionMatrix*m;}',
         fragmentShader:
           'uniform vec3 c;varying float a;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(c,smoothstep(.5,.15,d)*a);\n#include <colorspace_fragment>\n}',
       }),
@@ -639,7 +642,7 @@ export class Stage {
       this.look(e.look, {}, e.k * e.k * (3 - 2 * e.k));
       if (e.k === 1) this.ease(null);
     }
-    const t = (this.time.value += dt * this.speed),
+    const t = (this.time.value += dt * this.speed * (1 - this.still)),
       [ax, ay, az] = this.aim || [camX * 0.6, 0.8, 0];
     this.key.position.set(ax + this.off[0], (this.aim ? ay : 0) + this.off[1], az + this.off[2]);
     this.key.target.position.set(ax, ay, az);
@@ -653,7 +656,7 @@ export class Stage {
     this.cheer = Math.max(0, this.cheer - dt);
     this.live?.(t, dt);
     if (this.fans?.length && this.fans[0].visible && this.fr++ % 2 === 1)
-      this.crowd.step(t, 2 * dt * this.speed, Math.min(1, this.cheer), camX);
+      this.crowd.step(t, 2 * dt * this.speed * (1 - this.still), Math.min(1, this.cheer), camX);
     if (this.falcon) {
       const a = t * 0.35,
         f = this.falcon;

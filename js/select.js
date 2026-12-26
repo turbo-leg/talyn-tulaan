@@ -8,10 +8,12 @@ import { CHARS, ORDER } from './data.js';
 import { shown } from './lines.js';
 import { Actor } from './view.js';
 import { extras } from './outcome.js';
+import { TASTE, TASTE_F } from './aura.js';
 import { VIC, rider } from './victory.js';
 import { toonify, toonUniforms } from './toon.js';
 import { rng, brush, spatter, hammer, horns, cloud, trident, strands, beast, poly, fit, word } from './poster.js';
-import { promptLabel, MAP, DIRS, ACTS } from './input.js';
+import { MAP, DIRS, ACTS } from './input.js';
+import { promptArt as promptLabel } from './padart.js';
 import * as settings from './settings.js';
 const RAD = Math.PI / 180,
   TAU = Math.PI * 2,
@@ -543,6 +545,9 @@ c=mix(c,cP,fl);gl_FragColor=vec4(c,al);}`,
 ${NOISE}${WIPE}
 void main(){if(sg*(dot(sp.xy,P)-sp.z)<0.)discard;float w=passed(P)*keep;if(w<0.)discard;
 vec4 s=texture2D(m,u);float d=texture2D(m,u+off).a*.92;s.rgb=mix(s.rgb,cF*s.a,fl);gl_FragColor=vec4(s.rgb+cS*d*(1.-s.a),s.a+d*(1.-s.a))*al;}`,
+  // what the world does when this one is there: js/aura.js
+  AURA = `varying vec2 P;uniform vec3 sp;uniform float sg;
+${NOISE}${WIPE}${TASTE_F}`,
   // the brush itself
   SWISH = `varying vec2 P;uniform vec3 cA,cB,cC,cP,sp;uniform float sg;
 ${NOISE}${WIPE}
@@ -611,7 +616,8 @@ function bone() {
 }
 
 let E = null; // what js/main.js lends us: G, view, snd, inp, t, tx, lang, voice, prefs(...), placeName..., done(), leave()
-const $ = (s) => document.querySelector(s);
+const $ = (s) => document.querySelector(s),
+  l2sink = (l, k) => (l.y += 0.045 * k);
 export class Select {
   constructor(env) {
     E = env;
@@ -669,6 +675,7 @@ export class Select {
       };
       S.g = [ground(gone, 1), ground(wp, 2)];
       S.b = [body(-1, 4), body(1, 5)];
+      S.aura = sheet(SCREEN, AURA, { asp, zoom, shk, sp, sg, wp, kind: f(), t: f(), d: f(1), z: f(1), f: { value: new THREE.Vector2() }, ink: v3(), pap: v3(), cut: v3(), cutS: f(-1) }, 3.5); // prettier-ignore
       S.swish = sheet(SCREEN, SWISH, { asp, zoom, shk, sp, sg, wp, cA: v3(), cB: v3(), cC: v3(), cP: v3() }, 7);
       S.stamp = sheet(PIECE, STAMP, { asp, zoom, shk, tw: f(-0.16), at: v4(), m: f(null), cC: v3(), al: f(1) }, 9);
     }
@@ -1614,7 +1621,7 @@ export class Select {
       [B0, B1] = S.b,
       calm = this.calm,
       two = this.two;
-    for (const m of [G0, G1, B0, B1, S.swish, S.stamp]) m.visible = false;
+    for (const m of [G0, G1, B0, B1, S.swish, S.stamp, S.aura]) m.visible = false;
     if (!on || !S.id) return;
     const wipe = S.t < 0.5 && S.was,
       a = this.asp,
@@ -1633,6 +1640,7 @@ export class Select {
     if (wipe) this.ground(S, G0, S.o0, S.n0, sl, 9);
     G1.material.uniforms.al.value = wipe && calm ? ease(S.t / 0.22) : 1;
     S.swish.visible = !!wipe && !calm;
+    this.taste(S, sl);
     // the figure
     const C = S.C;
     if (C) {
@@ -1673,6 +1681,25 @@ export class Select {
       }
     }
   }
+  /** a little of what they do to a place (js/aura.js), once the brush has gone and before they are taken */
+  taste(S, sl) {
+    const [kind, front, again] = TASTE[S.id] || [];
+    let t = S.t - 0.45;
+    if (!kind || t < 0 || (this.tall && kind > 4) || (S.locked && this.two) || (this.calm && front) || (this.calm && kind === 5)) return;
+    if (again) t %= again;
+    const U = S.aura.material.uniforms;
+    S.aura.visible = true;
+    S.aura.renderOrder = front ? 6 : 3.5;
+    U.kind.value = kind;
+    U.cut.value.copy(S.g[1].material.uniforms.cut.value); // never where the words are
+    U.cutS.value = S.g[1].material.uniforms.cutS.value;
+    U.t.value = this.calm ? 9 : t;
+    U.d.value = S.i && !this.tall ? -1 : 1;
+    U.z.value = sl.f[2];
+    U.f.value.set(sl.f[0], sl.f[1]);
+    tone(S.ink, U.ink.value);
+    tone(S.p, U.pap.value);
+  }
   ground(S, m, o, T, sl, t) {
     const U = m.material.uniforms,
       time = this.t,
@@ -1704,6 +1731,8 @@ export class Select {
       );
       wv.value = q.w || 0;
     }
+    // the field behind Erkhem stops, and sinks to its knees
+    if (o === ORN.erkhem) l2sink(U.l2.value, calm ? 1 : ease((t - 0.6) / 0.7));
     U.run.value.set(0, o.mb.x || 0);
     const s = this.tall ? [1, 0.16] : [1, 0.24],
       k = Math.hypot(...s);

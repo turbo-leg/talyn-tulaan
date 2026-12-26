@@ -1,6 +1,7 @@
 // What happens when a round or a match is over: the decisive blow, a moment of attitude after a round, the results.
 // The winner of a match gets a move and a poster of their own: js/victory.js.
 import { shown } from './lines.js';
+import { rawPads } from './input.js';
 import * as THREE from 'three';
 import { toonify } from './toon.js';
 import { Victory, CSS as POSTER } from './victory.js';
@@ -939,9 +940,9 @@ export class Outcome {
     if (!r) return;
     this.vic.update(dt);
     if (r.still && r.step === 'move') this.go('poster');
-    if (navigator.getGamepads && r.step !== 'C') {
+    if (r.step !== 'C') {
       // only a button that was up a moment ago: not one still held down from the fight
-      const down = [...navigator.getGamepads()]
+      const down = rawPads()
         .flatMap((p) => (p ? p.buttons.map((b, i) => b.pressed && p.index * 32 + i + 1) : []))
         .filter(Boolean);
       if (r.pads && down.some((b) => !r.pads.includes(b))) this.press();

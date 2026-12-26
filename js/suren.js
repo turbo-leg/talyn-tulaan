@@ -466,7 +466,7 @@ export class Keeper {
     const m = this.hair,
       b = m.geometry.attributes.position,
       h = this.a.at('hoop', _a),
-      d = this.a.face * (/^win/.test(this.a.name) ? -1 : 1), // never across her face
+      d = this.a.face * (/^win/.test(this.a.name) || this.back ? -1 : 1), // never across her face
       w = clamp(this.age / 14) * 0.75,
       T = this.t;
     m.visible = this.a.root.visible;
