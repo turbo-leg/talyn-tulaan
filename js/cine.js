@@ -1206,25 +1206,7 @@ const HELP = {
         n += q * (dx * S + dz * C);
         up = Math.max(up, 0.22 * L.k);
       }
-      for (const m of hair)
-        m.matrix.set(
-          1,
-          -c,
-          0,
-          3.16 * c,
-          0,
-          1 - up,
-          0,
-          3.16 * up,
-          0,
-          -n,
-          1,
-          3.16 * n,
-          0,
-          0,
-          0,
-          1,
-        );
+      for (const m of hair) m.matrix.set(1, -c, 0, 3.16 * c, 0, 1 - up, 0, 3.16 * up, 0, -n, 1, 3.16 * n, 0, 0, 0, 1);
     });
     return g;
   },

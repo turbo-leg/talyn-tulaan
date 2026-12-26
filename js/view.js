@@ -578,7 +578,7 @@ export class View {
       s = this.speaker,
       talk = s?.who === 'boy' && (this.actors.indexOf(a) === (s.side ?? 0) || this.actors.length < 2) ? (this.mouth?.() ?? 0) : 0;
     let expr = talk > 0.62 ? 'shout' : talk > 0.14 ? 'talk' : b.blink() ? 'blink' : null;
-    const intro = F && F.phase === 'intro' && F.round === 1,
+    const intro = F && F.phase === 'intro' && F.round === 1 && !this.came,
       sad = a.at('saddle', _v3);
     if (F && !intro && a.boyS === 'ride') a.boyS = 'spot';
     if (a.boyS === 'ride' && !(intro && F.pt >= 45)) {

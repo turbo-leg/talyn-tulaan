@@ -8134,5 +8134,11 @@ export function staged(x, quiet) {
     enter = own
       ? [entrance({ ...A, d: 1, set, foe: B, calm: x.calm }), entrance({ ...B, d: -1, set, foe: A, calm: x.calm })].filter(Boolean)
       : [];
-  return { enter: enter.map((q) => ({ ...q, cuts: lit(q.cuts, x) })), arrive: lit(arrive, x), speak: (side) => lit(speak(side), x), face: lit(face, x), veil };
+  return {
+    enter: enter.map((q) => ({ ...q, cuts: lit(q.cuts, x) })),
+    arrive: lit(arrive, x),
+    speak: (side) => lit(speak(side), x),
+    face: lit(face, x),
+    veil,
+  };
 }

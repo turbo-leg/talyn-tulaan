@@ -27,7 +27,6 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   _b = V(),
   _c = V(),
   _q = new THREE.Quaternion(),
-
   END = '\n#include <colorspace_fragment>\n}';
 
 // ================================================================= things the pictures are made of
@@ -195,8 +194,16 @@ function manShade(col = '#07060c') {
       polygonOffset: true,
       polygonOffsetFactor: -3,
       polygonOffsetUnits: -3,
-      uniforms: { a: { value: 0 }, kind: { value: 0 }, arm: { value: 0 }, soft: { value: 1 }, t: { value: 0 }, c: { value: new THREE.Color(col) } },
-      vertexShader: 'varying vec2 u;void main(){u=vec2((uv.x-.5)*1.2,uv.y*1.5);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      uniforms: {
+        a: { value: 0 },
+        kind: { value: 0 },
+        arm: { value: 0 },
+        soft: { value: 1 },
+        t: { value: 0 },
+        c: { value: new THREE.Color(col) },
+      },
+      vertexShader:
+        'varying vec2 u;void main(){u=vec2((uv.x-.5)*1.2,uv.y*1.5);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader: `varying vec2 u;uniform float a,kind,arm,t,soft;uniform vec3 c;${SHAPE}void main(){vec2 p=u;p.x+=.018*sin(p.y*9.+t*3.)*p.y;float d=man(p,kind,arm,t),s=mix(.006,.05,p.y/1.4*soft);gl_FragColor=vec4(c,smoothstep(s,-s,d)*a*mix(1.,.72,p.y/1.4*soft));${END}`,
     }),
   );
@@ -268,7 +275,7 @@ const fine = (s, a, k) => {
 
 // ================================================================= the name, written from the top to the bottom
 const CSS = `.nmB{position:fixed;z-index:1;pointer-events:none;opacity:0;color:var(--c);line-height:0}.nmB svg{display:block;height:var(--h)!important;overflow:visible}
-.nmB small{position:absolute;left:50%;top:calc(100% + 1.4vh);transform:translateX(-50%);font:800 clamp(15px,2.5vh,24px)/1 var(--txt);letter-spacing:.16em;text-transform:uppercase;white-space:nowrap;margin-right:-.16em}`;
+.nmB small{position:absolute;left:50%;top:calc(100% + 1.4vh);transform:translateX(-50%);font:800 clamp(15px,2.5vh,24px)/1 var(--txt);letter-spacing:.16em;text-transform:uppercase;white-space:nowrap;margin-right:-.16em}.nmB.edge small{left:auto;right:0;transform:none}.nmB.edge.l small{right:auto;left:0}`;
 let NAME;
 function name(id, o, k) {
   if (!NAME) {
@@ -283,15 +290,18 @@ function name(id, o, k) {
     NAME.innerHTML = `${bichig(id)}<small></small>`;
     NAME.lastChild.textContent = CHARS[id].name[L];
   }
+  const tall = innerHeight > innerWidth;
+  if (tall) o = { ...o, y: 13, ...o.tall };
   const s = NAME.style,
-    tall = innerHeight > innerWidth,
     svg = NAME.firstChild,
     w = clamp(k) * 104 - 2; // a wet edge that runs down
   s.setProperty('--h', `${tall ? o.h * 0.58 : o.h}vh`);
   s.setProperty('--c', o.c);
-  s.left = `${(tall ? 0.5 + Math.sign(o.x - 0.5) * 0.36 : o.x) * 100}vw`;
-  s.top = `${tall ? 13 : (o.y ?? 16)}vh`;
+  s.left = `${(tall ? 0.5 + Math.sign(o.x - 0.5) * 0.33 : o.x) * 100}vw`;
+  s.top = `${o.y ?? 16}vh`;
   s.transform = 'translateX(-50%)';
+  NAME.classList.toggle('edge', tall);
+  NAME.classList.toggle('l', o.x < 0.5);
   s.opacity = k > 0 ? 1 : 0;
   svg.style.maskImage = svg.style.webkitMaskImage = k >= 1 ? 'none' : `linear-gradient(to bottom,#000 ${w - 3}%,transparent ${w + 2}%)`;
   NAME.lastChild.style.opacity = span(k, 0.92, 1.3);
@@ -402,13 +412,15 @@ const plain = (s) => {
   L.forEach((m) => (m.visible = false));
   s.undo.push(() => L.forEach((m) => (m.visible = true)));
 };
+/** close pictures: on a tall screen the face is in the middle, and the name stands above it */
+const side = (v) => (innerWidth < innerHeight ? v * 0.12 : v);
 const BARE = ['falcon', 'fans', 'ger', 'pony', 'tug_white', 'tug_black', 'poles', 'ovoo', 'bones', 'fires'];
 
 /** Süren: she plants the pole, and everything stops except the hair that was cut */
 PIC.suren = {
   dur: 2.1,
   short: 1.1,
-  name: { x: 0.86, y: 33, h: 44, c: '#f4efe2', at: 0.9, len: 0.5 },
+  name: { x: 0.86, y: 37, h: 41, c: '#f4efe2', tall: { y: 33 }, at: 0.9, len: 0.5 },
   cuts: [
     [
       0,
@@ -444,7 +456,13 @@ PIC.suren = {
           a.wind = d * mix(3, 0, still);
           s.hair.flow(0.12 + 0.88 * io(clamp((T - 0.42) / 0.8)), 1 + s.t, a.at('hoop', _a), d, 0.05);
         },
-        cam: { p: (k, o, s) => o.set((0.86 - 0.04 * s.T) * d, 0.34, 2.32), t: (k, o) => o.set(0.66 * d, 1.93, 0), fov: 52 },
+        cam: {
+          fit: [0.2 * d, 1.95, 0],
+          w: 0.95,
+          p: (k, o, s) => o.set((0.86 - 0.04 * s.T) * d, 0.34, 2.32),
+          t: (k, o) => o.set(0.66 * d, 1.93, 0),
+          fov: 52,
+        },
       }),
     ],
   ],
@@ -456,14 +474,14 @@ PIC.khuder = {
   short: 1.25,
   name: { x: 0.82, y: 17, h: 54, c: '#fbeccb', at: 0.95, len: 0.45 },
   cuts: [
-    [0, (x, d) => ({ ...WEIGHT(d), build: loose, run: rise, cam: { p: (k, o, s) => o.set(1.0 * d, 0.12, 1.5), t: (k, o) => o.set(0.42 * d, 0.27, 0), fov: 38 } })], // prettier-ignore
+    [0, (x, d) => ({ ...WEIGHT(d), build: loose, run: rise, cam: { fit: [0.1 * d, 0.35, 0], w: 0.75, p: (k, o, s) => o.set(1.0 * d, 0.12, 1.5), t: (k, o) => o.set(0.42 * d, 0.27, 0), fov: 38 } })], // prettier-ignore
     [
       0.78,
       (x, d) => ({
         ...WEIGHT(d),
         build: loose,
         run: rise,
-        cam: { p: (k, o, s) => o.set(0.52 * d, 1.12 + 0.04 * s.T, 1.42), t: (k, o) => o.set(0.31 * d, 1.68, 0), fov: 34 },
+        cam: { p: (k, o, s) => o.set(side(0.52) * d, 1.12 + 0.04 * s.T, 1.42), t: (k, o) => o.set(side(0.31) * d, 1.68, 0), fov: 34 },
       }),
     ],
   ],
@@ -534,13 +552,13 @@ function rise(s, T) {
 PIC.nomin = {
   dur: 1.95,
   short: 1.2,
-  name: { x: 0.8, y: 17, h: 54, c: '#f7f0dc', at: 0.25, len: 0.45 },
+  name: { x: 0.8, y: 17, h: 54, c: '#f7f0dc', tall: { c: '#2a1418' }, at: 0.25, len: 0.45 },
   cuts: [
     [
       0,
       (x, d) => ({
         hide: ['falcon', 'fans'],
-        cast: { a: { x: 0, z: 0, yaw: 0.52 * d, do: 's1', tt: 24, rate: 0.0001, wind: 0.5 * d } },
+        cast: { a: { x: 0, z: 0, yaw: 0.52, pf: d, do: 's1', tt: 24, rate: 0.0001, wind: 0.5 * d } },
         look: { key: ['#ffe2b8', 2.2], hemi: ['#c9b8c8', '#4a4460', 1.1], sun: [0.3 * d, 0.1, '#fff0c0', 0.05] },
         build(s) {
           fine(s, s.a.a, 0.3);
@@ -560,8 +578,8 @@ PIC.nomin = {
           s.hz.material.uniforms.r.value.set(0.24, 0.17);
         },
         cam: {
-          p: (k, o, s) => (s.a.a.at('mouth', o), o.set(o.x + 0.16 * d, o.y + 0.06, o.z + 0.4 - 0.02 * s.T)),
-          t: (k, o, s) => (s.a.a.at('mouth', o), o.set(o.x + 0.085 * d, o.y + 0.072, o.z)),
+          p: (k, o, s) => (s.a.a.at('mouth', o), o.set(o.x + side(0.16) * d, o.y + 0.06, o.z + 0.4 - 0.02 * s.T)),
+          t: (k, o, s) => (s.a.a.at('mouth', o), o.set(o.x + side(0.085) * d, o.y + 0.072, o.z)),
           fov: 22,
         },
       }),
@@ -590,7 +608,7 @@ PIC.nomin = {
           b.look.flash.value = 0.62 * on;
           s.stage.speed = 0.3;
         },
-        cam: { p: (k, o) => o.set(0.2 * d, 7.6, 3.6), t: (k, o) => o.set(0.5 * d, 0.3, 0), fov: 30 },
+        cam: { fit: [0, 0.4, 0], w: 1.3, p: (k, o) => o.set(0.2 * d, 7.6, 3.6), t: (k, o) => o.set(0.5 * d, 0.3, 0), fov: 30 },
       }),
     ],
   ],
@@ -652,7 +670,7 @@ PIC.tomor = {
           U.a.value = cut * (0.75 + 0.6 * Math.exp(-(T - 1.42) * 9));
           s.lamp(m.x + mix(-0.8, 0.2, cut) * d, m.y - 0.3, m.z + 0.45, 3.2 * cut * (0.5 + 0.9 * Math.exp(-(T - 1.42) * 7)), '#bcd4ff');
         },
-        cam: { p: (k, o, s) => (s.a.a.at('mouth', o), o.set(o.x + 0.16 * d, o.y - 0.03, 1.4 - 0.04 * s.T)), t: (k, o, s) => (s.a.a.at('mouth', o), o.set(o.x + 0.14 * d, o.y + 0.05, 0)), fov: 24 }, // prettier-ignore
+        cam: { p: (k, o, s) => (s.a.a.at('mouth', o), o.set(o.x + side(0.16) * d, o.y - 0.03, 1.4 - 0.04 * s.T)), t: (k, o, s) => (s.a.a.at('mouth', o), o.set(o.x + side(0.14) * d, o.y + 0.05, 0)), fov: 24 }, // prettier-ignore
       }),
     ],
   ],
@@ -673,7 +691,10 @@ PIC.tselmeg = {
         build(s) {
           plain(s);
           const G = (s.them = s.add(new THREE.Group())),
-            put = (n, x, z, k, o = {}) => (s.prop(n, x, z, k, o.ry ?? 0.1 * d, { dark: '#05040c', noShadow: 1, ink: 0.02, quiet: 1, ...o }), s.g.children.at(-1));
+            put = (n, x, z, k, o = {}) => (
+              s.prop(n, x, z, k, o.ry ?? 0.1 * d, { dark: '#05040c', noShadow: 1, ink: 0.02, quiet: 1, ...o }),
+              s.g.children.at(-1)
+            );
           for (const [n, X, z, k, o] of THEM) G.attach(put(n, X * d, z, k, o));
           G.visible = false;
         },
@@ -687,7 +708,13 @@ PIC.tselmeg = {
           s.a.a.look.flash.value = on ? 0 : 0.3;
           s.a.a.bl = 99;
         },
-        cam: { p: (k, o, s) => o.set(0.7 * d, 0.42, 3.9 - 0.08 * s.T), t: (k, o) => o.set(0.6 * d, 1.44, 0), fov: 32 },
+        cam: {
+          fit: [0, 1.45, 0],
+          w: 0.8,
+          p: (k, o, s) => o.set(0.7 * d, 0.42, 3.9 - 0.08 * s.T),
+          t: (k, o) => o.set(0.6 * d, 1.44, 0),
+          fov: 32,
+        },
       }),
     ],
   ],
@@ -697,7 +724,7 @@ PIC.tselmeg = {
 PIC.salkhi = {
   dur: 2.1,
   short: 1.15,
-  name: { x: 0.84, y: 17, h: 50, c: '#fff3d6', at: 1.15, len: 0.45 },
+  name: { x: 0.84, y: 17, h: 50, c: '#fff3d6', tall: { c: '#3a140c' }, at: 1.15, len: 0.45 },
   cuts: [
     [
       0,
@@ -713,7 +740,16 @@ PIC.salkhi = {
           s.sfx('trample', 1.1);
           s.sfx('horse', 0.8, -0.4 * d);
           s.n = 0;
-          
+          // the others: no more than darker places in the dust
+          s.herd = [-0.6, 0.9, -1.6, 0.1, -2.6, 1.7, -0.9].map((z, i) => {
+            const g = s.prop('mount', 0, z, 1.12 + 0.1 * hash(i), RIGHT * d, {
+              dark: i % 2 ? '#c08a52' : '#a87040',
+              noShadow: 1,
+              ink: 0.0001,
+            });
+            g.userData.at = 2.6 + i * 0.85 + hash(i + 2) * 0.5;
+            return g;
+          });
         },
         run(s, T) {
           const a = s.a.a,
@@ -723,20 +759,32 @@ PIC.salkhi = {
           a.look.flashColor.value.set('#2a0f0c');
           a.look.flash.value = 1 - 0.3 * span(T, 1.2, 1.7);
           a.bl = 99;
+          s.herd.forEach((g, i) => {
+            const x = T * 8.4 - g.userData.at;
+            g.visible = T < 1;
+            g.position.set((x + 0.6) * d, 0.1 + 0.12 * Math.abs(Math.sin(T * 13 + i * 1.7)), g.position.z);
+            g.rotation.z = 0.1 * Math.sin(T * 13 + i * 1.7 + 0.8) * d;
+          });
           if (T < 0.8) s.shake(0.06);
           s.at(0.42, () => s.sfx('trample', 1.2, 0.3 * d));
-          while (s.n < Math.min(0.8, T) * 60) {
+          while (s.n < Math.min(0.72, T) * 60) {
             s.n++;
             for (let i = 0; i < 4; i++) {
               const z = 4.4 - R() * 6,
                 x = -0.35 * d + (R() - 0.5) * (6.6 - z) * 0.66;
-              s.smoke(x, 0.1 + R() * 0.3, z, { k: 4, vx: 0.05 * d + (R() - 0.5) * 0.03, vy: 0.012 + R() * 0.016, vz: 0.03, s: 0.16 + R() * 0.16, gs: 0.012, life: 40 + R() * 36, r: 0.93, g: 0.66, b: 0.38, a: 0.5 }); // prettier-ignore
+              s.smoke(x, 0.1 + R() * 0.3, z, { k: 4, vx: 0.05 * d + (R() - 0.5) * 0.03, vy: 0.012 + R() * 0.016, vz: 0.03, s: 0.16 + R() * 0.16, gs: 0.012, life: 34 + R() * 34, r: 0.93, g: 0.66, b: 0.38, a: 0.5 }); // prettier-ignore
             }
           }
           a.tt = mix(34, 58, io(clamp((T - 1.0) / 0.5)));
           s.at(1.25, () => s.sfx('hey_salkhi', 0.6));
         },
-        cam: { p: (k, o, s) => o.set(0.85 * d, 0.5, 5.6 - 0.12 * s.T), t: (k, o) => o.set(0.85 * d, 1.46, 0), fov: 25 },
+        cam: {
+          fit: [0.3 * d, 1.4, 0],
+          w: 1.15,
+          p: (k, o, s) => o.set(0.85 * d, 0.5, 5.6 - 0.12 * s.T),
+          t: (k, o) => o.set(0.85 * d, 1.46, 0),
+          fov: 25,
+        },
       }),
     ],
   ],
@@ -797,7 +845,7 @@ PIC.erkhem = {
           a.gazeK = 0.9;
           a.bl = 99;
         },
-        cam: { p: (k, o, s) => o.set(0, 0.74, 3.15 - 0.1 * s.T), t: (k, o) => o.set(0, 1.33, 0), fov: 36 },
+        cam: { fit: [0, 1.3, 0], w: 0.75, p: (k, o, s) => o.set(0, 0.74, 3.15 - 0.1 * s.T), t: (k, o) => o.set(0, 1.33, 0), fov: 36 },
       }),
     ],
   ],
@@ -846,7 +894,13 @@ PIC.zairan = {
             m.scale.set(1.15 + 0.1 * all, 1, mix(long, 1.9, all));
           });
         },
-        cam: { p: (k, o, s) => o.set(0.5 * d, 4.9 - 0.1 * s.T, 4.9), t: (k, o) => o.set(0.72 * d, 0.62, 0.62), fov: 42 },
+        cam: {
+          fit: [0.1 * d, 0.5, 0.8],
+          w: 1.35,
+          p: (k, o, s) => o.set(0.5 * d, 4.9 - 0.1 * s.T, 4.9),
+          t: (k, o) => o.set(0.72 * d, 0.62, 0.62),
+          fov: 42,
+        },
       }),
     ],
   ],
@@ -890,8 +944,18 @@ PIC.mangas = {
           a.look.flashColor.value.set('#030102');
           a.look.flash.value = 0.8 * k;
           s.at(1.62, () => (s.sfx('jaws', 1.1), s.shake(0.1)));
+          // and at the end all six of them have found you
+          const see = T < 1.62 ? 0 : Math.exp(-(T - 1.62) * 5);
+          s.e.forEach(([, , g]) => g.scale.setScalar(0.07 * (1 + 1.5 * see)));
+          s.belly.material.opacity += 0.4 * see;
         },
-        cam: { p: (k, o, s) => o.set(0.85 * d, 0.7, 3.3 - 0.5 * io(clamp((s.T - 0.3) / 1.6))), t: (k, o) => o.set(0.5 * d, 1.62, 0), fov: 42 },
+        cam: {
+          fit: [0.3 * d, 1.5, 0],
+          w: 0.95,
+          p: (k, o, s) => o.set(0.85 * d, 0.7, 3.3 - 0.5 * io(clamp((s.T - 0.3) / 1.6))),
+          t: (k, o) => o.set(0.5 * d, 1.62, 0),
+          fov: 42,
+        },
       }),
     ],
   ],
@@ -901,7 +965,16 @@ export const AURA = PIC;
 // ================================================================= on the choosing screen
 /* one flat sheet for each side, printed like the rest of that poster. A taste of it, when somebody has stood there for half a second, and again
    from time to time: t is seconds since. [number in the shader, in front of the figure or behind, comes back after so many seconds] */
-export const TASTE = { suren: [1, 0, 0], khuder: [2, 0, 0], nomin: [3, 1, 6], tomor: [4, 1, 5.5], tselmeg: [5, 0, 5], salkhi: [6, 0, 6], zairan: [8, 0, 0], mangas: [9, 0, 0] };
+export const TASTE = {
+  suren: [1, 0, 0],
+  khuder: [2, 0, 0],
+  nomin: [3, 1, 6],
+  tomor: [4, 1, 5.5],
+  tselmeg: [5, 0, 5],
+  salkhi: [6, 0, 6],
+  zairan: [8, 0, 0],
+  mangas: [9, 0, 0],
+};
 /** P is the place on the screen in heights of it, y goes down; f is the middle and the crown of the figure, z its size, d the way it looks */
 export const TASTE_F = `uniform float kind,t,d,z,cutS;uniform vec2 f;uniform vec3 ink,pap,cut;
 ${SHAPE}
@@ -1053,7 +1126,21 @@ const FIGHT = {
       if (k < 0.3) return void (o.t = 60);
       if (++o.t % 130 < 12) {
         const m = a.at('mouth', _c),
-          q = P.fx.mix.put(0, m.x + p.face * 0.08, m.y - 0.01, m.z + 0.03, p.face * (0.008 + R() * 0.008), 0.001, 0, 0.03 + R() * 0.02, 95, 0.86, 0.93, 1, 0.2);
+          q = P.fx.mix.put(
+            0,
+            m.x + p.face * 0.08,
+            m.y - 0.01,
+            m.z + 0.03,
+            p.face * (0.008 + R() * 0.008),
+            0.001,
+            0,
+            0.03 + R() * 0.02,
+            95,
+            0.86,
+            0.93,
+            1,
+            0.2,
+          );
         q.drag = 0.93;
         q.gs = 0.0008;
       }
@@ -1264,7 +1351,21 @@ export class Presence {
   }
   dust(x, z, vx, s, a) {
     const [r, g, b] = this.fx.earth || this.fx.dust,
-      q = this.fx.mix.put(4, x, 0.06 + R() * 0.1, z, vx * (0.6 + R()), 0.003 + R() * 0.009, 0, s * (0.6 + R() * 0.8), 34 + R() * 20, r, g, b, a);
+      q = this.fx.mix.put(
+        4,
+        x,
+        0.06 + R() * 0.1,
+        z,
+        vx * (0.6 + R()),
+        0.003 + R() * 0.009,
+        0,
+        s * (0.6 + R() * 0.8),
+        34 + R() * 20,
+        r,
+        g,
+        b,
+        a,
+      );
     q.drag = 0.97;
     q.gs = s * 0.03;
     q.rot = R() * 6;
@@ -1367,7 +1468,9 @@ PIC.dolgor = {
       () => ({
         set: 'home',
         look: { key: ['#8a7ab8', 0.3], hemi: ['#4a3a5c', '#0a0612', 0.3], lamp: 0 },
-        cast: { a: { x: 0.62, z: -0.35, yaw: -0.3, do: 'stance', tt: 40, rate: 0.12, gaze: [-0.5, 0.75, 0.9], without: /^(bone|tea)$/, wind: 0 } },
+        cast: {
+          a: { x: 0.62, z: -0.35, yaw: -0.3, do: 'stance', tt: 40, rate: 0.12, gaze: [-0.5, 0.75, 0.9], without: /^(bone|tea)$/, wind: 0 },
+        },
         build(s) {
           s.k = s.make('kettle', -0.42, 0.62, 1.1, 0.3, 1.15);
           s.add(new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.62, 20).translate(0, 0.31, 0), new THREE.MeshLambertMaterial({ color: '#1c1416' })), -0.42, 0, 1.1); // prettier-ignore
@@ -1390,7 +1493,21 @@ PIC.dolgor = {
                 X = x + (R() - 0.4) * 0.55,
                 Y = y + 0.3 + R() * 0.42,
                 n = 34 + R() * 12,
-                q = s.fx.mix.put(0, X, Y, z + (R() - 0.5) * 0.3, ((x - X) / n) * 0.55, ((y - Y) / n) * 0.45, 0, 0.15, n, 0.96, 0.92, 0.9, 0.12);
+                q = s.fx.mix.put(
+                  0,
+                  X,
+                  Y,
+                  z + (R() - 0.5) * 0.3,
+                  ((x - X) / n) * 0.55,
+                  ((y - Y) / n) * 0.45,
+                  0,
+                  0.15,
+                  n,
+                  0.96,
+                  0.92,
+                  0.9,
+                  0.12,
+                );
               Object.assign(q, { life: n * (1 - old), s: 0.15 * (1 - old * 0.8), gs: -0.12 / n, X, Y, n });
               s.up.push(q);
             }
@@ -1411,7 +1528,13 @@ PIC.dolgor = {
           a.look.flashColor.value.set('#0a0610');
           a.look.flash.value = 0.95 - 0.6 * on;
         },
-        cam: { p: (k, o, s) => o.set(-0.02, 0.98, 2.5 - 0.06 * s.T), t: (k, o) => o.set(0.04, 1.06, 1), fov: 40 },
+        cam: {
+          fit: [0.3, 1.1, 0.2],
+          w: 0.75,
+          p: (k, o, s) => o.set(-0.02, 0.98, 2.5 - 0.06 * s.T),
+          t: (k, o) => o.set(0.04, 1.06, 1),
+          fov: 40,
+        },
       }),
     ],
   ],
@@ -1480,7 +1603,12 @@ export function khaan(cut) {
     cast = {};
   for (const [k, q] of Object.entries(cut.cast)) {
     if (k === key) cast[k] = { ...q, talks: false, mood: null, do: { talk: 'idle', sit_talk: 'sit' }[q.do] || q.do };
-    else cast[k] = { ...q, ...(q.gaze ? { gaze: low(q.gaze) } : {}), ...(q.id === 'salkhi' && /^(idle|stand)$/.test(q.do || 'idle') ? { do: 'crouch' } : {}) };
+    else
+      cast[k] = {
+        ...q,
+        ...(q.gaze ? { gaze: low(q.gaze) } : {}),
+        ...(q.id === 'salkhi' && /^(idle|stand)$/.test(q.do || 'idle') ? { do: 'crouch' } : {}),
+      };
   }
   const { build, run, start } = cut,
     /** the same for what happens later in the cut */
