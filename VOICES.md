@@ -6,10 +6,10 @@
 | Voice | Lines | Mongolian | English |
 |---|---|---|---|
 | Süren | 21 | 1,523 characters | 1,676 |
-| Dolgor | 5 | 557 | 545 |
+| Dolgor | 5 | 547 | 545 |
 | Tömör, Nomin, Chinggis Khaan, Zairan | 1 each | 309 | 307 |
 
-Mongolian: `node tools/voice.mjs --dry --lang mn` must say 30 recordings and 2,389 characters; then the same without `--dry`. English: `node tools/voice.mjs --lang en --who suren`, and so on for each of them, because `--lang en` alone also records Dolgor's old English lines.
+Mongolian: `node tools/voice.mjs --dry --lang mn` must say 30 recordings and 2,379 characters; then the same without `--dry`. English: `node tools/voice.mjs --lang en --who suren`, and so on for each of them, because `--lang en` alone also records Dolgor's old English lines.
 How she says them: exact and quiet, like somebody reading a report. «Есөн туг. Салхитай. Бүгд бүрэн.» is always said the same way, as she has written it every night of her life; only the last time, in `fin_name_su`, may one hear what it means.
 
 ## The older job: Dolgor
