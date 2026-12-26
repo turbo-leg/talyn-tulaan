@@ -19,7 +19,7 @@ export class Drill {
       k = this.side ? -1 : 1,
       x = this.c.at === 'corner' ? [F.wall - gap, F.wall] : [-gap / 2, gap / 2];
     place(F, [x[0] * k, x[1] * k]);
-    p.forEach((q) => ((q.st = 9), (q.hp = q.ghost = q.c.hp)));
+    p.forEach((q) => ((q.st = 7), (q.hp = q.ghost = q.c.hp))); // not nine: a full banner hits harder, and the numbers would lie
     p[0].meter = 300;
     F.opt.verdict = this.c.read || null;
     this.track = new Track(F, this.steps);
@@ -126,7 +126,8 @@ function worth(who, c) {
     const d = new Drill(F, c);
     d.demo();
     let m = 0;
-    for (let i = 0, end = 0; i < 900 && end < 70 && !d.track.drop; i++) {
+    // on until the combo is over: the last blow of a great super comes long after its button
+    for (let i = 0, end = 0; i < 1500 && (end < 70 || F.p[0].combo) && !d.track.drop; i++) {
       F.step(d.inputs({}));
       d.after();
       m = Math.max(m, F.p[0].comboDmg);

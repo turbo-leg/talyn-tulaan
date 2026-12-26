@@ -15,12 +15,12 @@ for (const me of ORDER) {
   if (!l.some((q) => /^sup/.test(q.s.at(-1)))) fail(me, 'needs a combo that ends in a super');
   l.forEach((q, i) => {
     if (!GROUP[q.g]) fail(me, q.n[0], 'belongs to no group');
-    if (!q.n[1] || (q.tip && !q.tip[1])) fail(me, q.n[0], 'has no Mongolian words');
+    if (!q.n[1] || !q.tip?.[1]) fail(me, q.n[0], 'has no Mongolian words');
     let dmg = 0,
       hits = 0;
     for (const op of ORDER)
       for (const delay of [0, 2, 4]) {
-        if (delay === 4 && (op !== partner(me) || !q.tip)) continue; // the widest margin is asked for against the partner that the game uses
+        if (delay === 4 && op !== partner(me)) continue; // the widest margin is asked for against the partner that the game uses
         const r = play(me, op, q, delay);
         if (!r.ok) fail(me, i + 1, q.n[0], 'against', op, delay, 'late: step', r.at + 1, r.why);
         dmg = Math.max(dmg, r.dmg);
