@@ -48,12 +48,11 @@ def solve_track(base,keys,n,extra=None):
 
 # ---- weight: a pass over every finished clip. The chest trails the hips, the head trails the chest, the hands and weapon trail both,
 # then each settles past its mark and back. The hit frames themselves are left exactly as posed, so fight timing and reach do not change.
-POLE=dict(pg=(.70,.62,.035),pa=(.62,.50,5.))       # a long pole trails a little too, but not while its end stands on the ground
 SPRING=dict(c=(.62,.62,13),n=(.50,.52,15),lh=(.66,.55,.11),rh=(.66,.55,.11),wR=(.60,.50,.28),wL=(.60,.50,.20))
 RIGID={'grab','agH','throwHit','thrown','throw','s3grab',*erkhem.RIGID,*zairan.RIGID}; SOFT_ONLY={'cine','launch','ground','getup','lose','timeup','sink'}
 def life(name,clip,out,fd,big=False):
     n=len(out)-1
-    if clip in RIGID or n<10: return out
+    if clip in RIGID or n<10 or (name=='suren' and clip in suren.FORMS): return out
     loop=clip in('idle','walkF','walkB','stance','knee') or (name in('khaan','suren','erkhem','zairan') and clip in('walk','sit','stand','kneel')); amt=.55 if clip in SOFT_ONLY else 1
     src=(out[:-1]*2+out) if loop else out; N=len(src); w=np.ones(N)
     if fd and 's' in fd:
@@ -64,14 +63,14 @@ def life(name,clip,out,fd,big=False):
     if fd and 'h' in fd:             # the hold is a loop: nothing may still be swinging when it starts
         for f in range(N): w[f]*=np.clip((fd['h']-f)/10,0,1)
     res=[{k:v.copy() for k,v in p.items()} for p in src]
-    for k,(om,ze,lim) in {**SPRING,**(POLE if 'pg' in src[0] else {})}.items():
+    for k,(om,ze,lim) in SPRING.items():
         if big: om*=.82; lim*=1.1
         x=np.array([p[k] for p in src],float); y=x[0].copy(); v=np.zeros_like(y); o=np.zeros_like(x)
         for f in range(N):
             for _ in range(2): v+=((x[f]-y)*om*om-2*ze*om*v)*.5; y=y+v*.5
             o[f]=y
         d=o-x; L=np.linalg.norm(d,axis=1)[:,None]; d*=lim*np.tanh(L/lim)/np.maximum(L,1e-9)
-        for f in range(N): res[f][k]=x[f]+d[f]*w[f]*amt*(1-float(src[f]['pw']) if k in POLE else 1-float(src[f].get('rak',0)) if k=='wR' else 1)      # a blade on its way into the scabbard does not swing
+        for f in range(N): res[f][k]=x[f]+d[f]*w[f]*amt*(1-float(src[f].get('rak',0)) if k=='wR' else 1)      # a blade on its way into the scabbard does not swing
     if fd and 's' in fd and clip not in('s1','sup') :     # the blow lands: a short shiver through the chest and head, never the striking hand
         s0=fd['s']; A=(4.2 if big or clip in('hp','hk','chk','chp') or clip[0]=='s' else 2.0)
         for f in range(s0,min(N,s0+14)):
@@ -332,7 +331,7 @@ def clips(name):
 
 def animate(c):
     r=(suren.make_rig(sys.modules[__name__]) if c.name=='suren' else Rig)(c); st,C,FD=clips(c.name)
-    for n,(keys,total,extra,base) in C.items(): r.bake(n,life(c.name,n,solve_track(base,keys,total,extra),FD[n],c.name in('khuder','mangas')),2 if FD[n].get('s') is None else 1)
+    for n,(keys,total,extra,base) in C.items(): r.bake(n,life(c.name,n,solve_track(base,keys,total,extra),FD[n],c.name in('khuder','mangas')),1 if FD[n].get('s') is not None or (c.name=='suren' and n in suren.FORMS) else 2)      # four metres of wood on a turn: every frame of it is written
     c.rig.animation_data.action=bpy.data.actions['idle']; bpy.context.scene.frame_end=160
     f=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','assets','frames.json'); d=json.load(open(f)) if os.path.exists(f) else {}
     J=c.J; AD=(J['E']-J['S'])/np.linalg.norm(J['E']-J['S']); g=J['W']+AD*.07; mR=np.array((-1,1,1.)); up=-AD*mR; gr=g*mR
