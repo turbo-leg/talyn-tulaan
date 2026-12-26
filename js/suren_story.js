@@ -4,48 +4,37 @@
 import { CanvasTexture, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, SRGBColorSpace } from 'three';
 import { MAKE, ease, span } from './cine.js';
 const rnd = Math.random;
-/** three words in a column, always the same three: "Nine banners. Wind. None missing." No real letters, only their rhythm */
-const WORDS = [
-  [0.0, 0.36, [0.05, 0.1, 0.17, 0.27, 0.31]],
-  [0.42, 0.6, [0.45, 0.52]],
-  [0.66, 0.95, [0.69, 0.75, 0.84, 0.9]],
-];
-/** the book, open. cols: [how many words, colour] for each column; the last one is written while one looks: draw(0..1) */
+/** the same three words in every column, in the old upright script: "Nine banners. Wind. None missing." (assets/bichig.webp, 100 x 969; ends: where each word is over) */
+const HAND = new Image(),
+  ends = [0, 0.325, 0.6, 1],
+  late = new Set();
+HAND.onload = () => (late.forEach((f) => f()), late.clear());
+HAND.src = new URL('../assets/bichig.webp', import.meta.url).href;
+const INKED = {},
+  /** the words in one colour */
+  inked = (ink) => {
+    if (INKED[ink]) return INKED[ink];
+    const c = (INKED[ink] = Object.assign(document.createElement('canvas'), { width: HAND.width, height: HAND.height })),
+      x = c.getContext('2d');
+    x.drawImage(HAND, 0, 0);
+    x.globalCompositeOperation = 'source-in';
+    x.fillStyle = ink;
+    x.fillRect(0, 0, c.width, c.height);
+    return c;
+  };
+/** the book, open. cols: [how many words, colour] for each column, from left to right; the last one is written while one looks: draw(0..1) */
 const book = (cols, o = {}) => {
   const c = document.createElement('canvas');
-  c.width = 704;
-  c.height = 448;
+  c.width = 1408;
+  c.height = 896;
   const x = c.getContext('2d'),
     g = new Group(),
     tex = new CanvasTexture(c),
-    col = (i, k, ink) => {
-      const X = 60 + i * 62 + (i > 4 ? 34 : 0),
-        y = (v) => 46 + v * 356;
-      x.strokeStyle = x.fillStyle = ink;
-      for (const [a, b, teeth] of WORDS) {
-        if (k <= a) break;
-        const e = Math.min(b, k);
-        x.lineWidth = 5;
-        x.beginPath();
-        x.moveTo(X, y(a));
-        x.lineTo(X, y(e));
-        if (k >= b) x.quadraticCurveTo(X + 2, y(b) + 12, X + 17, y(b) + 5);
-        x.stroke();
-        for (const t of teeth) {
-          if (t > e) break;
-          x.beginPath();
-          x.moveTo(X + 2, y(t) - 7);
-          x.lineTo(X - 17, y(t) + 4);
-          x.lineTo(X + 2, y(t) + 6);
-          x.fill();
-        }
-      }
-    },
-    ends = [0, 0.38, 0.62, 1],
     draw = (k) => {
-      const n = Math.round(k * 60);
+      const n = Math.round(k * 90);
       if (n === g.userData.n) return;
       g.userData.n = n;
+      x.setTransform(2, 0, 0, 2, 0, 0);
       x.fillStyle = '#e9d9b4';
       x.fillRect(0, 0, 704, 448);
       const s = x.createLinearGradient(300, 0, 404, 0);
@@ -54,7 +43,13 @@ const book = (cols, o = {}) => {
       s.addColorStop(1, '#7a5a3000');
       x.fillStyle = s;
       x.fillRect(300, 0, 104, 448);
-      cols.forEach(([w, ink = '#2a1a16'], i) => col(i, ends[w] * (i === cols.length - 1 ? k : 1), ink));
+      if (HAND.complete && HAND.width)
+        cols.forEach(([w, ink = '#2a1a16'], i) => {
+          const p = ends[w] * (i === cols.length - 1 ? k : 1),
+            X = 34 + i * 62 + (i > 4 ? 34 : 0);
+          if (p > 0) x.drawImage(inked(ink), 0, 0, HAND.width, HAND.height * p, X, 32, 46, 384 * p);
+        });
+      else late.add(() => ((g.userData.n = -1), draw(k)));
       tex.needsUpdate = true;
     };
   tex.colorSpace = SRGBColorSpace;
