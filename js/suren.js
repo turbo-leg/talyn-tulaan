@@ -2,6 +2,7 @@
 // Also the pole itself in cutscenes, where poses move her hands. js/sim.js decides what hits; nothing here changes a fight.
 import * as THREE from 'three';
 import { toonify, toonMaterial, inkMaterial } from './toon.js';
+import { Staff } from './staff.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   R = Math.random,
   clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)),
@@ -22,7 +23,12 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
 const PLANT = { s1: [20, 0.8], sup: [46, 1.4], cine: [120, 1.4], win: [24, 1], win2: [25, 1.1] };
 /** poses of js/cine.js that need her right hand: the pole stands on its own meanwhile */
 const BUSY = { reach: 1, offer: 1, behold: 1, upR: 1, tie: 1, listen: 1, shears: 1, hug: 1, hugwalk: 1, slump: 1, point: 1 };
-const THRUST = /^(lp|clp|hp|s2|sup3)$/;
+/** nearer than this, from middle to middle, is chest to chest */
+const CLOSE = 1.2;
+/** blows that end on the point, and blows that come down on somebody */
+const THRUST = /^(c?lp|s2|sup3)$/,
+  CHOP = /^(hp|jp)$/,
+  READY = /^(idle|walk[FB]|crouch|land|block|blockC)$/;
 const HAIRS = 45,
   HP = 9,
   RP = 26, // points along the rope
@@ -37,7 +43,6 @@ const SEG = 5,
     [3, 0.42, 0.8, 0.86],
     [3, 0.38, -2.2, 1.12],
   ], // corners, how thick, where it leaves the middle, how long
-  TIP = 1.4, // no closer than this to her does the iron come when it slides back: the disc must stay in front of her hand
   CORNERS = STRANDS.reduce((n, q) => n + (q[0] + 1) * (SEG + 1), 0);
 let TWIST;
 const twist = () => {
@@ -62,6 +67,14 @@ const twist = () => {
   return TWIST;
 };
 
+/** turn the pole round the place between her hands */
+const turn = (o, axis, angle) => {
+  const mid = _c.copy(o.lo).addScaledVector(o.u, (o.r + o.l) / 2);
+  _q.setFromAxisAngle(axis, angle);
+  o.q.premultiply(_q);
+  o.g.sub(mid).applyQuaternion(_q).add(mid);
+};
+
 /** goes with every actor called suren: the Actor in view.js makes one */
 export class Keeper {
   constructor(a) {
@@ -73,13 +86,16 @@ export class Keeper {
     this.waits = []; // ground that has been told, and has not answered yet
     const play = a.play.bind(a),
       phys = a.physics.bind(a);
-    a.play = (c, f, blend) => ((this.f = f), play(c, f, blend));
+    a.play = (c, f, blend) => this.play(play, c, f, blend);
     a.physics = (w) => {
       phys(w);
       this.tick();
     };
     this.pole = a.bones.pole;
-    this.grip = this.pole.quaternion.clone(); // the clips slide it through her hand, but never turn it there
+    const { butt, blade1 } = a.pt;
+    this.staff = new Staff(a.bones, { butt: butt.position, tip: blade1.position, disc: { s: 3.145, r: 0.26 } });
+    this.guide = { back: 0, yaw: 0, lift: 0 };
+    this.pace = { back: 0, yaw: 0, lift: 0 };
     this.tufts = [];
   }
   dispose() {
@@ -100,13 +116,7 @@ export class Keeper {
       c = a.name,
       f = this.f;
     this.t++;
-    const at = this.pole.position; // while a clip holds still the mixer writes nothing: take back what was moved here a frame ago
-    if (this.left && at.equals(this.left)) at.copy(this.clean);
-    (this.clean ??= V()).copy(at);
-    this.pole.quaternion.copy(this.grip);
     if (a.poses?.length) this.rest();
-    this.touch(c);
-    (this.left ??= V()).copy(at);
     const P = PLANT[c];
     if (P && this.clip === c && this.was < P[0] && f >= P[0] && f < P[0] + 8) this.blow(P[1]);
     this.clip = c;
@@ -126,9 +136,8 @@ export class Keeper {
 
   /** cloth and arms may smear in a fast move; four metres of wood and iron may not */
   stiff(past, S) {
-    this.bone ??= S.bones.indexOf(this.pole);
-    const o = this.bone * 16;
-    for (let i = 0; i < 16; i++) past[o + i] = S.boneMatrices[o + i];
+    this.hard ??= [this.pole, this.a.bones.hand_L, this.a.bones.hand_R].map((b) => S.bones.indexOf(b)); // nor the hands that hold them
+    for (const b of this.hard) for (let i = b * 16; i < b * 16 + 16; i++) past[i] = S.boneMatrices[i];
   }
 
   // ---------- the pole when her hand has something else to do
@@ -160,42 +169,76 @@ export class Keeper {
     b.updateMatrixWorld(true);
   }
 
-  /** A thrust ends on the body in front of it, not behind it: the wood slides back through her hands, as far as the disc lets it.
-   *  Whoever stands closer than that is struck by the wood itself, so the pole goes past them on the side of the camera.
-   *  While she only stands and somebody comes near, she draws it in, so that the iron stays in front of them */
-  touch(c) {
-    const p = this.p,
-      q = p && this.view.F.p[1 - p.idx];
-    let k = 0,
-      turn = 0,
-      near = 0;
-    if (q && q.y < 1 && /^(idle|walk[FB]|crouch)$/.test(c)) {
-      const tip = (this.a.at('blade1', _a).x - p.x) * p.face;
-      near = clamp(tip - (q.x - p.x) * p.face + 0.6, 0, Math.max(0, tip - TIP));
+  // ---------- the pole and the hands that hold it: js/staff.js
+  play(play, c, f, blend = 6) {
+    const a = this.a,
+      S = this.staff,
+      was = a.name,
+      p = this.p;
+    // four metres are no use against somebody who stands chest to chest: then the same blow is struck with the middle of the wood (a clip with an N)
+    if (p?.state === 'attack' && c === p.move && a.act[c + 'N']) {
+      if (this.blowOf !== c || f < this.f) this.close = Math.abs(this.view.F.p[1 - p.idx].x - p.x) < CLOSE;
+      this.blowOf = c;
+      if (this.close) c += 'N';
+    } else this.blowOf = null;
+    S.before();
+    play(c, f, 1); // nothing is mixed: what is left of the clip before is carried on by the staff
+    const change = a.name !== was || f < this.f,
+      still = !!p && !change && (p.stop > 0 || f === this.f);
+    this.f = f;
+    if (a.bare) return S.cut();
+    if (a.resetDyn > 1 && !p) S.cut(); // a new scene
+    S.floor = p ? -p.y : 0;
+    S.after({ change, still, soft: blend, bend: p && ((o) => this.lead(o, p, still)) });
+  }
+  /** Whoever stands in the way of the wood is in the way of her hands too. A thrust goes no further than the body it meets, a blow from above
+   *  comes to rest on a shoulder, and when somebody is closer than the pole is long she draws it in, and then holds it past them, on our side */
+  lead(o, p, still) {
+    const S = this.staff,
+      G = this.guide,
+      c = this.a.name,
+      q = this.view.F.p[1 - p.idx],
+      far = (q.x - p.x) * p.face,
+      front = far - q.c.w * 0.62, // where the body begins
+      here = q.y < 1.1 && far > 0 && !/^(thrown|ground|getup|cine)$/.test(q.state) && p.state !== 'cine' && p.state !== 'hit',
+      tip = _a.copy(o.lo).addScaledVector(o.u, S.len);
+    let back = 0,
+      yaw = 0,
+      lift = 0,
+      k = 0.22;
+    if (here && o.u.z > 0.5 && (READY.test(c) || THRUST.test(c))) {
+      const hit = THRUST.test(c),
+        over = tip.z - front - (hit ? 0.16 : -0.1);
+      if (hit) k = 0.6;
+      if (over > 0 && tip.y > 0.1 && tip.y < q.y + 1.95) {
+        back = Math.min(over, hit ? 0.5 : 0.32);
+        yaw = Math.atan2(0.4, Math.max(0.35, front) + 0.25) * io((over - back) / 0.4);
+      }
+    } else if (here && CHOP.test(c) && o.u.z > 0.2) {
+      // how high the wood is where he stands, and how much it would have to turn to lie on his shoulder
+      const s = (front + 0.1 - o.lo.z) / o.u.z,
+        y = o.lo.y + o.u.y * s,
+        top = q.y + (/crouch|C$/.test(this.view.actors[q.idx]?.name || '') ? 0.95 : 1.42) - p.y;
+      if (s > o.r + 0.2 && s < S.len && y < top && p.f >= (p.fd[p.move]?.s ?? 0) - 1) {
+        lift = Math.min(0.9, Math.atan2(top - o.g.y, front + 0.1 - o.g.z) - Math.atan2(y - o.g.y, front + 0.1 - o.g.z));
+      }
     }
-    if (q && p.contact && q.y < 1 && c === p.move && /^(c?lp|hp|c?hk|s2|sup3)$/.test(c)) {
-      const tip = (this.a.at('blade1', _a).x - p.x) * p.face,
-        gap = (q.x - p.x) * p.face,
-        over = tip - gap + q.c.w * 0.55;
-      if (THRUST.test(c)) k = clamp(over, 0, Math.max(0, tip - TIP));
-      if (over - k > 0.25) turn = Math.min(0.42, Math.atan2(q.c.w * 0.8 + 0.1, gap + 0.35));
-    }
-    this.back = k > 0 ? k : near > 0 ? mix(this.back || 0, near, 0.16) : (this.back || 0) * 0.7;
-    this.side = turn > 0 ? turn : (this.side || 0) * 0.7;
-    if (this.back < 0.01 && this.side < 0.01) return;
-    const b = this.pole;
-    if (this.side > 0.01) {
-      // turned in the world, written down in the hand
-      const M = _m.copy(b.parent.matrixWorld).invert(),
-        d = this.a.at('blade1', _b).sub(this.a.at('butt', _c)).normalize(),
-        n = Math.hypot(d.x, d.z),
-        g = Math.atan2(d.z, Math.abs(d.x)) + this.side,
-        e = V(Math.sign(d.x) * Math.cos(g) * n, d.y, Math.sin(g) * n);
-      b.quaternion.premultiply(_q.setFromUnitVectors(d.transformDirection(M), e.transformDirection(M)));
-    }
-    const e = _c.copy(this.a.pt.blade1.position).sub(this.a.pt.butt.position).normalize();
-    b.position.addScaledVector(e.applyQuaternion(b.quaternion), -this.back);
-    b.updateMatrixWorld(true);
+    if (!still)
+      for (const [n, to, w] of [
+        ['back', back, k],
+        ['yaw', yaw, k],
+        ['lift', lift, lift ? 0.9 : 0.3],
+      ]) {
+        // a spring that does not swing: what leads the wood never tugs at it
+        const e = Math.exp(-w),
+          x = G[n] - to,
+          a = this.pace[n] + w * x;
+        G[n] = to + (x + a) * e;
+        this.pace[n] = (this.pace[n] - w * a) * e;
+      }
+    if (G.back > 0.002) (o.g.addScaledVector(o.u, -G.back), (o.l += G.back)); // the hand behind goes with the wood, the one in front lets it run
+    if (G.yaw > 0.002) turn(o, UP, -G.yaw);
+    if (G.lift > 0.002) turn(o, _b.set(1, 0, 0), -G.lift);
   }
 
   // ---------- hair that has come back
