@@ -1,5 +1,6 @@
 // What the lessons, the combo trials and the training mode share: button prompts, the panel under the fighters, and clean restarts.
 import * as I from './input.js';
+import { padArt, glyph } from './padart.js';
 const $ = (s) => document.querySelector(s);
 /** the main game hands over what the teaching screens need: { t, tx, lang, snd, view, inp, store, touch, G, F, sheet, fight, title, ... } */
 export let C = null;
@@ -9,11 +10,10 @@ const DIR = { u: '↑', d: '↓', l: '←', r: '→' },
   WIDE = { downback: ['↙', '↘'], downfwd: ['↘', '↙'] },
   ORANGE = new Set(['sp', 'su']);
 export const device = I.device;
-const pads = () => [...(globalThis.navigator?.getGamepads?.() || [])].filter(Boolean);
 
 /** the name of the button for an action (lp hp lk hk sp su th wi dash u d l r), read from the mapping in force */
 export const keyName = (action, player = 0, dev = device()) =>
-  dev === 'pad' ? I.padLabel(action) : dev === 'touch' ? I.touchLabel(action) : I.keyLabel(player, action);
+  dev === 'pad' ? padArt(action) : dev === 'touch' ? I.touchLabel(action) : I.keyLabel(player, action);
 /** a key that is free for the teaching screens: not one the player fights with */
 const spare = (code) => !Object.values(I.MAP.solo[0]).flat().includes(code);
 
@@ -32,7 +32,7 @@ export function caps(tokens, face = C.F?.p[0].face ?? 1) {
           ? dir('d') + '<i class="op">+</i>' + dir((k === 'downfwd') === face > 0 ? 'r' : 'l')
           : one(WIDE[k][face > 0 ? 0 : 1], 'dir');
       const n = keyName(k);
-      return one(n, (ORANGE.has(k) ? 'o' : '') + (n.length > 2 ? ' long' : ''));
+      return one(n, (ORANGE.has(k) ? 'o' : '') + (dev !== 'pad' && n.length > 2 ? ' long' : ''));
     })
     .join('');
 }
@@ -176,7 +176,12 @@ export function panel(m) {
   }
   keys = m.btns || [];
   const dev = device(),
-    btns = keys.map(([l], i) => `<button data-c="${i}" tabindex="-1">${dev === 'key' ? `<kbd>${i + 1}</kbd>` : ''}${l}</button>`).join(''),
+    btns = keys
+      .map(
+        ([l], i) =>
+          `<button data-c="${i}" tabindex="-1">${dev === 'key' ? `<kbd>${i + 1}</kbd>` : dev === 'pad' && !i && viewFree() ? `<kbd>${glyph(8)}</kbd>` : ''}${l}</button>`,
+      )
+      .join(''),
     html = `<img src="${m.face}" alt=""><div class="b"><div class="h"><span class="n">${m.n}</span><b>${m.title}</b>${m.more || ''}${m.bar ? '' : `<span class="act">${btns}</span>`}</div><p class="${m.hint ? 'hint' : ''}">${rich(m.hint || m.say)}</p><div class="r">${m.goal ? `<span class="g">${rich(m.goal)}</span>` : ''}${m.row}</div></div>`;
   if (m.bar && bar !== btns) $('#trn').innerHTML = bar = btns;
   if (html === last) return;
@@ -253,11 +258,12 @@ export function init(ctx) {
   $('#trn').addEventListener('click', click);
 }
 let held = false;
+const viewFree = () => !Object.values(I.MAP.pad).flat().includes(8);
 /** once per frame: the View button of a gamepad is the first panel button */
 export function poll() {
-  const p = pads().find((q) => q.buttons.some((b) => b.pressed));
+  const p = I.pads().find((q) => q.buttons.some((b) => b.pressed));
   const v = !!p?.buttons[8]?.pressed;
-  if (v && !held && !Object.values(I.MAP.pad).flat().includes(8)) press(0);
+  if (v && !held && viewFree()) press(0);
   held = v;
 }
 /** a saved value that may be missing or damaged */

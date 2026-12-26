@@ -11,7 +11,8 @@ import { extras } from './outcome.js';
 import { VIC, rider } from './victory.js';
 import { toonify, toonUniforms } from './toon.js';
 import { rng, brush, spatter, hammer, horns, cloud, trident, strands, beast, poly, fit, word } from './poster.js';
-import { promptLabel, MAP, DIRS, ACTS } from './input.js';
+import { MAP, DIRS, ACTS } from './input.js';
+import { promptArt as promptLabel } from './padart.js';
 import * as settings from './settings.js';
 const RAD = Math.PI / 180,
   TAU = Math.PI * 2,

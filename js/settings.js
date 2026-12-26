@@ -14,10 +14,15 @@ import {
   padFree,
   reserved,
   keyLabel,
-  padLabel,
   codeName,
-  padName,
+  rawPads,
+  padOfPlayer,
+  look,
+  okOf,
 } from './input.js';
+import { padArt, glyph, side, drawing, light } from './padart.js';
+import * as rumble from './rumble.js';
+import { ASK, Stick, pressedOn, restOf, OUT } from './stick.js';
 
 const DEF = {
     music: 8,
@@ -33,6 +38,9 @@ const DEF = {
     dev: false,
     skipF: true,
     hold: false,
+    rumble: 'strong',
+    art: 'auto',
+    ok: 'auto',
   },
   SIZE = { s: 0.86, m: 1, l: 1.2 },
   AMP = { full: 1, low: 0.4, off: 0 },
@@ -51,6 +59,9 @@ const DEF = {
     side: (v) => v === 'left' || v === 'right',
     size: (v) => Object.hasOwn(SIZE, v),
     clear: (v) => step(v, 3),
+    rumble: (v) => Object.hasOwn(rumble.LEVELS, v),
+    art: (v) => ['auto', 'xbox', 'ps', 'nin'].includes(v),
+    ok: (v) => ['auto', 'low', 'right'].includes(v),
   };
 /** keeps what is valid in a saved value and fills the rest with defaults */
 export function clean(raw) {
@@ -95,6 +106,8 @@ function apply() {
   env.snd.levels({ music: loud(prefs.music), fx: loud(prefs.fx), voice: loud(prefs.voice) });
   env.view.amp = AMP[shakes()];
   env.view.calm = !env.view.amp;
+  rumble.set(prefs.rumble);
+  look({ art: prefs.art, ok: prefs.ok });
   h.classList.toggle('lg', prefs.big);
   h.classList.toggle('flip', prefs.side === 'right');
   h.style.setProperty('--ts', SIZE[prefs.size]);
@@ -126,7 +139,49 @@ const S = {
   laptop: ['One laptop', 'Нэг зөөврийн'],
   numpad: ['With number pad', 'Тоон товчтой'],
   arcade: ['Arcade', 'Аркад'],
-  face: ['Specials on A and B', 'Мэх A, B дээр'],
+  quick: ['Standard', 'Үндсэн'],
+  face: ['Specials on {a} {b}', 'Мэх {a} {b} дээр'],
+  rumble: ['Vibration', 'Чичиргээ'],
+  soft: ['Soft', 'Зөөлөн'],
+  strong: ['Strong', 'Хүчтэй'],
+  noRumble: [
+    'This gamepad cannot vibrate in this browser. Chrome and Edge can do it with most gamepads.',
+    'Энэ гэймпад энэ хөтчид чичрэхгүй. Chrome, Edge дээр ихэнх гэймпад чичирдэг.',
+  ],
+  art: ['Button pictures', 'Товчны зураг'],
+  auto: ['Automatic', 'Автомат'],
+  xbox: ['Xbox', 'Xbox'],
+  ps: ['PlayStation', 'PlayStation'],
+  nin: ['Nintendo', 'Nintendo'],
+  ok: ['Confirm with', 'Сонгох товч'],
+  test: ['Test the buttons', 'Товчоо шалгах'],
+  assign: ['Buttons mixed up? Assign them', 'Товч зөрж байна уу? Тааруулах'],
+  forget: ['Forget what I assigned', 'Тааруулснаа болих'],
+  stop: ['Done', 'Болсон'],
+  skip: ['It has no such button', 'Ийм товч алга'],
+  liveT: ['Press and push: what the game sees lights up here.', 'Дараад, түлхээд үз: тоглоомд мэдрэгдсэн нь энд гэрэлтэнэ.'],
+  testT: [
+    'Press everything once: a green ring means it works. Hold {b} for a second to finish.',
+    'Бүх товчийг нэг нэг дар: ногоон хүрээтэй бол ажиллаж байна. Дуусгах бол {b} товчийг нэг секунд дарж бай.',
+  ],
+  drift: [
+    'The stick rests {n} away from the middle. The game ignores that much.',
+    'Савх голоосоо {n} зайд тогтож байна. Тоглоом үүнийг тоохгүй.',
+  ],
+  driftX: [
+    'The stick rests {n} away from the middle. That is a lot: use the cross, or another gamepad.',
+    'Савх голоосоо {n} зайд тогтож байна. Хэтэрхий их байна: чагтаар эсвэл өөр гэймпадаар тогло.',
+  ],
+  odd: [
+    'The browser does not know this gamepad, so its buttons may be mixed up. Assign them once and they are remembered.',
+    'Хөтөч энэ гэймпадыг танихгүй тул товч нь зөрж магадгүй. Нэг удаа тааруулбал цаашид санана.',
+  ],
+  wait: ['Let go of everything for a moment.', 'Бүх товч, савхаа түр тавь.'],
+  askT: [
+    'Press the button that is orange in the picture. {i} of {n}. If your gamepad has none there, press the first one again.',
+    'Зураг дээр улбар шар болсон товчийг дар. {i}/{n}. Тийм товч байхгүй бол хамгийн эхэнд дарсан товчоо дахин дар.',
+  ],
+  learnt: ['Saved. The gamepad is remembered.', 'Хадгаллаа. Энэ гэймпадыг цаашид санана.'],
   own: ['Your own', 'Өөрийн'],
   reset: ['Reset to default', 'Анхных руу буцаах'],
   u: ['Jump', 'Үсрэх'],
@@ -152,8 +207,8 @@ const S = {
   none: ['No gamepad found. Plug one in and press any button on it.', 'Гэймпад алга. Залгаад аль нэг товчийг нь дар.'],
   found: ['Connected', 'Холбогдсон'],
   padT: [
-    'The stick or the cross moves. Heavy punch and heavy kick together also call the wind. In Two players, a single gamepad is player 2.',
-    'Савх эсвэл чагтаар хөдөлнө. Хүнд цохилт, хүнд өшиглөлтийг зэрэг дарвал бас салхи дуудна. Хоёр тоглогчийн үед ганц гэймпад 2-р тоглогчийнх.',
+    'The stick or the cross moves. Push the stick twice the same way to dash. {hp} and {hk} together also call the wind. In Two players, a single gamepad is player 2.',
+    'Савх эсвэл чагтаар хөдөлнө. Савхаа нэг зүг рүү хоёр удаа түлхвэл ухасхийнэ. {hp}, {hk} товчийг зэрэг дарвал бас салхи дуудна. Хоёр тоглогчийн үед ганц гэймпад 2-р тоглогчийнх.',
   ],
   music: ['Music', 'Хөгжим'],
   fx: ['Effects', 'Чимээ'],
@@ -188,7 +243,9 @@ const TABS = () => ['keys', 'pad', ...(isTouch() ? ['touch'] : []), 'sound', 'ga
 /** whether the arrow keys move the lone player as well */
 export const arrowsToo = () => MAP.solo[0].u[0] !== 'ArrowUp' && MAP.solo[0].u.includes('ArrowUp');
 /** the ready-made layout in force, by name */
-export const layoutTitle = (kind, L) => S[layoutName(kind) || 'own'][L];
+export const layoutTitle = (kind, L) => fill(S[layoutName(kind) || 'own'][L], FACE());
+const fill = (txt, o) => txt.replace(/\{(\w+)\}/g, (q, k) => o?.[k] ?? q),
+  FACE = () => ({ a: glyph(0), b: glyph(1) });
 
 /** the element to go to from `cur` with an arrow, by where things are on the screen; undefined when there is nothing that way */
 export function near(list, cur, k) {
@@ -221,12 +278,13 @@ export function screen({ box, lang, done, open, two }) {
   const { inp, snd } = env;
   let cur = null,
     cap = null,
+    job = null, // on the gamepad page: 'test', or { i, map, ... } while the buttons are being assigned
     note = '';
   if (open) tab = open;
   if (!TABS().includes(tab)) tab = isTouch() && !matchMedia('(any-pointer:fine)').matches ? 'touch' : 'keys';
   if (two !== undefined) who = two ? 'two' : 'solo';
   const L = () => lang(),
-    s = (k, o) => S[k][L()].replace(/\{(\w)\}/g, (_, q) => o[q]),
+    s = (k, o) => fill(S[k][L()], o || FACE()),
     nameOf = (a) => (S[a] && DIRS.includes(a) ? S[a] : T[a])[L()],
     seg = (id, now, opts) =>
       `<div class="seg" role="group" aria-label="${s(id)}">${opts.map(([v, txt]) => `<button data-f="${id}:${v}" aria-pressed="${v === now}">${txt}</button>`).join('')}</div>`,
@@ -270,12 +328,26 @@ export function screen({ box, lang, done, open, two }) {
       );
     },
     pad() {
-      const p = [...(navigator.getGamepads?.() || [])].find(Boolean);
+      const p = raw(),
+        known = p && Object.hasOwn(MAP.raw, p.id),
+        btn = (id) => `<button class="btn" data-f="${id}">${s(id)}</button>`;
       return (
-        `<p>${p ? `${s('found')}: <b></b>` : s('none')}</p>` +
+        `<div class="padP"><div><p>${p ? `${s('found')}: <b></b>` : s('none')}</p>` +
         layouts('pad', Object.keys(PADS)) +
+        row('rumble', seg('rumble', prefs.rumble, named(['off', 'soft', 'strong']))) +
+        (p && !rumble.can(p) ? `<p>${s('noRumble')}</p>` : '') +
+        row('art', seg('art', prefs.art, named(['auto', 'xbox', 'ps', 'nin']))) +
+        row(
+          'ok',
+          seg('ok', prefs.ok, [
+            ['auto', s('auto')],
+            ['low', glyph(0)],
+            ['right', glyph(1)],
+          ]),
+        ) +
+        `</div><div class="pd">${drawing()}<p role="status"></p>${job === 'test' ? btn('stop') : job ? (job.i ? btn('skip') : '') + btn('stop') : p ? btn('test') + btn('assign') + (known ? btn('forget') : '') : ''}</div></div>` +
         noteP(s('pickP')) +
-        `<div class="caps">${ACTS.map((a) => capB(`cap:p:${a}`, a, padLabel(a))).join('')}</div><p>${s('padT')}</p>`
+        `<div class="caps">${ACTS.map((a) => capB(`cap:p:${a}`, a, padArt(a))).join('')}</div><p>${s('padT', { hp: padArt('hp'), hk: padArt('hk') })}</p>`
       );
     },
     touch: () =>
@@ -322,11 +394,12 @@ export function screen({ box, lang, done, open, two }) {
   }
   function draw(top) {
     const y = top === true ? 0 : box.scrollTop;
-    box.innerHTML = `<div class="set"><div class="setH"><div><h2 class="big">${T.settings[L()]}</h2><button class="btn" data-f="back">${T.back[L()]}</button></div><div class="setT">${TABS()
+    box.innerHTML = `<div class="set"><div class="setH"><div><h2 class="big">${T.settings[L()]}</h2><button class="btn" data-f="back">${T.back[L()]}</button></div><div class="setT">${side(4)}${TABS()
       .map((k) => `<button data-f="tab:${k}" aria-pressed="${k === tab}">${s(k)}</button>`)
-      .join('')}</div></div>${PAGE[tab]()}</div>`;
+      .join('')}${side(5)}</div></div>${PAGE[tab]()}</div>`;
+    watch();
     const id = tab === 'pad' && box.querySelector('p b');
-    if (id) id.textContent = [...navigator.getGamepads()].find(Boolean).id.replace(/\s*\(.*$/, ''); // comes from the device: text, never markup
+    if (id) id.textContent = raw().id.replace(/\s*\(.*$/, ''); // comes from the device: text, never markup
     const root = box.firstElementChild;
     root.onclick = (e) => {
       const b = e.target.closest('[data-f]');
@@ -344,6 +417,7 @@ export function screen({ box, lang, done, open, two }) {
   }
   const sample = {
     fx: () => snd.play('punch_h'),
+    rumble: () => rumble.play(padOfPlayer(0), 'takeH'),
     voice: () => snd.say('win_nomin', 'nomin', CHARS.nomin.win[L()], L() ? 'mn' : 'en'),
   };
   function set(id, v, el) {
@@ -351,13 +425,123 @@ export function screen({ box, lang, done, open, two }) {
     prefs[id] = v;
     apply();
     save();
+    if (id === 'rumble') sample.rumble();
     if (!el) return draw();
     el.style.setProperty('--v', ((v - el.min) / (el.max - el.min)) * 100 + '%');
     el.nextElementSibling.textContent = v;
     clearTimeout(sample.t);
     sample.t = setTimeout(() => inp.active || sample[id]?.(), 160);
   }
+  // ---- the picture of the gamepad: always alive, and two things one can do with it
+  const raw = () => {
+      const p = padOfPlayer(0);
+      return p?.raw || p;
+    },
+    stick = new Stick();
+  let loop = 0,
+    calm = 0; // since when the stick has not moved
+  function watch() {
+    cancelAnimationFrame(loop);
+    const root = tab === 'pad' && box.querySelector('.pd');
+    if (!root) return;
+    const say = root.querySelector('p');
+    let was = [0, 0],
+      txt;
+    const go = (now) => {
+      if (!root.isConnected) return;
+      loop = requestAnimationFrame(go);
+      const p = padOfPlayer(0),
+        [x, y] = stick.read(p || { buttons: [], axes: [] }),
+        at = [p?.axes[0] || 0, p?.axes[1] || 0],
+        far = Math.hypot(...at);
+      light(root, p, { x, y });
+      if (typeof job === 'object' && job) return learn(root, now);
+      if (Math.hypot(at[0] - was[0], at[1] - was[1]) > 0.03) [was, calm] = [at, now];
+      const off = p && far > 0.12 && far < 0.6 && now - calm > 1500,
+        want = off
+          ? s(far > OUT ? 'driftX' : 'drift', { n: Math.round(far * 100) + '%' })
+          : job === 'test'
+            ? s('testT', { b: glyph(1 - okOf(p)) })
+            : p?.raw && !Object.hasOwn(MAP.raw, p.id)
+              ? s('odd')
+              : p
+                ? s('liveT')
+                : '';
+      if (want !== txt) {
+        say.innerHTML = txt = want;
+        say.className = off || want === s('odd') ? 'warn' : '';
+      }
+      if (job === 'test') {
+        if (!p?.buttons[1 - okOf(p)]?.pressed) since = now;
+        else if (now - since > 1000) press('stop');
+      }
+    };
+    loop = requestAnimationFrame(go);
+  }
+  let since = 0;
+  /** one step of assigning: wait until nothing is held, then take the first thing that changes */
+  function learn(root, now) {
+    const all = rawPads(),
+      p = job.id === undefined ? raw() : all.find((q) => q.id === job.id),
+      n = ASK[job.i],
+      say = root.querySelector('p');
+    root.querySelectorAll('[data-n]').forEach((g) => {
+      g.classList.toggle('ask', !!job.rest && +g.dataset.n === n);
+      g.classList.toggle('seen', !!job.map[g.dataset.n]);
+      g.classList.remove('on');
+    });
+    const txt = job.rest ? s('askT', { i: job.i + 1, n: ASK.length }) : s('wait');
+    if (say.textContent !== txt) say.textContent = txt;
+    if (!p) return;
+    if (!job.rest) {
+      const sum = JSON.stringify(restOf(p).axes.map((v) => Math.round(v * 20)));
+      if (p.buttons.some((b) => b.pressed) || sum !== job.sum) [job.sum, job.since] = [sum, now];
+      else if (now - job.since > 300) [job.rest, job.id] = [restOf(p), p.id];
+      return;
+    }
+    const got = pressedOn(p, job.rest);
+    if (job.up) return void (got || (job.up = false));
+    if (!got) return;
+    job.up = true;
+    const key = JSON.stringify(got),
+      first = JSON.stringify(job.map[ASK[0]]);
+    if (job.i && key === first) return next();
+    if (Object.values(job.map).some((q) => JSON.stringify(q) === key)) return snd.play('ui_move'); // that one is taken
+    job.map[n] = got;
+    next();
+  }
+  function next() {
+    snd.play('ui_move');
+    if (++job.i < ASK.length) return job.i === 1 ? draw() : null;
+    const { map, id } = job,
+      p = rawPads().find((q) => q.id === id);
+    // the same as the browser says: then there is nothing to remember
+    if (p?.mapping === 'standard' && ASK.every((n) => map[n]?.b === n)) delete MAP.raw[id];
+    else
+      MAP.raw[id] = {
+        ...map,
+        ...Object.fromEntries([10, 11].filter((n) => !Object.values(map).some((q) => q.b === n)).map((n) => [n, { b: n }])),
+      };
+    save();
+    stop();
+    note = s('learnt');
+    snd.play('ui_ok');
+    draw();
+  }
+  function begin(what) {
+    job = what === 'test' ? 'test' : { i: 0, map: {}, rest: null, sum: '', since: 0, up: false };
+    since = performance.now();
+    inp.grab = {
+      key(code) {
+        if (code === 'Escape' || code === 'Enter') press('stop');
+      },
+      pad() {},
+    };
+    draw();
+    box.querySelector('.pd').scrollIntoView({ block: 'nearest' });
+  }
   function stop() {
+    job = null;
     cap = null;
     inp.grab = null;
   }
@@ -394,7 +578,7 @@ export function screen({ box, lang, done, open, two }) {
           note = s('badP');
           return draw();
         }
-        say(bindPad(a, n), padName(n), (r) => padLabel(r.act));
+        say(bindPad(a, n), glyph(n), (r) => padArt(r.act));
       },
     };
     draw();
@@ -402,6 +586,7 @@ export function screen({ box, lang, done, open, two }) {
   function press(id) {
     const [k, v] = id.split(':'),
       again = cap === id;
+    if (k === 'skip') return job?.i ? next() : undefined;
     stop();
     note = '';
     cur = id;
@@ -414,6 +599,11 @@ export function screen({ box, lang, done, open, two }) {
       return listen(id);
     }
     snd.play('ui_move');
+    if (k === 'test' || k === 'assign') return begin(k);
+    if (k === 'forget') {
+      delete MAP.raw[raw()?.id];
+      save();
+    }
     if (k === 'tab') {
       tab = v;
       return draw(true);
@@ -421,7 +611,7 @@ export function screen({ box, lang, done, open, two }) {
     if (k === 'who') who = v;
     if (k === 'layout' || k === 'reset') {
       const kind = tab === 'pad' ? 'pad' : who;
-      useLayout(kind, k === 'layout' ? v : { solo: 'wasd', two: 'laptop', pad: 'arcade' }[kind]);
+      useLayout(kind, k === 'layout' ? v : { solo: 'wasd', two: 'laptop', pad: 'quick' }[kind]);
       save();
     }
     if (k === 'all' && String(snd.on) !== v) {
@@ -433,6 +623,10 @@ export function screen({ box, lang, done, open, two }) {
   }
   function nav(k) {
     if (k === 'esc' || k === 'back') return press('back');
+    if (k === 'tabL' || k === 'tabR') {
+      const l = TABS();
+      return press('tab:' + l[(l.indexOf(tab) + (k === 'tabL' ? l.length - 1 : 1)) % l.length]);
+    }
     const now = find(cur) || find('tab:' + tab),
       head = now.closest('.setH');
     if (k === 'ok') return now.tagName === 'BUTTON' && press(now.dataset.f);
@@ -449,7 +643,7 @@ export function screen({ box, lang, done, open, two }) {
     if (!head && k === 'up' && to.closest('.setH')) box.scrollTop = 0;
     hot(to);
   }
-  const plug = () => tab === 'pad' && !cap && draw();
+  const plug = () => tab === 'pad' && !cap && !job && draw();
   addEventListener('gamepadconnected', plug);
   addEventListener('gamepaddisconnected', plug);
   return {
@@ -461,6 +655,7 @@ export function screen({ box, lang, done, open, two }) {
     nav,
     close() {
       stop();
+      cancelAnimationFrame(loop);
       removeEventListener('gamepadconnected', plug);
       removeEventListener('gamepaddisconnected', plug);
     },
