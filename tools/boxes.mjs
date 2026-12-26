@@ -29,7 +29,7 @@ const HELD = {
   },
   /** loose or hidden things that are neither body nor weapon */
   LOOSE = {
-    suren: /^(lap|twist|pouch|band)/,
+    suren: /^(lap|twist|pouch|band|plait|wisp)/,
     zairan: /^(lap|grey|mantle|crow|bell)/,
     mangas: /^(horn|hair)$/,
     tomor: /^(tass|paul|aven)$/,
@@ -210,6 +210,8 @@ const join = (...b) => {
   worst = (A, B) => Math.max(...A.map((a, i) => Math.max(...a.map((v, j) => Math.abs(v - B[i][j])))));
 
 const INSET = 0.03; // what can be hit lies this far inside the drawn body
+/** Süren's coat hides how slim she is: she can be hit up to the cloth, or she would slip out of combos that hold everybody else */
+const inset = (id) => (id === 'suren' ? 0.015 : INSET);
 const FEET = 0.25; // off the ground nothing below this counts, or every low kick would trip whoever lands
 const TOE = 0.05; // the tip of a boot is not worth a blow
 const DUCK = 0.15; // whoever crouches also ducks the head: the clip bends the knees more than the neck
@@ -252,7 +254,7 @@ function body(P, id, skip = []) {
             join(...leg('t'), ...leg('s')),
           ]
         : [P.head, wide, join(...leg('t')), join(...leg('s'))].map((b, i) => b && (i === 3 ? [b[0], b[1] - TOE, b[2], b[3]] : b));
-  return parts.filter(Boolean).map((b) => grow(b, -INSET));
+  return parts.filter(Boolean).map((b) => grow(b, -inset(id)));
 }
 /** pieces of one long thing, without holes between them */
 function chain(list) {
