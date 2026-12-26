@@ -17,7 +17,7 @@ const POSE = {
   tomor: { turn: [44, 118], h: 1.3 },
   tselmeg: { turn: [44, 132], h: 1.45, y: 0.3 },
   salkhi: { turn: [44, 134], h: 1.8, y: 0.24 },
-  suren: { turn: [44, 112], h: 1.3 },
+  suren: { clip: 'walk', f: 0, turn: [70, 125], h: 1.6, y: 0.3 }, // the banner on her shoulder: its head stands clear of the VS
   erkhem: { turn: [44, 110], h: 1.35 },
   zairan: { turn: [44, 118], h: 1.4, y: 0.3 },
   mangas: { turn: [54, 112], h: 2.0, y: 0.34, face: 'shout' },

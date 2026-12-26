@@ -1,6 +1,6 @@
 // Every spoken line in the game, [English, Mongolian]. The voice script reads this same file, so text and recordings cannot drift apart.
-import { CHARS, ORDER, PROLOGUE } from './data.js';
-import { SAGA, num, hears, TURN, FINAL, ENDS, BARKS, LAST_WORD, SHADE } from './saga.js';
+import { CHARS, IDS, PROLOGUE } from './data.js';
+import { SAGA, num, hears, TURN, FINAL, ENDS, BARKS, LAST_WORD, SHADE, BY } from './saga.js';
 import { LINES } from './tutorial.js';
 import { DUELS, MIRRORS, MIRROR_D } from './lines.js';
 // Dolgor's tales give things away, so each opens once that many nights of the story are behind you; 10 is the end
@@ -129,7 +129,7 @@ export const NIGHTS = [
 /** Zairan, who taught Tselmeg and never closed his own door, against everybody */
 /** Salkhi does not talk; the boy talks for her */
 export const voice = (c) => CHARS[c].voice || c;
-const pairKey = (a, b) => [a, b].sort((x, y) => ORDER.indexOf(x) - ORDER.indexOf(y)).join('-');
+const pairKey = (a, b) => [a, b].sort((x, y) => IDS.indexOf(x) - IDS.indexOf(y)).join('-');
 /** the three lines before a fight: [{id, who, text}] with the opponent speaking first */
 export function duel(me, op) {
   const same = me === op,
@@ -168,7 +168,7 @@ export function allLines() {
   const L = [];
   const add = (id, who, text) => L.push({ id, who, en: text[0], mn: text[1] });
   PROLOGUE.forEach((p, i) => add('prologue_' + i, 'dolgor', p));
-  for (const c of ORDER) {
+  for (const c of IDS) {
     add('story_' + c, 'dolgor', CHARS[c].story);
     add('end_' + c, 'dolgor', CHARS[c].end);
     add('line_' + c, voice(c), CHARS[c].line);
@@ -184,7 +184,7 @@ export function allLines() {
   const each = (id, who, x, not, q = {}) => {
     if (!x?.[0]) return;
     if (/\{(me|say)/.test(x[0] + x[1]))
-      for (const c of ORDER.filter((w) => w !== 'mangas' && w !== not && hears(q, w))) add(`${id}--${c}`, who, fill(x, c));
+      for (const c of IDS.filter((w) => w !== 'mangas' && w !== not && hears(q, w))) add(`${id}--${c}`, who, fill(x, c));
     else add(id, who, x);
   };
   const part = (id, q, not) => (q.who ? each(id, q.who, q.x, not, q) : each(id, 'dolgor', q, not));
@@ -205,8 +205,14 @@ export function allLines() {
   SHADE.a.forEach((x, i) => each('home_' + i, 'dolgor', x));
   each('home_z', 'dolgor', SHADE.z);
   for (const k in BARKS) each('bark_' + k, 'dolgor', BARKS[k]);
-  TURN.forEach((q, i) => part('turn_' + i, q));
-  for (const k in ENDS) ENDS[k].forEach((q, i) => part(`fin_${k}_${i}`, q));
+  // the nights of a hero who has lines of their own
+  for (const { tag, open, nights } of Object.values(BY)) {
+    open.forEach((q, i) => part(`open_${tag}_${i}`, q));
+    for (const [n, C] of Object.entries(nights))
+      for (const q of ['a', 'z', 'k'].flatMap((p) => C[p] || [])) if (typeof q !== 'string') part(`saga_${n}${tag}_${q.n}`, q);
+  }
+  TURN.forEach((q, i) => part('turn_' + (q.id ?? i), q));
+  for (const k in ENDS) ENDS[k].forEach((q, i) => part(`fin_${k}_${q.id ?? i}`, q));
   part('fin_last', LAST_WORD);
   LINES.forEach((x, i) => add('learn_' + (i + 1), 'dolgor', x));
   return L;

@@ -24,6 +24,9 @@ Plain ES modules, no build step. three.js 0.187 comes from an importmap in `inde
 - `tests/arena.py`: the choice of an arena and the VS moment. Alone it presses everything there is; `pics <en|mn> <WxH>`, `hours`, `vs` and `cost` for pictures and numbers.
 - `window.TT` exposes the game's internals for tests.
 
+## Süren's banner
+Her pole is the ninth banner itself: `LEN`, `DISC` and `DR` in `blender/suren.py` are the numbers of `tug()` in `blender/props.py`, and a bare ninth pole in a scene is `s.tug(...)` at size 1. `python3 blender/suren.py` poses every frame of every clip without building anything and says where the pole goes through her or through the ground. `a.kit.tie(n)` shows n of the nine tufts of hair on the disc; a cast in a scene can say `tie: n`, otherwise `view.tied` in `js/main.js` answers: in her own story one for each night behind her, elsewhere none.
+
 ## The practice room
 `js/lab.js` is the logic (places, what the opponent does, reactions, recordings, saved moments, bars, the punish drill) and draws nothing; `js/labmenu.js` is the menu, the bar and the shortcuts; `js/meter.js` the frame meter and the key history. A new setting: a line in `OPT`, its words in `W` of `js/labmenu.js`, a row on a page in `PAGE`. A new ready-made situation: a line in `PRESET` and two words. COUNTER and PUNISH stay English in both languages. Checks: `node tests/lab.mjs` (in `npm test`), `tests/lab.py` (presses everything), `tests/lab.py pics <en|mn> <WxH> [touch]`.
 
@@ -32,6 +35,9 @@ Plain ES modules, no build step. three.js 0.187 comes from an importmap in `inde
 
 ## Places and hours
 `js/places.js` holds the times of day of each place (`TIMES`) and `where(G)`, which answers "which place, which hour" for scenes, openings, fights and the lines after them. A chapter in `SAGA` has `stage` and `time`. A cut in the place of its chapter gets that light by itself: write only what is different in `look` (`speed`, `reach`, `off`), never a whole sky. For a memory in the same place, give the cut its own `time`. The wind is dead in the whole story (`air: 0`) except in the ger of the last night and in the last pictures; a memory with wind says `air: 1` in its `look`.
+
+## Whose story it is
+The story is Süren's: she is first in `ORDER` (js/data.js), and "Story" begins with her. `IDS` in the same file is another list, the order in the ids of recordings and scenes (`khuder-suren`): never sort it anew. A hero who has lines of their own in the nights gets an entry in `BY` (js/saga.js) with a table like the one in `js/suren_lines.js`: a string is a line everybody hears, an object is a new one, and its `n` makes its id (`saga_5su_k0`). Nothing may say who cut the banners before night 9, titles and menus included. Check: `tests/hers.py` presses the sheet and plays to all three endings, `tests/hers.py pics <en|mn> <WxH> [ids]` shows every cut.
 
 ## Arenas
 `ARENAS` in `js/places.js` lists the places one can choose, with their hours in the order of the day; `HOURS` and `PLAIN` name the hours, `ARENA_TEXT` in `js/data.js` has the big name (a `|` where it may break) and the one line, and `KIT` says what a place has only as an arena: the river of the Orkhon, the ice of Khuvsgul (`js/water.js`), the nine poles of the Altai. The story never gets these. A new arena also needs an entry in `INK` (its flat colours), `FLY` (the flight of the camera), `CALL` (its sound), `PICTURE` (its tile) and `ORNAMENT` in `js/arena.js`. A new fighter gets a pose for the VS in `POSE` in `js/clash.js`; without one they stand in `idle`.

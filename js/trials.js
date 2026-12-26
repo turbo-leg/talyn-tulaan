@@ -251,7 +251,7 @@ const trial = {
 /** the drill on screen, for the tests */
 export const current = () => D;
 /** the list of combos, one tab for each fighter. op: whom to practise on */
-export function trialList(who = 'khuder', back, op) {
+export function trialList(who = ORDER[0], back, op) {
   book();
   const L = C.lang;
   const start = (i) => {

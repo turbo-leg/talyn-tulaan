@@ -107,7 +107,7 @@ export function surenScenes({
           set: 'altai',
           hide: 'all',
           in: ['#e8eff4', 0.2],
-          cast: { ...far, s: { ...S, x: 0.25, z: 0, yaw: 0.35, do: 'intro', tt: 40, rate: 0, talks: false } },
+          cast: { ...far, s: { ...S, x: 0.25, z: 0, yaw: 0.35, do: 'intro', tt: 40, rate: 0, talks: false, tie: 0 } },
           build(s) {
             hill(s);
             s.sfx('wind', 0.2);
@@ -781,7 +781,7 @@ export function surenScenes({
           },
           build(s) {
             s.wind = 0.15;
-            s.tug(0.18, 0, { k: 0.86, ry: 0.4 });
+            s.tug(0.18, 0, { ry: 0.4 });
             for (let i = 0; i < 4; i++) s.tug(-1.3 - i * 1.2, -1.5 - i * 0.5, { ry: i });
             s.sfx('strand', 0.8);
           },
@@ -809,13 +809,13 @@ export function surenScenes({
           cast: { s: { ...at.s, x: -0.36, z: 0.02, yaw: R - 0.55, do: 'stand', gaze: [0.3, 1.86, 0.2], talks: true } },
           build(s) {
             s.wind = 0.15;
-            s.tug(0.18, 0, { k: 0.86, ry: 0.4 });
+            s.tug(0.18, 0, { ry: 0.4 });
             s.k = 0;
             // both hands at the knot, and then apart
             s.pull = () => ({
-              aL: [-108 + 10 * s.k, 0, -30 - 16 * s.k],
+              aL: [-134 + 10 * s.k, 0, -30 - 16 * s.k],
               fL: [0, -52 + 26 * s.k, 0],
-              aR: [-66 + 14 * s.k, 0, 24 + 24 * s.k],
+              aR: [-88 + 14 * s.k, 0, 24 + 24 * s.k],
               fR: [0, 62 - 24 * s.k, 0],
               sp: [2 - 3 * s.k, 0, 0],
             });

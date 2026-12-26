@@ -15,7 +15,7 @@ JS='''window.BX={
   V.boxes({p:[p],proj:[]},true);this.only(1);const keep=new Set([...V.actors.map(a=>a.root),...V.bx]),hid=[];if(this.bare)for(const c of V.scene.children)if(!keep.has(c)&&!c.isLight&&c.visible){c.visible=false;hid.push(c)}const bg=V.scene.background,fg=V.scene.fog;V.scene.background=V.dim.material.color.clone().set('#59606e');V.scene.fog=null;if(V.fx)for(const k in V.fx)V.fx[k]?.clear?.();V.r.render(V.scene,V.cam);for(const c of hid)c.visible=true;V.scene.background=bg;V.scene.fog=fg}}'''
 def pics(pg,a,only=None,sz=(300,250)):
     J=lambda s,*v: pg.evaluate(s,list(v)) if v else pg.evaluate(s)
-    J("([a,b])=>{BX.start(a,b);a==='suren'?BX.cam(.95,1.2,3.1):BX.cam(.35,1.15,2.55)}",a,'nomin' if a!='nomin' else 'tomor'); out=[]
+    J("([a,b])=>{BX.start(a,b);a==='suren'?BX.cam(1.2,1.5,4.2):BX.cam(.35,1.15,2.55)}",a,'nomin' if a!='nomin' else 'tomor'); out=[]
     def snap(label,*v):
         J("([s,c,m,f])=>BX.pose(s,c,m,f)",*v); im=Image.open(io.BytesIO(pg.screenshot(type='jpeg',quality=90))).resize(sz); ImageDraw.Draw(im).text((6,4),label,fill='white',stroke_width=2,stroke_fill='black'); return im
     if not only:

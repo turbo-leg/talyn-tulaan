@@ -88,7 +88,7 @@ function segment(id, bone, mat) {
   return 'torso';
 }
 /** long slanted things are cut into pieces along their length, so that they do not become one big box */
-const CUT = { suren: { pole: 4 }, tomor: { wR: 4 }, nomin: { wL: 4 } };
+const CUT = { suren: { pole: 5 }, tomor: { wR: 4 }, nomin: { wL: 4 } };
 
 /** one fighter, ready to be posed */
 export async function rig(id, every = 3) {
@@ -228,7 +228,8 @@ const REACH = [0.06, 0.04, 0.04], // a blow is this much larger than the limb: f
     salkhi: 0.06,
   },
   MUZZLE = 0.2, // a horse carries its head far out in front: the muzzle can strike, but a blow against it does not count
-  TIP = -0.15, // Süren's pole is over two metres long and hits as if it were a little shorter
+  TIP = -0.15, // Süren's pole is almost four metres long and hits as if it were a little shorter
+  BACK = -0.05, // and its butt, swinging behind her, hurts nobody there
   SUPER = [0.14, 0.45, 0.2]; // and a super is more than a limb: light, wind and dust go with it
 
 /** her head without the end that is furthest from her: in some kicks she has turned round */
@@ -266,9 +267,9 @@ function chain(list) {
 /** the pieces of a striking limb: [boxes that hit, boxes that can be hit] */
 function limb(P, name, id) {
   if (name === 'point') {
-    // most of the pole, without the hands: it goes past whoever stands inside it
+    // the pole from a step in front of her hands to the iron: it goes past whoever stands inside it
     const [hit, flesh] = limb(P, 'pole', id);
-    return [hit.sort((p, q) => p[1] - q[1]).slice(1), flesh];
+    return [hit.sort((p, q) => p[1] - q[1]).slice(2), flesh];
   }
   const s = name.at(-1),
     held = Object.keys(P).filter((k) => (name === 'pole' ? /^pole\d/ : name[0] === 'a' ? new RegExp(`^w${s}\\d`) : /^$/).test(k)),
@@ -348,10 +349,13 @@ export async function measure(id) {
         wide = m.sup && !m.multi ? SUPER : mv[0] === 'j' ? AIR : REACH;
       for (let f = s; f < s + a; f++) {
         // where it is now, and half a frame ago; an uppercut comes up from below, through whoever stands there
-        const put = (q, _, all) => [
-            q[0],
+        const pole = who[0][0] === 'p',
+          put = (q, _, all) => [
+            pole ? Math.max(q[0], BACK) : q[0],
             // only the point of a pole is shortened, or there would be holes in it
-            q[1] + (who[0][0] !== 'p' ? wide[0] + (RISES(id, mv) ? 0 : LONGER[id] || 0) : all.every((o) => o[1] <= q[1]) ? TIP : 0),
+            pole
+              ? Math.max(BACK, q[1] + (all.every((o) => o[1] <= q[1]) ? TIP : 0))
+              : q[1] + wide[0] + (RISES(id, mv) ? 0 : LONGER[id] || 0),
             q[2] - wide[2],
             q[3] + wide[1],
           ],
@@ -370,7 +374,7 @@ export async function measure(id) {
       }
       M.hit = [...(first ? [first] : []), ...keys(list, m.multi ? 0.6 : 0.15, first ? 3 : 4, 'all')].map(([f, ...b]) => [
         f,
-        ...tidy(b.map(cm)),
+        ...tidy(b.map(cm).filter((q) => q[1] > q[0])),
       ]);
     }
     // the body, over the whole move

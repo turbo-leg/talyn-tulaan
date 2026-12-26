@@ -1,7 +1,7 @@
 // Where and when. A place (PAL in js/stage.js) has one light of its own and other times of day (TIMES): what is different then, in the
 // fields of PAL and of a cut's `look`. where() is the one answer to "which place, which hour": the told scenes, the opening, the fight,
 // the victory and the lines after it all ask here, so that one night of the story is one moment.
-import { SAGA } from './saga.js';
+import { SAGA, BY } from './saga.js';
 // ---------- light that several places share. off is where the light comes from, seen from the fighters: it stands on the side of the sun
 export const NIGHT = {
     sky: ['#070b20', '#101d44', '#27466f'],
@@ -308,6 +308,7 @@ SAGA.forEach((C, i) => {
   NIGHTS[id] = spot(C);
   if (C.alt) NIGHTS[id + 'b'] = spot({ ...C, ...C.alt });
   if (C.own) NIGHTS[C.own.id] = spot({ ...C, ...C.own });
+  for (const { tag, nights } of Object.values(BY)) if (nights[id]) NIGHTS[id + tag] = spot({ ...C, ...nights[id] });
 });
 /** the place and the hour of a line of the story, from its id: a scene is lit the same wherever it is shown, also as an old tale */
 export const ofLine = (id) => {
