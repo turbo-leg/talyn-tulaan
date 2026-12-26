@@ -68,7 +68,7 @@ const BTN = {
 };
 const COST = { sup1: 100, sup: 200, sup3: 300 };
 // frame at which a projectile leaves the hand, where frames.json does not say
-const LEAVES = { salkhis1: 14, salkhisup: 32, surens1: 20, surensup: 46, zairans1: 14, zairansup: 20 };
+const LEAVES = { salkhis1: 14, salkhisup: 18, surens1: 20, surensup: 46, zairans1: 14, zairansup: 20 };
 const KITS = {};
 /** frame data of a fighter against somebody, read once: start-up, reach, danger on block. Distances run from the middle of p to the
  *  other's edge, like `gap` in next() */
