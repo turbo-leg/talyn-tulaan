@@ -474,7 +474,7 @@ export function surenStory({ who, others, STANDS, KHAAN, OLD, AWAY, R, L, DAWN, 
           },
         },
         {
-          // the tea is ready. And in the sleeve that holds the bowl there is something thin and white
+          // the tea is ready
           at: 0.68,
           ...MORNING,
           cast: { d: { ...OLDW, x: 0, z: 0, yaw: 0.28, do: 'stand', over: pour, gaze: [0.9, 1.75, 1.6], talks: true } },
@@ -482,7 +482,6 @@ export function surenStory({ who, others, STANDS, KHAAN, OLD, AWAY, R, L, DAWN, 
             still(s);
             s.b = bowl(s, 'd', 'handL', 1, [0, 0.03, 0.05]);
             s.give('d', 'handR', MAKE.kettle(), [0.0, -0.27, 0.04], [0, 2.6, 0]);
-            one(s, 'd', 'handL', { len: 0.13, w: 0.25, dir: [0.4, -0.2, 0.1], wide: 0.005 });
             s.sfx('pour', 0.7);
           },
           run: (s) => steam(s, s.b, 0.3),

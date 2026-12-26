@@ -83,7 +83,7 @@ export const NIGHTS = {
         who: DOLGOR,
         x: [
           'Three heads, and no feet. It smelled the pole from the bottom to the top. Then it looked at Süren the way a dog looks at whoever ties it up.',
-          'Гурван толгойтой, хөл гэж үгүй. Ишийг угаас нь үзүүр хүртэл үнэрлэв. Тэгээд өөрийг нь уядаг хүнээ хардаг нохой шиг Сүрэнг ширтлээ.',
+          'Гурван толгойтой, хөл гэж үгүй. Ишийг угаас нь үзүүр хүртэл үнэрлэв. Тэгээд уядаг хүнээ хардаг нохой шиг Сүрэнг ширтлээ.',
         ],
       },
     ],
