@@ -24,6 +24,9 @@ Plain ES modules, no build step. three.js 0.187 comes from an importmap in `inde
 - `tests/arena.py`: the choice of an arena and the VS moment. Alone it presses everything there is; `pics <en|mn> <WxH>`, `hours`, `vs` and `cost` for pictures and numbers.
 - `window.TT` exposes the game's internals for tests.
 
+## Süren's banner
+Her pole is the ninth banner itself: `LEN`, `DISC` and `DR` in `blender/suren.py` are the numbers of `tug()` in `blender/props.py`, and a bare ninth pole in a scene is `s.tug(...)` at size 1. `python3 blender/suren.py` poses every frame of every clip without building anything and says where the pole goes through her or through the ground. `a.kit.tie(n)` shows n of the nine tufts of hair on the disc; a cast in a scene can say `tie: n`, otherwise `view.tied` in `js/main.js` answers: in her own story one for each night behind her, elsewhere none.
+
 ## The practice room
 `js/lab.js` is the logic (places, what the opponent does, reactions, recordings, saved moments, bars, the punish drill) and draws nothing; `js/labmenu.js` is the menu, the bar and the shortcuts; `js/meter.js` the frame meter and the key history. A new setting: a line in `OPT`, its words in `W` of `js/labmenu.js`, a row on a page in `PAGE`. A new ready-made situation: a line in `PRESET` and two words. COUNTER and PUNISH stay English in both languages. Checks: `node tests/lab.mjs` (in `npm test`), `tests/lab.py` (presses everything), `tests/lab.py pics <en|mn> <WxH> [touch]`.
 

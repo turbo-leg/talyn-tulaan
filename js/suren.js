@@ -31,9 +31,9 @@ const HAIRS = 45,
 const EYES = 0.212,
   ORDER = [0, 5, 2, 7, 4, 8, 1, 6, 3];
 /** one tuft: a thick strand and two thin ones, each a tube of so many corners along SEG pieces */
-const SEG = 6,
+const SEG = 5,
   STRANDS = [
-    [6, 1, 0, 0],
+    [5, 1, 0, 0],
     [3, 0.42, 0.8, 0.86],
     [3, 0.38, -2.2, 1.12],
   ], // corners, how thick, where it leaves the middle, how long

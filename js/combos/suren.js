@@ -154,8 +154,8 @@ export default [
     s: 'hk hp hk s1 lp hk s2',
     read: 'punish',
     tip: [
-      'A heavy PUNISH brings them to their knees. No khiimori, no strands, and almost two fifths of their health.',
-      'Хүнд PUNISH өвдөг сөхрүүлнэ. Хийморь, хялгасгүйгээр амийн тавны хоёр шахмыг авна.',
+      'A heavy PUNISH brings them to their knees. No khiimori, no strands, and about two fifths of their health.',
+      'Хүнд PUNISH өвдөг сөхрүүлнэ. Хийморь, хялгасгүйгээр амийн тавны хоёр орчмыг авна.',
     ],
   },
   {
