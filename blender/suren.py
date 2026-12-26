@@ -279,7 +279,7 @@ class Form:
     """Every part of the body has keys of its own: f.k(frame, part=value, ...). What is not named goes on as it is, so hips, chest, hands and iron
     can each begin and arrive in their own time. A clip begins and ends in the poses A and B"""
     heavy=1.2
-    def __init__(s,n,A=None,B=None,air=False): s.air=air; s.n=n; s.A={**A,'lock':1}; s.B={**(B or A),'lock':1}; s.K={}; s.last=np.array(s.A['pa'],float)
+    def __init__(s,n,A=None,B=None,air=False,pre=None): s.air=air; s.pre=pre; s.n=n; s.A={**A,'lock':1}; s.B={**(B or A),'lock':1}; s.K={}; s.last=np.array(s.A['pa'],float)
     def k(s,f,**o):
         for a,v in o.items(): s.K.setdefault(a,{})[f]=v
         if 'pa' in o: s.last=np.array(o['pa'],float)
@@ -304,6 +304,8 @@ class Form:
             one=np.ndim(s.A[a])==0
             for f in range(n+1): out[f][a]=np.array(V[f][0]) if one else V[f].copy()
         s.out=out
+        if s.pre:
+            for f,p in enumerate(out): s.pre(f,p)
         if RIG: s.settle(out)
         return out
     def settle(s,out):
@@ -356,13 +358,13 @@ def fight(clip,st,lie):
     U0=lie['hp'][2]; A0={k:v for k,v in st.items()}; C0={**A0,**CR}; T0={**A0,**TUCK}
     def breathe(f,p,T=80,k=1):
         a=math.sin(f/T*2*math.pi); b=math.sin(f/T*2*math.pi-.9); p['hp'][2]+=.009*a*k; p['c'][1]+=1.2*b*k; p['pg'][2]+=.008*b*k*(1-p['pw']); p['n'][1]-=.6*b*k
-    def form(name,n,A=A0,B=None,hit=None,extra=None,air=False):
-        F=Form(n,A,B,air)
+    def form(name,n,A=A0,B=None,hit=None,extra=None,air=False,h=None,pre=None):
+        F=Form(n,A,B,air,pre)
         def ex(f,p):
             q=F.frames()[f]
             for a in q: p[a]=q[a].copy()
             if extra: extra(f,p)
-        FORMS.add(name); MADE[name]=F; clip(name,[(0,{},'l'),(n,{},'l')],n,hit,extra=ex); return F
+        FORMS.add(name); MADE[name]=F; clip(name,[(0,{},'l'),(n,{},'l')],n,hit,extra=ex,h=h); return F
     # -- the guard: the hand behind lies at the hip, the one in front carries, and the iron looks them in the face. It is never quite still
     def idle(f,p):
         breathe(f,p); a=f/160*2*math.pi; p['pa'][0]+=1.7*math.sin(a); p['pa'][1]+=1.0*math.sin(2*a+.5); p['hp'][1]+=.012*math.sin(a); p['h'][0]+=1.5*math.sin(a); p['c'][0]+=2*math.sin(a-.4); p['n'][0]-=5*wob(f,70,120); p['pg'][0]+=.014*math.sin(2*a)
@@ -399,10 +401,12 @@ def fight(clip,st,lie):
     # -- knocked down: the left hand lets go, the right one never does
     air=X(hp=(0,0,-.30),h=(44,-78,0),c=(50,-62,0),n=(40,-50,0),lh=(.35,.40,.55),lf=(.75,.12,.62),rf=(.62,-.12,.40),lfr=(20,-40),rfr=(30,-30),two=0,pg=(.10,-.56,.10),pa=(-4,12),re=(-.2,-1,-.2))
     down=X(two=0,pw=1,pg=(-.30,-.52,.17),pa=(-6,4.2),gr=G,re=(0,-1,.3)); LIE={**lie,**down}      # it lies on its butt and on the rim of the disc
+    LYING=X(pw=0,pk=1,pb=(-1.69,-.67,.067),pa=(-6,4.2))      # the same place on the ground, said by its butt
     F=form('launch',40,air=True); F.k(2,hp=(-.05,0,-.05),c=(62,-20,0),n=(40,-34,0)).k(10,**air).k(5,two=0).k(40,**{**air,'h':(44,-92,0),'c':(48,-84,0),'n':(40,-78,0),'pa':(-4,7),'pg':(.0,-.56,.04)})
     clip('ground',[(0,{**air,'hp':(0,0,-.42),'pg':(0,-.56,.02),'pa':(-4,7)},'l'),(4,{**LIE,'lf':(.7,.14,.34),'rf':(.6,-.16,.3)},'i'),(10,{**LIE,'hp':(0,0,U0+.10),'lf':(.8,.14,.14),'c':(22,-84,0),'pg':(-.28,-.53,.24),'pa':(-7,6)},'o'),(17,LIE,'i'),(60,LIE,'l')],60)
     prop=lambda F,z,p,**k:X(two=k.pop('two',1),pw=1,pg=(F,k.pop('S',-.30),z),pa=(0,p),gr=z/math.sin(math.radians(p)),gl=k.pop('gl',z+.30),**k)      # the butt on the ground, F in front of her at the hand
-    clip('getup',[(0,LIE,'l'),(9,X(hp=(-.1,0,-.70),h=(50,-24,0),c=(60,12,0),n=(20,8,0),lh=(-.35,.45,-.75),lf=(.42,.12,0),rf=(.12,-.2,.0),**prop(.24,.66,40,two=0,S=-.34)),'s'),(19,{**CR,**X(hp=(-.03,0,-.30),pg=(-.10,-.28,-.36),pa=(4,24))},'s'),(30,{},'s')],30)
+    F=form('getup',30,{**A0,**lie,**down,**LYING},A0); LB=(-1.69,-.67,.067)      # she pushes herself up on it: the butt stays where it lay
+    F.k(9,hp=(-.1,0,-.70),h=(50,-24,0),c=(60,12,0),n=(20,8,0),lh=(-.35,.45,-.75),lf=(.42,.12,0),rf=(.12,-.2,.0),two=0,pw=0,pk=1,pb=(-1.42,-.52,.0),pa=(-4,29),re=(-.6,-.8,-.4)).k(13,pk=.9,pb=(-1.36,-.42,.0),pa=(0,30)).k(20,**{**CR,**X(hp=(-.03,0,-.30),pg=(-.12,-.29,-.38),pa=(4,22),pk=0)}).k(14,two=0).k(20,two=1)
 
     # -- lp: out of the hip, and back
     F=form('lp',22,hit=(6,3))
@@ -484,7 +488,7 @@ def fight(clip,st,lie):
     F=form('s2N',55,hit=(19,4)); BK=lambda x:X(lf=(.38+x,.05,0),rf=(-.40+x,-.08,0))
     F.k(1,rf=(-.40,-.08,0),lf=(.38,.05,0)).k(4,rf=(-.80,-.08,.08)).k(7,rf=(-1.08,-.08,0)).k(5,lf=(.34,.05,.0),hp=(-.22,0,-.16)).k(8,lf=(-.02,.05,.07)).k(11,lf=(-.28,.05,0),hp=(-.62,0,-.18),h=(56,4,0),c=(68,6,0))
     F.k(1,gr=1.42).k(3,gr=1.60).k(5,gr=1.78).k(6,gr=1.84,gl=2.02,pg=(-.26,-.28,-.36),pa=(4,14)).k(8,gl=2.22).k(10,gl=2.40).k(11,gr=1.84,gl=2.46,pg=(-.28,-.28,-.36),pa=(3,12)).k(13,gr=1.98).k(15,gr=2.18).k(16,gr=2.24,gl=2.46,pg=(-.46,-.27,-.34),pa=(2,8),c=(76,6,0),h=(60,4,0)).k(16,hp=(-.64,0,-.21)).k(19,hp=(-.50,0,-.25),h=(22,8,0),c=(44,14,0),pg=(-.22,-.21,-.23),pa=(0,8),gl=2.48).k(20,pg=(-.14,-.20,-.22)).k(22,pa=(0,6)).k(28,pg=(-.15,-.20,-.22),hp=(-.48,0,-.25),h=(22,8,0),c=(42,14,0),pa=(0,7),gr=2.24,gl=2.50,lf=(-.28,.05,0),rf=(-1.08,-.08,0))
-    F.k(33,lf=(-.02,.05,.06),hp=(-.38,0,-.18),gr=2.22,c=(52,8,0),h=(38,4,0),pg=(-.16,-.27,-.33),pa=(2,11)).k(38,lf=(.34,.05,0),rf=(-1.06,-.08,.02),gr=1.88,gl=2.46).k(43,rf=(-.66,-.08,.07),gr=1.84,gl=2.02,hp=(-.12,0,-.14)).k(48,rf=(-.40,-.08,0),gr=1.44,gl=1.98,hp=(-.02,0,-.12),lf=(.38,.05,0)).k(50,gr=1.40)
+    F.k(33,lf=(-.02,.05,.06),hp=(-.38,0,-.18),gr=2.22,c=(52,8,0),h=(38,4,0),pg=(-.16,-.27,-.33),pa=(2,11)).k(38,lf=(.34,.05,0),rf=(-1.06,-.08,.02),gr=1.84,gl=2.46).k(43,rf=(-.66,-.08,.07),gr=1.84,gl=2.02,hp=(-.12,0,-.14)).k(48,rf=(-.40,-.08,0),gr=1.44,gl=1.98,hp=(-.02,0,-.12),lf=(.38,.05,0)).k(50,gr=1.40)
     # -- sup1: she runs the butt into the ground and goes over. The game carries her 1.44 m between frames 9 and 21, so the butt stays behind
     at=lambda f:(1.12-1.44*float(np.clip((f-8)/12,0,1)),-.36,0)
     F=form('sup1',52,hit=(12,10))
@@ -502,14 +506,14 @@ def fight(clip,st,lie):
     F=form('sup3',54,hit=(13,5)); F.k(1,gr=1.38,gl=1.98).k(6,gr=1.13).k(7,hp=(-.15,0,-.24),h=(62,8,0),c=(86,8,0),gr=1.10,pg=(-.56,-.24,-.34),pa=(3,4),gl=1.98,re=(-.9,-.5,.1)).k(8,pg=(-.57,-.24,-.34)).k(10,h=(38,10,0),hp=(.04,0,-.28),pg=(-.40,-.22,-.31),lf=(.62,.05,.10),c=(68,12,0)).k(11,pg=(-.15,-.20,-.26),gl=1.66).k(12,pg=(.14,-.18,-.21),c=(46,14,0),hp=(.22,0,-.32),lf=(.82,.05,.01),h=(20,10,0)).k(13,**{**TIP,'pg':(.32,-.17,-.18)}).k(14,**TIP).k(23,**TIP)
     F.k(36,hp=(.04,0,-.20),h=(30,6,0),c=(42,12,0),pg=(-.40,-.25,-.36),pa=(2,7),gl=1.98,gr=1.10,lf=(.60,.05,.05)).k(42,lf=(.40,.05,0),rf=(-.44,-.08,0),rfr=(62,0)).k(45,gr=1.40,pg=(-.18,-.28,-.40),gl=1.98,pa=(4,12))
     # -- cine: the rope, the sweep, nothing at all, and the ninth banner
-    F=form('cine',214,{**A0,**TIP,'lh':(.5,-.1,-.3)},A0); PC=(-.10,-.44,0); PD=(.66,-.24,0)
+    F=form('cine',214,{**A0,**TIP,'lh':(.5,-.1,-.3)},A0); PC=(-.10,-.44,0); PD=(.60,-.22,0)
     cast=X(hp=(.08,0,-.16),h=(48,6,0),c=(62,12,0),n=(4,2,0),lh=(1.0,-.02,.05),le=(-.2,.7,-.7),lf=(.50,.05,0),rf=(-.40,-.08,.02),rfr=(56,10)); haul=X(hp=(-.13,0,-.23),h=(36,-4,0),c=(28,-9,0),n=(6,4,0),lh=(.10,.10,-.18),le=(-.9,.8,-.1),lf=(.44,.05,0),rf=(-.44,-.08,0))
     F.k(5,two=.6,gr=1.22,pa=(3,30),pg=(.14,-.30,-.22)).k(12,**cast).k(12,two=0,gr=1.4,pa=(0,92),pk=1,pb=PC,pg=(.0,-.42,.0)).k(7,pk=0,pb=PC).k(20,**cast).k(32,**haul).k(20,pa=(0,96)).k(30,pa=(0,103),pk=1,two=0,pb=PC).k(35,pk=0,pa=(6,70),pg=(-.05,-.36,-.10),two=.6)
     F.k(41,two=1,pa=(20,0),pg=(-.04,-.33,-.42),hp=(.02,0,-.36),h=(56,14,0),c=(66,28,0),n=(6,8,0),lf=(.44,.08,0),rf=(-.40,-.08,.03),rfr=(56,30),gl=1.88).k(41,gl=1.8).k(43,pa=(20,-4)).k(48,pa=(3,-6),pg=(.18,-.26,-.42),h=(18,14,0),c=(24,30,0),gl=1.84).k(52,pa=(-22,-5),pg=(.22,-.17,-.42),h=(6,14,0),c=(16,28,0)).k(56,pa=(-28,-4)).k(66,pa=(-25,-4),h=(8,13,0),c=(18,26,0),hp=(.03,0,-.34),pg=(.20,-.18,-.42))
-    F.k(78,pa=(-12,40),pg=(.12,-.26,-.10),hp=(.0,0,-.12),c=(26,2,0),h=(26,2,0)).k(92,**{**hi,'n':(4,14,0)}).k(115,**{**hi,'hp':(0,0,.05),'n':(4,16,0),'pg':(.27,-.22,.33)}).k(117,hp=(.05,0,.0),lf=(.40,.08,.10)).k(120,pk=1,pb=PD,pa=(0,84),pg=(.48,-.22,-.02),hp=(.16,0,-.34),h=(18,16,0),c=(16,32,0),n=(0,20,0),gl=1.74,lf=(.56,.10,0),lfr=(12,0),rf=(-.42,-.10,.04),rfr=(44,38)).k(118,pk=0,pb=PD)
-    F.k(123,pa=(0,81),hp=(.16,0,-.37)).k(128,pa=(0,84),hp=(.16,0,-.33)).k(150,pa=(0,84),pk=1,pb=PD,hp=(.16,0,-.32),h=(18,15,0),c=(17,30,0),n=(0,18,0),two=1,lf=(.56,.10,0),rf=(-.42,-.10,.04)).k(150,gl=1.72).k(158,two=0,lh=(.5,-.1,-.3)).k(178,hp=(.22,0,-.05),h=(40,0,0),c=(44,4,0),n=(30,10,0),lh=(.10,.16,-.92),le=(-.4,.6,-.2),pa=(0,86),lf=(.44,.05,0),rf=(.06,-.08,0),rfr=(62,0)).k(192,pa=(0,86),pk=1,pb=PD,two=0,lh=(.10,.16,-.92),hp=(.22,0,-.05),n=(30,6,0),c=(46,2,0)).k(203,pk=0,pa=(2,46),pg=(-.04,-.29,-.22),two=.6,lh=(.5,-.1,-.3),rf=(-.40,-.08,0)).k(210,two=1,pa=(4,16),pg=(-.20,-.28,-.39))
-    people(clip,LIE,down,prop,breathe)
-def people(clip,LIE,down,prop,breathe):
+    F.k(78,pa=(-12,40),pg=(.12,-.26,-.10),hp=(.0,0,-.12),c=(26,2,0),h=(26,2,0)).k(92,**{**hi,'n':(4,14,0)}).k(115,**{**hi,'hp':(0,0,.05),'n':(4,16,0),'pg':(.27,-.22,.33)}).k(117,hp=(.05,0,.0),lf=(.40,.08,.10)).k(120,pk=1,pb=PD,pa=(0,84),pg=(.44,-.22,-.02),hp=(.18,0,-.33),h=(20,16,0),c=(24,28,0),n=(0,20,0),gl=1.74,lf=(.56,.10,0),lfr=(12,0),rf=(-.42,-.10,.04),rfr=(44,38)).k(118,pk=0,pb=PD)
+    F.k(123,pa=(0,82),hp=(.18,0,-.36)).k(128,pa=(0,85),hp=(.18,0,-.32)).k(150,pa=(0,84),pk=1,pb=PD,hp=(.18,0,-.31),h=(20,15,0),c=(24,26,0),n=(0,18,0),two=1,lf=(.56,.10,0),rf=(-.42,-.10,.04)).k(150,gl=1.72).k(158,two=0,lh=(.5,-.1,-.3)).k(178,hp=(.22,0,-.05),h=(40,0,0),c=(44,4,0),n=(30,10,0),lh=(.10,.16,-.92),le=(-.4,.6,-.2),pa=(0,86),lf=(.44,.05,0),rf=(.06,-.08,0),rfr=(62,0)).k(192,pa=(0,86),pk=1,pb=PD,two=0,lh=(.10,.16,-.92),hp=(.22,0,-.05),n=(30,6,0),c=(46,2,0)).k(203,pk=0,pa=(2,46),pg=(-.04,-.29,-.22),two=.6,lh=(.5,-.1,-.3),rf=(-.40,-.08,0)).k(210,two=1,pa=(4,16),pg=(-.20,-.28,-.39))
+    people(clip,{**LIE,**LYING},prop,breathe,form,A0)
+def people(clip,LIE,prop,breathe,form,A0):
     """standing, talking, sitting, winning and losing. The pole stands on the ground beside her, or lies across her knees"""
     U0=LIE['hp'][2]
     # in the cutscenes she looks along her own body, so the angles start from zero
@@ -536,8 +540,8 @@ def people(clip,LIE,down,prop,breathe):
     clip('walk',[(0,WK,'l'),(48,WK,'l')],48,extra=stride)
     # before a fight: she has been standing there; she lifts the pole out of the ground and it is level
     t66=X(h=(52,0,0),c=(58,0,0),n=(30,4,0),lf=(.15,.02,0),rf=(-.16,-.03,0),lfr=(44,0),rfr=(84,0),hp=(0,0,-.015))
-    w0={**t66,**X(lh=(.12,-.02,-.93),le=(-.4,.6,-.2)),**prop(-.24,1.10,89,S=-.40,two=0)}
-    clip('intro',[(0,w0,'l'),(30,{**w0,'n':(22,10,0)},'s'),(52,{**w0,'n':(4,2,0)},'s'),(66,X(hp=(-.02,0,-.05),h=(48,0,0),c=(54,2,0),n=(4,2,0),lh=(.5,-.2,-.3),two=.4,pg=(.0,-.34,-.24),pa=(-4,56),gr=1.36,gl=1.80,lf=(.24,.04,.03),rf=(-.24,-.05,0)),'s'),(84,X(hp=(-.02,0,-.11),pa=(-8,9),pg=(-.16,-.27,-.42)),'o'),(104,{},'s'),(110,{},'l')],110)
+    PI=(-.24,-.40,0); F=form('intro',110,{**A0,**t66,**X(lh=(.12,-.02,-.93),le=(-.4,.6,-.2),two=0,pk=1,pb=PI,pa=(0,89),gr=1.10)},A0)
+    F.k(30,n=(22,10,0)).k(34,gr=1.10).k(44,h=(52,0,0),c=(58,0,0),lf=(.15,.02,0),rf=(-.16,-.03,0)).k(52,n=(4,2,0),lh=(.12,-.02,-.93)).k(56,gr=G,two=0,hp=(.0,0,-.03)).k(60,pk=1,pb=PI,pa=(0,88)).k(63,lh=(.45,-.15,-.1),lf=(.30,.04,.05)).k(66,two=1,gl=1.90,hp=(-.03,0,-.07),h=(48,0,0),c=(54,2,0)).k(68,pk=0,pa=(3,68),pg=(-.10,-.30,.0),lf=(.38,.05,0),lfr=(14,0)).k(72,rf=(-.28,-.05,.05)).k(77,rf=(-.40,-.08,0),rfr=(62,0)).k(86,pa=(4,11),pg=(-.20,-.28,-.42),hp=(-.02,0,-.14)).k(98,pa=(4,14),pg=(-.21,-.28,-.40))
     def perf(n,keys,h,extra=None):
         def ex(f,p):
             breathe(f-h,p,80,.9)
@@ -545,20 +549,25 @@ def people(clip,LIE,down,prop,breathe):
         clip(n,keys+[(h+160,keys[-1][1],'l')],h+160,extra=ex,h=h)
     FR=X(h=(66,0,0),c=(74,-2,0),n=(66,-2,0),lf=(.16,0,0),rf=(-.16,0,0),lfr=(58,0),rfr=(100,0),hp=(0,0,-.015),lh=(.20,-.10,-.95),le=(.3,.5,-.6)); f_=lambda **k:{**FR,**k}
     by=lambda gr=1.12,F=-.34,S=-.24:X(two=0,pw=1,pg=(F,S,gr),pa=(0,90),gr=gr,re=(-1,-.3,-.4))
+    def held(name,h,end,A=None,wave=None): F=form(name,h+160,A or A0,{**A0,**end},h=h,pre=lambda f,p:(breathe(f-h,p,80,.9),wave and wave(f,p))); F.k(h,**end); return F      # the pose at the end is a loop: she breathes, the pole stands
     # she puts it down, looks up at the empty disc, and her hand goes up the wood as far as it can
-    perf('win',[(0,{},'l'),(16,f_(hp=(-.01,0,.0),c=(70,-5,0),n=(60,2,0),two=0,pw=0,pg=(-.32,-.22,-.02),pa=(0,88),gr=1.10,re=(-1,-.3,-.3)),'s'),(24,f_(hp=(0,0,-.05),c=(74,4,0),n=(66,8,0),**by()),'i'),(44,f_(**by()),'s'),(56,f_(**by()),'l'),(78,f_(n=(86,-30,-5),c=(80,-6,-2),**by(1.36)),'s'),(104,f_(n=(90,-33,-6),c=(82,-7,-3),**by(1.74)),'s'),(126,f_(n=(90,-31,-6),c=(82,-6,-3),**by(1.74)),'l'),(152,f_(n=(68,14,0),c=(76,2,0),**by(1.22)),'s')],160)
+    W1=(-.34,-.26,0); by=X(two=0,pk=1,pb=W1,pa=(0,90),re=(-1,-.3,-.4))
+    F=held('win',160,f_(n=(68,14,0),c=(76,2,0),**by,gr=1.22)); F.k(5,two=1).k(9,two=0,lh=(.35,-.2,-.6)).k(16,**f_(hp=(-.01,0,.0),c=(70,-5,0),n=(60,2,0),two=0,re=(-1,-.3,-.3))).k(17,pk=0,pg=(-.30,-.25,.16),pa=(0,88)).k(24,**f_(hp=(0,0,-.05),c=(74,4,0),n=(66,8,0),**by,gr=G)).k(27,hp=(0,0,-.04)).k(44,**f_(**by)).k(30,gr=G).k(48,gr=1.16).k(58,**f_(**by,gr=1.16)).k(78,n=(86,-30,-5),c=(80,-6,-2),gr=1.36).k(104,n=(90,-33,-6),c=(82,-7,-3),gr=1.74).k(126,n=(90,-31,-6),c=(82,-6,-3),gr=1.74).k(152,**f_(n=(68,14,0),c=(76,2,0),**by,gr=1.22))
     # nothing touched her, or almost everything did: the pole goes down once, hard, and she looks straight at us
-    both=lambda **k:f_(h=(70,0,0),c=(72,-4,0),n=(66,-5,0),lh=(0,0,0),lf=(.24,.0,0),rf=(-.22,0,0),two=1,pw=1,pg=(-.20,-.38,1.12),pa=(0,90),gr=1.12,gl=1.24,le=(1,.1,-.5),re=(-1,-.1,-.5),**k)
-    perf('win2',[(0,{},'l'),(16,{**both(),'pw':0,'pg':(-.12,-.36,.08),'gr':1.12,'gl':1.36,'hp':(0,0,.03),'c':(72,-8,0),'n':(66,6,0)},'s'),(20,{**both(),'pw':0,'pg':(-.12,-.36,.10),'gr':1.12,'gl':1.36,'hp':(0,0,.04),'c':(72,-9,0),'n':(66,6,0)},'l'),(25,{**both(),'hp':(0,0,-.17),'c':(72,12,0),'n':(66,14,0),'pg':(-.20,-.38,.98),'gr':.98,'gl':1.10},'i'),(44,{**both(),'hp':(0,0,-.15),'c':(72,9,0),'n':(66,10,0),'pg':(-.20,-.38,.98),'gr':.98,'gl':1.10},'l'),(78,both(),'s')],92)
-    # the end of a match. The pole goes up, all of it, and comes down across her shoulder like something that has to be carried home. Then she looks at us
-    sh=lambda **k:f_(**{**X(h=(62,0,0),c=(70,-3,-4),n=(64,-6,3),hp=(.0,0,-.02),lf=(.20,.0,0),rf=(-.19,0,0),two=0,pw=0,pg=(-.155,-.285,-.47),pa=(-27,47),gr=.80,re=(-1,-.2,-.5),lh=(.36,-.12,-.60),le=(1,.35,-.1),off=1),**k})
-    perf('vic',[(0,{},'l'),(9,X(hp=(-.02,0,-.12),h=(50,2,0),c=(60,4,0),n=(20,0,0),pg=(-.10,-.32,-.30),pa=(-6,50),gr=1.30,gl=1.86),'s'),(17,sh(hp=(0,0,.03),c=(68,-9,2),n=(60,2,0),lh=(.42,-.16,-.30),pg=(-.20,-.30,-.24),pa=(-24,80),gr=.92,lf=(.20,0,.03)),'s'),
-        (24,sh(hp=(.02,0,-.075),c=(70,5,-7),n=(64,-1,5)),'i'),(27,sh(hp=(.02,0,-.075),c=(70,5,-7),n=(64,-2,5)),'l'),(44,sh(),'s')],52)
+    W2=(-.20,-.38,0); both=lambda **k:f_(h=(70,0,0),c=(72,-4,0),n=(66,-5,0),lh=(0,0,0),lf=(.24,.0,0),rf=(-.22,0,0),two=1,pa=(0,90),le=(1,.1,-.5),re=(-1,-.1,-.5),**k)
+    F=held('win2',92,both(pk=1,pb=W2,gr=1.12,gl=1.34)); F.k(12,gl=1.74).k(16,**both(pk=0,pg=(-.14,-.36,.18),gr=G,gl=1.66,hp=(0,0,.03))).k(16,c=(72,-8,0),n=(66,6,0)).k(20,pg=(-.14,-.36,.22),hp=(0,0,.04),c=(72,-9,0),n=(66,6,0),pk=0).k(25,**both(pk=1,pb=W2,gr=G,gl=1.62,hp=(0,0,-.17))).k(25,c=(72,12,0),n=(66,14,0)).k(44,**both(pk=1,pb=W2,gr=G,gl=1.62,hp=(0,0,-.15))).k(44,c=(72,9,0),n=(66,10,0)).k(60,gr=1.12,gl=1.62).k(76,gl=1.34).k(80,**both(pk=1,pb=W2,gr=1.12,gl=1.34))
+    # the end of a match. One knock on the ground, her hand runs down the wood, and it goes up, all of it, and comes down across her shoulder like something that
+    # has to be carried home. Then she looks at us
+    W3=(-.32,-.36,0); sh=lambda **k:f_(**{**X(h=(62,0,0),c=(70,-3,-4),n=(64,-6,3),hp=(.0,0,-.02),lf=(.20,.0,0),rf=(-.19,0,0),two=0,pk=0,pg=(-.155,-.285,-.47),pa=(-27,47),gr=.80,re=(-1,-.2,-.5),lh=(.36,-.12,-.60),le=(1,.35,-.1)),**k})
+    F=held('vic',52,sh()); F.k(3,two=1,pk=0,pb=W3).k(8,hp=(-.02,0,-.10),h=(52,2,0),c=(62,6,0),n=(20,0,0),two=0,lh=(.45,-.2,-.3)).k(9,pk=1,pb=W3,pa=(0,84),gr=G).k(13,pa=(-10,87),hp=(-.02,0,-.12),c=(66,10,0)).k(17,gr=.82,pk=1,pb=W3).k(20,pk=0,hp=(0,0,.03),c=(68,-9,2),n=(60,2,0),pg=(-.20,-.30,-.30),pa=(-24,76),lh=(.42,-.16,-.30),lf=(.20,0,.03)).k(24,**sh(hp=(.02,0,-.075),c=(70,5,-7),n=(64,-1,5))).k(27,**sh(hp=(.02,0,-.075),c=(70,5,-7),n=(64,-2,5))).k(44,**sh())
     # she climbs up the pole as far as one knee. It holds. Then she looks up at the disc, and lets her head go down against the wood
     # the legs are those of `kneel`, turned with her hips, so that the kneeling lap fits here too (js/suren.js puts it on)
     kn=lambda **k:X(**{**X(hp=(.02,0,-.50),h=(44,4,0),c=(48,16,0),n=(22,18,0),lf=(.372,-.22,0),lfr=(34,0),rf=(-.316,.277,.06),rfr=(50,64),rk=(-.139,-.144,0),le=(-.1,1,-.5),re=(-.1,-1,-.5),**prop(.28,.92,88,S=-.36,gl=1.16)),**k})
-    perf('lose',[(0,LIE,'l'),(12,{**LIE,'c':(24,-80,0),'n':(44,-50,8),'lh':(.0,.6,-.05)},'s'),(30,X(hp=(-.04,0,U0+.015),h=(38,-34,0),c=(50,-6,4),n=(22,14,0),lh=(-.42,.40,-.66),le=(-.6,.6,.5),lf=(.60,.12,0),lfr=(4,-4),rf=(.56,-.18,.0),rfr=(40,-4),**prop(.26,.52,60,S=-.51,two=0)),'s'),(48,kn(hp=(.04,0,-.62),c=(54,30,0),n=(16,30,0),rf=(-.04,-.20,.07),rfr=(40,46),**prop(.46,.80,86,S=-.42,gl=1.06)),'s'),(66,kn(),'s'),(92,kn(c=(48,6,0),n=(26,-22,-3)),'s'),(116,kn(c=(48,6,0),n=(26,-22,-3)),'l'),(144,kn(c=(46,24,0),n=(12,34,-6)),'s')],152)
-    perf('timeup',[(0,{},'l'),(10,X(n=(40,-6,0),c=(56,1,0)),'s'),(30,X(hp=(-.02,0,-.06),h=(46,2,0),c=(50,10,0),n=(12,22,0),lh=(.16,.06,-.92),le=(-.4,.6,-.2),lf=(.20,.05,0),rf=(-.22,-.07,0),**prop(.34,1.08,88,S=-.36,two=0)),'s')],56,extra=lambda f,p:p['n'].__setitem__(0,p['n'][0]+11*math.sin((f-30)/26*2*math.pi)*wob(f,28,58)))
+    LB=(-1.69,-.67,.067); KB=(.36,-.38,0); KP=X(two=1,pk=1,pb=KB,pa=(0,87),gr=.94,gl=1.18); knp=lambda **k:{**{a:v for a,v in kn().items() if a not in('pw','pg','pa','gr','gl','two')},**KP,**k}
+    F=held('lose',152,knp(c=(46,24,0),n=(12,34,-6)),A={**A0,**LIE}); F.k(12,**{**LIE,'c':(24,-80,0),'n':(44,-50,8),'lh':(.0,.6,-.05),'pa':(-6,5)}).k(30,**X(hp=(-.04,0,U0+.015),h=(38,-34,0),c=(50,-6,4),n=(22,14,0),lh=(-.42,.40,-.66),le=(-.6,.6,.5),lf=(.60,.12,0),lfr=(4,-4),rf=(.56,-.18,.0),rfr=(40,-4),pk=1,pb=(-1.44,-.56,0),pa=(-3,22),two=0,gr=G,re=(-.6,-.8,-.4)))
+    F.k(40,pb=(-.60,-.48,0),pa=(-1,50)).k(50,**knp(hp=(.04,0,-.62),c=(54,20,0),n=(16,10,0),rf=(-.04,-.20,.07),rfr=(40,46),gr=G,gl=1.72,two=0)).k(56,two=0,gr=G,gl=1.72).k(60,two=0,gl=1.62).k(68,two=1,gl=1.62).k(66,gr=1.38).k(80,gr=.94,gl=1.60).k(68,**{a:v for a,v in knp().items() if a in('hp','h','c','n','lf','rf','lfr','rfr','rk')}).k(94,gl=1.18).k(92,**knp(c=(48,6,0),n=(26,-22,-3))).k(116,**knp(c=(48,6,0),n=(26,-22,-3))).k(144,**knp(c=(46,24,0),n=(12,34,-6)))
+    WT=(.32,-.38,0); tu=X(hp=(-.02,0,-.06),h=(46,2,0),c=(50,10,0),n=(12,22,0),lh=(.16,.06,-.92),le=(-.4,.6,-.2),lf=(.20,.05,0),rf=(-.22,-.07,0),two=0,pk=1,pb=WT,pa=(0,88),gr=1.10)
+    F=held('timeup',56,tu,wave=lambda f,p:p['n'].__setitem__(0,p['n'][0]+11*math.sin((f-30)/26*2*math.pi)*wob(f,28,58))); F.k(10,n=(40,-6,0),c=(56,1,0),two=1).k(16,two=0,lh=(.45,-.1,-.4)).k(20,pk=0,pa=(2,62),pg=(.0,-.32,-.04)).k(18,lf=(.30,.05,.04)).k(28,**{**tu,'gr':G,'pa':(0,87),'hp':(-.02,0,-.09)}).k(32,gr=G).k(50,**tu)
 
 # ------------------------------------------------------------------ is it her who moves it
 def dry():
