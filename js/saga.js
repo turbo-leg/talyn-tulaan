@@ -382,10 +382,7 @@ export const SAGA = [
     ],
     z: {
       who: 'zairan',
-      x: [
-        'It wasn’t me you fought. It was the one inside me. And it is still in there.',
-        'Чамтай тулалдсан нь би биш. Миний дотор байгаа нь. Тэр одоо ч гараагүй байна.',
-      ],
+      x: ['You beat me. You will not beat the Mangas.', 'Намайг дийллээ. Мангасыг бол дийлэхгүй.'],
     },
     k: [
       {

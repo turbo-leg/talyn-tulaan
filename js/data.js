@@ -486,7 +486,7 @@ export const CHARS = {
       'Салхи намдсан шөнөөс хойш онгод Цэлмэгийн хэнгэрэгт хариулахаа больжээ. Ганц хоолой л ирсээр, хаалгаа тайлж өгөөч хэмээн гуйна.',
     ],
     line: ['Something behind you has just sat up. Do not turn round.', 'Ард чинь нэг юм сая өндийлөө. Бүү эргэж хар.'],
-    win: ['Quiet now. You, and the one that followed you here.', 'Одоо чимээгүй боллоо. Чи ч, ардаас чинь дагасан нь ч.'],
+    win: ['I saw you fall before the fight began.', 'Чиний унахыг би тулаан эхлэхээс өмнө харсан.'],
     lose: ['Behind you…', 'Ард чинь…'],
     end: [
       'She hangs the strand inside her drum and strikes it once. From every valley on the steppe, something strikes back.',
@@ -1158,7 +1158,7 @@ export const CHARS = {
     ],
     line: ['Do not be afraid. I only want to borrow your body.', 'Бүү ай. Биеийг чинь түр л зээлье.'],
     win: ['Your body is empty now. Let’s see who moves in.', 'Бие чинь суллагдлаа. Хэн орж суухыг харъя.'],
-    lose: ['They… have left me…', 'Тэд… намайг орхичихлоо…'],
+    lose: ['My power… where has it gone…', 'Хүч минь… хаачив аа…'],
     end: [
       'Zairan rides out over the steppe by night. In the morning the herders find the tracks of something enormous, and no tracks of a man.',
       'Зайран шөнөөр тал руу мордов. Өглөө нь малчид асар том юмны мөр олжээ. Хүний мөр байсангүй.',

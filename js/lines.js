@@ -64,12 +64,8 @@ export const DUELS = {
       'He was waiting to be punished. She had brought him something heavier. The truth.',
       'Төмөр шийтгэл хүлээж байв. Цэлмэг түүнээс хүнд юм авчирчээ. Үнэнийг.',
     ],
-    [
-      'tselmeg',
-      'The spirits do not blame you, Tömör. Only you do.',
-      'Онгод чамайг буруутгахгүй байна, Төмөр өө. Чи л өөрийгөө буруутгаад байна.',
-    ],
-    ['tomor', 'I didn’t ask the spirits.', 'Онгодоос асуугаагүй.'],
+    ['tselmeg', 'Nobody blames you, Tömör. Only you do.', 'Хэн ч чамайг буруутгаагүй, Төмөр өө. Чи л өөрийгөө буруутгаад байна.'],
+    ['tomor', 'I didn’t ask.', 'Би асуугаагүй.'],
   ],
   'tomor-mangas': [
     [
