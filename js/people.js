@@ -158,6 +158,36 @@ const POSES = {
       ? { at: [b.sx + 0.03, b.sy + 0.2 * b.k, 0.3 * b.k], f: [0, 0.05, 1], n: [0, 1, 0], e: [1, -0.5, 0] }
       : { at: [-(b.sx + 0.05), b.sy + b.arm * 0.6, 0.12], f: [0, 1, 0.1], n: [0.3, 0, 1], e: [-1, 0, 0] },
   hold: (b, s) => ({ at: [s * 0.125, b.sy - 0.085 * b.k, b.hz + 0.055], f: [-s * 0.2, 1, 0.1], n: [-s * 0.2, 0, -1], e: [s, -0.8, 0] }), // the feet of a child on his shoulders
+  /** arms out, in front of somebody small */
+  shield: (b, s) => ({
+    at: [s * (b.sx + 0.4 * b.k), b.sy - 0.2 * b.k, -0.05],
+    f: [s, -0.2, 0.1],
+    n: [0, -0.3, -1],
+    e: [s * 0.5, -1, -0.4],
+  }),
+  /** at work: a peg on the washing line, the milk of a mare, the stick in the leather sack; and one hand after something that flies away */
+  pin: (b, s) => ({
+    at: [s * 0.2 * b.k, b.sy + 0.24 * b.k, b.d + 0.27 * b.k],
+    f: [-s * 0.15, 0.85, 0.5],
+    n: [-s * 0.5, 0, 1],
+    e: [s, -0.7, 0],
+  }),
+  milk: (b, s) => ({
+    at: [s * 0.09, b.wy + (s > 0 ? 0.2 : 0.13), b.d + 0.34 * b.k],
+    f: [-s * 0.2, 0.25, 1],
+    n: [-s, 0, 0.1],
+    e: [s, -0.2, -0.4],
+  }),
+  churn: (b, s) => ({
+    at: [s * 0.03, b.sy - (s > 0 ? 0.02 : 0.2) * b.k, b.d + 0.3 * b.k],
+    f: [-s * 0.8, 0.1, 0.6],
+    n: [-s * 0.4, 0, -1],
+    e: [s, -0.5, 0],
+  }),
+  reach: (b, s) =>
+    s < 0
+      ? { at: [-b.sx * 0.75, b.sy + b.arm * 0.88, 0.24 * b.k], f: [0.05, 1, 0.35], n: [0.2, -0.2, 1], e: [-1, 0, -0.2] }
+      : { at: [b.sx + 0.26 * b.k, b.sy - b.arm * 0.5, -0.16 * b.k], f: [0.55, -0.7, -0.2], n: [0, -0.3, -1], e: [1, 0, -0.6] },
   reins: (b, s) => ({ at: [s * 0.075, b.wy + 0.14, b.d + 0.17], f: [-s * 0.4, -0.1, 1], n: [0, -1, 0], e: [s, -0.2, -0.4] }), // up there, both hands on his father's hat
 };
 const KEYS = ['at', 'f', 'n', 'e'],
