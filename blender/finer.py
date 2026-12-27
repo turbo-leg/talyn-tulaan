@@ -2,6 +2,7 @@
   grip()      a hand with four fingers and a thumb that closes round a pole
   comb(), plait(), wisps()   hair: combed to one place, plaited out of three real strands, and what the wind has pulled loose. Material kind `combed`
               (shade.py, js/toon.js): the strands are painted, the light on them is one clean band. comb_paint() paints them
+  headform(), head_part()   a skull for such a face: jaw, cheeks, nose, brow and ears by numbers;  groove() presses a line into a body
   Portrait    a painted face like Face in chars.py, with brush strokes that swell and taper
   piping()    an edge sewn on wherever two shapes meet;  wrap() a band of cloth round anything;  lift() lays a line on a body"""
 from chars import *
@@ -42,14 +43,35 @@ def face_uv(J,k,back=.030):
     def f(V,N): u=np.stack([(V[:,0]/k-FX0)/(FX1-FX0),((V[:,2]-h)/k-FZ0)/(FZ1-FZ0)],1).clip(.004,.996); m=np.repeat(V[:,1].reshape(-1,3).mean(1)>back,3); u[m]=(.01,.01); return u,False
     return f
 
+# ------------------------------------------------------------------ a skull
+def headform(J,jaw=1.,chin=1.,cheek=1.,fat=0,nose=1.,wing=1.,bridge=1.,brow=1.,lip=1.,ear=1.,neck=.041,bent=0):
+    """the head under a Portrait: planes that catch the light in the places where the picture is painted (eyes .1025, nose .0655, mouth .0352 above the
+    bone). All numbers are shares of the plain head. fat: round cheeks, bent: a nose that was broken once, metres to the side"""
+    h=J['head'];k=J['hs'];p=lambda x,y,z:(x*k,y*k-.005,h+z*k); r=lambda *v:tuple(q*k for q in v); b=S(); jw=.4+.6*jaw
+    b.add(ell(p(0,.014,.137),r(.0785,.099,.096))); b.add(ell(p(0,-.030,.062),r(.0545*jw,.066,.062)),.03*k); b.mir(lambda s:ell(p(s*.0425*cheek**.5,-.062,.0800),r(.0225*cheek,.0270,.0175*cheek)),.034*k)
+    if fat: b.mir(lambda s:ell(p(s*.0330,-.058,.0520),r(.0230*fat,.0230*fat,.0230*fat)),.030*k)
+    b.mir(lambda s:cap(p(s*.0455*jaw,-.004,.047-.006*(jaw-1)/.2),p(s*.0135*chin,-.077,.0085),.0175*k*jw,.0120*k*chin**.5),.024*k); b.add(ell(p(0,-.0815,.0070),r(.0150*chin,.0170,.0130*chin**.5)),.018*k)
+    b.add(cap(p(-.030,-.0835,.1265),p(.030,-.0835,.1265),.0115*k*brow),.022*k); b.mir(lambda s:ell(p(s*.0330,-.1105,.1035),r(.0260,.0165,.0130)),.026*k,'cut'); b.mir(lambda s:ell(p(s*.0325,-.0755,.1030),r(.0235,.0185,.0145)),.012*k)
+    b.add(cap(p(0,-.0895,.1090),p(bent,-.0980,.0930),.0070*k*bridge,.0080*k*bridge),.014*k).add(cap(p(bent,-.0980,.0930),p(0,-.1035,.0765),.0080*k*bridge,.0088*k*nose),.010*k); b.add(ell(p(0,-.1065,.0712),r(.0092*nose,.0098*nose,.0080*nose)),.008*k); b.mir(lambda s:ell(p(s*.0100*wing,-.0990,.0672),r(.0078*wing,.0095,.0066*wing**.5)),.010*k)
+    b.add(ell(p(0,-.0870,.0405),r(.0225*lip,.0125,.0062*lip)),.009*k); b.add(ell(p(0,-.0862,.0302),r(.0185*lip,.0135,.0072*lip)),.007*k); b.cut(cap(p(-.020,-.1005,.0354),p(.020,-.1005,.0354),.0011*k),.002)
+    b.mir(lambda s:ell(p(s*.0785,.016,.0880),r(.0068*ear,.0160*ear,.0255*ear),rotm(rx=12)),.006*k); b.mir(lambda s:ell(p(s*(.0785+.0085*ear),.013,.0900),r(.0050,.0095*ear,.0165*ear),rotm(rx=12)),.003*k,'cut'); b.add(cap((0,.016,h-.09),(0,.004,h+.04*k),neck-.0005,neck),.02); return b
+def head_part(c,JH,tex,tris=9000,**k):
+    """the head itself, with the picture on it"""
+    h=c.J['head'];q=JH['hs']; c.mat('face',tex=tex); c.part('head',sculpt(headform(JH,**k),(-.125*q,-.15*q,h-.09),(.125*q,.14*q,h+.25*q),.0040),'face',['chest','neck','head'],uv=face_uv(c.J,q),tris=tris,smooth=1,weights=lambda co:{'head':(t:=np.clip((co[:,2]-(h-.03))/.05,0,1)),'neck':1-t})
+def groove(f,pts,r=.004,deep=.0,n=16):
+    """a line pressed into sculpt f along pts (seen from the front): for S.cut. It only takes away, so nothing that lay under cloth comes out of it.
+    r: half its width, deep: how far under the skin its middle lies. Deeper than r it is cut open all the way down from the skin"""
+    P=drape(f,[(q[0],-.6,q[2]) for q in curve([(x,0,z) for x,z in pts],n)],t=0); D=[deep] if deep<=r else np.linspace(0,deep,math.ceil(deep/r)+1)
+    C=[cap(a,b,r) for d in D for Q in [P+A(0,d,0)] for a,b in zip(Q,Q[1:])]; return lambda p:np.min([c(p) for c in C],0)
+
 # ------------------------------------------------------------------ a hand round a pole
-def grip(J,k=1,at=.0609,r=.0285,slim=1.):
+def grip(J,k=1,at=.0609,r=.0285,slim=1.,fill=None):
     """The hand of the left arm, closed round a pole of radius r that runs along y, `at` metres past the wrist. Inside it is filled a little less than
-    the pole is thick, so that without a pole it is a closed fist"""
+    the pole is thick, so that without a pole it is a closed fist (fill: how thick, for a hand that never holds one)"""
     W=J['W']; o=np.array((.694,0,.72)); y=np.array((0,1.,0)); c=W+AD*at; q=lambda a,b,h:c+(AD*a+y*b+o*h)*k; b=S(); s=slim*k; g=r-.0285
     b.add(cap(W-AD*.03,W+AD*.012,.0275*s,.027*s))
     b.add(cap(W+AD*.008-y*.004,q(-.034,-.022,-.012),.020*s,.0165*s),.014).add(cap(W+AD*.008+y*.006,q(-.031,.020,-.010),.019*s,.0155*s),.014)
-    b.add(cap(c-y*.004*k,c+y*.022*k,r*.88),.004)
+    b.add(cap(c-y*.004*k,c+y*.022*k,r*.88 if fill is None else fill),.004)
     F=((-.0305,.98,.0112),(-.0102,1.04,.0115),(.0100,1.0,.0110),(.0290,.90,.0098))
     K=[q(.012*l,yy,(.0372 if i<3 else .0345)+g) for i,(yy,l,_) in enumerate(F)]
     for i,(yy,l,rr) in enumerate(F): b.add(cap(W+AD*.004+o*.005+y*yy*.45,K[i]-o*.0015,.0135*s,.0112*s),.011)      # the back of the hand
@@ -120,11 +142,12 @@ class Portrait(Face):
         s.poly([s.T(*q) for q in np.concatenate([P+N*W,(P-N*W)[::-1]])],col,a)
     def clip(s,o,fn):
         s.c.save(); q=[s.T(*p) for p in o]; pp=s.smooth(q+[q[0]],48); s.c.move_to(*pp[0]); [s.c.line_to(*r) for r in pp[1:]]; s.c.clip(); fn(); s.c.restore()
-    def eye(s,c=.0335,w=.0205,z=.1025,iris='#3a2114',ring='#7d4a27',lid='#6b3b28',lash='#150c0b',up=.0022,white='#e6dad0'):
-        """long, the upper lid flat and heavy, the outer corner a little higher. The lid cuts the iris: that is what makes a look sharp"""
+    def eye(s,c=.0335,w=.0205,z=.1025,iris='#3a2114',ring='#7d4a27',lid='#6b3b28',lash='#150c0b',up=.0022,white='#e6dad0',wide=0,big=1.):
+        """long, the upper lid flat and heavy, the outer corner a little higher. The lid cuts the iris: that is what makes a look sharp.
+        wide: how much further the lids are open (metres), big: the size of the iris"""
         e=s.expr
         for g in(1,-1):
-            X=lambda t:g*(c+t*w); shut=e in('blink','pain'); o=.0016 if e=='shout' else 0
+            X=lambda t:g*(c+t*w); shut=e in('blink','pain'); o=(.0016 if e=='shout' else 0)+wide
             s.B(X(-.1),z+.0055,.030,.0125,lid,.40); s.B(X(-1.05),z+.003,.010,.012,lid,.30)
             if shut:
                 y=-.0030 if e=='blink' else .0; s.B(X(0),z+.001,.026,.011,s.skin,.75)
@@ -134,12 +157,17 @@ class Portrait(Face):
             top=[(X(-1.02),z-.0024),(X(-.60),z+.0026+o),(X(-.05),z+.0047+o),(X(.52),z+.0045+up+o),(X(1),z+.0010+up)]; bot=[(X(.55),z-.0036),(X(-.05),z-.0056-o*.4),(X(-.62),z-.0046)]; out=top+bot
             def inside():
                 s.P([(X(-1.2),z-.02),(X(1.2),z-.02),(X(1.2),z+.02),(X(-1.2),z+.02)],white,1,False); s.B(X(-1.0),z-.002,.0042,.0030,'#b8705c',.8); ix=X(.02)
-                s.B(ix,z+.0002,.0086,.0092,'#140b09',1,False); s.B(ix,z+.0002,.0077,.0083,iris,1,False); s.B(ix,z-.0034,.0062,.0052,ring,.95); s.B(ix,z+.0002,.0037,.0041,'#070304',1,False)
+                s.B(ix,z+.0002,.0086*big,.0092*big,'#140b09',1,False); s.B(ix,z+.0002,.0077*big,.0083*big,iris,1,False); s.B(ix,z-.0034,.0062*big,.0052*big,ring,.95); s.B(ix,z+.0002,.0037*big,.0041*big,'#070304',1,False)
                 s.t([(p[0],p[1]-.0011) for p in top],(3.4,4.4,4.6,4.0,3),'#2a1420',.42); s.B(ix+.0026,z+.0032,.0017,.0019,'#fffaf0',1,False); s.B(ix-.0028,z-.0028,.0009,.0010,'#e9d7c0',.7,False)
             s.P(out,white); s.clip(out,inside)
             s.t(top[:1]+top[1:]+[(X(1.20),z+.0030+up)],(.7,1.9,2.5,3.1,2.8,.2),lash); s.t([(X(1.02),z+.0004+up),(X(.55),z-.0040),(X(-.1),z-.0060-o*.4)],(1.3,.7,.1),'#3a1d16',.85)
             s.t([(X(-1.0),z+.0018),(X(-.55),z+.0072+o),(X(.05),z+.0096+o),(X(.62),z+.0090+up+o),(X(1.16),z+.0052+up)],(.2,.8,1.0,.9,.1),lid,.95)      # the fold of the lid
             s.t([(X(-.85),z-.0098),(X(-.1),z-.0118),(X(.62),z-.0090)],(.1,.7,.1),lid,.42)
+    def roots(s,hd='#1a1214',z=.1650,seed=6,n=46):
+        """where the hair begins, painted under the hair itself: one by one, not as an edge"""
+        d=z-.1650; s.P([(-.12,.24),(.12,.24),(.12,.128),(.0790,.128),(.0735,.131),(.0665,.148),(.0500,.1595+d),(.0250,.1640+d),(0,.1650+d),(-.0250,.1640+d),(-.0500,.1595+d),(-.0665,.148),(-.0735,.131),(-.0790,.128),(-.12,.128)],hd,1,False); g=np.random.default_rng(seed)
+        for i in range(n):
+            t=-1+2*i/(n-1) if n>1 else 0; x=t*.0725; y=.1650+d-.0060*abs(t/.69)**2.2 if abs(t)<.69 else .1590+d-(abs(t)-.69)*.0990; q=.0035+.0045*g.random(); s.t([(x*1.02,y+.003),(x*(1-.02*g.random()),y-q*.5),(x*.985-.002*t,y-q)],(1.6,1.0,.1),hd,.9)
     def brow(s,col='#1b1210',z=.1262,w=5.2,arch=.0046,stern=.0026):
         e=s.expr; k=.0040 if e in('shout','pain') else 0; b=.0016 if e=='talk' else 0
         for g in(1,-1):
