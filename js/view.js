@@ -11,6 +11,7 @@ import { Stage } from './stage.js';
 import { People } from './people.js';
 import { FX, Trail } from './fx.js';
 import { extras } from './outcome.js';
+import { apart } from './apart.js';
 import { Scabbard } from './victory.js';
 import { Granny } from './dolgor.js';
 import { Keeper } from './suren.js';
@@ -143,6 +144,7 @@ export class Actor {
           .replace(/^(sash|cape|rb|sr|lock|ar).*/, '$1');
         this.chains.push({ L, key, s: SOFT[key] || [0.12, 0.12, 0.5] });
       }
+    this.bars(sk);
     this.trail = new Trail(view.scene, id === 'tomor' ? '#cfe6ff' : id === 'mangas' ? '#ff7a30' : '#fff0cf');
     this.trail2 = new Trail(view.scene, '#ffffff', 4);
     this.cur = null;
@@ -159,6 +161,32 @@ export class Actor {
       this.kit = new Hollow(this); // what is in his drum, what comes out of the ground, and his shadow
       this.seated(false);
     }
+  }
+  /** what a plait or a ribbon lies on: round bars inside the body (blender/solid.py). A link that was modelled closer to one than that may stay as close as it was */
+  bars(sk) {
+    const bind = (n) => sk.boneInverses[sk.bones.findIndex((b) => b.name === n)],
+      at = (x, y, z) => new THREE.Vector3(x, z, -y);
+    this.solid = (this.fd._body || []).map(([n, ax, ay, az, bx, by, bz, r]) => {
+      const a = at(ax, ay, az),
+        b = at(bx, by, bz);
+      return { b: this.bones[n], a0: a.clone().applyMatrix4(bind(n)), b0: b.clone().applyMatrix4(bind(n)), a, d: b.sub(a), r };
+    });
+    for (const { L, key } of this.chains)
+      for (const [i, k] of L.entries()) {
+        const m = bind(k.b.name).clone().invert(),
+          tip = L[i + 1]
+            ? V().setFromMatrixPosition(
+                bind(L[i + 1].b.name)
+                  .clone()
+                  .invert(),
+              )
+            : new THREE.Vector3(0, k.len, 0).applyMatrix4(m);
+        const own = (s) => {
+          const d = toBar(tip, s, _v5);
+          return d < s.r + 0.08 ? Math.max(0.01, d - 0.003) : s.r + 0.035;
+        };
+        k.lim = /^h[LR]$/.test(key) ? null : this.solid.map(own);
+      }
   }
   /** the cloth of a long deel cannot be bent from standing to sitting: he has a second lap, and shows one or the other.
    *  Süren has two: on is 'kneel' for a single knee on the ground, anything else that is true for crossed legs */
@@ -297,6 +325,11 @@ export class Actor {
     const inv = _m1.copy(m.matrixWorld).invert(),
       hard = this.resetDyn > 0;
     if (hard) this.resetDyn--;
+    for (const s of this.solid) {
+      _m2.multiplyMatrices(inv, s.b.matrixWorld);
+      s.a.copy(s.a0).applyMatrix4(_m2);
+      s.d.copy(s.b0).applyMatrix4(_m2).sub(s.a);
+    }
     for (const { L, s, key } of this.chains) {
       const rel = _m2.multiplyMatrices(inv, L[0].b.parent.matrixWorld);
       let P = _q1.setFromRotationMatrix(rel);
@@ -318,6 +351,31 @@ export class Actor {
         k.tail.z += vz;
         const t = _v3.copy(k.tail).applyMatrix4(inv).sub(base).normalize().lerp(rest, s[0]).normalize();
         if (t.dot(rest) < 0.15) t.lerp(rest, 0.5).normalize();
+        if (/^h[LR]$/.test(key)) while (t.dot(rest) < 0.95) t.lerp(rest, 0.4).normalize(); // the side heads of the Mangas have necks
+        if (k.lim)
+          for (let n = 0; n < 2; n++)
+            for (let i = 0; i < k.lim.length; i++) {
+              // the end of the link, and its middle
+              for (const w of k.len > 0.09 ? [1, 0.55] : [1]) {
+                _v4
+                  .copy(t)
+                  .multiplyScalar(k.len * w)
+                  .add(base);
+                const d = toBar(_v4, this.solid[i], _v5),
+                  m = w < 1 ? Math.min(k.lim[i], this.solid[i].r + 0.012) : k.lim[i];
+                if (d < m)
+                  t.copy(_v4.addScaledVector(_v5, (m - d) / Math.max(d, 1e-4)))
+                    .sub(base)
+                    .normalize();
+              }
+            }
+        const up = (0.014 - this.root.position.y - base.y) / k.len; // the lowest that this link may point: it lies down on the ground, it does not go in
+        if (t.y < up) {
+          const y = Math.min(0.96, Math.max(-1, up)),
+            w = Math.hypot(t.x, t.z) || 1e-6,
+            r = Math.sqrt(1 - y * y) / w;
+          t.set(t.x * r, y, t.z * r);
+        }
         const q = _q3.setFromUnitVectors(rest, t).multiply(_q2);
         k.b.quaternion.copy(_q4.copy(P).invert().multiply(q));
         if (turn) k.b.quaternion.premultiply(turn);
@@ -327,17 +385,33 @@ export class Actor {
       }
     }
     m.updateMatrixWorld(true);
-    this.scab?.step();
+    if (this.scab) {
+      // the end of his great super: he kneels, and the sabre goes home (blender/moves.py, cine)
+      const f = this.name === 'cine' && this.cur ? this.cur.time * 60 : 0;
+      if (f > 90) this.scab.k = Math.min(1, (f - 90) / 6);
+      else if (this.sheathing) this.scab.k = 0;
+      this.sheathing = f > 90;
+      this.scab.step();
+    }
   }
   at(k, v = V()) {
     return this.pt[k].getWorldPosition(v);
   }
 }
+/** from the nearest place on a bar to the point p; how far that is */
+const toBar = (p, s, out) => {
+  out.copy(p).sub(s.a);
+  const l = s.d.lengthSq(),
+    t = l > 1e-9 ? Math.max(0, Math.min(1, out.dot(s.d) / l)) : 0;
+  return out.addScaledVector(s.d, -t).length();
+};
 const _m1 = M4(),
   _m2 = M4(),
   _v1 = V(),
   _v2 = V(),
   _v3 = V(),
+  _v4 = V(),
+  _v5 = V(),
   _q1 = Q(),
   _q2 = Q(),
   _q3 = Q(),
@@ -1074,7 +1148,7 @@ export class View {
             ? sh * Math.min(1, p.stop / 9 + 0.25) * (p.stop % 2 ? 1 : -1) * (this.amp || 0.4)
             : 0;
       if (p.stop <= 0) a.shiver = 0;
-      a.place(p.x + j + a.ox, p.y + a.oy, p.face, 0);
+      a.place(p.x + j + a.ox + (a.sx || 0) + (a.back || 0), p.y + a.oy, p.face, a.lz || 0); // js/apart.js
       a.root.visible = p.vis > 0;
       extras(a, a.name, p.f);
       a.physics(((this.stage.id === 'altai' ? -0.8 : 0.5) * this.stage.air + (a.gale || 0)) * (1 - (a.lee || 0)));
@@ -1257,6 +1331,7 @@ export class View {
     }
     if (this.stage.fires?.length && F.t % 2 === 0) this.burnFires();
     this.fx.update();
+    if (F.p.length === 2) apart(F, this.actors);
   }
   /** where the wolf is, for whoever has to block it: eyes and a cold light on the line from the first step, before the body is all there */
   wolfLight(q) {

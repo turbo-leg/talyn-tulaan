@@ -6,24 +6,29 @@ X=lambda **k:k
 S=lambda f,a,b:(lambda t:t*t*(3-2*t))(float(np.clip((f-a)/(b-a),0,1)))
 mix=lambda a,b,t:np.array(a,float)*(1-t)+np.array(b,float)*t
 nrm=lambda v:np.array(v,float)/np.linalg.norm(v)
+def noto():
+    """the sabre goes home: puts his right hand where the blade slides into the scabbard on his left hip, his left hand at its mouth. Frames as in the clip 'vic'"""
+    from moves import eul,W
+    from outcome import rot
+    HZ,LL=1.019,.888
+    def mouth(p):      # of the scabbard on his left hip (js/victory.js hangs it there), forward, left, up in metres
+        h=W(p['hp'])*LL+np.array((0,0,HZ))+eul(p['h'])@W((.13,.185,.035)); return np.array((-h[1],h[0],h[2]))
+    IN=[(92,.875),(100,.85),(128,.215),(142,.205),(148,.082),(170,.082)]      # hand to mouth, along the blade
+    DIR=[(60,(-.30,.80,.35)),(92,(-.62,.74,-.10)),(128,(-.80,.55,-.24)),(148,(-.86,.46,-.20)),(170,(-.86,.46,-.20))]
+    def at(K,f):
+        if f<=K[0][0]: return np.array(K[0][1],float)
+        for (a,u),(b,v) in zip(K,K[1:]):
+            if f<=b: return mix(u,v,S(f,a,b) if b!=148 else (f-a)/(b-a))
+        return np.array(K[-1][1],float)
+    def go(f,p,turned=False):
+        m=mouth(p); d=nrm(at(DIR,f)); d=rot(d,p['h'][0]+18) if turned else d; k=S(f,58,92)
+        if k>0: p['ra']=m-d*float(at(IN,f)); p['rak']=np.array(k); p['wR']=mix(p['wR'],d,k)
+        q=S(f,62,88); p['la']=m+np.array((.02,.03,-.015)); p['lak']=np.array(q)
+    return go
 def people(name,st,clip):
     if name=='tomor':
         # one flick clears the blade; the point draws a slow arc, finds the mouth of the scabbard on its own, slides in, waits, and clicks
-        from moves import eul,W
-        HZ,LL=1.019,.888
-        def mouth(p):      # of the scabbard on his left hip (js/victory.js hangs it there), forward, left, up in metres
-            h=W(p['hp'])*LL+np.array((0,0,HZ))+eul(p['h'])@W((.13,.185,.035)); return np.array((-h[1],h[0],h[2]))
-        IN=[(92,.875),(100,.85),(128,.215),(142,.205),(148,.082),(170,.082)]      # hand to mouth, along the blade
-        DIR=[(60,(-.30,.80,.35)),(92,(-.62,.74,-.10)),(128,(-.80,.55,-.24)),(148,(-.86,.46,-.20)),(170,(-.86,.46,-.20))]
-        def at(K,f):
-            if f<=K[0][0]: return np.array(K[0][1],float)
-            for (a,u),(b,v) in zip(K,K[1:]):
-                if f<=b: return mix(u,v,S(f,a,b) if b!=148 else (f-a)/(b-a))
-            return np.array(K[-1][1],float)
-        def noto(f,p):
-            m=mouth(p); d=nrm(at(DIR,f)); k=S(f,58,92)
-            if k>0: p['ra']=m-d*float(at(IN,f)); p['rak']=np.array(k); p['wR']=mix(p['wR'],d,k)
-            q=S(f,62,88); p['la']=m+np.array((.02,.03,-.015)); p['lak']=np.array(q)
+        noto=globals()['noto']()
         # the camera is on his left: a negative turn is toward us
         stand=X(lf=(.26,.10,0),rf=(-.26,-.08,0),lfr=(-10,0),rfr=(-52,0),hp=(0,0,-.07),h=(-14,0,0))
         wide=X(lf=(.40,.12,0),rf=(-.40,-.10,0),lfr=(-14,0),rfr=(-62,0))

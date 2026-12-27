@@ -57,7 +57,7 @@ def height(N,k,zone,waist,base,J=None,muscle=0):
         g1=M('ABSOLUTE',M('SUBTRACT',a,M('SUBTRACT',.62,drift))); g2=M('ABSOLUTE',M('ADD',a,M('SUBTRACT',.80,M('MULTIPLY',drift,.8)))); g3=M('ABSOLUTE',M('SUBTRACT',a,1.75)); gr=M('MINIMUM',M('MINIMUM',g1,g2),g3)
         cap=M('MULTIPLY',N.step(z,kn-.07,kn-.03),N.step(z,kn+.10,kn+.05)); kc=M('SQRT',M('ADD',M('POWER',M('DIVIDE',ax,.055),2),M('POWER',M('DIVIDE',M('SUBTRACT',z,kn),.062),2))); front=N.step(y,.02,-.03)
         h=M('ADD',M('MULTIPLY',M('MULTIPLY',N.step(gr,0,.46),.0115),th),M('MULTIPLY',M('MULTIPLY',N.step(kc,1.25,.7),.008),M('MULTIPLY',cap,front)))
-        ink=M('MAXIMUM',M('MULTIPLY',M('MULTIPLY',N.step(gr,.050,.012),th),N.step(N.noise(P,6),.42,.56)),M('MULTIPLY',M('MULTIPLY',N.step(M('ABSOLUTE',M('SUBTRACT',kc,1.02)),.10,.03),front),M('MULTIPLY',cap,.7)))
+        ink=M('MAXIMUM',M('MULTIPLY',M('MULTIPLY',N.step(gr,.050,.012),th),N.step(N.noise(P,6),.42,.56)),M('MULTIPLY',M('MULTIPLY',N.step(M('ABSOLUTE',M('SUBTRACT',kc,1.02)),.10,.03),N.step(z,kn+.01,kn-.04)),M('MULTIPLY',cap,.7)))
         return M('MULTIPLY',h,muscle),M('MULTIPLY',ink,.75*min(1,muscle))
     brk=N.step(N.noise(P,9),.44,.58); lum=N.node_out('ShaderNodeRGBToBW',base)[0] if base else None
     if k=='cloth':

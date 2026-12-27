@@ -57,6 +57,51 @@ const SMEAR_P = `
         uniform highp sampler2D pastTex; uniform float smear;
         mat4 pastMat(const in float i) { int size = textureSize(pastTex, 0).x, j = int(i) * 4, x = j % size, y = j / size; return mat4(texelFetch(pastTex, ivec2(x, y), 0), texelFetch(pastTex, ivec2(x + 1, y), 0), texelFetch(pastTex, ivec2(x + 2, y), 0), texelFetch(pastTex, ivec2(x + 3, y), 0)); }
       #endif`;
+// Tuck: what lies under cloth (blender/kit.py counts the layers over each corner, in the green of its colour) is drawn a little further away than it is,
+// and nothing else about it changes. A knee that swells into the skirt, a chest that bends into the jacket: the cloth stays on top.
+const TUCK_V = `
+      { vec4 back = projectionMatrix * vec4(mvPosition.xy, mvPosition.z - (1. - color.g) * .064, 1.); gl_Position.z = back.z / back.w * gl_Position.w; }`;
+// Legs: a skirt hangs over two thighs and two shins, and weights alone cannot keep a knee under it. Every corner of the cloth that has come inside a leg
+// is pushed out to its surface, and what has come under the ground is laid on it. The legs are four capsules that hang on the same bones.
+const LEGS_P = `
+      #ifdef USE_SKINNING
+        uniform vec4 legA[4], legB[4]; uniform vec3 legN[4]; 
+      #endif`,
+  LEGS_V = `
+      #ifdef USE_SKINNING
+        { vec3 q = (modelMatrix * vec4(transformed, 1.)).xyz, no = normalize(mat3(modelMatrix) * objectNormal);
+          for (int i = 0; i < 4; i++) {
+            vec3 a = (getBoneMatrix(legN[i].x) * vec4(legA[i].xyz, 1.)).xyz, b = (getBoneMatrix(legN[i].x) * vec4(legB[i].xyz, 1.)).xyz, ab = b - a;
+            float t = clamp(dot(q - a, ab) / dot(ab, ab), 0., 1.), r = mix(legA[i].w, legB[i].w, t) + legN[i].y; vec3 d = q - a - ab * t; float back = max(0., -dot(d, no));
+            d += no * back * 2.; float l = length(d); if (l < r && back < r) q = a + ab * t + d / max(l, 1e-4) * r;
+          }
+          q.y = max(q.y, legN[0].y); transformed = (bindMatrixInverse * vec4(q, 1.)).xyz; }
+      #endif`;
+const legUniforms = (o, L) => {
+  const A = [],
+    B = [],
+    N = [];
+  for (const s of ['L', 'R'])
+    for (const [x, y, k] of [
+      ['thigh_', 'shin_', 0],
+      ['shin_', 'foot_', 2],
+    ]) {
+      const S = o.skeleton,
+        i = S.bones.findIndex((b) => b.name === x + s),
+        j = S.bones.findIndex((b) => b.name === y + s),
+        P = (n) => new THREE.Vector3().setFromMatrixPosition(S.boneInverses[n].clone().invert());
+      A.push(new THREE.Vector4(...P(i), L[k]));
+      B.push(new THREE.Vector4(...P(j), L[k + 1]));
+      N.push(new THREE.Vector3(i, L[4], 0));
+    }
+  return { legA: { value: A }, legB: { value: B }, legN: { value: N } };
+};
+const legVertex = (s, u) => {
+  Object.assign(s.uniforms, u);
+  s.vertexShader = s.vertexShader
+    .replace('#include <skinning_pars_vertex>', '#include <skinning_pars_vertex>' + LEGS_P)
+    .replace('#include <skinning_vertex>', '#include <skinning_vertex>' + LEGS_V);
+};
 // Dirt and tears: a mask over the fighter in the pose it was modelled in. wear.x is dirt, wear.y how torn; tear says where this cloth ends
 const WEAR_P = `
       #ifdef USE_SMEAR
@@ -84,7 +129,7 @@ const smearVertex = (s) => {
     .replace('#include <skinning_vertex>', '#include <skinning_vertex>' + SMEAR_V);
 };
 
-export function toonMaterial(src, local, smear) {
+export function toonMaterial(src, local, smear, legs = null) {
   const gloss = src.userData.gloss ?? 0,
     kd = src.userData.kind,
     kind = KIND[kd] ?? (gloss > 0.5 ? 2 : 0),
@@ -106,12 +151,15 @@ export function toonMaterial(src, local, smear) {
     m.normalMap.anisotropy = 4;
     m.defines.BAKED = 1;
   }
+  m.userData.legs = legs;
   if (smear) m.userData.tear = { value: new THREE.Vector4() };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, toonUniforms, local, { gloss: { value: gloss } });
     if (smear) s.uniforms.tear = m.userData.tear;
     if (baked) s.uniforms.maskMap = { value: src.aoMap };
+    if (legs) legVertex(s, legs);
     if (smear) smearVertex(s);
+    if (src.userData.tuck) s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>' + TUCK_V);
     s.fragmentShader = s.fragmentShader
       .replace(
         '#include <common>',
@@ -198,11 +246,11 @@ export function toonMaterial(src, local, smear) {
         #include <opaque_fragment>`,
       );
   };
-  m.customProgramCacheKey = () => `toon${kind}${kd === 'visage'}${baked}${!!smear}`;
+  m.customProgramCacheKey = () => `toon${kind}${kd === 'visage'}${baked}${!!smear}${!!src.userData.tuck}${!!legs}`;
   return m;
 }
 /** torn: { wear, tear } of the cloth this is the outline of, so that both end at the same ragged edge */
-export function inkMaterial(width, color = '#160c12', torn = null) {
+export function inkMaterial(width, color = '#160c12', torn = null, tuck = false, legs = null) {
   const m = new THREE.MeshBasicMaterial({ color, side: THREE.BackSide });
   m.userData.w = { value: width };
   m.onBeforeCompile = (s) => {
@@ -210,6 +258,9 @@ export function inkMaterial(width, color = '#160c12', torn = null) {
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nuniform float inkW;')
       .replace('#include <begin_vertex>', 'vec3 transformed = position + normal * inkW;' + (torn ? 'vBp = position;' : ''));
+    if (tuck)
+      s.vertexShader =
+        'attribute vec3 color;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>' + TUCK_V);
     if (torn) {
       Object.assign(s.uniforms, torn);
       s.vertexShader = 'varying vec3 vBp;\n' + s.vertexShader;
@@ -217,12 +268,17 @@ export function inkMaterial(width, color = '#160c12', torn = null) {
         '#define USE_SMEAR\n' + WEAR_F + '\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>' + TEAR_F);
     }
   };
-  m.customProgramCacheKey = () => (torn ? 'inkT' : 'ink');
+  m.customProgramCacheKey = () => (torn ? 'inkT' : 'ink') + tuck + !!legs;
   return m;
 }
 /** Give a loaded GLB scene the game look. Returns the per-character uniforms (hit flash, spirit form, smear). */
 export function toonify(root, ink = 0.0052) {
-  const local = { flash: { value: 0 }, flashColor: { value: new THREE.Color('#fff') }, spirit: { value: 0 }, aura: { value: 0 } };
+  const local = {
+    flash: { value: 0 },
+    flashColor: { value: new THREE.Color('#fff') },
+    spirit: { value: 0 },
+    aura: { value: 0 },
+  };
   const wear = { wear: { value: new THREE.Vector2() }, dirtC: { value: new THREE.Color('#8a6a48') } };
   let sk = null;
   root.traverse((o) => {
@@ -243,7 +299,9 @@ export function toonify(root, ink = 0.0052) {
     smear = { pastTex: { value: past }, smear: { value: 0 } };
     Object.assign(local, smear, wear);
   }
-  const inkM = inkMaterial(ink),
+  let tuck = false;
+  root.traverse((o) => (tuck ||= !!(o.isMesh && o.material.userData.tuck)));
+  const inkM = inkMaterial(ink, undefined, null, tuck),
     cache = new Map(),
     add = [];
   root.traverse((o) => {
@@ -253,11 +311,22 @@ export function toonify(root, ink = 0.0052) {
     o.castShadow = true;
     o.receiveShadow = false;
     if (src.userData.outline !== 0) add.push(o);
-    if (!cache.has(src)) cache.set(src, toonMaterial(src, local, o.isSkinnedMesh && smear));
+    if (!cache.has(src)) {
+      const L = o.isSkinnedMesh && src.userData.legs;
+      cache.set(src, toonMaterial(src, local, o.isSkinnedMesh && smear, L ? legUniforms(o, L) : null));
+    }
     o.material = cache.get(src);
   });
   for (const o of add) {
-    const k = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, inkM) : new THREE.Mesh(o.geometry, inkM);
+    const L = o.material.userData.legs,
+      im = L ? inkMaterial(ink, undefined, null, tuck, L) : inkM; // the outline of a skirt goes where the skirt goes
+    if (L) {
+      im.userData.w = inkM.userData.w;
+      im.color = inkM.color;
+      for (const q of ['visible', 'colorWrite', 'depthWrite', 'transparent', 'opacity'])
+        Object.defineProperty(im, q, { get: () => inkM[q], set() {} });
+    }
+    const k = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, im) : new THREE.Mesh(o.geometry, im);
     if (o.isSkinnedMesh) k.bind(o.skeleton, o.bindMatrix);
     k.frustumCulled = false;
     k.userData.ink = true;
@@ -268,5 +337,5 @@ export function toonify(root, ink = 0.0052) {
       o.parent.add(k);
     } else o.add(k);
   }
-  return { ...local, ink: inkM, materials: [...cache.values()], skeleton: sk };
+  return { ...local, tuck, ink: inkM, materials: [...cache.values()], skeleton: sk };
 }

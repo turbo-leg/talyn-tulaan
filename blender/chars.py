@@ -22,7 +22,7 @@ def pair(c,name,geo,mat,bones,uv=None,**k):
         V2=V*np.array((s,1,1)); F2=F if s>0 else [tuple(reversed(tuple(f))) for f in F]
         g=(V2,F2)+tuple(geo[2:]); bs=[b.replace('_L','_'+n) for b in bones]
         kk=dict(k)
-        if 'weights' in kk: w=kk['weights']; kk['weights']=(lambda co,s=s,n=n:{b.replace('_L','_'+n):q for b,q in w(co*np.array((s,1,1))).items()})
+        if 'weights' in kk: w=kk['weights']; sw=(lambda b,s=s:b if s>0 else b[:-1]+{'L':'R','R':'L'}[b[-1]] if b[-2:] in('_L','_R') else b); kk['weights']=(lambda co,s=s,sw=sw:{sw(b):q for b,q in w(co*np.array((s,1,1))).items()})
         c.part(name+n,g,mat,bs,uv=uv(s) if uv else None,**kk)
 
 # ----- anatomy -----
@@ -60,10 +60,10 @@ def s_fist(J,k=1,claw=0):
         if claw: b.add(cap(p+AD*.03*k-o*.02*k,p+AD*.085*k-o*.05*k,.012*k,.002),.004)
     b.add(cap(W+AD*.02*k+A(0,-.035*k,0),c0+A(0,-.05*k,0)-o*.018*k,.0155*k),.01); b.add(cap(c0+A(0,-.05*k,0)-o*.018*k,c0+AD*.026*k+A(0,-.036*k,0)-o*.034*k,.0135*k),.006)
     return b
-def s_leg(J,m=1,loose=0):
+def s_leg(J,m=1,loose=0,kn=.02):
     H,K,An=J['HJ'],J['K'],J['AN'];b=S()
     b.add(cap(H+A(.005,0,-.02),K,.078*m+loose,.05*m+loose)); b.add(ell(H*.6+K*.4+A(.012,-.02,0),(.066*m+loose,.062*m+loose,.17+loose)),.03)
-    b.add(cap(K,An,.049*m+loose,.034*m+loose),.03); b.add(ell(K*.68+An*.32+A(0,.022,0),(.048*m+loose,.05*m+loose,.1+loose)),.03); b.add(ell(K+A(0,-.018,.0),(.037*m+loose,.03*m+loose,.045)),.02)
+    b.add(cap(K,An,.049*m+loose,.034*m+loose),.03); b.add(ell(K*.68+An*.32+A(0,.022,0),(.048*m+loose,.05*m+loose,.1+loose)),.03); kn and b.add(ell(K+A(0,-.018,.0),(.037*m+loose,.03*m+loose,.045)),kn)
     return b
 def s_boot(J,k=1,up=.055):
     a=J['AN'];x=a[0]*1.01;b=S()
@@ -172,22 +172,30 @@ def skirtw(J,z0,z1,amt=.9,knee=0):
         s=np.clip((J['knee']+.06-co[:,2])/.2,0,1)*knee
         return {'hips':1-t,'thigh_L':t*l*(1-s),'thigh_R':t*(1-l)*(1-s),'shin_L':t*l*s,'shin_R':t*(1-l)*s}
     return w
-def boots(c,tex,top=.40,k=1,flare=.012,sole='#1a1210',up=.055,m=1):
+nrm_=lambda v:v/np.linalg.norm(v)
+def boots(c,tex,top=.40,k=1,flare=.012,sole='#1a1210',up=.055,m=1,fit=None):
     J=c.J;K,An=J['K'],J['AN']; c.mat('boot',tex=tex); c.mat('sole',hexc(sole))
     pt=lambda z:An+(K-An)*((z-.09)/(J['knee']-.09))
     g=loft([(pt(.075),.05*k,.054*k),(pt(.14),.051*k,.055*k),(pt(.24)+A(0,.008,0),.063*k*m,.066*k*m),(pt(top-.03)+A(0,.008,0),(.066+flare)*k*m,(.068+flare)*k*m),(pt(top)+A(0,.006,0),(.069+flare)*k*m,(.071+flare)*k*m)],28)
-    pair(c,'shaft',g,'boot',['shin_L'],p=6); x=An[0]
+    x=An[0]
+    if fit:       # a shaft that is the leg itself, a finger thicker, and bends with it: no gap to look into, no calf that comes through
+        L,w=fit; H=L.grow(.013); H.mir(lambda s:cap(pt(.09),pt(.2),.054*k,.060*k),.03) if 0 else H.add(cap(pt(.09),pt(.2),.053*k,.058*k),.05); H.keep(lambda p,n=nrm_(K-An),d=pt(top):(p-d)@n,.004)
+        pair(c,'shaft',sculpt(H,(x-.2,-.22,.06),(x+.2,.24,top+.04),.0075),'boot',['shin_L'],uv=lambda s:uv_cyl(pt(.075)*A(s,1,1),pt(top)*A(s,1,1)),tris=1500,smooth=1,weights=w)
+        c.boot=H
+    else: pair(c,'shaft',g,'boot',['shin_L'],p=6)
     pair(c,'boot',sculpt(s_boot(J,k,up),(x-.08*k,-.25*k,-.01),(x+.09*k,.1*k,.2),.007),'boot',['foot_L','shin_L'],uv=lambda s:uv_cyl((s*x,0,-.02),(s*x,0,1.2)),tris=1600,smooth=1,weights=lambda co:{'shin_L':(t:=np.clip((co[:,2]-.075)/.05,0,1)),'foot_L':1-t})
     pair(c,'sole',sculpt(s_sole(J,k),(x-.08*k,-.27*k,-.012),(x+.09*k,.12*k,.08),.007),'sole',['foot_L'],tris=500)
 def boottex(name,bg,orn,trim,toe):
     p=Paint(name,1024,1024,bg); p.rect(0,.90,1,.1,trim); p.meander(0,1,.915,.065,14,orn,5); p.rect(0,.885,1,.012,orn)
     for i in range(5): p.ugalz(.1+i*.2,.62,.12,.42,orn,9); p.ulzii(.0+i*.2,.42,.05,.4,orn,5)
     p.rect(0,.0,1,.17,toe); p.rect(0,.17,1,.014,orn); return p.save()
-def sash(c,z0,z1,rx,ry,mat,bones=('hips','spine'),knot=True,y=0,tails=True,tl=.42):
-    J=c.J;m=(z0+z1)/2; h=(z1-z0)
-    c.part('sash',loft([((0,y,z0),rx,ry),((0,y,z0+h*.25),rx+.012,ry+.012),((0,y,m),rx+.006,ry+.006),((0,y,z1-h*.25),rx+.012,ry+.012),((0,y,z1),rx,ry)],40,urep=4),mat,list(bones))
+def sash(c,z0,z1,rx,ry,mat,bones=('hips','spine'),knot=True,y=0,tails=True,tl=.42,fit=None):
+    J=c.J;m=(z0+z1)/2; h=(z1-z0); R=[((0,y,z0),rx,ry),((0,y,z0+h*.25),rx+.012,ry+.012),((0,y,m),rx+.006,ry+.006),((0,y,z1-h*.25),rx+.012,ry+.012),((0,y,z1),rx,ry)]
+    if fit: wv=hug(fit,[(q[0],q[1],q[2]) for q in R],.004); fat=[.0,.012,.006,.012,.0]; wv_=lambda t,v:max(wv(t,v)+float(np.interp(v,(0,.25,.5,.75,1),fat))/rx*(wv(t,v)>0),0)
+    c.part('sash',loft(R,48,urep=4,wave=wv_ if fit else None),mat,list(bones))
     if knot:
         x=.075; yy=y-ry-.012
+        if fit: yy=min(yy,float(drape(fit,[(x,-.5,m)])[0][1])-.014)
         c.part('knot',sculpt(S().add(ell((x,yy,m),(.035,.026,.032))).add(ell((x+.03,yy,m+.012),(.026,.018,.02)),.01).add(ell((x-.03,yy,m-.008),(.024,.018,.02)),.01),(x-.08,yy-.05,m-.06),(x+.09,yy+.05,m+.06),.006),mat,[bones[0]],tris=500)
         if tails:
             for i,(dx,l) in enumerate(((-.012,tl),(.022,tl*.78))):
@@ -209,7 +217,19 @@ def khuder():
     c.part('beard',sculpt(S().add(cap((0,-.082,h+.004),(0,-.092,h-.045),.02,.006)),(-.04,-.13,h-.07),(.04,-.05,h+.04),.005),'hair',['head'],tris=300)
     T=s_torso(J,M,belly=1,chestw=1.12); s_abs(T,J)
     T.mir(lambda s:ell((s*.09,-.125,z(.345)),(.007,.006,.007)),.004)
-    c.part('torso',sculpt(T,(-.42,-.3,z(-.16)),(.42,.28,z(.6)),.0085),'skin',['hips','spine','chest','neck','shoulder_L','shoulder_R'],tris=6500,smooth=1,cav=True)
+    # hips, seat and thighs are one body, and the trunks are that body a finger thicker: skin and cloth take the same weights here, so they bend together
+    LG=s_leg(J,1.62,kn=0).add(ell(J['K']+A(0,-.03,.015),(.062,.05,.085)),.08); st=lambda t:(lambda q:q*q*(3-2*q))(np.clip(t,0,1)); mirL=lambda p:LG(np.abs(p)*np.array((1,0,0),p.dtype)+p*np.array((0,1,1),p.dtype))
+    ZW=z(.075); zo=lambda co:.792+.024*np.exp(-(co[:,0]/.05)**2)+.20*np.abs(co[:,0])-.10*co[:,1]                                   # the waist, and the height of the leg openings: higher at the side, lower behind
+    B_=S().add(T,0).add(mirL,.035); U=B_.grow(.015); U.add(lambda p:np.maximum(B_(p)-.021,np.abs(p[:,2]-zo(p)-.012)-.012),.012); U.keep(plane((0,0,1),ZW),.006); U.keep(lambda p:(zo(p)-p[:,2])*.95,.006)
+    lift=lambda co:st((1.03-co[:,2])/.19)*(1-.62*np.exp(-(co[:,0]/.05)**2)*st((co[:,2]-.70)/.08))      # between the legs the cloth stays with the hips
+    def seat(base):
+        def f(co):
+            t=lift(co); l=st(.5+co[:,0]/.07); W={b:w*(1-t) for b,w in base(co).items()}; W['thigh_L']=W.get('thigh_L',0)+t*l; W['thigh_R']=W.get('thigh_R',0)+t*(1-l); return W
+        return f
+    def legw(co):
+        t=lift(co); l=np.maximum(st(.5+co[:,0]/.07),st((zo(co)-co[:,2])/.09)); n=c.near(['thigh_L','shin_L'],6)(co); return {'hips':1-t,'thigh_L':t*l*n['thigh_L'],'shin_L':t*n['shin_L'],'thigh_R':t*(1-l)*n['thigh_L']}
+    under=lambda co:(U(co.astype(np.float32))<-.009)&(co[:,2]>zo(co)+.028)&(co[:,2]<ZW-.03)
+    c.part('torso',sculpt(T,(-.42,-.3,z(-.16)),(.42,.28,z(.6)),.0085),'skin',['hips','spine','chest','neck','shoulder_L','shoulder_R'],tris=6500,smooth=1,cav=True,weights=seat(c.near(['hips','spine','chest','neck','shoulder_L','shoulder_R'])),drop=under)
     pair(c,'fist',sculpt(s_fist(J,1.32),J['W']-A(.12,.12,.2),J['W']+A(.2,.12,.1),.0055),'skin',['hand_L'],tris=1500,smooth=1,cav=True)
     # zodog: sleeves + back, chest bare
     red,gold,dk='#b01e2b','#f0b840','#6e0f1a'
@@ -223,17 +243,23 @@ def khuder():
     for i in range(3): s.ugalz(.17+i/3,.52,.13,.5,gold,10); s.ulzii(.0+i/3,.36,.075,.5,gold,7)
     s.ulzii(1,.36,.075,.5,gold,7); c.mat('sleeve',tex=s.save()); a=J['S'];w=J['W']; Q=s_arm(J,M*.92,.012)
     pair(c,'sleeve',sculpt(Q.keep(plane(AD,float(w@AD)-.012),.004),(.12,-.17,w[2]-.06),(w[0]+.12,.17,a[2]+.15),.0075),'sleeve',['shoulder_L','upperarm_L','forearm_L'],uv=lambda s:uv_cyl(a*A(s,1,1),w*A(s,1,1)),tris=3200,smooth=1)
-    # rope
-    c.mat('rope',hexc('#ead9a8')); P=list(drape(lambda p:np.minimum(Z(p),T(p)),[(x,-.5,z(.17)+.02*math.cos(x*9)) for x in np.linspace(-.2,.2,15)],t=.002))
-    c.part('rope',tube(P,.011),'rope',['spine','chest'])
-    kn=drape(T,[(0,-.5,z(.17)+.02)])[0]; c.part('rk',sculpt(S().add(ell(tuple(kn),(.026,.018,.02))).add(cap(tuple(kn),tuple(kn+A(.035,-.004,-.055)),.01),.008).add(cap(tuple(kn),tuple(kn+A(-.03,-.004,-.06)),.01),.008),kn-.09,kn+.09,.005),'rope',['spine'],tris=400)
-    # shuudag
-    b='#1f4fa8'; p=Paint('khuder_shuudag',2048,512,b); p.rect(0,.72,1,.05,gold); p.meander(0,1,.8,.12,26,gold,6); p.rect(0,.94,1,.06,red)
-    for x in(.36,.64): p.ulzii(x,.42,.3,.24,gold,8)
-    c.mat('shuudag',tex=p.save()); U=T.grow(.012); U.mir(lambda s:cap((s*.125,0,z(-.05)),(s*.135,-.0,z(-.12)),.132),.03); U.keep(plane((0,0,1),z(.055)),.005); U.mir(lambda s:plane((s*-.45,0,-1),-z(-.125)),.005,'keep')
-    c.part('shuudag',sculpt(U,(-.34,-.27,z(-.24)),(.34,.27,z(.1)),.0075),'shuudag',['hips','thigh_L','thigh_R'],uv=uv_cyl((0,0,z(-.2)),(0,0,z(.07))),tris=4000,smooth=1,weights=lambda co:(lambda t,l:{'hips':1-t,'thigh_L':t*l,'thigh_R':t*(1-l)})(np.clip((z(-.02)-co[:,2])/.13,0,1)*.85,np.clip(.5+co[:,0]/.05,0,1)))
-    pair(c,'leg',sculpt(s_leg(J,1.62),(-.02,-.2,.1),(.36,.2,J['hipj']+.08),.0085),'skin',['hips','thigh_L','shin_L'],tris=2600,smooth=1,cav=True,p=6)
-    boots(c,boottex('khuder_boot','#7a2f1c','#f0b840','#1f4fa8','#5a1f14'),top=.40,k=1.22,m=1.16)
+    # rope: all the way round, over the jacket behind and over the belly in front
+    c.mat('rope',hexc('#ead9a8')); ZT=lambda p:np.minimum(Z(p),T(p)); P=ring(ZT,z(.175),.004,56); P[:,2]+=.018*np.exp(-(P[:,0]/.09)**2)*(P[:,1]<0)
+    c.part('rope',tube([*P,*P[1:3]],.0115,ref=(0,0,1)),'rope',['spine','chest'])
+    kn=drape(T,[(0,-.5,z(.175)+.018)])[0]; c.part('rk',sculpt(S().add(ell(tuple(kn),(.028,.02,.022))).add(cap(tuple(kn),tuple(kn+A(.035,-.006,-.065)),.011),.008).add(cap(tuple(kn),tuple(kn+A(-.03,-.006,-.075)),.011),.008),kn-.1,kn+.09,.005),'rope',['spine'],tris=400)
+    # shuudag: the wrestler's trunks. Hem and waistband are painted along the edges themselves, not along the height
+    b='#1f4fa8'; p=Paint('khuder_shuudag',2048,1024,b)
+    for x in(.25,.75): p.poly([(x-.07,0),(x-.045,1),(x+.045,1),(x+.07,0)],red); p.line([(x-.07,0),(x-.045,1)],10,gold); p.line([(x+.07,0),(x+.045,1)],10,gold); p.ulzii(x,.49,.30,.2,gold,9)
+    for x in(.125,.375,.625,.875): p.ugalz(x,.44,.17,.2,gold,10)
+    p.ulzii(.5,.49,.24,.2,gold,8); p.rect(0,0,1,.17,red); p.meander(0,1,.035,.09,40,gold,6); p.rect(0,.165,1,.022,gold)
+    p.rect(0,.80,1,.2,red); p.rect(0,.79,1,.022,gold); p.meander(0,1,.835,.09,40,gold,6)
+    c.mat('shuudag',tex=p.save()); cy=uv_cyl((0,0,0),(0,0,1))
+    def uvs(V,N): u,r=cy(V,N); a=V[:,2]-zo(V); b=ZW-V[:,2]; u=u.copy(); u[:,1]=np.clip(np.where(a<b,a/.24,1-b/.24),.003,.997); m=(a>=.12)&(b>=.12); u[m,1]=.5; w=np.clip((np.minimum(a,b)-.05)/.07,0,1); u[:,1]=np.clip(a/np.maximum(a+b,.02),.003,.997); return u,r
+    c.part('shuudag',sculpt(U,(-.36,-.28,.71),(.36,.28,z(.1)),.007),'shuudag',['hips'],uv=uvs,tris=5200,smooth=1,drop=lambda co:B_(co.astype(np.float32))<-.012,weights=seat(c.near(['hips','spine','chest'])))
+    c.mat('band',hexc(gold)); W_=ring(U,ZW-.012,.001,64); c.part('band',tube([*W_,*W_[1:3]],.0125,ref=(0,0,1)),'band',['hips','spine','chest'],weights=seat(c.near(['hips','spine','chest'])))
+    boots(c,boottex('khuder_boot','#7a2f1c','#f0b840','#1f4fa8','#5a1f14'),top=.40,k=1.22,m=1.16,fit=(LG,legw)); H=c.boot; K_=J['K'];An_=J['AN'];nd=nrm_(K_-An_)
+    inb=lambda co:(H(co.astype(np.float32))<-.007)&((co-An_)@nd<np.linalg.norm(K_-An_)*(.40-.09)/(J['knee']-.09)-.03)
+    pair(c,'leg',sculpt(LG,(-.02,-.2,.1),(.36,.2,J['hipj']+.08),.0085),'skin',['hips','thigh_L','shin_L'],tris=2600,smooth=1,cav=True,weights=legw,drop=lambda co:under(co)|inb(co))
     return c
 
 # ================= НОМИН — the archer =================
@@ -278,8 +304,8 @@ def nomin():
         for j in range(5): s.ulzii((i+.5*(j%2))/5,.12+j*.15,.035,.6,'#38b3cb',5)
     s.rect(0,.80,1,.2,deep); s.meander(0,1,.84,.09,12,gold,6); s.rect(0,.785,1,.018,gold); s.rect(0,.96,1,.04,wh); c.mat('sleeve',tex=s.save())
     pair(c,'sleeve',sculpt(s_arm(J,M*.92,.014).keep(plane(AD,float(w@AD)-.01),.004),(.08,-.1,w[2]-.06),(w[0]+.09,.1,a[2]+.1),.0068),'sleeve',['shoulder_L','upperarm_L','forearm_L'],uv=lambda s:uv_cyl(a*A(s,1,1),w*A(s,1,1)),tris=2600,smooth=1)
-    c.part('bracer',loft([(e*.72+w*.28,.055,.055),(e*.5+w*.5,.052,.052),(e*.08+w*.92,.042,.042)],22),'leather',['forearm_L'])
-    for t in(.35,.6,.85): q=e*(1-t)+w*t; r=.0555-.013*t; c.part('st',loft([(q-AD*.008,r,r),(q+AD*.008,r,r)],20),'gold',['forearm_L'])
+    BR=[(e*.72+w*.28,.055,.055),(e*.5+w*.5,.052,.052),(e*.08+w*.92,.042,.042)]; SL=s_arm(J,M*.92,.014); c.part('bracer',loft(BR,24,wave=hug(SL,BR,.005)),'leather',['forearm_L'])
+    for t in(.35,.6,.85): q=e*(1-t)+w*t; r=.0555-.013*t; SR=[(q-AD*.008,r,r),(q+AD*.008,r,r)]; c.part('st',loft(SR,24,wave=hug(SL,SR,.010)),'gold',['forearm_L'])
     pair(c,'fist',sculpt(s_fist(J,.92),J['W']-A(.08,.08,.14),J['W']+A(.13,.08,.06),.005),'skin',['hand_L'],tris=1300,smooth=1,cav=True)
     # skirt with side slits, white fur hem
     p=Paint('nomin_skirt',2048,1024,blue)
@@ -290,7 +316,7 @@ def nomin():
     c.mat('skirt',tex=p.save()); pl=lambda t,v:.05*v*math.sin(t*11)*(1-v*.2)
     c.part('skirt',loft([((0,.005,z(.08)),.128,.108),((0,.008,z(-.02)),.186,.155),((0,.01,z(-.15)),.212,.188),((0,.012,z(-.3)),.226,.214),((0,.012,z(-.42)),.246,.24)],64,wave=pl),'skirt',[],weights=skirtw(J,z(.02),z(-.3),.92))
     c.mat('trouser',hexc('#efe6d6')); pair(c,'leg',sculpt(s_leg(J,.92,.012).keep(plane((0,0,1),J['hipj']-.09),.01),(.0,-.14,.1),(.25,.14,J['hipj']+.05),.0085),'trouser',['hips','thigh_L','shin_L'],tris=1600,smooth=1,p=6)
-    c.mat('sash',hexc('#e8861f')); sash(c,z(.05),z(.145),.128,.112,'sash')
+    c.mat('sash',hexc('#e8861f')); sash(c,z(.05),z(.145),.128,.112,'sash',fit=D)
     boots(c,boottex('nomin_boot','#f1e6d2','#c8452f','#1f9bb8','#8a4a26'),top=.41,k=.93)
     # bow (left hand): limbs run along forward (-Y) in rest pose
     W=J['W'];g=W+AD*.058*.92; c.mat('bow',hexc('#8a3b1e')); c.mat('horn',hexc('#f0e2bd')); c.mat('string',hexc('#fff6e0'),outline=0)
@@ -358,7 +384,7 @@ def tomor():
     c.mat('tass',tex=lamellar('tomor_tass',1024,1024,18,8,st,'#a9b7c4',red,lambda p:(p.rect(0,0,1,.03,gold),p.rect(0,.96,1,.04,gold))),gloss=.6)
     V,F,U=loft([((0,.005,z(.06)),.158,.14),((0,.006,z(-.04)),.2,.175),((0,.01,z(-.16)),.232,.208),((0,.012,z(-.28)),.25,.23)],64); gap=lambda u:min(abs(u-q) for q in(.0,.42,.58,1.))<.022
     keep=[q for q in F if not gap(np.mean([U[i][0] for i in q]))]; c.part('tass',(V,keep,U),'tass',[],weights=skirtw(J,z(.02),z(-.24),.94))
-    c.mat('sash',hexc('#d08a22')); sash(c,z(.03),z(.11),.158,.142,'sash',tl=.4)
+    c.mat('sash',hexc('#d08a22')); sash(c,z(.03),z(.11),.158,.142,'sash',tl=.4,fit=C)
     pair(c,'leg',sculpt(s_leg(J,1.05,.012).keep(plane((0,0,1),J['hipj']-.09),.01),(.0,-.15,.1),(.27,.15,J['hipj']+.05),.0085),'dark',['hips','thigh_L','shin_L'],tris=1600,smooth=1,p=6)
     boots(c,boottex('tomor_boot','#2a2320','#d9a441','#a3222a','#17120f'),top=.45,k=1.04)
     # sabre in the right hand, blade forward (-Y)
@@ -417,7 +443,7 @@ def tselmeg():
     for i in range(12): p.ugalz((i+.5)/12,.45,.12,.4,'#6d4bb5',7)
     p.rect(0,.74,1,.26,dk); p.meander(0,1,.79,.1,30,gold,6); p.rect(0,.73,1,.014,gold); p.rect(0,.95,1,.05,te); c.mat('skirt',tex=p.save())
     c.part('skirt',loft([((0,.005,z(.08)),.126,.106),((0,.008,z(-.02)),.17,.143),((0,.01,z(-.2)),.222,.2),((0,.012,z(-.4)),.262,.25),((0,.012,z(-.58)),.292,.285)],64,wave=lambda t,v:.06*v*math.sin(t*10)),'skirt',[],weights=skirtw(J,z(.02),z(-.33),.93,.35))
-    c.mat('sash',hexc(te)); sash(c,z(.05),z(.12),.128,.112,'sash',knot=False)
+    c.mat('sash',hexc(te)); sash(c,z(.05),z(.12),.128,.112,'sash',knot=False,fit=D)
     ks=list(R)
     for i in range(12):
         t=(i+.5)/12*2*math.pi; x,y=math.sin(t),-math.cos(t); P=[(x*.142,.006+y*.124,z(.075)),(x*.2,.008+y*.18,z(-.06)),(x*.245,.01+y*.225,z(-.22)),(x*.28,.012+y*.262,z(-.38-.05*(i%3)))]
@@ -534,7 +560,7 @@ def dolgor():
         for j in range(3): p.ugalz((i+.5*(j%2))/12,.25+j*.19,.045,.5,'#96465c',5)
     p.rect(0,.80,1,.2,te); p.meander(0,1,.84,.08,34,gold,6); p.rect(0,.785,1,.014,gold); c.mat('skirt',tex=p.save())
     c.part('skirt',loft([((0,-.005,z(.07)),.168,.158),((0,.0,z(-.04)),.205,.19),((0,.005,z(-.2)),.238,.225),((0,.01,z(-.42)),.262,.255),((0,.01,z(-.62)),.285,.28)],64,wave=lambda t,v:.05*v*math.sin(t*10)),'skirt',[],weights=skirtw(J,z(.0),z(-.24),.96,.75))
-    c.mat('sash',hexc('#e08a2c')); sash(c,z(.04),z(.125),.165,.155,'sash',tl=.3)
+    c.mat('sash',hexc('#e08a2c')); sash(c,z(.04),z(.125),.165,.155,'sash',tl=.3,fit=D)
     boots(c,boottex('dolgor_boot','#5a3a28','#d8a640','#7b2f45','#2e1c14'),top=.34,k=.9)
     # tea bowl in the left hand
     W=J['W'];g=W+AD*.06; c.part('bowl',loft([(g+A(0,-.045,0),.028,.028),(g+A(0,-.06,0),.055,.055),(g+A(0,-.105,0),.078,.078)],24,closed=(True,False),ref=(0,0,1)),'bone',['hand_L']); c.part('t',loft([(g+A(0,-.086,0),.068,.068),(g+A(0,-.09,0),.068,.068)],24,closed=(True,True),lip=0,ref=(0,0,1)),'tea',['hand_L'],ao=False)
