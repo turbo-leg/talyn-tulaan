@@ -91,7 +91,7 @@ Open `blender/shade.py`. `height()` has one short block per kind of surface: how
 5. In the project folder: `npm i @gltf-transform/core @gltf-transform/functions @gltf-transform/extensions sharp`, then `node blender/pack.mjs`.
 
 ## Change a model by script
-`pip install bpy scikit-image cairocffi` (Python 3.13), edit `chars.py` or `moves.py`, then
+`pip install bpy scikit-image cairocffi libigl` (Python 3.13), edit `chars.py` or `moves.py`, then
 `python blender/build.py khuder` and `node blender/pack.mjs`. This overwrites hand edits to that `.blend`.
 
 `blender/moves.py` also writes `assets/frames.json`, which holds the timing of each attack.
