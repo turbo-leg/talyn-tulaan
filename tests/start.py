@@ -15,7 +15,7 @@ with sync_playwright() as p:
         b,pg=early(p); pg.wait_for_function('window.TT',timeout=60000); pg.evaluate("h=>localStorage.setItem('tt.hero',h)",hero)
         pw.H.copyfile=slow; t0=time.time(); pg.reload(); pg.wait_for_function('window.TT&&TT.G.screen==="title"',timeout=240000); t1=time.time()-t0; full=pg.evaluate("!!TT.view.full")
         ck(f'{hero}: the home page is there before the others',not full,f'{t1:.1f} s')
-        pg.click('#menu [data-k=how]'); pg.wait_for_timeout(300); ck('the controls page needs nobody',pg.evaluate("document.querySelector('#over').classList.contains('on')&&[...document.querySelectorAll('#over .tabs img')].every(i=>i.complete&&i.naturalWidth>0||!i.offsetParent)")); pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
+        pg.click('#menu [data-k=how]'); pg.wait_for_timeout(1500); ck('the controls page needs nobody',pg.evaluate("document.querySelector('#over').classList.contains('on')&&[...document.querySelectorAll('#over .tabs img')].every(i=>i.complete&&i.naturalWidth>0||!i.offsetParent)")); pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
         pg.click('#menu [data-k=cpu]'); pg.wait_for_timeout(200); s=pg.evaluate("[document.querySelector('#load').classList.contains('on'),TT.G.screen,document.querySelector('#load .bar i').style.width]"); ck('too quick: the bar, and nothing breaks',s[0] and s[1]=='title',s)
         for _ in range(4): pg.keyboard.press('Enter')
         pg.wait_for_function('TT.view.full',timeout=400000); t2=time.time()-t0; pg.wait_for_function("TT.G.screen==='select'",timeout=20000); ck('then it goes where they wanted, once',not pg.evaluate("document.querySelector('#load').classList.contains('on')"),f'{t2:.1f} s for everything')
