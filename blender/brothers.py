@@ -1,12 +1,12 @@
-"""Шалав, Лагс, Зальт: three musicians, brothers, who take one place in a fight. Shalav (quick, the singer) is the one who is played; Lags (huge, the drummer) and
-Zalt (sly, the dancer) run in when he calls them. Each has his own build, hair and colour. Nobody carries anything.
+"""Шалав, Лагс, Зальт: three brothers on the road, who take one place in a fight. Shalav (quick, always cross) is the one who is played; Lags (huge, always cheerful) and
+Zalt (sly, always worried) run in when he calls them. Each has his own build, hair and colour. Nobody carries anything.
 model: shalav() lags() zalt()   clips: fight() for Shalav, helper() for the other two.
 Their faces are not painted: eyelids and an open mouth are pieces of their own (materials lid, lash, gape, fang) that js/trio.js shows and hides."""
 import math, bmesh, numpy as np
 from chars import *
 import shade
 from finer import headform
-shade.KIND.update(robe='cloth',lining='cloth',band='cloth',collar='cloth',belt='cloth',trouser='cloth',edge='cloth',tie='cloth',lid='skin',lips='skin',eye='none',ink='none',lash='none',gape='none',fang='none',teeth='none')
+shade.KIND.update(robe='cloth',lining='cloth',band='cloth',collar='cloth',belt='cloth',trouser='cloth',edge='cloth',tie='cloth',hat='cloth',strap='cloth',bag='cloth',roll='cloth',leather='cloth',fur='hair',gourd='skin',lid='skin',lips='skin',eye='none',ink='none',lash='none',gape='none',fang='none',teeth='none')
 O_=np.array((.694,0,.72)); YY=np.array((0,1.,0)); f32=lambda v:np.asarray(v,np.float32)
 ss=lambda t:(lambda u:u*u*(3-2*u))(np.clip(t,0,1))
 
@@ -114,38 +114,48 @@ def bare(**k):
     H=headform(dict(head=0.,hs=1.),**k); H.ops=H.ops[:-1]; return H
 def tuft(p,f,a): return a*np.sin(f*np.arctan2(p[:,0],p[:,1]-.01)+p[:,2]*60)*np.sin(p[:,2]*170+3*p[:,0]/.05)
 
+def roll(s,y,zz,w,r,mat,n='roll'):
+    """a bedroll across the back, tied twice"""
+    c=lambda p:np.maximum(np.hypot(p[:,1]-y,p[:,2]-zz)-r-.003*np.sin(np.arctan2(p[:,1]-y,p[:,2]-zz)*3+np.hypot(p[:,1]-y,p[:,2]-zz)*260),np.abs(p[:,0])-w)
+    s.add(n,mat,c,(-w-.03,y-r-.03,zz-r-.03),(w+.03,y+r+.03,zz+r+.03),.0060,1300,('chest',)); s.add(n+'tie','leather',lambda p:np.hypot(np.maximum(np.abs(np.abs(p[:,0])-w*.55)-.008,0),np.hypot(p[:,1]-y,p[:,2]-zz)-r-.003)-.005,(-w,y-r-.03,zz-r-.03),(w,y+r+.03,zz+r+.03),.0050,600,('chest',))
 def shalav():
-    """the quick one: the singer. Small, wiry, a great swept-up quiff he is proud of, a short turquoise jacket with gold edges, pale trousers, a pink sash"""
-    s=Brother('shalav',dict(face='#c08257',skin='#c08257',lid='#ad734c',lips='#94473f',skirt='#1f9a9a',robe='#1f9a9a',edge='#f0c04a',collar='#f0c04a',belt='#d9487f',trouser='#ece3d0',hair='#2a1d2b',**EYES),leg=.90,sw=.190,hip=.098,arm=1.0,torso=.84,head=1.26); J=s.J; z=J['z']; T=torso(J,.92,.1,0,.92); s.neck(0,0,(.058,.054),.40)
-    H=bare(jaw=.86,chin=.85,cheek=1.25,nose=.95,wing=1.0,bridge=.9,brow=.9,ear=1.3)
-    s.head(H,None,(.0335,.1030,.0205,.70,(-.12,-.05),.0088),[(-.022,.0395),(0,.0350),(.012,.0352),(.0245,.0415)],[(.016,.1330),(.032,.1420),(.050,.1375)],.0040,[RIM(.0335,.1160,.0165,.0040)],gape=[(0,.047),(.018,.047),(.026,.040),(.019,.020),(0,.012),(-.019,.020),(-.026,.040),(-.018,.047)])
-    side=poly2(smooth([(-.105,.178),(-.060,.164),(-.026,.132),(-.014,.090),(.010,.108),(.030,.074),(.050,.034),(.090,.024),(.18,.03),(.19,.16),(.14,.30),(.0,.32),(-.13,.27)],80),(1,2)); L=[]
-    for x in np.linspace(-.054,.054,8):       # the quiff: up from the forehead, over, and back
-        k=1-(x/.085)**2; L.append(pline([(x*.9,-.066,.186),(x*1.05,-.098,.222+.020*k),(x*1.05+.006,-.088,.262+.030*k),(x*.95+.010,-.040,.284+.028*k),(x*.8+.012,.016,.268+.016*k),(x*.7+.010,.066,.236)],[.0150,.0185,.0190,.0180,.0150,.0080]))
-    s.add('hair','hair',lambda p:smin(np.maximum.reduce([s.skull(p)-.0085-tuft(p,19,.0010),-s.skull(p)-.006,side(p)]),anyof(*L)(p),.010),(-.13,-.15,.0),(.13,.18,.35),.0036,5200,post=s.hT)
-    edge=line2([(.0,z(.80)),(.0,z(-.6))]); s.robe(T,.92,.064,.63,(.150,.130),(.226,.206),.0,.020,-.015,.012,None,[('edge','edge',off(edge,.0120)),('hem','edge',lambda p:p[:,2]-.660)],'collar','belt',.045,folds=6,bw=.022); s.hands(1.0,(2.1,2.1,2.15,2.2)); s.legs(.36,.98,1.); return s.done()
+    """the quick one, always cross. Small and wiry, a long untidy mane tied back, three days of beard, an ochre jacket with a blue sash, a bag on a strap"""
+    s=Brother('shalav',dict(face='#b67a52',skin='#b67a52',lid='#a36b46',lips='#8d4b3e',skirt='#c98a2e',robe='#c98a2e',edge='#2f5f7a',collar='#2f5f7a',belt='#2f5f7a',strap='#5b3b26',leather='#5b3b26',bag='#8a6642',trouser='#4c5a48',hair='#241b18',**EYES),leg=.92,sw=.192,hip=.098,arm=1.0,torso=.86,head=1.16); J=s.J; z=J['z']; T=torso(J,.94,.1,0,.94); s.neck(0,0,(.058,.054),.40)
+    H=bare(jaw=.98,chin=1.0,cheek=1.25,nose=1.05,wing=1.05,bridge=1.15,brow=1.35,ear=1.0)
+    s.head(H,None,(.0330,.1025,.0180,.74,(-.12,-.05),.0078),[(0,.0365),(.012,.0350),(.0235,.0305)],[(.011,.1235),(.028,.1335),(.050,.1390)],.0052,[RIM(.0330,.1110,.0160,.0016)],gape=[(0,.047),(.018,.046),(.025,.036),(.019,.020),(0,.013),(-.019,.020),(-.025,.036),(-.018,.046)])
+    side=poly2(smooth([(-.105,.182),(-.060,.168),(-.026,.134),(-.016,.080),(-.004,.020),(.030,-.020),(.090,-.030),(.18,.0),(.19,.16),(.14,.30),(.0,.32),(-.13,.27)],80),(1,2)); R=np.random.RandomState(7); L=[]
+    for q in range(22):       # the mane, combed by nobody
+        a=R.uniform(-2.2,2.2); x,y=.074*math.sin(a),.022+.074*math.cos(a); d=R.uniform(.012,.028); b=R.uniform(-.012,.012); L.append(pline([(x*.75,y*.7,.214),(x*1.18,y*1.12,.160),(x*1.26+b,y*1.18+.006,.090),(x*1.22+2*b,y*1.10+d,.026),(x*1.15+2*b,y*1.02+1.4*d,-.016)],[.0120,.0135,.0125,.0090,.0020]))
+    s.add('hair','hair',lambda p:smin(np.maximum.reduce([s.skull(p)-.0100-tuft(p,19,.0014),-s.skull(p)-.006,side(p)]),np.maximum(anyof(*L)(p),-.018-p[:,1]),.006),(-.14,-.14,-.03),(.14,.18,.27),.0036,5600,post=s.hT)
+    jaw=poly2([(-.3,.046),(-.075,.050),(-.040,.070),(-.012,.100),(.012,.100),(.020,.050),(.3,-.02),(.3,-.3),(-.3,-.3)],(1,2)); mo=poly2(smooth([(0,.0445),(.020,.043),(.0265,.034),(.017,.026),(0,.0235),(-.017,.026),(-.0265,.034),(-.020,.043)],30))
+    s.add('beard','hair',lambda p:np.maximum.reduce([H(p)-.0030-tuft(p,27,.0010),-H(p)-.005,jaw(p),-np.maximum(mo(p),p[:,1]+.03)]),(-.11,-.14,-.03),(.11,.06,.12),.0030,2600,post=s.hT)
+    D=line2([(.030,z(.62)),(.030,z(-.6))]); st=line2([(.120,z(.60)),(-.190,z(.02))]); s.robe(T,.94,.064,.62,(.152,.132),(.228,.208),.0,.022,-.02,.014,None,[('edge','edge',off(D,.0110)),('hem','edge',lambda p:p[:,2]-.652),('strap','strap',off(st,.0135))],'collar','belt',.045,folds=6,bw=.022)
+    s.add('bag','bag',anyof(box((-.205,-.020,z(-.06)),(.034,.062,.060),.020),box((-.222,-.020,z(-.03)),(.026,.066,.032),.014)),(-.27,-.12,z(-.06)-.10),(-.14,.08,z(-.06)+.10),.0056,1200,('hips',)); s.hands(1.0,(2.1,2.1,2.15,2.2)); s.legs(.36,.98,1.); return s.done()
 def lags():
-    """the heavy one: the drummer. Huge and gentle, cropped hair, a thick moustache, sleeves rolled up over big forearms, a sunny yellow shirt, a dark blue sash"""
-    s=Brother('lags',dict(face='#a86a4c',skin='#a86a4c',lid='#975b3f',lips='#7f3f36',skirt='#e8b23a',robe='#e8b23a',edge='#27406b',collar='#27406b',belt='#27406b',trouser='#27406b',hair='#33211c',**EYES),leg=.95,sw=.275,hip=.140,arm=1.04,torso=1.0,head=1.30); J=s.J; z=J['z']
-    T=torso(J,1.32,1.0,0,1.16); T.add(ell((0,-.030,z(.14)),(.225,.205,.170)),.07); s.neck(0,0,(.088,.084),.40,.016)
-    H=bare(jaw=1.25,chin=1.4,cheek=1.1,fat=1.1,nose=1.6,wing=1.5,bridge=1.3,brow=1.45,ear=1.2)
-    s.head(H,None,(.0330,.1030,.0190,.72,(-.05,-.08),.0082),[(0,.0350),(.012,.0346),(.021,.0325)],[(.015,.1330),(.032,.1400),(.052,.1310)],.0068,[RIM(.0330,.1145,.0155,.0030)],gape=[(0,.047),(.019,.045),(.027,.034),(.020,.018),(0,.011),(-.020,.018),(-.027,.034),(-.019,.045)])
-    s.add('moustache','hair',mirx(pline(drape(H,[(.001,-.4,.0555),(.016,-.4,.0560),(.032,-.4,.0480),(.046,-.4,.0400),(.057,-.4,.0480)],t=.005,n=120),[.0075,.0105,.0100,.0070,.0030])),(-.10,-.17,.0),(.10,-.01,.09),.0030,1200,post=s.hT)
-    side=poly2(smooth([(-.105,.186),(-.050,.166),(-.030,.120),(-.028,.060),(-.004,.056),(.004,.098),(.028,.090),(.046,.030),(.090,.020),(.18,.03),(.19,.16),(.14,.30),(.0,.32),(-.13,.27)],80),(1,2))      # flat on top, sideburns to the jaw
-    s.add('hair','hair',lambda p:np.maximum.reduce([s.skull(p)-.0080-.0130*ss((p[:,2]-.150)/.06)-tuft(p,31,.0012),p[:,2]-.243,-s.skull(p)-.006,side(p)]),(-.13,-.14,.0),(.13,.16,.27),.0036,3600,post=s.hT)
-    S_,W_=J['S'],J['W']; LA=float(np.linalg.norm(W_-S_)); al=lambda p:(p-f32(S_))@f32(AD); arm=cap(S_+AD*LA*.40,W_+AD*.02,.066,.040); s.add('arm','skin',lambda p:np.maximum(smin(arm(p),ell(tuple(S_+AD*LA*.66),(.060,.064,.075))(p),.03),LA*.42-al(p)),(S_[0]-.05,-.16,W_[2]-.10),(W_[0]+.12,.16,S_[2]+.05),.0060,1500,('upperarm_L','forearm_L','hand_L'),True)
-    D=line2(smooth([(.0,z(.62)),(.0,z(.30))],20,False)); s.robe(T,1.30,.094,.56,(.262,.236),(.305,.280),-.010,.026,-.30,.012,None,[('edge','edge',off(D,.0170)),('hem','edge',lambda p:p[:,2]-.600)],'collar','belt',.03,folds=8,bw=.040)
-    s.hands(1.22,(1.7,1.8,1.9,1.9),1.15); s.legs(.34,1.18,1.18); return s.done()
+    """the heavy one, always cheerful. The tallest and the widest, a full brown beard, a felt cap, a grey-blue coat with sheepskin at the edges, a bedroll on his back"""
+    s=Brother('lags',dict(face='#c08a68',skin='#c08a68',lid='#ad7858',lips='#96524a',skirt='#5b7f94',robe='#5b7f94',fur='#e4d7bd',collar='#e4d7bd',belt='#7a4a28',hat='#9c5a34',roll='#a9834e',leather='#4d3424',trouser='#463c36',hair='#5c3a26',**EYES),leg=1.06,sw=.275,hip=.135,arm=1.08,torso=1.04,head=1.24); J=s.J; z=J['z']
+    T=torso(J,1.32,.8,0,1.16); T.add(ell((0,-.026,z(.14)),(.215,.190,.170)),.07); s.neck(0,0,(.086,.082),.40,.016)
+    H=bare(jaw=1.2,chin=1.3,cheek=1.45,fat=1.15,nose=1.45,wing=1.35,bridge=1.15,brow=1.15,ear=1.0)
+    s.head(H,None,(.0330,.1030,.0185,.74,(-.05,.02),.0082),[(-.024,.0415),(-.012,.0355),(0,.0340),(.012,.0355),(.024,.0415)],[(.016,.1370),(.033,.1450),(.052,.1380)],.0064,[RIM(.0330,.1130,.0160,.0032)],gape=[(0,.046),(.020,.048),(.029,.042),(.020,.020),(0,.011),(-.020,.020),(-.029,.042),(-.020,.048)])
+    mouth=poly2(smooth([(0,.047),(.020,.050),(.0290,.044),(.018,.027),(0,.0215),(-.018,.027),(-.0290,.044),(-.020,.050)],40)); jaw=poly2([(-.3,.040),(-.066,.058),(-.034,.078),(-.010,.116),(.014,.110),(.028,.050),(.3,-.02),(.3,-.3),(-.3,-.3)],(1,2)); B=S(); B.ops=list(H.ops); B.add(ell((0,-.068,-.016),(.048,.036,.044)),.03)
+    s.add('beard','hair',lambda p:np.maximum.reduce([B(p)-.0105-tuft(p,17,.0022),-H(p)-.006,jaw(p),-np.maximum(mouth(p),p[:,1]+.03)]),(-.13,-.16,-.09),(.13,.08,.14),.0034,4200,post=s.hT)
+    s.add('hair','hair',lambda p:np.maximum.reduce([s.skull(p)-.0085-tuft(p,23,.0014),-s.skull(p)-.006,.012-p[:,1]*.9-(.120-p[:,2])*.35,p[:,2]-.170,.020-p[:,2]]),(-.12,-.04,.0),(.12,.15,.19),.0036,2200,post=s.hT)
+    s.add('hat','hat',lambda p:np.minimum(np.maximum(s.skull(p)-.0170-.0025*np.abs(np.sin(3*around(p))),.158+.10*(p[:,1]+.02)-p[:,2]),np.hypot(np.maximum(np.abs(p[:,2]-.168-.10*(p[:,1]+.02))-.013,0),s.skull(p)-.0190)-.0075),(-.14,-.16,.12),(.14,.17,.28),.0042,3200,post=s.hT)
+    D=line2(smooth([(.100,z(.62)),(.060,z(.44)),(-.080,z(.34)),(-.205,z(.27)),(-.240,z(.0)),(-.255,z(-.6))],60,False)); s.robe(T,1.30,.092,.52,(.258,.230),(.325,.295),-.008,.030,-.02,.024,None,[('edge','fur',off(D,.0180)),('hem','fur',lambda p:p[:,2]-.572)],'collar','belt',.03,folds=8,bw=.030)
+    roll(s,.265,z(.47),.250,.074,'roll'); s.hands(1.20,(1.5,1.6,1.7,1.7),1.12); s.legs(.42,1.16,1.14); return s.done()
 def zalt():
-    """the sly one: the dancer. Long and bendy, a crooked grin, hair over one eye and a long tail behind, a coat in green and cream stripes, an orange sash"""
-    s=Brother('zalt',dict(face='#cfa078',skin='#cfa078',lid='#bd8f68',lips='#a05a4c',skirt='#2f8a55',robe='#2f8a55',edge='#f3e8cd',collar='#e8772e',belt='#e8772e',trouser='#3c2f52',hair='#6b3a22',tie='#e8772e',**EYES),leg=1.06,sw=.185,hip=.096,arm=1.10,torso=.95,head=1.24); J=s.J; z=J['z']; T=torso(J,.88,0,0,.88); s.neck(0,0,(.054,.050),.40)
-    H=bare(jaw=.84,chin=.90,cheek=1.35,nose=1.10,wing=.9,bridge=1.25,brow=1.0,ear=1.1)
-    s.head(H,None,(.0330,.1020,.0180,.74,(-.40,-.05),.0074),[(-.022,.0350),(-.008,.0335),(.010,.0365),(.022,.0430),(.030,.0510)],[(.015,.1300),(.032,.1420),(.050,.1440)],.0034,[RIM(.0330,.1110,.0165,.0022)],gape=[(0,.046),(.015,.045),(.021,.036),(.015,.020),(0,.014),(-.015,.020),(-.021,.036),(-.015,.045)])
-    side=poly2(smooth([(-.105,.180),(-.056,.164),(-.022,.128),(-.010,.086),(.012,.108),(.032,.076),(.050,.036),(.090,.028),(.18,.04),(.19,.16),(.14,.30),(.0,.32),(-.13,.27)],80),(1,2))
-    L=[pline([(-.030+.012*q,-.050,.216),(.006+.014*q,-.098,.196-.004*q),(.036+.011*q,-.104+.010*q,.160),(.050+.010*q,-.088+.016*q,.118),(.050+.010*q,-.076+.016*q,.082)],[.0100,.0110,.0098,.0072,.0022]) for q in range(4)]
-    s.add('hair','hair',lambda p:smin(np.maximum.reduce([s.skull(p)-.0085-tuft(p,23,.0010),-s.skull(p)-.006,side(p)]),anyof(*L)(p),.006),(-.13,-.15,.0),(.13,.17,.27),.0034,4600,post=s.hT)
-    P=[s.hT(np.array(q)) for q in((.0,.104,.172),(.0,.146,.176),(.0,.176,.140),(.0,.180,.080),(.0,.172,.010),(.0,.166,-.050))]; b=dyn(s.c,'loP','head',P[1:]); s.c.part('tail',tube(P,lambda t:.0235*(1-.80*t)+.003,10),'hair',['head']+b,p=4); s.add('tie','tie',lambda p:np.hypot(np.hypot(p[:,0],p[:,2]-.174)-.0185,p[:,1]-.128)-.0065,(-.04,.10,.13),(.04,.15,.22),.0026,500,post=s.hT)
-    stripe=lambda p:(np.abs(np.sin(around(p)*4+.35))-.42)*np.hypot(p[:,0],p[:,1])*.22; s.robe(T,.88,.060,.60,(.142,.120),(.225,.205),.0,.020,-.02,.026,None,[('stripes','edge',lambda p:np.maximum(stripe(p),p[:,2]-z(.30)))],'collar','belt',.050,folds=8,bw=.026); s.hands(1.0,(.9,1.,1.1,1.2)); s.legs(.46,1.0,.95); return s.done()
+    """the sly one, always worried, or so he says. Lean, a topknot, a thin moustache, one eyebrow higher than the other, a moss green coat, a gourd at his belt"""
+    s=Brother('zalt',dict(face='#c99a72',skin='#c99a72',lid='#b78962',lips='#9a5a4c',skirt='#5f7a3c',robe='#5f7a3c',edge='#d9b98a',collar='#d9b98a',belt='#8c5a86',roll='#8d8271',leather='#4d3424',gourd='#c8893c',trouser='#4a3d36',hair='#2b2320',tie='#8c5a86',**EYES),leg=1.0,sw=.190,hip=.098,arm=1.06,torso=.92,head=1.16); J=s.J; z=J['z']; T=torso(J,.92,0,0,.92); s.neck(0,0,(.056,.052),.40)
+    H=bare(jaw=.86,chin=.88,cheek=1.45,nose=1.05,wing=.9,bridge=1.25,brow=1.0,ear=1.0)
+    s.head(H,None,(.0330,.1025,.0175,.74,(-.35,.02),.0074),[(-.020,.0345),(-.008,.0350),(.010,.0360),(.022,.0385)],None,.0036,(),gape=[(0,.046),(.015,.045),(.021,.036),(.015,.020),(0,.014),(-.015,.020),(-.021,.036),(-.015,.045)])
+    for g,P in((1,[(.012,.1420),(.030,.1450),(.050,.1360)]),(-1,[(-.012,.1360),(-.030,.1370),(-.050,.1270)])): s.add('brow%d'%(g>0),'hair',pline(drape(H,[(x,-.4,q) for x,q in smooth(P,18,False)],t=.001,n=120),.0036),(-.08,-.17,.08),(.08,.0,.18),.0020,500,post=s.hT)
+    s.add('rim','hair',mirx(pline(drape(H,[(x,-.4,q) for x,q in smooth(RIM(.0330,.1110,.0160,.0024),18,False)],t=.0006,n=120),.0015)),(-.08,-.17,.08),(.08,.0,.15),.0016,500,post=s.hT)
+    s.add('moustache','hair',mirx(pline(drape(H,[(.004,-.4,.0535),(.016,-.4,.0510),(.027,-.4,.0420),(.032,-.4,.0270)],t=.002,n=120),[.0026,.0034,.0028,.0012])),(-.07,-.17,.0),(.07,-.02,.09),.0020,700,post=s.hT)
+    side=poly2(smooth([(-.105,.186),(-.060,.172),(-.026,.138),(-.012,.092),(.012,.108),(.032,.076),(.050,.036),(.090,.028),(.18,.04),(.19,.16),(.14,.30),(.0,.32),(-.13,.27)],80),(1,2))
+    s.add('hair','hair',lambda p:smin(np.maximum.reduce([s.skull(p)-.0080-tuft(p,29,.0010),-s.skull(p)-.006,side(p)]),ell((0,.040,.262),(.027,.027,.024))(p),.008),(-.13,-.14,.0),(.13,.16,.30),.0034,4200,post=s.hT); s.add('tie','tie',lambda p:np.hypot(np.hypot(p[:,0],p[:,1]-.038)-.0215,p[:,2]-.243)-.0060,(-.04,-.0,.22),(.04,.08,.265),.0026,500,post=s.hT)
+    D=line2(smooth([(.070,z(.62)),(.050,z(.45)),(-.040,z(.36)),(-.140,z(.29)),(-.170,z(.05)),(-.195,z(-.6))],60,False)); s.robe(T,.92,.062,.56,(.148,.126),(.232,.212),.0,.022,-.02,.022,None,[('edge','edge',off(D,.0085)),('hem','edge',lambda p:p[:,2]-.588)],'collar','belt',.050,folds=7,bw=.024)
+    g=A(.205,-.030,z(-.075)); s.add('gourd','gourd',lambda p:smin(ball(g,.041)(p),ball(g+A(0,0,.056),.024)(p),.016),g-A(.06,.06,.06),g+A(.06,.06,.11),.0046,900,('hips',)); s.add('cord','leather',cap(g+A(0,0,.078),g+A(-.030,0,.120),.0060),g+A(-.06,-.03,.05),g+A(.03,.03,.15),.0040,300,('hips',))
+    roll(s,.195,z(.42),.185,.055,'roll'); s.hands(1.0,(.9,1.,1.1,1.2)); s.legs(.42,1.0,.96); return s.done()
 MODELS=dict(shalav=shalav,lags=lags,zalt=zalt)
 
 # ------------------------------------------------------------------ how they move
