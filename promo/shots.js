@@ -77,6 +77,22 @@ const HERD = [
   ['bay', 1.6, -20.6],
 ];
 /** day: 'alive' with the wind in everything, 'dead' without, 'back' when it has returned */
+/** a picture that is filmed: somebody who runs gets somewhere. v metres a second the way he faces; at `mid` seconds he is where the board has him */
+const goes = (s, S, o, x, z, ry, v, mid) => {
+  const g = o.root || o,
+    y = g.position.y - S.h(x, z);
+  let t0;
+  const at = () => {
+    t0 ??= s.life;
+    const d = v * (s.life - t0 - mid),
+      a = x + Math.sin(ry) * d,
+      b = z + Math.cos(ry) * d;
+    g.position.set(a, S.h(a, b) + y, b);
+  };
+  s.tick.push(at);
+  at();
+  return o;
+};
 const camp = (s, day) => {
   const dead = day === 'dead',
     W = (s.wind = dead ? 0 : 1);
@@ -122,15 +138,17 @@ const camp = (s, day) => {
     S.put(khadag((t, w, p) => (handOf(k, 0, p), (p.y -= 0.05), p), { len: 0.66, wide: 0.2, seed: 2, across: [0.9, 0, -0.3] }));
   } else if (day === 'back') {
     // she has caught it
-    const k = run('fan5', 1.0, 0.4, 1.25, 0, 0, { body: 'run', stride: 0.2, pose: 'reach', joy: 0, look: [4, 2.2, 0] });
-    run('fan6', 0.1, -0.9, 1.15, 0, 0, { body: 'run', stride: 0.72, pose: 'arms', look: [2, 2.4, 0.6] });
-    S.put(dog({ do: 'run', f: 0.98 }), 2.5, 1.6, 1.3);
+    const k = goes(s, S, run('fan5', 1.0, 0.4, 1.25, 0, 0, { body: 'run', pace: 1.55, pose: 'reach', joy: 0, look: [40, 2.2, 6] }), 1.0, 0.4, 1.45, 1.25, 2.4);
+    goes(s, S, run('fan6', 0.1, -0.9, 1.15, 0, 0, { body: 'run', pace: 1.75, pose: 'arms', look: [40, 2.4, 6] }), 0.1, -0.9, 1.45, 1.2, 2.4);
+    goes(s, S, S.put(dog({ do: 'run', f: 0.98, pace: 2.1 }), 2.5, 1.6, 1.3), 2.5, 1.6, 1.5, 1.35, 2.4);
     S.put(khadag((t, w, p) => handOf(k, 1, p), { len: 1.9, wide: 0.22, light: 1.22 }));
   } else {
-    run('fan5', -0.75, 1.1, 1.2, 0, 0, { body: 'run', stride: 0.2, pose: 'reach', look: [0.6, 2.8, 1.2] });
-    run('fan6', -1.95, -0.9, 1.15, 0, 0, { body: 'run', stride: 0.7, pose: 'arms', look: [0.6, 2.8, 1.2] });
-    S.put(dog({ do: 'run', f: 0.98 }), 1.0, -0.1, 1.3);
-    S.put(khadag([-0.3, h(0, 1) + 2.62, 1.2], { len: 1.75, wide: 0.24 }));
+    goes(s, S, run('fan5', -0.75, 1.1, 1.2, 0, 0, { body: 'run', pace: 1.6, pose: 'reach', look: [40, 9, 8] }), -0.75, 1.1, 1.45, 1.35, 2.3);
+    goes(s, S, run('fan6', -1.95, -0.9, 1.15, 0, 0, { body: 'run', pace: 1.8, pose: 'arms', look: [40, 9, 8] }), -1.95, -0.9, 1.4, 1.3, 2.3);
+    goes(s, S, S.put(dog({ do: 'run', f: 0.98, pace: 2.1 }), 1.0, -0.1, 1.3), 1.0, -0.1, 1.45, 1.5, 2.3);
+    const fly = S.put(khadag([-0.3, h(0, 1) + 2.62, 1.2], { len: 1.75, wide: 0.24 })),
+      f0 = s.life || 0;
+    s.tick.push(() => (fly.root.position.x = 1.35 * (s.life - f0 - 2.3)));
   }
   // ---- the middle: work
   S.horse('dun', 4.6, -4.8, -1.45, { do: 'idle', f: 40, look: dead ? -0.9 : 0 });
@@ -275,8 +293,8 @@ const night = (s) => {
   S.grass({ from: [-0.6, 7.6], to: [1.4, -4], wide: 0.7, plumes: 360, clear: [[-0.2, 3.2, 1.5], [2.5, 2.6, 1.3]] }); // prettier-ignore
   const one = (id, x, z, ry, q) => S.prop(id, x, z, 1, ry, { quiet: 1, dim: 0.62, ...q });
   // she has him by the hand and does not look back
-  const m = one('fan1', -2.75, 3.2, -0.62, { body: 'run', stride: 0.2, pose: 'haul', cry: 1, look: [-5, 1.4, 9] }),
-    c = one('fan6', -1.75, 2.35, -0.5, { body: 'dragged', stride: 0.62, pose: 'held', cry: 1, look: it });
+  const m = goes(s, S, one('fan1', -2.75, 3.2, -0.62, { body: 'run', pace: 1.6, pose: 'haul', cry: 1, look: [-5, 1.4, 9] }), -2.75, 3.2, -0.62, 0.8, 1.0),
+    c = one('fan6', -1.75, 2.35, -0.5, { body: 'dragged', pace: 1.7, pose: 'held', cry: 1, look: it });
   s.tick.push(() => {
     // his hand is in hers
     const a = handOf(m, 1),
@@ -285,7 +303,7 @@ const night = (s) => {
     c.position.z += a.z - b.z;
   });
   // one has fallen, and goes on backwards
-  one('fan4', 0.55, 3.1, 1.95, { body: 'crawl', stride: 0.2, pose: 'prop', cry: 1, look: it });
+  goes(s, S, one('fan4', 0.55, 3.1, 1.95, { body: 'crawl', pace: 0.8, pose: 'prop', cry: 1, look: it }), 0.55, 3.1, 1.95, -0.3, 1.2);
   // and one cannot move
   one('fan3', 2.75, 1.9, 2.75, { body: 'frozen', pose: 'ward', cry: 1, look: it });
   // whoever can run, runs this way
@@ -295,7 +313,7 @@ const night = (s) => {
     ['bay', 1.5, -9.5, 0.35, 3],
     ['chestnut', -6.0, -12, -0.5, 40],
     ['dun', 0.0, -15, 0.2, 9],
-  ].forEach(([q, x, z, ry, f]) => S.horse(q, x, z, ry, { do: 'gallop', f }));
+  ].forEach(([q, x, z, ry, f]) => goes(s, S, S.horse(q, x, z, ry, { do: 'gallop', f, go: 1 }), x, z, ry, 3.2, 1.2));
   S.prop('ger', -8.4, -17.5, 1.05, 0.5, { dim: 0.3 });
   // the hand has come down on this one
   const g = S.put(wreck(), 8.8, -11.5, 0.7, 1.15, -0.35);
