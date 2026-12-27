@@ -14,8 +14,8 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
 export const FOLK = 10; // 0 broad herder, 1 young woman, 2 grandmother, 3 old man, 4 young man, 5 girl, 6 small boy, 7 mother and baby, 8 man with a khadag, 9 tall herder
 /** the clothes of the k-th one of the same person: turn of the colour, light, strength of it */
 export const dye = (n, k) => ((k %= 5), [TURN[n][k], k ? 0.9 : 1, k ? 0.76 : 1]);
-const BONES = 9,
-  W = 29, // three texels a bone, then the face (blink, mouth), then the dye of the cloth
+const BONES = 13, // the body, the chest, the head, two arms of three, then two legs: thigh and shin of the left one, of the right one
+  W = 41, // three texels a bone; in between, at 27 and 28, the face (blink, mouth) and the dye of the cloth
   /** how each of them stands about, how they sit, and what they do when it gets exciting */
   HABIT = [
     { pose: 'fold', sit: 'knees', joy: ['fists', 'clap', 'fold'] },
@@ -46,10 +46,12 @@ const BONES = 9,
 
 // ---------- the shader: which corner follows which bone
 const HEAD = `
-    attribute vec2 rig; uniform highp sampler2D folkB; varying vec2 vFace; varying vec4 vDye; mat4 folkP;
-    mat4 folkAt(int b) { b *= 3; vec4 x = texelFetch(folkB, ivec2(b, gl_InstanceID), 0), y = texelFetch(folkB, ivec2(b + 1, gl_InstanceID), 0), z = texelFetch(folkB, ivec2(b + 2, gl_InstanceID), 0);
+    attribute vec2 rig; attribute vec2 limb; uniform highp sampler2D folkB; varying vec2 vFace; varying vec4 vDye; mat4 folkP;
+    mat4 folkAt(int b) { b = b * 3 + (b > 8 ? 2 : 0); vec4 x = texelFetch(folkB, ivec2(b, gl_InstanceID), 0), y = texelFetch(folkB, ivec2(b + 1, gl_InstanceID), 0), z = texelFetch(folkB, ivec2(b + 2, gl_InstanceID), 0);
       return transpose(mat4(x, y, z, vec4(0., 0., 0., 1.))); }
-    void folk() { int b = int(rig.x * 16. + .5), p = b < 2 ? 0 : b == 2 || b == 3 || b == 6 ? 1 : b - 1; mat4 P = folkAt(p); folkP = P + (folkAt(b) - P) * rig.y;
+    void folk() { int b = int(rig.x * 16. + .5), p = b < 2 ? 0 : b == 2 || b == 3 || b == 6 ? 1 : b - 1; mat4 P = folkAt(p);
+      if (limb.x > -.5) { mat4 l = folkAt(9), r = folkAt(11); l += (folkAt(10) - l) * limb.y; r += (folkAt(12) - r) * limb.y; P = r + (l - r) * limb.x; } // below the waist: a skirt hangs between two legs
+      folkP = limb.x > -.5 && b == 0 ? P : P + (folkAt(b) - P) * rig.y;
       vFace = texelFetch(folkB, ivec2(27, gl_InstanceID), 0).xy; vDye = texelFetch(folkB, ivec2(28, gl_InstanceID), 0); }
     void main() { folk();`,
   FACE = `
@@ -158,12 +160,125 @@ const POSES = {
       ? { at: [b.sx + 0.03, b.sy + 0.2 * b.k, 0.3 * b.k], f: [0, 0.05, 1], n: [0, 1, 0], e: [1, -0.5, 0] }
       : { at: [-(b.sx + 0.05), b.sy + b.arm * 0.6, 0.12], f: [0, 1, 0.1], n: [0.3, 0, 1], e: [-1, 0, 0] },
   hold: (b, s) => ({ at: [s * 0.125, b.sy - 0.085 * b.k, b.hz + 0.055], f: [-s * 0.2, 1, 0.1], n: [-s * 0.2, 0, -1], e: [s, -0.8, 0] }), // the feet of a child on his shoulders
+  /** both arms bent, running */
+  pump: (b, s) => ({
+    at: [s * (b.sx + 0.03), b.sy - 0.3 * b.k, b.d + 0.1 * b.k],
+    f: [-s * 0.3, 0.45, 1],
+    n: [-s, 0, 0],
+    e: [s * 0.5, -0.5, -1],
+  }),
+  /** the right hand behind, holding on to somebody who must come along; the left one in front */
+  haul: (b, s) =>
+    s < 0
+      ? { at: [-(b.sx + 0.2 * b.k), b.sy - 0.4 * b.k, -0.3 * b.k], f: [-0.5, -0.5, -0.8], n: [0.6, 0, -0.4], e: [-1, 0.1, 0.1] }
+      : POSES.pump(b, s),
+  /** and being held by the hand: the right arm is stretched out ahead */
+  held: (b, s) =>
+    s < 0
+      ? { at: [-b.sx * 0.5, b.sy + 0.16 * b.k, b.arm * 0.84], f: [0, 0.35, 1], n: [0, -1, 0.2], e: [-1, -0.5, 0] }
+      : { at: [b.sx + 0.24 * b.k, b.sy - 0.1 * b.k, -0.12], f: [0.7, 0.5, 0], n: [0, 0, 1], e: [1, -0.4, -0.4] },
+  /** hands up between oneself and something */
+  ward: (b, s) => ({
+    at: [s * 0.2 * b.k, b.sy + (s > 0 ? 0.04 : 0.17) * b.k, b.d + 0.27 * b.k],
+    f: [s * 0.25, 1, 0.1],
+    n: [0, 0, 1],
+    e: [s, -0.7, -0.2],
+  }),
+  /** the elbows are on the ground behind */
+  prop: (b, s) => ({
+    at: [s * (b.sx + 0.13 * b.k), b.sy - 0.42 * b.k, -0.3 * b.k],
+    f: [s * 0.6, -0.6, -0.5],
+    n: [0, -0.5, -1],
+    e: [s * 0.2, 0.1, -1],
+  }),
+  /** arms round somebody small who is right in front */
+  embrace: (b, s) => ({
+    at: [-s * 0.02, b.sy - (s > 0 ? 0.16 : 0.3) * b.k, b.d + 0.24 * b.k],
+    f: [-s, -0.1, 0.2],
+    n: [0, 0, -1],
+    e: [s, -0.35, 0.2],
+  }),
+  /** arms out, in front of somebody small */
+  shield: (b, s) => ({
+    at: [s * (b.sx + 0.4 * b.k), b.sy - 0.2 * b.k, -0.05],
+    f: [s, -0.2, 0.1],
+    n: [0, -0.3, -1],
+    e: [s * 0.5, -1, -0.4],
+  }),
+  /** at work: a peg on the washing line, the milk of a mare, the stick in the leather sack; and one hand after something that flies away */
+  pin: (b, s) => ({
+    at: [s * 0.2 * b.k, b.sy + 0.24 * b.k, b.d + 0.27 * b.k],
+    f: [-s * 0.15, 0.85, 0.5],
+    n: [-s * 0.5, 0, 1],
+    e: [s, -0.7, 0],
+  }),
+  milk: (b, s) => ({
+    at: [s * 0.09, b.wy + (s > 0 ? 0.2 : 0.13), b.d + 0.34 * b.k],
+    f: [-s * 0.2, 0.25, 1],
+    n: [-s, 0, 0.1],
+    e: [s, -0.2, -0.4],
+  }),
+  churn: (b, s) => ({
+    at: [s * 0.03, b.sy - (s > 0 ? 0.02 : 0.2) * b.k, b.d + 0.3 * b.k],
+    f: [-s * 0.8, 0.1, 0.6],
+    n: [-s * 0.4, 0, -1],
+    e: [s, -0.5, 0],
+  }),
+  reach: (b, s) =>
+    s < 0
+      ? { at: [-b.sx * 0.75, b.sy + b.arm * 0.88, 0.24 * b.k], f: [0.05, 1, 0.35], n: [0.2, -0.2, 1], e: [-1, 0, -0.2] }
+      : { at: [b.sx + 0.26 * b.k, b.sy - b.arm * 0.5, -0.16 * b.k], f: [0.55, -0.7, -0.2], n: [0, -0.3, -1], e: [1, 0, -0.6] },
   reins: (b, s) => ({ at: [s * 0.075, b.wy + 0.14, b.d + 0.17], f: [-s * 0.4, -0.1, 1], n: [0, -1, 0], e: [s, -0.2, -0.4] }), // up there, both hands on his father's hat
+};
+// What the rest of the body does: o.body. Degrees: hip turns all of it (x forward, y left, z to the side), sp the chest over it, hd the head;
+// tL, tR the thighs [forward, out], sL, sR how far the knees are bent. The lowest point of it is on the ground, `up` is how far above.
+// f is how far along a stride is, 0 to 1. Nobody floats: whoever runs has a foot on the ground, or has just left it.
+const step = (f, a, k, lean) => {
+  const s = Math.sin(f * 6.2832),
+    c = Math.cos(f * 6.2832);
+  return {
+    hip: [lean, s * 7 * k, c * 2 * k],
+    sp: [lean * 0.4, -s * 13 * k, 0],
+    tL: [s * a + 6 * k, 2],
+    tR: [-s * a + 6 * k, 2],
+    sL: 10 + 74 * k * Math.max(0, c) ** 1.3,
+    sR: 10 + 74 * k * Math.max(0, -c) ** 1.3,
+    swing: s,
+  };
+};
+const BODY = {
+  walk: (f) => step(f, 21, 0.45, 3),
+  run: (f) => ({ ...step(f, 42, 1, 13), up: 0.05 * Math.abs(Math.cos(f * 6.2832)) ** 0.7 }),
+  /** pulled along by a hand: the feet are always a little late */
+  dragged: (f) => ({ ...step(f, 38, 0.9, 20), sp: [14, 0, 8] }),
+  /** leaning back with bent knees: has seen it, and cannot move */
+  frozen: () => ({ hip: [-9, 0, 0], sp: [-10, 0, 0], hd: [-6, 0, 0], tL: [30, 6], tR: [12, 7], sL: 38, sR: 34 }),
+  /** on the seat, elbows behind, heels pushing away */
+  crawl: (f) => {
+    const s = 0.5 + 0.5 * Math.sin(f * 6.2832);
+    return {
+      hip: [-56, 0, 0],
+      sp: [18, 6, 0],
+      hd: [22, 0, 0],
+      tL: [46 + 26 * s, 9],
+      tR: [74 - 24 * s, 11],
+      sL: 62 + 54 * s,
+      sR: 118 - 50 * s,
+      seat: 1,
+    };
+  },
+  /** down on one knee */
+  kneel: () => ({ hip: [2, 0, 0], sp: [6, 0, 0], tL: [84, 6], tR: [4, 4], sL: 88, sR: 92 }),
+  /** small, over somebody smaller */
+  crouch: () => ({ hip: [24, 0, 0], sp: [26, 0, 0], hd: [-12, 0, 0], tL: [96, 9], tR: [84, 9], sL: 112, sR: 118 }),
+  /** one foot in front, leaning into it: a jump that is about to land */
+  leap: () => ({ hip: [9, 0, 0], sp: [-7, 0, 0], tL: [34, 3], tR: [-24, 4], sL: 16, sR: 52 }),
 };
 const KEYS = ['at', 'f', 'n', 'e'],
   AD = V(0.72, -0.694, 0).normalize(), // how the arms hang in the file, as in blender/chars.py
   PALM = V(-0.694, -0.72, 0).normalize(),
   mirror = (v) => V(-v.x, v.y, v.z);
+const _I = new THREE.Matrix4();
 const _q = new THREE.Quaternion(),
   _q1 = new THREE.Quaternion(),
   _q2 = new THREE.Quaternion(),
@@ -277,7 +392,12 @@ class Soul {
     this.head[0] += (yaw * 0.72 - this.head[0]) * k * 0.8;
     this.head[1] += (down + (hash(s + 6) - 0.5) * 0.1 - this.lean * 0.8 - this.head[1]) * k * 0.8;
     this.head[2] += ((hash(s + 7) - 0.5) * 0.14 + sway * 0.03 - this.head[2]) * k * 0.5;
+    const B =
+        o.body && (BODY[o.body] || BODY.frozen)((this.stride = o.stride ?? (o.pace ? (t * o.pace + hash(s)) % 1 : hash(s) * 0.3)), this),
+      rad = Math.PI / 180;
+    if (B) return this.whole(B, t, k, { yaw, down, pose, rad, live, br, loud, calm });
     M[0].makeTranslation(0, jump, 0);
+    for (let i = 9; i < 13; i++) M[i].copy(M[0]);
     _e.set(this.lean + br * 0.006, yaw * 0.28 + sway * 0.05, sway * 0.022 + (loud && !calm ? Math.sin(t * 5 + s * 4) * 0.035 * j : 0));
     _q.setFromEuler(_e);
     _p.copy(b.waist).applyQuaternion(_q);
@@ -287,6 +407,51 @@ class Soul {
     _e.set(this.head[1] + (loud && !calm ? Math.sin(t * 6 + s) * 0.05 * j : 0), this.head[0], this.head[2], 'YXZ');
     _q.setFromEuler(_e);
     about(M[2], M[1], _q, b.neck, b.neck);
+    this.arms(t, pose, loud, calm, br);
+    this.face(t, hit, loud);
+  }
+  /** a body that does something with its legs too */
+  whole(B, t, k, { yaw, down, pose, rad, live, br, loud, calm }) {
+    const { b, M, o } = this,
+      E = (a = [0, 0, 0]) => _q.setFromEuler(_e.set((a[0] || 0) * rad, (a[1] || 0) * rad, (a[2] || 0) * rad, 'YXZ')),
+      hipY = b.wy - 0.06 * b.k,
+      knee = b.wy * 0.5,
+      hx = b.d * 0.62,
+      I = _I;
+    about(M[0], I, E(B.hip), b.waist, b.waist);
+    let low = B.seat ? _p.set(0, b.wy * 0.72, -b.d * 0.95).applyMatrix4(M[0]).y : 9;
+    for (const [i, x, t0, bend] of [
+      [9, hx, B.tL, B.sL],
+      [11, -hx, B.tR, B.sR],
+    ]) {
+      const H = V(x, hipY, 0),
+        K = V(x, knee, 0.01);
+      about(M[i], M[0], E([-t0[0], 0, Math.sign(x) * t0[1]]), H, H);
+      about(M[i + 1], M[i], E([bend, 0, 0]), K, K);
+      for (const [y, z] of [
+        [0, -0.05],
+        [0.01, 0.17 * b.k],
+      ])
+        low = Math.min(low, _p.set(x, y, z).applyMatrix4(M[i + 1]).y);
+      low = Math.min(low, _p.copy(K).applyMatrix4(M[i]).y - 0.05);
+    }
+    const lift = (B.up || 0) - low + br * 0.002;
+    for (const i of [0, 9, 10, 11, 12]) M[i].elements[13] += lift;
+    const S = B.sp || [0, 0, 0];
+    about(M[1], M[0], E([S[0] + br * 0.4, S[1] + (yaw / rad) * 0.25, S[2]]), b.waist, b.waist);
+    // the eyes stay on what they look at, whatever the back does
+    const lean = ((B.hip?.[0] || 0) + S[0]) * rad;
+    this.head[0] += (yaw * 0.75 - this.head[0]) * k;
+    this.head[1] += (clamp(down - lean * 0.85, -0.7, 0.7) + (B.hd?.[0] || 0) * rad * 0.3 - this.head[1]) * k;
+    _q.setFromEuler(_e.set(this.head[1], this.head[0], this.head[2] * live, 'YXZ'));
+    about(M[2], M[1], _q, b.neck, b.neck);
+    this.swing = B.swing || 0;
+    this.arms(t, pose, loud, calm, br);
+    this.face(t, 0, loud);
+    if (o.cry) this.mouth = 1;
+  }
+  arms(t, pose, loud, calm, br) {
+    const { b, M, now: n, seed: s } = this;
     for (let h = 0; h < 2; h++) {
       const J = b.J[h],
         g = h ? -1 : 1,
@@ -299,6 +464,8 @@ class Soul {
       else if (pose === 'arms' && !calm) ((T.y += Math.sin(t * 9 + s * 4) * 0.035), (T.x += Math.sin(t * 7 + s * 2) * 0.03));
       else if (pose === 'toast' && !calm) T.y += Math.sin(t * 5 + s) * 0.03;
       T.y += br * 0.003;
+      if (pose === 'pump' || (pose === 'haul' && !h))
+        ((T.z -= g * (this.swing || 0) * 0.17 * b.k), (T.y += Math.abs(this.swing || 0) * 0.05 * b.k));
       // from the shoulder to the wrist, with the elbow on the side it likes
       const D = _c.copy(T).sub(J.S),
         len = clamp(D.length(), Math.abs(b.L1 - b.L2) + 0.03, (b.L1 + b.L2) * 0.995);
@@ -321,6 +488,9 @@ class Soul {
       _q.setFromRotationMatrix(basis(_f, _n, _b)).multiply(J.h);
       about(M[5 + h * 3], M[1], _q, J.W, _c);
     }
+  }
+  face(t, hit, loud) {
+    const { b, o, seed: s } = this;
     // the face: eyes that close for a moment, a mouth that opens with the field
     const bl = t * (0.27 + hash(s + 10) * 0.12) + hash(s + 11) * 9;
     this.blink = o.asleep || bl % 1 < 0.035 || (hit > 0.75 && hash(s + 12) < 0.5) ? 1 : 0;
@@ -328,13 +498,16 @@ class Soul {
   }
   write(a, row) {
     let o = row * W * 4;
-    for (const { elements: e } of this.M)
+    this.M.forEach(({ elements: e }, i) => {
+      if (i === 9) o += 8; // the face and the dye are in between
       for (let r = 0; r < 3; r++) {
         a[o++] = e[r];
         a[o++] = e[r + 4];
         a[o++] = e[r + 8];
         a[o++] = e[r + 12];
       }
+    });
+    o = row * W * 4 + 27 * 4;
     a[o] = this.blink;
     a[o + 1] = this.mouth;
     a[o + 4] = this.dye[0];
@@ -369,6 +542,20 @@ export class People {
       g.setIndex(src.index);
       g.applyMatrix4(o.matrixWorld);
       this.parts[o.name] = g;
+      // which leg a corner of the skirt or a boot follows (1 left, 0 right), and how much of its shin
+      const p = g.attributes.position,
+        limb = new Float32Array(p.count * 2).fill(-1);
+      if (/_leg/.test(o.name)) {
+        g.computeBoundingBox();
+        const { max } = g.boundingBox;
+        for (let i = 0; i < p.count; i++) {
+          const x = clamp((p.getX(i) / max.x) * 0.95 + 0.5);
+          limb[i * 2] = x * x * (3 - 2 * x);
+          const y = clamp((max.y * 0.56 - p.getY(i)) / (max.y * 0.2));
+          limb[i * 2 + 1] = y * y * (3 - 2 * y);
+        }
+      }
+      g.setAttribute('limb', new THREE.BufferAttribute(limb, 2));
       this.mat ??= o.material;
       const [, n, what] = /^fan(\d)_(\w+)$/.exec(o.name);
       if (what === 'up') this.b[n] = new Build(+n, o.userData);
@@ -411,7 +598,7 @@ export class People {
     tex.needsUpdate = true;
     return { root, body: m, line, lk, tex, set: (i, s) => s.write(a, i), send: () => (tex.needsUpdate = true) };
   }
-  /** one person for a story scene. o: pose, sit, quiet (hands stay where they are), dye, ink, seed, far (fewer corners, for the back rows) */
+  /** one person for a story scene. o: pose, body (one of BODY: legs too), pace (strides a second) or stride (0 to 1), sit, cry, quiet (hands stay where they are), dye, ink, seed, far (fewer corners, for the back rows) */
   one(n, o = {}) {
     n %= FOLK;
     const how = o.ride ? 'ride' : o.sit ? 'lap' : 'leg',
