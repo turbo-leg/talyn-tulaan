@@ -73,12 +73,20 @@ export function apart(F, A) {
       Y.sx += f * Math.max(0, away) * 0.75;
       X.back = Math.max(-MOST, Math.min(MOST, X.back - f * Math.max(0, go - away) * 0.75));
       Y.held = 4;
-    } else if ((Y.held = (Y.held || 0) - 1) < 0 && o.stop <= 0) {
-      Y.sx *= held ? 0.7 : 0.9;
-      X.back *= held ? 0.7 : 0.9;
-      if (Math.abs(Y.sx) < 0.002) Y.sx = 0;
-      if (Math.abs(X.back) < 0.002) X.back = 0;
+    } else {
+      // as the fight itself drives him back, the picture gives the distance back, so that he never slides toward the fist again
+      const s = Math.sign(Y.sx),
+        gone = (o.x - (Y.was ?? o.x)) * s;
+      if (gone > 0) Y.sx -= s * Math.min(Math.abs(Y.sx), gone);
+      if ((Y.held = (Y.held || 0) - 1) < 0 && o.stop <= 0) {
+        const k = held ? 0.7 : /^(hit|guard|launch)$/.test(o.state) ? 0.985 : 0.93;
+        Y.sx *= k;
+        X.back *= held ? 0.7 : 0.93;
+        if (Math.abs(Y.sx) < 0.002) Y.sx = 0;
+        if (Math.abs(X.back) < 0.002) X.back = 0;
+      }
     }
+    Y.was = o.x;
     const near = !held && Math.abs(o.x - p.x) < 1.5 && Math.abs(o.y - p.y) < 0.5,
       z = near ? (p.idx ? -LANE : LANE) : 0;
     X.lz = (X.lz || 0) + Math.max(-0.008, Math.min(0.008, z - (X.lz || 0)));
