@@ -1,6 +1,6 @@
 """Modelling kit: signed-distance sculpting + lofts -> Blender meshes, skeleton, weights, AO, export.
 Blender space: forward = -Y, character's left = +X, up = +Z, metres."""
-import bpy, math, os, numpy as np, cairocffi as cairo
+import bpy, bmesh, math, os, numpy as np, cairocffi as cairo
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 from skimage.measure import marching_cubes
@@ -73,6 +73,11 @@ def drape(f,pts,out=(0,-1,0),t=.004,n=60):
     o=A(*out); P=np.array(pts,np.float32)
     for _ in range(n): P=P-o*np.maximum(f(P)*.8,0)[:,None]
     return P+o*t
+def ring(f,z,t=.004,n=48,r=.6,c=(0,0),tilt=0):
+    """a closed line around sculpt f at height z, lying on its surface"""
+    a=np.arange(n+1)/n*2*math.pi; o=np.stack([np.sin(a),-np.cos(a),0*a],1); P=np.array((c[0],c[1],z))+o*r; P[:,2]+=tilt*P[:,1]/r
+    for _ in range(90): P=P-o*np.maximum(f(P.astype(np.float32))*.7,0)[:,None]
+    return P+o*t
 # ---------- lofts ----------
 def frame(d,ref=(0,-1,0)):
     d=np.array(d,float); d/=np.linalg.norm(d); r=np.array(ref,float); r=r-d*(r@d)
@@ -111,6 +116,16 @@ def loft(rings, seg=32, urep=1, closed=(False,False), lip=.012, ref=(0,-1,0), wa
     ctr=min(C,key=lambda z:np.linalg.norm(z-c))
     if nrm@(c-ctr)<0: F=[tuple(reversed(f)) for f in F]
     return V,F,np.array(UV)
+def hug(f,rings,t=.006,seg=48,ref=(0,-1,0)):
+    """wave for a loft of these rings that keeps it t outside sculpt f all the way round: a sash lies on the coat, whatever shape the waist has"""
+    C=[np.array(r[0],float) for r in rings]; n=len(C); L=np.array([0.]+[np.linalg.norm(C[i]-C[i-1])+1e-6 for i in range(1,n)]).cumsum(); L/=L[-1]; a_=np.arange(seg+1)/seg*2*math.pi; T=[]
+    for i,r in enumerate(rings):
+        sd,fr,_=frame(C[min(i+1,n-1)]-C[max(i-1,0)],ref); q=-np.outer(np.sin(a_-math.pi),sd)*r[1]-np.outer(np.cos(a_),fr)*r[2]; m=np.linalg.norm(q,axis=1); u=q/m[:,None]; x=m+.16
+        for _ in range(80): x=x-np.maximum(f((C[i]+u*x[:,None]).astype(np.float32))*.7,0)
+        T.append(np.maximum(0,(np.maximum(x,0)+t)/m-1))
+    T=np.array(T); T=np.maximum(T,np.maximum(np.roll(T,1,0)*0,T))
+    def w(t_,v): k=t_/(2*math.pi)*seg; k0=int(k)%(seg+1); k1=min(k0+1,seg); i=min(int(np.searchsorted(L,v,'right'))-1,n-2); s_=(v-L[i])/(L[i+1]-L[i]); g=k-int(k); return float((T[i,k0]*(1-g)+T[i,k1]*g)*(1-s_)+(T[i+1,k0]*(1-g)+T[i+1,k1]*g)*s_)
+    return w
 def tube(pts,rad,seg=10,closed=(True,True),flat=1.0,ref=(0,-1,0)):
     r=rad if callable(rad) else (lambda t:rad)
     n=len(pts); return loft([(pts[i],r(i/(n-1)),r(i/(n-1))*flat) for i in range(n)],seg,closed=closed,lip=0,ref=ref)
@@ -167,7 +182,14 @@ class Char:
         for n,h,t,p in s.bones:
             if n==b: return np.array(h),np.array(t)
         raise KeyError(b)
-    def part(s,name,geo,mat,bones,uv=None,tris=None,weights=None,p=5,smooth=0,flat=False,ao=True,cav=False):
+    def near(s,bones,p=5):
+        """the weights that `part` gives by itself, as a function: how close a point is to each bone"""
+        def f(co):
+            D=[]
+            for b in bones: a,c=s.seg(b); ab=c-a; t=np.clip((co-a)@ab/(ab@ab),0,1); D.append(np.linalg.norm(co-a-t[:,None]*ab,axis=1)+.004)
+            D=np.array(D); w=(D.min(0)/D)**p; w[w<.03]=0; w/=w.sum(0); return {b:w[i] for i,b in enumerate(bones)}
+        return f
+    def part(s,name,geo,mat,bones,uv=None,tris=None,weights=None,p=5,smooth=0,flat=False,ao=True,cav=False,drop=None):
         V,F=geo[0],geo[1]; me=bpy.data.meshes.new(name)
         me.from_pydata([tuple(map(float,v)) for v in V],[],[tuple(map(int,f)) for f in F]); me.update()
         if len(geo)>2:
@@ -181,6 +203,9 @@ class Char:
         if tris:
             n=sum(len(q.vertices)-2 for q in me.polygons)
             if n>tris: m=ob.modifiers.new('d','DECIMATE'); m.ratio=tris/n; bpy.ops.object.modifier_apply(modifier='d')
+        if drop:      # skin that is always under cloth is not there at all: what does not exist cannot come through
+            me=ob.data; co=np.empty(len(me.vertices)*3,np.float32); me.vertices.foreach_get('co',co); k=drop(co.reshape(-1,3).astype(float))
+            bm=bmesh.new(); bm.from_mesh(me); bm.verts.ensure_lookup_table(); bmesh.ops.delete(bm,geom=[v for v in bm.verts if k[v.index] and all(k[e.other_vert(v).index] for e in v.link_edges)],context='VERTS'); bm.to_mesh(me); bm.free()
         me=ob.data; nv=len(me.vertices); co=np.empty(nv*3,np.float32); me.vertices.foreach_get('co',co); co=co.reshape(-1,3).astype(float)
         if uv:
             if not me.uv_layers: me.uv_layers.new(name='UVMap')
@@ -198,10 +223,7 @@ class Char:
         me.materials.append(s.mats[mat])
         if weights: W=weights(co)
         else:
-            bones=[bones] if isinstance(bones,str) else bones; D=[]
-            for b in bones:
-                a,c=s.seg(b); ab=c-a; t=np.clip((co-a)@ab/(ab@ab),0,1); D.append(np.linalg.norm(co-a-t[:,None]*ab,axis=1)+.004)
-            D=np.array(D); w=(D.min(0)/D)**p; w[w<.03]=0; w/=w.sum(0); W={b:w[i] for i,b in enumerate(bones)}
+            W=s.near([bones] if isinstance(bones,str) else bones,p)(co)
         for b,w in W.items():
             g=ob.vertex_groups.new(name=b); w=np.broadcast_to(w,(nv,)); q=np.round(w*40)/40
             for val in np.unique(q):
@@ -212,9 +234,33 @@ class Char:
         vs=[];fs=[];o=0;deps=[]
         for ob in s.parts:
             me=ob.data; vs+=[v.co[:] for v in me.vertices]; fs+=[tuple(i+o for i in q.vertices) for q in me.polygons]; o+=len(me.vertices)
+        # what lies under cloth: the game draws it a little further away than it is (js/toon.js, tuck), so that a thigh or a chest that swells into its own clothes stays under them.
+        # It travels in the green of the vertex colour: 1 is bare, .5 one layer, 0 two
+        own=np.concatenate([np.full(len(ob.data.polygons),i) for i,ob in enumerate(s.parts)]) if s.parts else []; gn=[{g.name for g in ob.vertex_groups} for ob in s.parts]; lid=np.array([not any(b.startswith(('dyn','hand','pole')) for b in g) for g in gn]); bare=np.array([any(b.startswith(('dyn','hand','pole')) for b in g) for g in gn])
+        for m in s.mats.values(): m['tuck']=1
+        # a skirt knows how thick the legs under it are: the game pushes it off them, corner by corner (js/toon.js, legs)
+        lap={'under':.008,'skirt':.012,'cloth':.014,'tass':.026,'panel':.020}; hung=[ob for ob,g in zip(s.parts,gn) if ob.name.split('.')[0] in lap and any(b.startswith('thigh') for b in g)]
+        if hung:
+            L=[v.co[:] for ob,g in zip(s.parts,gn) if 'thigh_L' in g and ob not in hung for v in ob.data.vertices if v.co.x>0]; L=np.array(L); R=[]
+            for b in('thigh_L','shin_L') if len(L) else ():
+                a,e=s.seg(b); ax=e-a; ln=ax@ax; t=(L-a)@ax/ln; d=np.linalg.norm(L-a-t[:,None]*ax,axis=1)
+                for lo,hi in((.05,.40),(.60,1.)): k=(t>lo)&(t<hi)&(d<.24); R.append(float(np.percentile(d[k],97)) if k.sum()>8 else .06)
+            for ob in hung if len(R)==4 else (): n=ob.name.split('.')[0]; ob.data.materials[0]['legs']=[*R,lap[n]]; print('  legs under',n,[round(r,3) for r in R])
         bvh=BVHTree.FromPolygons(vs,fs); rng=np.random.default_rng(1); R=rng.normal(size=(18,3)); R/=np.linalg.norm(R,axis=1)[:,None]; R=[Vector(r) for r in R]
-        for ob in s.parts:
-            me=ob.data; col=me.color_attributes.new('Col','BYTE_COLOR','POINT'); vals=np.ones((len(me.vertices),4),np.float32)
+        for pi,ob in enumerate(s.parts):
+            me=ob.data; col=me.color_attributes.new('Col','BYTE_COLOR','POINT'); vals=np.ones((len(me.vertices),4),np.float32); tk=np.zeros(len(me.vertices))
+            if not bare[pi]:
+                for i,v in enumerate(me.vertices):
+                    n=v.normal; o=v.co+n*.0015; left=.075; seen=set()
+                    while left>0:
+                        q=bvh.ray_cast(o,n,left)
+                        if q[0] is None: break
+                        k=int(own[q[2]])
+                        if k!=pi and lid[k] and q[1].dot(n)>.25: seen.add(k)
+                        left-=q[3]+.0005; o=q[0]+n*.0005
+                    tk[i]=min(2,len(seen))
+                ed=np.empty(len(me.edges)*2,int); me.edges.foreach_get('vertices',ed); ed=ed.reshape(-1,2)
+                for _ in range(3): a=np.zeros(len(tk)); c=np.zeros(len(tk)); np.add.at(a,ed[:,0],tk[ed[:,1]]); np.add.at(a,ed[:,1],tk[ed[:,0]]); np.add.at(c,ed.ravel(),1); tk=.5*tk+.5*a/np.maximum(c,1)
             if ob['ao']:
                 nv=len(me.vertices); co=np.empty(nv*3); me.vertices.foreach_get('co',co); co=co.reshape(-1,3); no=np.empty(nv*3); me.vertices.foreach_get('normal',no); no=no.reshape(-1,3)
                 ed=np.empty(len(me.edges)*2,int); me.edges.foreach_get('vertices',ed); ed=ed.reshape(-1,2); def_=lambda x:(np.add.at(ac,ed[:,0],x[ed[:,1]]),np.add.at(ac,ed[:,1],x[ed[:,0]]))
@@ -231,6 +277,7 @@ class Char:
                         q=bvh.ray_cast(o,d,aodist)
                         if q[0] is not None: h+=1-q[3]/aodist
                     vals[i,:3]=min(1,max(.1,max(.38 if ob.get('cav') else .22,1-1.4*h/len(R))-.62*max(0,cav[i])))
+            vals[:,1]=1-tk/2
             col.data.foreach_set('color',vals.ravel()); me.color_attributes.active_color=col
         for o in bpy.context.selected_objects: o.select_set(False)
         for ob in s.parts: ob.select_set(True)

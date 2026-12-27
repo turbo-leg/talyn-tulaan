@@ -11,6 +11,7 @@ import { Stage } from './stage.js';
 import { People } from './people.js';
 import { FX, Trail } from './fx.js';
 import { extras } from './outcome.js';
+import { apart } from './apart.js';
 import { Scabbard } from './victory.js';
 import { Granny } from './dolgor.js';
 import { Keeper } from './suren.js';
@@ -318,6 +319,13 @@ export class Actor {
         k.tail.z += vz;
         const t = _v3.copy(k.tail).applyMatrix4(inv).sub(base).normalize().lerp(rest, s[0]).normalize();
         if (t.dot(rest) < 0.15) t.lerp(rest, 0.5).normalize();
+        const up = (0.014 - this.root.position.y - base.y) / k.len; // the lowest that this link may point: it lies down on the ground, it does not go in
+        if (t.y < up) {
+          const y = Math.min(0.96, Math.max(-1, up)),
+            w = Math.hypot(t.x, t.z) || 1e-6,
+            r = Math.sqrt(1 - y * y) / w;
+          t.set(t.x * r, y, t.z * r);
+        }
         const q = _q3.setFromUnitVectors(rest, t).multiply(_q2);
         k.b.quaternion.copy(_q4.copy(P).invert().multiply(q));
         if (turn) k.b.quaternion.premultiply(turn);
@@ -327,7 +335,14 @@ export class Actor {
       }
     }
     m.updateMatrixWorld(true);
-    this.scab?.step();
+    if (this.scab) {
+      // the end of his great super: he kneels, and the sabre goes home (blender/moves.py, cine)
+      const f = this.name === 'cine' && this.cur ? this.cur.time * 60 : 0;
+      if (f > 90) this.scab.k = Math.min(1, (f - 90) / 6);
+      else if (this.sheathing) this.scab.k = 0;
+      this.sheathing = f > 90;
+      this.scab.step();
+    }
   }
   at(k, v = V()) {
     return this.pt[k].getWorldPosition(v);
@@ -1074,7 +1089,7 @@ export class View {
             ? sh * Math.min(1, p.stop / 9 + 0.25) * (p.stop % 2 ? 1 : -1) * (this.amp || 0.4)
             : 0;
       if (p.stop <= 0) a.shiver = 0;
-      a.place(p.x + j + a.ox, p.y + a.oy, p.face, 0);
+      a.place(p.x + j + a.ox + (a.sx || 0) + (a.back || 0), p.y + a.oy, p.face, a.lz || 0); // js/apart.js
       a.root.visible = p.vis > 0;
       extras(a, a.name, p.f);
       a.physics(((this.stage.id === 'altai' ? -0.8 : 0.5) * this.stage.air + (a.gale || 0)) * (1 - (a.lee || 0)));
@@ -1257,6 +1272,7 @@ export class View {
     }
     if (this.stage.fires?.length && F.t % 2 === 0) this.burnFires();
     this.fx.update();
+    if (F.p.length === 2) apart(F, this.actors);
   }
   /** where the wolf is, for whoever has to block it: eyes and a cold light on the line from the first step, before the body is all there */
   wolfLight(q) {

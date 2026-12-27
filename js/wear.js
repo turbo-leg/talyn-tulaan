@@ -320,7 +320,13 @@ export class Wear {
       const t = TEAR[a.id]?.[m.name];
       if (!t) continue;
       m.userData.tear.value.set(...t);
-      const ink = inkMaterial(a.look.ink.userData.w.value, '#160c12', { wear: a.look.wear, dirtC: a.look.dirtC, tear: m.userData.tear });
+      const ink = inkMaterial(
+        a.look.ink.userData.w.value,
+        '#160c12',
+        { wear: a.look.wear, dirtC: a.look.dirtC, tear: m.userData.tear },
+        a.look.tuck,
+        m.userData.legs,
+      );
       this.inks.push(ink);
       const geos = new Set();
       a.model.traverse((o) => o.isSkinnedMesh && o.material === m && geos.add(o.geometry));
