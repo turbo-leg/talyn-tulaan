@@ -59,8 +59,10 @@ def head_part(c,JH,tex,tris=9000,**k):
     """the head itself, with the picture on it"""
     h=c.J['head'];q=JH['hs']; c.mat('face',tex=tex); c.part('head',sculpt(headform(JH,**k),(-.125*q,-.15*q,h-.09),(.125*q,.14*q,h+.25*q),.0040),'face',['chest','neck','head'],uv=face_uv(c.J,q),tris=tris,smooth=1,weights=lambda co:{'head':(t:=np.clip((co[:,2]-(h-.03))/.05,0,1)),'neck':1-t})
 def groove(f,pts,r=.004,deep=.0,n=16):
-    """a line pressed into sculpt f along pts (seen from the front): for S.cut. It only takes away, so nothing that lay under cloth comes out of it"""
-    P=drape(f,[(q[0],-.6,q[2]) for q in curve([(x,0,z) for x,z in pts],n)],t=-deep); return lambda p:np.min([cap(P[i],P[i+1],r)(p) for i in range(n)],0)
+    """a line pressed into sculpt f along pts (seen from the front): for S.cut. It only takes away, so nothing that lay under cloth comes out of it.
+    r: half its width, deep: how far under the skin its middle lies. Deeper than r it is cut open all the way down from the skin"""
+    P=drape(f,[(q[0],-.6,q[2]) for q in curve([(x,0,z) for x,z in pts],n)],t=0); D=[deep] if deep<=r else np.linspace(0,deep,math.ceil(deep/r)+1)
+    C=[cap(a,b,r) for d in D for Q in [P+A(0,d,0)] for a,b in zip(Q,Q[1:])]; return lambda p:np.min([c(p) for c in C],0)
 
 # ------------------------------------------------------------------ a hand round a pole
 def grip(J,k=1,at=.0609,r=.0285,slim=1.,fill=None):
@@ -69,7 +71,7 @@ def grip(J,k=1,at=.0609,r=.0285,slim=1.,fill=None):
     W=J['W']; o=np.array((.694,0,.72)); y=np.array((0,1.,0)); c=W+AD*at; q=lambda a,b,h:c+(AD*a+y*b+o*h)*k; b=S(); s=slim*k; g=r-.0285
     b.add(cap(W-AD*.03,W+AD*.012,.0275*s,.027*s))
     b.add(cap(W+AD*.008-y*.004,q(-.034,-.022,-.012),.020*s,.0165*s),.014).add(cap(W+AD*.008+y*.006,q(-.031,.020,-.010),.019*s,.0155*s),.014)
-    b.add(cap(c-y*.004*k,c+y*.022*k,fill or r*.88),.004)
+    b.add(cap(c-y*.004*k,c+y*.022*k,r*.88 if fill is None else fill),.004)
     F=((-.0305,.98,.0112),(-.0102,1.04,.0115),(.0100,1.0,.0110),(.0290,.90,.0098))
     K=[q(.012*l,yy,(.0372 if i<3 else .0345)+g) for i,(yy,l,_) in enumerate(F)]
     for i,(yy,l,rr) in enumerate(F): b.add(cap(W+AD*.004+o*.005+y*yy*.45,K[i]-o*.0015,.0135*s,.0112*s),.011)      # the back of the hand
@@ -165,7 +167,7 @@ class Portrait(Face):
         """where the hair begins, painted under the hair itself: one by one, not as an edge"""
         d=z-.1650; s.P([(-.12,.24),(.12,.24),(.12,.128),(.0790,.128),(.0735,.131),(.0665,.148),(.0500,.1595+d),(.0250,.1640+d),(0,.1650+d),(-.0250,.1640+d),(-.0500,.1595+d),(-.0665,.148),(-.0735,.131),(-.0790,.128),(-.12,.128)],hd,1,False); g=np.random.default_rng(seed)
         for i in range(n):
-            t=-1+2*i/(n-1); x=t*.0725; y=.1650+d-.0060*abs(t/.69)**2.2 if abs(t)<.69 else .1590+d-(abs(t)-.69)*.0990; q=.0035+.0045*g.random(); s.t([(x*1.02,y+.003),(x*(1-.02*g.random()),y-q*.5),(x*.985-.002*t,y-q)],(1.6,1.0,.1),hd,.9)
+            t=-1+2*i/(n-1) if n>1 else 0; x=t*.0725; y=.1650+d-.0060*abs(t/.69)**2.2 if abs(t)<.69 else .1590+d-(abs(t)-.69)*.0990; q=.0035+.0045*g.random(); s.t([(x*1.02,y+.003),(x*(1-.02*g.random()),y-q*.5),(x*.985-.002*t,y-q)],(1.6,1.0,.1),hd,.9)
     def brow(s,col='#1b1210',z=.1262,w=5.2,arch=.0046,stern=.0026):
         e=s.expr; k=.0040 if e in('shout','pain') else 0; b=.0016 if e=='talk' else 0
         for g in(1,-1):
