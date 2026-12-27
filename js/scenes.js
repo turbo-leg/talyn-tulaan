@@ -26,6 +26,7 @@ import { erkhemScenes, erkhemMeets } from './erkhem_scenes.js';
 import { zairanScenes, zairanMeets, veiled } from './zairan_scenes.js';
 import { replies, answer } from './replies.js';
 import { dye } from './people.js';
+import { valley } from './valley.js';
 const R = Math.PI / 2, // facing the right of the picture, the left, the camera, away from it
   L = -R,
   CAM = 0,
@@ -458,35 +459,7 @@ const others = (x) => ['khuder', 'nomin', 'tomor', 'tselmeg', 'salkhi'].filter((
 const SCENES = {
   // Nine white banners... asleep under the earth... the wind drops for one night... it did not come back.
   prologue_0: () => [
-    {
-      set: 'orkhon',
-      look: { ...DAWN, speed: 1.4 },
-      hide: 'all',
-      in: ['#0d0710', 0.35],
-      build(s) {
-        s.wind = 1;
-        for (let i = 0; i < 9; i++) s.tug((i - 4) * 1.35, -2.4 - Math.abs(i - 4) ** 1.5 * 0.42, { ry: i, k: 1.05 });
-        s.sfx('wind', 0.8);
-      },
-      run(s) {
-        if (rnd() < 0.5) s.gust(-7 + rnd() * 9, 0.5 + rnd() * 3.2, -3 + rnd() * 3);
-      },
-      cam: {
-        p: [
-          [-4.6, 0.35, 3.2],
-          [-1.2, 0.8, 4.6],
-          [1.6, 2.6, 7.2],
-        ],
-        t: [
-          [-0.6, 2.4, -2],
-          [0, 2.3, -3],
-          [0, 2.0, -3],
-        ],
-        fov: [38, 34],
-        roll: [0.03, 0],
-        lift: 0.02,
-      },
-    },
+    { ...valley.alive(), in: ['#0d0710', 0.35] },
     {
       at: 0.23,
       set: 'waste',
@@ -530,66 +503,8 @@ const SCENES = {
         w: 0.9,
       },
     },
-    {
-      at: 0.47,
-      set: 'khuvsgul',
-      hide: 'all',
-      look: { ...NIGHT, aurora: 0 },
-      build(s) {
-        s.wind = 1;
-        for (const [x, z] of [
-          [0.9, 0],
-          [2.5, -1.4],
-          [-1.3, -2.2],
-          [-3.2, -3.6],
-          [4.6, -4],
-        ])
-          s.tug(x, z, { ry: x });
-      },
-      run(s) {
-        // sixty years in four seconds, then nothing moves
-        const f = 1 - span(s.u, 0.35, 0.8);
-        s.wind = f;
-        s.stage.speed = 0.02 + f * (s.u < 0.35 ? 9 : 1);
-        if (rnd() < 0.4 * f) s.gust(-3 + rnd() * 4, 1 + rnd() * 2.6, 0.4);
-        const u = s.stage.u.sky;
-        u?.sun.value.set(-0.9 + s.u * 1.3, 0.28 + Math.sin(s.u * 2.6) * 0.32, -1).normalize();
-      },
-      on: [[0.72, (s) => s.sfx('drum', 0.35)]],
-      cam: {
-        p: [
-          [0.2, 1.1, 2.9],
-          [0.45, 1.5, 2.3],
-        ],
-        t: [
-          [0.9, 2.5, 0],
-          [0.88, 2.6, 0],
-        ],
-        fov: [40, 34],
-        fit: [0.9, 2.5, 0],
-        w: 0.7,
-      },
-    },
-    {
-      ...seat(1, {
-        d: { do: 'idle' },
-        cam: {
-          p: [
-            [0.5, 1.12, 1.35],
-            [0.12, 1.08, 0.95],
-          ],
-          t: [-0.84, 1.02, -0.58],
-          ease: 'push',
-          fov: 30,
-        },
-      }),
-      at: 0.76,
-      look: DARK_GER,
-      build(s) {
-        s.gaze('d', [1.6, 1.4, 2.6]);
-      },
-      on: [[0.55, (s) => s.gaze('d', [0, 0.35, -0.2])]],
-    },
+    { at: 0.47, ...valley.drops() },
+    { at: 0.76, ...valley.still() },
   ],
   // Someone had cut a strand... The Mangas woke, it eats khiimori... Herds stand still. Hearths burn low.
   prologue_1: () => [
@@ -735,39 +650,7 @@ const SCENES = {
         w: 1.35,
       },
     },
-    {
-      at: 0.68,
-      set: 'orkhon',
-      hide: 'all',
-      look: { ...FLAT },
-      build(s) {
-        for (const [x, z, k] of [
-          [-0.9, 1.0, 1],
-          [0.7, -0.4, 1],
-          [2.4, -2, 1],
-          [-2.6, -1.6, 1],
-          [-0.6, -3.4, 1],
-          [4.2, -4.4, 1],
-          [-4.8, -4.6, 1],
-          [1.8, -6, 1],
-        ])
-          s.prop('pony', x, z, k * 1.12, 2.35, { ink: 0.01 });
-      },
-      cam: {
-        p: [
-          [-3.4, 1.25, 4.4],
-          [-2.6, 1.3, 4.5],
-        ],
-        t: [
-          [-0.2, 1.15, -1],
-          [0.1, 1.15, -1],
-        ],
-        ease: 'lin',
-        fov: 34,
-        fit: [-0.6, 1.2, 0.8],
-        w: 1.2,
-      },
-    },
+    { at: 0.68, ...valley.stand() },
     {
       ...seat(3, { d: { do: 'idle' } }),
       at: 0.84,
@@ -6452,10 +6335,8 @@ const SCENES = {
       },
       {
         at: 0.46,
-        set: 'orkhon',
-        hide: ['tug_white', 'falcon', 'ger', 'pony'],
-        time: 'clear', // the first clear morning, and there is wind
-        look: day,
+        ...valley.COUNTRY, // the first clear morning, and there is wind; and everybody has come home
+        look: { ...valley.DAY, speed: 1.4 },
         cast: {
           ...Object.fromEntries(
             crowd.map((id, i) => [
@@ -6476,38 +6357,22 @@ const SCENES = {
           h: { id: 'salkhi', x: -4.4, z: -0.9, yaw: 0.75, do: 'idle' },
         },
         build(s) {
-          s.wind = 1;
-          NINE(s, 0, -1.0, 1.35);
+          const T = valley.morning(s);
+          for (const a of Object.values(s.a)) a.py = T.S.h(a.px, a.pz);
           people(
             s,
             [
               [-3.6, -0.9, 0.4, 0],
               [-2.0, -0.5, 0.2, 7],
               [2.15, -0.5, -0.2, 3],
-              [3.5, -0.6, -0.4, 2],
               [4.05, 0.25, -0.5, 5],
-              [4.7, -0.3, -0.5, 4],
-            ],
+            ].map(([a, b, r, n]) => [a, b, r, n, 1, { y: T.S.h(a, b) }]),
             { look: [0, 2.6, -0.5], joy: 0.35 },
           );
-          // every horse that gave a hair
-          s.m = Array.from({ length: 9 }, (_, i) => {
-            const o = s.prop('mount', 0, -5.5 - (i % 3) * 1.6, 1.15, L, { spirit: '#e8f4ff', noShadow: 1 });
-            o.userData.o = i;
-            return o;
-          });
-          s.prop('pony', 5.8, -2.6, 1, -0.9);
-          s.prop('pony', -6.2, -3.0, 1, 0.8);
           s.sfx('hoof', 0.7);
           s.sfx('neigh', 0.5, 0.4, 0.5);
         },
         run(s) {
-          s.m.forEach((o, i) => {
-            const q = s.t * 5.2 - 9 + ((i * 2.35) % 12);
-            o.position.x = q;
-            o.position.y = 1.35 + (i % 3) * 0.55 + Math.sin(s.t * 9 + i * 2) * 0.12;
-            o.rotation.z = Math.sin(s.t * 9 + i * 2) * 0.05;
-          });
           if (rnd() < 0.8) s.gust(-7 + rnd() * 7, 0.4 + rnd() * 3.4, -2 + rnd() * 3.6, { a: 0.4 });
         },
         cam: {
@@ -7012,40 +6877,25 @@ const SCENES = {
         w: 0.6,
       },
     },
+    // the hill is where it always was; what lies under it has not been seen since the wind went
     {
       at: 0.55,
-      set: 'altai',
-      look: { ...DAWN, ground: ['#d8d6da', '#bfc4d0', '#cbc6c4'], tufts: 0, speed: 0.6 },
-      hide: 'all',
-      cast: { me: { id: 'suren', x: -0.75, z: 0.35, yaw: 0.9, do: 'stand', gaze: [0.1, 2.4, -0.3], without: /^blade$/ } },
-      build(s) {
-        s.wind = 0;
-        for (const [a, b] of [
-          [0.15, -0.35],
-          [-1.9, -1.8],
-          [1.6, -1.9],
-          [3.3, -3],
-          [-3.6, -3],
-        ])
-          s.tug(a, b, { ry: a });
-      },
-      run(s) {
-        s.wind = span(s.u, 0.2, 0.6) * 0.7;
-      },
-      on: [[0.2, (s) => s.sfx('wind', 0.6)]],
-      cam: {
-        p: [
-          [0.9, 1.2, 3.4],
-          [1.3, 1.9, 6.4],
-        ],
-        t: [
-          [-0.3, 1.5, 0],
-          [-0.1, 1.55, -0.6],
-        ],
-        fov: 36,
-        fit: [-0.3, 1.5, 0],
-        w: 0.9,
-      },
+      ...valley.returns({
+        cast: { me: { id: 'suren', x: -0.75, z: 0.35, yaw: 0.9, do: 'stand', gaze: [0.1, 2.4, -0.3], without: /^blade$/ } },
+        cam: {
+          p: [
+            [0.9, 1.5, 3.4],
+            [1.7, 3.3, 6.4],
+          ],
+          t: [
+            [-0.3, 1.5, 0],
+            [0.1, 0.9, -3],
+          ],
+          fov: [36, 40],
+          fit: [-0.3, 1.5, 0],
+          w: 0.9,
+        },
+      }),
     },
   ],
   end_mangas: () => [

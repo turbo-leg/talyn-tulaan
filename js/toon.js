@@ -7,6 +7,7 @@ export const toonUniforms = {
   rimColor: { value: new THREE.Color('#ffc98a') },
   rimDir: { value: new THREE.Vector3(-0.5, 0.55, -0.65).normalize() },
   shadowTint: { value: new THREE.Color('#5a4a9a') },
+  drain: { value: 0 }, // how much colour has gone out of everybody and everything: js/steppe.js, when the wind is dead
 };
 const KIND = {
     cloth: 0,
@@ -116,7 +117,7 @@ export function toonMaterial(src, local, smear) {
       .replace(
         '#include <common>',
         `#include <common>
-      uniform vec3 rimColor, rimDir, shadowTint, flashColor; uniform float gloss, flash, spirit, aura;
+      uniform vec3 rimColor, rimDir, shadowTint, flashColor; uniform float gloss, flash, spirit, aura, drain;
       #ifdef BAKED
         uniform sampler2D maskMap;
       #endif` + (smear ? WEAR_F : ''),
@@ -195,6 +196,7 @@ export function toonMaterial(src, local, smear) {
         }
         outgoingLight = mix(outgoingLight, flashColor * (.55 + fr), flash);
         if (spirit > 0.) { outgoingLight = mix(outgoingLight, flashColor * (.25 + 1.5 * fr * fr), spirit); diffuseColor.a *= mix(1., .25 + .75 * fr, spirit); }
+        if (drain > 0.) outgoingLight = mix(outgoingLight, vec3(.96, 1., 1.03) * dot(outgoingLight, vec3(.3, .56, .14)), drain);
         #include <opaque_fragment>`,
       );
   };
