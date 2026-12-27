@@ -62,6 +62,15 @@ export default [
   },
   {
     g: 'super',
+    n: ['One was not enough', 'Нэг сум хүрээгүй'],
+    s: 's1 sup1',
+    tip: [
+      'The first arrow hits: press Super at once. Works from far away. One bar.',
+      'Эхний сум онмогц Их мэхээ дар. Холоос ч болно. Нэг хэсэг хийморь.',
+    ],
+  },
+  {
+    g: 'super',
     n: ['Come and look', 'Ирээд хар даа'],
     s: 'jump ak hp sup3',
     tip: [
@@ -76,6 +85,15 @@ export default [
     tip: [
       'Do not hurry: let the uppercut lift them first, and all nine will hit. Two bars.',
       'Бүү яар: өрсөлдөгчийг хөөрөхийг нь түр хүлээвэл есөн сум бүгд онино. Хоёр хэсэг.',
+    ],
+  },
+  {
+    g: 'wind',
+    n: ['Behind the arrow', 'Сумныхаа араас'],
+    s: 's1 wind hp hk s1',
+    tip: [
+      'Shoot from a distance. When the arrow hits, press Wind and you are there. It costs one strand.',
+      'Холоос харва. Сум онох үед Салхи дарвал дор нь хүрээд очно. Нэг хялгас орно.',
     ],
   },
   {

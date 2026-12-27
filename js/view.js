@@ -17,7 +17,7 @@ import { Keeper } from './suren.js';
 import { Hands } from './erkhem.js';
 import { Hollow } from './zairan.js';
 import { Brute } from './brute.js';
-import { Wear } from './wear.js';
+import { Wear, prepare } from './wear.js';
 import { Presence } from './aura.js';
 import { CHARS, ORDER, CINE } from './data.js';
 import { stretch, hitBoxes } from './body.js';
@@ -478,10 +478,15 @@ export class View {
     addEventListener('resize', () => this.size());
     this.size();
   }
-  async load(onProgress) {
-    const names = [...ORDER, 'dolgor', 'boy', 'khaan', 'props', 'people'],
-      total = 57.1e6,
-      got = {};
+  /** What the home page shows comes first, and with it the game can be seen. Everybody else is fetched behind it: `full` says that they are all
+   *  here, `rest` waits for it, and `far` is how far it has come. No other screen may open before that (`later` in js/main.js). */
+  async load(onProgress, me = 'suren') {
+    const near = [me, ...(me === 'salkhi' ? ['boy'] : []), 'props', 'people'],
+      others = [...ORDER, 'dolgor', 'boy', 'khaan'].filter((n) => !near.includes(n)),
+      size = { zairan: 8, suren: 6.6, erkhem: 6, mangas: 5, salkhi: 4.6, tselmeg: 4.5, boy: 2.1, props: 1.7, people: 3 }, // megabytes, about
+      sum = (l) => l.reduce((a, n) => a + (size[n] || 3.8) * 1e6, 0),
+      got = {},
+      far = (l) => Math.min(0.97, l.reduce((a, n) => a + (got[n] || 0), 0) / sum(l));
     const L = new GLTFLoader();
     this.frames = await (await fetch('assets/frames.json')).json();
     const tl = new THREE.TextureLoader();
@@ -501,23 +506,26 @@ export class View {
             undefined,
             () => {},
           );
-    await Promise.all(
-      names.map(async (n) => {
+    const fetched = async (n, tell) => {
         const res = await fetch(`assets/${n}.json`);
         if (!res.ok) throw new Error(n + ' ' + res.status);
         const rd = res.body.getReader(),
           parts = [];
+        got[n] = 0;
         for (;;) {
           const { done, value } = await rd.read();
           if (done) break;
           parts.push(value);
-          got[n] = (got[n] || 0) + value.length;
-          onProgress(Math.min(0.97, Object.values(got).reduce((a, b) => a + b, 0) / total));
+          got[n] += value.length;
+          tell();
         }
-        const { glb } = JSON.parse(await new Blob(parts).text());
+        return new Blob(parts);
+      },
+      made = async (n, blob) => {
+        const { glb } = JSON.parse(await blob.text());
         this.assets[n] = await L.parseAsync(unpack(glb), 'assets/');
-      }),
-    );
+      };
+    await Promise.all(near.map(async (n) => made(n, await fetched(n, () => onProgress(far(near))))));
     this.props = {};
     for (const o of [...this.assets.props.scene.children]) this.props[o.name] = o;
     this.folk = new People(this.assets.people.scene);
@@ -527,6 +535,34 @@ export class View {
     this.brute = new Brute(this);
     this.aura = new Presence(this);
     onProgress(1);
+    // three at a time over the line; one after another through the machine, with a breath in between, so that the home page does not stutter
+    const queue = [...others],
+      again = (n) => fetched(n, tell).catch(() => new Promise((r) => setTimeout(r, 1500)).then(() => fetched(n, tell))),
+      tell = () => {
+        this.far = far(others);
+        this.onFar?.(this.far);
+      };
+    let line = Promise.resolve();
+    this.far = 0;
+    const lane = async () => {
+      for (let n; (n = queue.shift());) {
+        const who = n,
+          b = await again(who);
+        line = line.then(async () => {
+          await new Promise((r) => setTimeout(r, 60));
+          await made(who, b);
+          prepare({ [who]: this.assets[who] });
+        });
+      }
+    };
+    this.rest = Promise.all([lane(), lane(), lane()])
+      .then(() => line)
+      .then(() => {
+        this.full = true;
+        this.onFar?.(1);
+      });
+    this.rest.catch(() => {}); // whoever waits for it hears of it
+    if (window.TT_ALL) await this.rest; // the tests go straight into a fight
   }
   size() {
     const w = innerWidth,

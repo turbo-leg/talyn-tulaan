@@ -263,8 +263,11 @@ export class Keeper {
         const e = Math.exp(-w),
           x = G[n] - to,
           a = this.pace[n] + w * x;
+        const was = G[n];
         G[n] = to + (x + a) * e;
         this.pace[n] = (this.pace[n] - w * a) * e;
+        // somebody gets up in front of her, or is suddenly gone: her hand still needs its time along the wood
+        if (n === 'grip' && Math.abs(G[n] - was) > 0.075) ((G[n] = was + Math.sign(G[n] - was) * 0.075), (this.pace[n] = 0));
       }
     if (G.grip > 0.002) ((o.r += G.grip), (o.l = Math.max(o.l, o.r + 0.32)));
     if (G.back > 0.002) ((o.g.z -= G.back), (o.l += G.back * o.u.z)); // the hand behind goes with the wood, the one in front lets it run

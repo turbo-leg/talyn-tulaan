@@ -633,6 +633,7 @@ export class Select {
 
   // ---------- once, behind the loading bar
   load() {
+    if (this.flat) return;
     const plane = new THREE.PlaneGeometry(2, 2),
       sheet = (vertexShader, fragmentShader, uniforms, order) => {
         const m = new THREE.Mesh(
