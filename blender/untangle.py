@@ -46,7 +46,7 @@ class Vol:
         return (S+Q)/w0
 
 class Body:
-    def __init__(s,c,rest):
+    def __init__(s,c,rest,volumes=True):
         s.name=c.name; s.rest=rest; me=c.body.data; n=len(me.vertices); V=np.empty(n*3,np.float32); me.vertices.foreach_get('co',V); V=V.reshape(-1,3).astype(float)
         me.calc_loop_triangles(); T=np.empty(len(me.loop_triangles)*3,np.int32); me.loop_triangles.foreach_get('vertices',T); T=T.reshape(-1,3); mi=np.empty(len(me.loop_triangles),np.int32); me.loop_triangles.foreach_get('material_index',mi)
         names=[g.name for g in c.body.vertex_groups]; W=np.zeros((n,len(names)),np.float32)
@@ -54,6 +54,8 @@ class Body:
             for g in v.groups: W[v.index,g.group]=g.weight
         W/=np.maximum(W.sum(1),1e-6)[:,None]; dom=np.array(names)[W.argmax(1)]; mats=np.array([m.name.split('.')[0] for m in me.materials]); vm=np.empty(n,dtype=mats.dtype); vm[T.ravel()]=mats[np.repeat(mi,3)]
         held=np.isin(vm,HELD.get(c.name,'').split()); loose=np.array([bool(SKIP.match(m)) for m in vm])|np.array([d.startswith('dyn') for d in dom]); td=dom[T]; tl=(held|loose)[T].any(1)
+        s.V=V; s.dom=dom; s.plain=~(held|loose)
+        if not volumes: return
         def vol(bs): k=np.isin(td,bs).sum(1)>=2; k&=~tl; return Vol(V,T[k],W,names) if k.sum()>60 else None
         s.vol={'trunk':vol(TRUNK)}
         for q in 'LR': s.vol['leg'+q]=vol(('thigh_'+q,'shin_'+q,'foot_'+q)); s.vol['arm'+q]=vol(('upperarm_'+q,'forearm_'+q,'hand_'+q))

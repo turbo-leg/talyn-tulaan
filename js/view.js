@@ -144,6 +144,7 @@ export class Actor {
           .replace(/^(sash|cape|rb|sr|lock|ar).*/, '$1');
         this.chains.push({ L, key, s: SOFT[key] || [0.12, 0.12, 0.5] });
       }
+    this.bars(sk);
     this.trail = new Trail(view.scene, id === 'tomor' ? '#cfe6ff' : id === 'mangas' ? '#ff7a30' : '#fff0cf');
     this.trail2 = new Trail(view.scene, '#ffffff', 4);
     this.cur = null;
@@ -160,6 +161,32 @@ export class Actor {
       this.kit = new Hollow(this); // what is in his drum, what comes out of the ground, and his shadow
       this.seated(false);
     }
+  }
+  /** what a plait or a ribbon lies on: round bars inside the body (blender/solid.py). A link that was modelled closer to one than that may stay as close as it was */
+  bars(sk) {
+    const bind = (n) => sk.boneInverses[sk.bones.findIndex((b) => b.name === n)],
+      at = (x, y, z) => new THREE.Vector3(x, z, -y);
+    this.solid = (this.fd._body || []).map(([n, ax, ay, az, bx, by, bz, r]) => {
+      const a = at(ax, ay, az),
+        b = at(bx, by, bz);
+      return { b: this.bones[n], a0: a.clone().applyMatrix4(bind(n)), b0: b.clone().applyMatrix4(bind(n)), a, d: b.sub(a), r };
+    });
+    for (const { L, key } of this.chains)
+      for (const [i, k] of L.entries()) {
+        const m = bind(k.b.name).clone().invert(),
+          tip = L[i + 1]
+            ? V().setFromMatrixPosition(
+                bind(L[i + 1].b.name)
+                  .clone()
+                  .invert(),
+              )
+            : new THREE.Vector3(0, k.len, 0).applyMatrix4(m);
+        const own = (s) => {
+          const d = toBar(tip, s, _v5);
+          return d < s.r + 0.08 ? Math.max(0.01, d - 0.003) : s.r + 0.035;
+        };
+        k.lim = /^h[LR]$/.test(key) ? null : this.solid.map(own);
+      }
   }
   /** the cloth of a long deel cannot be bent from standing to sitting: he has a second lap, and shows one or the other.
    *  Süren has two: on is 'kneel' for a single knee on the ground, anything else that is true for crossed legs */
@@ -298,6 +325,11 @@ export class Actor {
     const inv = _m1.copy(m.matrixWorld).invert(),
       hard = this.resetDyn > 0;
     if (hard) this.resetDyn--;
+    for (const s of this.solid) {
+      _m2.multiplyMatrices(inv, s.b.matrixWorld);
+      s.a.copy(s.a0).applyMatrix4(_m2);
+      s.d.copy(s.b0).applyMatrix4(_m2).sub(s.a);
+    }
     for (const { L, s, key } of this.chains) {
       const rel = _m2.multiplyMatrices(inv, L[0].b.parent.matrixWorld);
       let P = _q1.setFromRotationMatrix(rel);
@@ -319,6 +351,23 @@ export class Actor {
         k.tail.z += vz;
         const t = _v3.copy(k.tail).applyMatrix4(inv).sub(base).normalize().lerp(rest, s[0]).normalize();
         if (t.dot(rest) < 0.15) t.lerp(rest, 0.5).normalize();
+        if (k.lim)
+          for (let n = 0; n < 2; n++)
+            for (let i = 0; i < k.lim.length; i++) {
+              // the end of the link, and its middle
+              for (const w of k.len > 0.09 ? [1, 0.55] : [1]) {
+                _v4
+                  .copy(t)
+                  .multiplyScalar(k.len * w)
+                  .add(base);
+                const d = toBar(_v4, this.solid[i], _v5),
+                  m = w < 1 ? Math.min(k.lim[i], this.solid[i].r + 0.012) : k.lim[i];
+                if (d < m)
+                  t.copy(_v4.addScaledVector(_v5, (m - d) / Math.max(d, 1e-4)))
+                    .sub(base)
+                    .normalize();
+              }
+            }
         const up = (0.014 - this.root.position.y - base.y) / k.len; // the lowest that this link may point: it lies down on the ground, it does not go in
         if (t.y < up) {
           const y = Math.min(0.96, Math.max(-1, up)),
@@ -348,11 +397,20 @@ export class Actor {
     return this.pt[k].getWorldPosition(v);
   }
 }
+/** from the nearest place on a bar to the point p; how far that is */
+const toBar = (p, s, out) => {
+  out.copy(p).sub(s.a);
+  const l = s.d.lengthSq(),
+    t = l > 1e-9 ? Math.max(0, Math.min(1, out.dot(s.d) / l)) : 0;
+  return out.addScaledVector(s.d, -t).length();
+};
 const _m1 = M4(),
   _m2 = M4(),
   _v1 = V(),
   _v2 = V(),
   _v3 = V(),
+  _v4 = V(),
+  _v5 = V(),
   _q1 = Q(),
   _q2 = Q(),
   _q3 = Q(),

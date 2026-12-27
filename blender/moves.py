@@ -354,4 +354,5 @@ def animate(c):
     if c.name=='suren': FD['_pts'].update(suren.points(J))
     if c.name=='erkhem': FD['_pts'].update(erkhem.points(J))
     if c.name=='zairan': FD['_pts'].update(zairan.points(J))
+    if c.name not in('khaan','boy'): import solid; FD['_body']=solid.bars(r.solid)
     d[c.name]=FD; json.dump(d,open(f,'w'))

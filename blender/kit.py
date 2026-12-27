@@ -244,7 +244,7 @@ class Char:
             L=[v.co[:] for ob,g in zip(s.parts,gn) if 'thigh_L' in g and ob not in hung for v in ob.data.vertices if v.co.x>0]; L=np.array(L); R=[]
             for b in('thigh_L','shin_L') if len(L) else ():
                 a,e=s.seg(b); ax=e-a; ln=ax@ax; t=(L-a)@ax/ln; d=np.linalg.norm(L-a-t[:,None]*ax,axis=1)
-                for lo,hi in((.05,.40),(.60,1.)): k=(t>lo)&(t<hi)&(d<.24); R.append(float(np.percentile(d[k],97)) if k.sum()>8 else .06)
+                for lo,hi in((.05,.40),(.60,1.)): k=(t>lo)&(t<hi)&(d<.24); R.append(min((.17,.14,.12,.09)[len(R)],float(np.percentile(d[k],97))) if k.sum()>8 else .06)
             for ob in hung if len(R)==4 else (): n=ob.name.split('.')[0]; ob.data.materials[0]['legs']=[*R,lap[n]]; print('  legs under',n,[round(r,3) for r in R])
         bvh=BVHTree.FromPolygons(vs,fs); rng=np.random.default_rng(1); R=rng.normal(size=(18,3)); R/=np.linalg.norm(R,axis=1)[:,None]; R=[Vector(r) for r in R]
         for pi,ob in enumerate(s.parts):

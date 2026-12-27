@@ -28,7 +28,7 @@ def seg(b):
     return 'torso'
 HELD=dict(nomin='bow string horn',tomor='blade',tselmeg='drum r0 bone',suren='iron wood twist',zairan='drum hole blade hoof tw',dolgor='bone tea')
 SKIN=('skin','face')
-PAIRS=[(x+s,t) for s in 'LR' for x,T in (('a',['torso','head','tL','tR','sL','sR']),('s',['torso','head'])) for t in T]+[('aL','aR'),('aL','uR'),('aR','uL'),('sL','tR'),('sR','tL'),('sL','sR'),('uL','head'),('uR','head'),('head','torso')]+[('weapon',t) for t in('torso','head','tL','tR','sL','sR','uL','uR')]
+PAIRS=[(x+s,t) for s in 'LR' for x,T in (('a',['torso','head','tL','tR','sL','sR']),('s',['torso','head'])) for t in T]+[('aL','aR'),('aL','uR'),('aR','uL'),('sL','tR'),('sR','tL'),('sL','sR'),('uL','head'),('uR','head'),('head','torso')]+[('weapon',t) for t in('torso','head','tL','tR','sL','sR','uL','uR')]+[('soft',t) for t in('torso','head','tL','tR','uL','uR')]
 def analyse(id,D,say=1):
     import igl
     B=D['bones']; S=np.array([seg(b) for b in B]); held=HELD.get(id,'').split(); parts=[]
