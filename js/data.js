@@ -168,7 +168,7 @@ export const CHARS = {
     style: ['Archer and falconer', 'Харваач, шувууч'],
     color: '#1fa5c4',
     stage: 'orkhon',
-    hp: 915,
+    hp: 960,
     w: 0.25,
     h: 1.72,
     walk: 0.037,
@@ -216,6 +216,7 @@ export const CHARS = {
               w: 0.3,
               h: 0.1,
               clash: 1,
+              link: 1, // she can follow it: with the wind, or with a super
               m: { dmg: 66, hs: 19, bs: 14, kb: 0.07, stop: 7, hit: 'H' },
             });
         },
@@ -364,7 +365,7 @@ export const CHARS = {
       chk: [9, 4, 33],
       jp: [7, 8, 29],
       jk: [7, 11, 31],
-      sup: [46, 36, 122],
+      sup: [26, 36, 104],
     }, // startup, active, total frames
     moves: {
       hp: { dmg: 76, fx: 'slash' },
@@ -442,12 +443,12 @@ export const CHARS = {
       sup: {
         name: ['Charge of the Kheshig', 'Хишигтний довтолгоо'],
         tick: (f, p, o, F) => {
-          if (f >= 42 && f <= 74 && (f - 42) % 8 === 0) {
-            const i = (f - 42) / 8;
+          if (f >= 22 && f <= 54 && (f - 22) % 8 === 0) {
+            const i = (f - 22) / 8;
             F.shoot(p, 'rider', {
               x: p.x - p.face * 4.6,
               y: 0.9,
-              vx: p.face * 0.26,
+              vx: p.face * 0.36,
               w: 0.7,
               h: 0.9,
               z: [-0.5, 0.5, -0.9, 0.25, -0.15][i],
@@ -652,7 +653,7 @@ export const CHARS = {
       chk: [10, 4, 34],
       jp: [6, 10, 30],
       jk: [7, 12, 32],
-      sup: [32, 45, 124],
+      sup: [18, 45, 110],
     },
     story: [
       'Temüülen is nine and has never lost a race, because of Salkhi. The night the wind dropped every herd on the steppe stood still. Salkhi kept running, and she would not say where to.',
@@ -740,13 +741,13 @@ export const CHARS = {
       sup: {
         name: ['The Whole Herd', 'Бүх сүрэг'],
         tick: (f, p, o, F) => {
-          if (f >= 32 && f <= 76 && (f - 32) % 5 === 0) {
-            const i = (f - 32) / 5;
+          if (f >= 18 && f <= 62 && (f - 18) % 5 === 0) {
+            const i = (f - 18) / 5;
             if (i < 9)
               F.shoot(p, 'herd', {
                 x: p.x - p.face * 4.8,
                 y: 0.8,
-                vx: p.face * (0.25 + (i % 3) * 0.02),
+                vx: p.face * (0.34 + (i % 3) * 0.02),
                 w: 0.7,
                 h: 0.8,
                 z: [-0.5, 0.5, -1.0, 0.2, -0.2, 0.7, -0.8, 0.4, 0][i],
@@ -1131,8 +1132,8 @@ export const CHARS = {
               [32, 'launch', 4, 1, 34, 1],
             ],
             dmg: [
-              [22, 100],
-              [58, 200],
+              [22, 80],
+              [58, 165],
             ],
           },
         },
@@ -1183,7 +1184,7 @@ export const CHARS = {
     }, // startup, active, total frames
     // `drain` takes khiimori, but never a third of the bar that is already full; `leave` is how many strands a cut must leave behind
     moves: {
-      lp: { dmg: 32, hs: 19, kb: 0.05 },
+      lp: { dmg: 32, hs: 18, kb: 0.055 },
       clp: { dmg: 30, hs: 19 },
       clk: { dmg: 30, kb: 0.052 },
       lk: { dmg: 38 },
@@ -2039,7 +2040,7 @@ export const T = {
   train: ['Training', 'Бэлтгэл'],
   trainD: ['Health refills, khiimori stays full', 'Амь, хийморь дуусахгүй'],
   how: ['Controls and moves', 'Товчлуур ба мэх'],
-  lore: ['Grandmother’s nine nights', 'Эмээгийн есөн шөнө'],
+  lore: ['Grandmother’s tales', 'Эмээгийн үлгэр'],
   loreD: ['Sit down and listen', 'Суугаад сонс'],
   legend: ['The legend', 'Домог'],
   sealed: ['Told later in the story', 'Түүхийн явцад нээгдэнэ'],
@@ -2091,7 +2092,9 @@ export const T = {
   rematch: ['Rematch', 'Дахин тулалдах'],
   again: ['Try again', 'Дахин оролдох'],
   select: ['Change fighters', 'Дүр солих'],
+  moves: ['Moves', 'Мэхүүд'],
   loading: ['Saddling the horses', 'Морьдоо эмээллэж байна'],
+  noLoad: ['The fighters could not load. Reload the page to try again.', 'Дүрүүдийг ачаалж чадсангүй. Хуудсаа дахин ачаална уу.'],
   easy: ['Easy', 'Амархан'],
   normal: ['Normal', 'Дунд'],
   hard: ['Hard', 'Хэцүү'],
@@ -2120,10 +2123,11 @@ export const T = {
   sp: ['Special', 'Мэх'],
   su: ['Super', 'Их мэх'],
   lv: ['Level', 'Зэрэг'],
-  tales: ['Grandmother’s nine nights', 'Эмээгийн есөн шөнө'],
+  tales: ['Grandmother’s tales', 'Эмээгийн үлгэр'],
   talesD: ['Hear the legend', 'Домог сонсох'],
   hint: ['Enter: next   Esc: skip   M: menu', 'Enter: дараах   Esc: алгасах   M: цэс'],
   hintT: ['Tap: next', 'Дарж үргэлжлүүлнэ'],
+  hintP: ['{0}: next   {1}: skip   {9}: menu', '{0}: дараах   {1}: алгасах   {9}: цэс'],
   skipAll: ['Skip', 'Алгасах'],
   novoice: [
     'The voice recordings are not in this build yet, so the lines are hummed on the fiddle.',

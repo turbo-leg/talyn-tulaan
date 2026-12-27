@@ -68,7 +68,7 @@ const BTN = {
 };
 const COST = { sup1: 100, sup: 200, sup3: 300 };
 // frame at which a projectile leaves the hand, where frames.json does not say
-const LEAVES = { salkhis1: 14, salkhisup: 32, surens1: 20, surensup: 46, zairans1: 14, zairansup: 20 };
+const LEAVES = { salkhis1: 14, salkhisup: 18, surens1: 20, surensup: 46, zairans1: 14, zairansup: 20 };
 const KITS = {};
 /** frame data of a fighter against somebody, read once: start-up, reach, danger on block. Distances run from the middle of p to the
  *  other's edge, like `gap` in next() */
@@ -364,7 +364,12 @@ export class AI {
       // reeling: hold back so that the next blow meets a guard, or forget to
       this.wait = 0;
       this.strung = 0;
-      if (p.stop > 0 || p.stun > 8 || !this.once('reel', this.took, Math.min(0.95, K.guard + 0.35 * K.trick * this.top()))) return {};
+      if (
+        p.stop > 0 ||
+        p.stun > 8 ||
+        !this.once('reel', this.took, Math.min(0.95, K.guard + K.trick * (0.35 * this.top() + 0.2 * Math.max(0, o.combo - 2))))
+      )
+        return {};
       this.cover = 7;
       return this.block(X, o, z);
     }
@@ -708,6 +713,7 @@ export class AI {
       return null;
     }
     if (r > K.combo) return null;
+    if (this.lv < 0.35 && p.combo > 2) return null; // on Easy nobody has to watch a long one
     const rest = o.hp * 1.05;
     if (
       this.goal &&
@@ -784,6 +790,10 @@ export class AI {
     this.cover = down ? 26 : 16;
     return true;
   }
+  /** a normal that reaches from here and further than theirs, the quickest one first */
+  long(tm, gap) {
+    return ['lp', 'lk', 'clk', 'hp', 'hk'].find((k) => this.kit[k].far > Math.max(gap, tm.far) + 0.08);
+  }
   /** nothing forces its hand: choose something to do */
   idea(F, p, o, K, gap, X, go) {
     const S = this.style,
@@ -820,7 +830,10 @@ export class AI {
         hold: gap < kit.throw.far ? 0.5 * S.hold * (1 - turtle) : 0,
         out: wall ? 0.1 : 0.45,
         in: tm.over || tm.s < 10 ? 0 : gap > 0.9 ? 0.5 * S.press : 0,
+        // whoever has the longer arm strikes first, while the other one still has to come closer
+        far: gap > tm.far - 0.05 && this.long(tm, gap) ? 1.6 : 0,
       });
+      if (a === 'far') return go(this.long(tm, gap));
       if (a === 'hold') return go('throw');
       if (a === 'hands') return go('s1');
       if (a === 'out') {

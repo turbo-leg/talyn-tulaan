@@ -56,6 +56,15 @@ export default [
   },
   {
     g: 'super',
+    n: ['Here they come', 'Сүрэг ирж явна'],
+    s: 'lk hp hk 2hp sup',
+    tip: [
+      'Into the air first, and the whole herd runs through underneath. Two bars.',
+      'Эхлээд хөөргө, тэгээд бүх сүрэг дайраад гарна. Хоёр хэсэг хийморь.',
+    ],
+  },
+  {
+    g: 'super',
     n: ['Let go of the reins', 'Жолоогоо тавь'],
     s: 'lk hp hk sup3',
     tip: ['Three full bars. For the end of a round.', 'Гурван дүүрэн хэсэг. Даваа дуусгахад.'],
