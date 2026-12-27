@@ -7,6 +7,7 @@ const THICK = { khuder: 0.2, mangas: 0.25, salkhi: 0.3, dolgor: 0.18, tomor: 0.1
   HELD = /^(grab|thrown|cine|win|lose|wind)$/,
   TIPS = ['handL', 'handR', 'footL', 'footR'],
   FIST = 0.055, // half a fist
+  BIG = { mangas: 0.1, khuder: 0.07, tselmeg: 0.09, zairan: 0.08 }, // and what is thicker, or holds a drum
   SINK = 0.05, // a blow goes a little way in: cloth and flesh give
   MOST = 0.42,
   LANE = 0.075;
@@ -23,7 +24,7 @@ const body = (A) =>
     return L.filter(([m, n]) => B[m] && B[n]).map(([m, n, t]) => [B[m], B[n], t]);
   })());
 /** how far the point w, travelling along f, is behind the near side of that body */
-function under(w, B, f) {
+function under(w, B, f, fist) {
   let deep = 0;
   for (const [m, n, r] of body(B)) {
     m.getWorldPosition(a);
@@ -32,9 +33,9 @@ function under(w, B, f) {
     const h = b.y - a.y,
       t = Math.abs(h) < 0.02 ? (f * (b.x - a.x) < 0 ? 1 : 0) : Math.max(0, Math.min(1, (w.y - a.y) / h));
     a.lerp(b, t);
-    const R = r + FIST,
+    const R = r + fist,
       dy = w.y - a.y,
-      dz = Math.max(0, Math.abs(w.z - a.z) - FIST);
+      dz = Math.max(0, Math.abs(w.z - a.z) - fist);
     if (Math.abs(dy) >= R || dz >= R) continue;
     deep = Math.max(deep, (w.x - a.x) * f + Math.sqrt(R * R - dy * dy) * Math.sqrt(1 - (dz * dz) / (R * R)));
   }
@@ -52,22 +53,17 @@ export function apart(F, A) {
     Y.sx ??= 0;
     X.back ??= 0;
     let need = 0;
-    if (
-      !held &&
-      p.state === 'attack' &&
-      fd?.s !== undefined &&
-      p.f >= fd.s - 1 &&
-      p.f <= fd.s + fd.a + 5 &&
-      f === p.face &&
-      Math.abs(o.x - p.x) < 2.6
-    )
+    // the first moment of a throw counts too: he takes hold of a jacket, not of what is in it (Erkhem's hands find their own place, js/erkhem.js)
+    const strikes = !held && p.state === 'attack' && fd?.s !== undefined && p.f >= fd.s - 1 && p.f <= fd.s + fd.a + 5,
+      takes = p.state === 'grab' && p.f < 12 && X.id !== 'erkhem' && Math.abs(o.y - p.y) < 0.2;
+    if ((strikes || takes) && f === p.face && Math.abs(o.x - p.x) < 2.6)
       for (const k of [...TIPS, 'forearm_L', 'forearm_R', 'shin_L', 'shin_R']) {
         const end = X.pt[k] || X.bones[k.replace('forearm', 'hand').replace('shin', 'foot')];
         if (!end) continue;
         end.getWorldPosition(q);
         if (!X.pt[k]) q.lerp(X.bones[k].getWorldPosition(a), 0.45); // and the middle of the forearm and the shin
         if ((q.x - X.root.position.x) * f < 0.3) continue; // only what he puts out in front of him
-        const d = under(q, Y, f);
+        const d = under(q, Y, f, BIG[X.id] || FIST);
         if (d > SINK && d < 1.1) need = Math.max(need, d - SINK);
       }
     if (need > 0.004) {

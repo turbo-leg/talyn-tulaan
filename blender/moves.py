@@ -340,7 +340,7 @@ def animate(c):
     r=(suren.make_rig(sys.modules[__name__]) if c.name=='suren' else Rig)(c); st,C,FD=clips(c.name)
     global JOB
     def JOB(n):      # four metres of wood on a turn: every frame of it is written
-        keys,total,extra,base=C[n]; return r.solve(n,life(c.name,n,solve_track(base,keys,total,extra),FD[n],c.name in('khuder','mangas')),1 if FD[n].get('s') is not None or (c.name=='suren' and n in suren.FORMS) else 2,h=FD[n].get('h'))
+        keys,total,extra,base=C[n]; return r.solve(n,life(c.name,n,solve_track(base,keys,total,extra),FD[n],c.name in('khuder','mangas')),1 if FD[n].get('s') is not None or (c.name=='suren' and (n in suren.FORMS or keys[-1][0]<=48)) else 2,h=FD[n].get('h'))
     r.solid=untangle.Body(c,r.rest); r.told=[]
     import multiprocessing as mp
     with mp.get_context('fork').Pool(int(os.environ.get('JOBS',2))) as pool:

@@ -351,6 +351,7 @@ export class Actor {
         k.tail.z += vz;
         const t = _v3.copy(k.tail).applyMatrix4(inv).sub(base).normalize().lerp(rest, s[0]).normalize();
         if (t.dot(rest) < 0.15) t.lerp(rest, 0.5).normalize();
+        if (/^h[LR]$/.test(key)) while (t.dot(rest) < 0.95) t.lerp(rest, 0.4).normalize(); // the side heads of the Mangas have necks
         if (k.lim)
           for (let n = 0; n < 2; n++)
             for (let i = 0; i < k.lim.length; i++) {

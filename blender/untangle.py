@@ -124,7 +124,8 @@ def smooth(X,F,loop,sg=3.2):
 def clear(B,name,fs,poses,h=None,report=None,pin=None):
     """poses: {frame: (hips, D)}. pin: {'L': [..], 'R': [..]}, how firmly each hand has been sent to a place (a sabre into its scabbard): there only the elbow gives way. Puts the corrected D back in place"""
     F=np.array(fs,float); loop=name in('idle','walkF','walkB','stance','knee','walk','sit','stand','kneel') and h is None; floor=not AIR.match(name)
-    Q=[(poses[f][1],B.where(*poses[f])) for f in fs]; order=[('leg','L'),('leg','R'),('leg','L'),('leg','R')]+[('arm','L'),('arm','R'),('arm','L'),('arm','R')]; before=0; after=0
+    Q=[(poses[f][1],B.where(*poses[f])) for f in fs]; order=[('leg','L'),('leg','R'),('leg','L'),('leg','R')]+[('arm','L'),('arm','R'),('arm','L'),('arm','R')]*(not(B.name=='suren' and name=='dashF'))      # (there her left arm is at its full length)
+   ; before=0; after=0
     for t,(kind,q) in enumerate(order):      # (the arms, and legs that are still caught, get a second turn)
         L=Limb(B,kind,q); r0=np.array([L.cost(D,P,floor).max() for D,P in Q]); before=max(before,r0.max())
         if r0.max()<(.006 if t in(0,1,4,5) else .015): continue

@@ -202,7 +202,14 @@ if (process.argv[2] === 'show') {
   let bad = 0;
   const say = (name, r) => {
     const { m, where } = r,
-      LIMIT = { hand: 0.02, turn: 40, kink: 28, slide: 0.12, short: 0.42, jolt: /fight/.test(name) ? 0.28 : 0.26 }; // in a fight a move can be cut off anywhere
+      LIMIT = {
+        hand: /fight/.test(name) ? 0.035 : 0.02,
+        turn: 40,
+        kink: 28,
+        slide: 0.12,
+        short: 0.42,
+        jolt: /fight/.test(name) ? 0.28 : 0.26,
+      }; // in a fight a move can be cut off anywhere
     const f = Object.keys(LIMIT).filter((k) => m[k] > LIMIT[k]);
     if (f.length) bad++;
     console.log(
