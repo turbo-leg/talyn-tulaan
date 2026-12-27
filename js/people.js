@@ -247,6 +247,7 @@ const step = (f, a, k, lean) => {
   };
 };
 const BODY = {
+  stand: () => ({ hip: [0, 0, 0], sp: [0, 0, 0], hd: [0, 0, 0], tL: [0, 0], tR: [0, 0], sL: 0, sR: 0 }),
   walk: (f) => step(f, 21, 0.45, 3),
   run: (f) => ({ ...step(f, 42, 1, 13), up: 0.05 * Math.abs(Math.cos(f * 6.2832)) ** 0.7 }),
   /** pulled along by a hand: the feet are always a little late */
@@ -341,6 +342,17 @@ class Build {
   }
 }
 
+const between = (a, b, k) =>
+  Object.fromEntries(
+    [...new Set([...Object.keys(a), ...Object.keys(b)])].map((n) => {
+      const p = a[n] ?? 0,
+        q = b[n] ?? 0;
+      return [
+        n,
+        Array.isArray(p) || Array.isArray(q) ? [0, 1, 2].map((i) => (p[i] || 0) + ((q[i] || 0) - (p[i] || 0)) * k) : p + (q - p) * k,
+      ];
+    }),
+  );
 /** one person's state of mind: where the hands are now, where the eyes go. Writes nine matrices into a row of a texture */
 class Soul {
   constructor(b, seed, o = {}) {
@@ -411,7 +423,12 @@ class Soul {
     this.face(t, hit, loud);
   }
   /** a body that does something with its legs too */
-  whole(B, t, k, { yaw, down, pose, rad, live, br, loud, calm }) {
+  whole(to, t, k, { yaw, down, pose, rad, live, br, loud, calm }) {
+    // from one thing to another in a third of a second
+    if (this.o.body !== this.doing) ((this.from = this.doing && this.last), (this.doing = this.o.body), (this.since = t));
+    const f = this.from ? clamp((t - this.since) / 0.35) : 1,
+      B = f < 1 ? between(this.from, to, f * f * (3 - 2 * f)) : to;
+    this.last = B;
     const { b, M, o } = this,
       E = (a = [0, 0, 0]) => _q.setFromEuler(_e.set((a[0] || 0) * rad, (a[1] || 0) * rad, (a[2] || 0) * rad, 'YXZ')),
       hipY = b.wy - 0.06 * b.k,

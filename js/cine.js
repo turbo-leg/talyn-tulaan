@@ -12,6 +12,7 @@
 //     keep: 1 }                        same place and people, only the camera (and new beats)
 import * as THREE from 'three';
 import { toonify, inkMaterial } from './toon.js';
+import { forget } from './steppe.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   Q = () => new THREE.Quaternion(),
   E = new THREE.Euler(),
@@ -660,10 +661,12 @@ export class Cine {
   /** called when a list of shots begins: people are made now, so that a cut in the middle of a line does not stutter */
   begin(shots) {
     this.clear();
+    this.soon = []; // what takes long to build: a little of it between two frames
     for (const sh of shots)
       for (const c of sh.cuts || []) {
         const seen = {};
         for (const q of Object.values(c.cast || {})) this.actor(q, seen);
+        if (c.warm && !this.soon.some((q) => q.warm === c.warm)) this.soon.push({ warm: c.warm });
       }
   }
   actor(q, seen) {
@@ -890,8 +893,17 @@ export class Cine {
     }
     if (a.dark) a.look.flash.value = a.k ?? a.look.flash.value;
   }
+  /** a few milliseconds of building for pictures that come later */
+  ahead() {
+    const q = this.soon?.[0];
+    if (!q) return;
+    q.work ??= q.warm(this.view);
+    const t = performance.now();
+    while (performance.now() - t < 4) if (q.work.next().done) return this.soon.shift();
+  }
   /** main.js calls this every frame: seconds since the last one, and how far the line has come, 0 to 1 */
   tick(dt, U) {
+    this.ahead();
     if (!this.s || !this.sh) return;
     this.next(U);
     this.step(dt, U);
@@ -1075,6 +1087,8 @@ export class Cine {
     this.veil(0);
     if (!st?.id) return;
     this.strike();
+    this.soon = null;
+    forget();
     if (this.pool.size) {
       const dead = new Set(this.pool.values());
       v.actors = v.actors.filter((a) => !dead.has(a));

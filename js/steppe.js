@@ -10,7 +10,7 @@
 //   }
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { toonify } from './toon.js';
+import { toonify, toonUniforms } from './toon.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   C = (c) => new THREE.Color(c),
   clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)),
@@ -55,7 +55,11 @@ const soft = (g) => {
   m.computeVertexNormals();
   return m;
 };
-const solid = (g, color, kind, o) => new THREE.Mesh(plain(g), stuff(color, kind, o));
+const solid = (g, color, kind, o) => {
+  const m = new THREE.Mesh(plain(g), stuff(color, kind, o));
+  m.userData.own = true; // its shape goes when the picture goes
+  return m;
+};
 /** a stick from a to b */
 const stick = (a, b, r = 0.03, r1 = r, n = 8) => {
   const A = V(...a),
@@ -259,36 +263,56 @@ const paint = (u, vertex, extra) => (m) => {
   };
   return m;
 };
+let KEPT = new Map();
+/** the shapes and the herd that were kept for the next picture go: when a scene is over (js/cine.js) */
+export const forget = () => {
+  for (const q of KEPT.values()) for (const { g, cone } of Object.values(q)) (g.dispose(), cone?.dispose());
+  KEPT = new Map();
+  for (const k in HERD) (HERD[k].dispose(), delete HERD[k]);
+  for (const k in BAKE) (BAKE[k].drop?.(), delete BAKE[k]);
+};
 export function land(L, o = {}) {
-  const pal = { ...DAY, ...o.pal },
+  // the shape of a country is worked out once, and kept until somebody calls forget(): three pictures of one place must not cost three times
+  const key = `${o.fine ?? 1}|${o.trees ?? 4200}`,
+    had = (KEPT.get(L) || KEPT.set(L, {}).get(L))[key];
+  const fine = o.fine ?? 1,
+    pal = { ...DAY, ...o.pal },
     sun = V(...(o.sun || [-0.6, 0.5, 0.3])).normalize(),
     // finer near the eye, coarser toward the sky
     X = [],
     Z = [];
-  for (let i = -84; i <= 84; i++) X.push(Math.sign(i) * (Math.abs(i) * 0.22 + Math.abs(i / 84) ** 3 * 150));
-  for (let i = 0; i <= 190; i++) Z.push(12 - i * 0.22 - (i / 190) ** 2.6 * 135);
+  const nx = Math.round(84 * fine),
+    nz = Math.round(190 * fine);
+  for (let i = -nx; i <= nx; i++) X.push(Math.sign(i) * (Math.abs(i / nx) * 18.5 + Math.abs(i / nx) ** 3 * 150));
+  for (let i = 0; i <= nz; i++) Z.push(12 - (i / nz) * 41.8 - (i / nz) ** 2.6 * 135);
   const n = X.length,
     p = new Float32Array(n * Z.length * 3),
     a = new Float32Array(n * Z.length * 2),
     idx = [];
-  Z.forEach((z, j) =>
-    X.forEach((x, i) => {
-      const k = j * n + i,
-        y = L.h(x, z);
-      p.set([x, y, z], k * 3);
-      a.set([L.worn?.(x, z) ?? 0, z < -24 && z > -68 ? L.level - y : -9], k * 2);
-      if (i && j) idx.push(k - n - 1, k, k - 1, k - n - 1, k - n, k);
-    }),
-  );
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(p, 3));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  g.setAttribute('lay', new THREE.BufferAttribute(a, 2));
-  g.setAttribute('up', g.attributes.normal.clone());
-  g.attributes.normal.array.fill(0);
-  for (let i = 1; i < g.attributes.normal.array.length; i += 3) g.attributes.normal.array[i] = 1; // the light of the slopes is painted, below
-  const u = { ga: { value: C(pal.grass) }, gb: { value: C(pal.patch) }, gd: { value: C(pal.earth) }, gs: { value: C(pal.shade) }, gk: { value: C(pal.rock) }, gw: { value: C(pal.water) }, sd: { value: sun }, gt: { value: 0 }, gc: { value: pal.cloud } }, // prettier-ignore
+  const shape = () => {
+    Z.forEach((z, j) =>
+      X.forEach((x, i) => {
+        const k = j * n + i,
+          y = L.h(x, z);
+        p.set([x, y, z], k * 3);
+        a.set([L.worn?.(x, z) ?? 0, z < -24 && z > -68 ? L.level - y : -9], k * 2);
+        if (i && j) idx.push(k - n - 1, k, k - 1, k - n - 1, k - n, k);
+      }),
+    );
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    // the water lies flat
+    for (let i = 0; i < a.length / 2; i++) if (a[i * 2 + 1] > 0) p[i * 3 + 1] = L.level;
+    g.setAttribute('lay', new THREE.BufferAttribute(a, 2));
+    g.setAttribute('up', g.attributes.normal.clone());
+    g.attributes.normal.array.fill(0);
+    for (let i = 1; i < g.attributes.normal.array.length; i += 3) g.attributes.normal.array[i] = 1; // the light of the slopes is painted, below
+    return g;
+  };
+  const g = had?.g || shape();
+  const u = { ga: { value: C(pal.grass) }, gb: { value: C(pal.patch) }, gd: { value: C(pal.earth) }, gs: { value: C(pal.shade) }, gk: { value: C(pal.rock) }, gw: { value: C(pal.water) }, sd: { value: sun }, gt: { value: 0 }, gc: { value: pal.cloud }, sn: { value: new THREE.Vector2(pal.snow ?? 1e3, 0) }, sc: { value: C('#dfe6f2') } }, // prettier-ignore
     m = paint(
       u,
       (q) =>
@@ -296,7 +320,7 @@ export function land(L, o = {}) {
           .replace('#include <common>', '#include <common>\nattribute vec2 lay;attribute vec3 up;varying vec2 vL;varying vec3 vN,vP;')
           .replace('#include <begin_vertex>', '#include <begin_vertex>\nvL=lay;vN=up;vP=position;')),
       {
-        head: 'varying vec2 vL;varying vec3 vN,vP;uniform vec3 ga,gb,gd,gs,gw,gk,sd;uniform float gt,gc;',
+        head: 'varying vec2 vL;varying vec3 vN,vP;uniform vec3 ga,gb,gd,gs,gw,gk,sd;uniform float gt,gc;uniform vec2 sn;uniform vec3 sc;',
         color: `vec2 q=vP.xz;float far=smoothstep(18.,70.,-vP.z),a=fbm(q*vec2(.16,.34)),b=fbm(q*vec2(1.6,3.8)+3.);
         vec3 c=mix(gb,ga,smoothstep(.40,.50,a+(b-.5)*.22));c*=.95+.09*step(.5,b);
         c=mix(c,gk*(.94+.12*step(.5,b)),smoothstep(-.4,.4,vP.y-13.+(a-.5)*16.-6.*(normalize(vN).y-.75))*far);
@@ -305,34 +329,42 @@ export function land(L, o = {}) {
         float w=vL.x+(fbm(q*2.6)-.5)*.75;c=mix(c,gd*(.92+.14*step(.5,fbm(q*vec2(3.,8.)))),smoothstep(.36,.48,w)*.9);
         float cl=fbm(q*vec2(.021,.030)+vec2(-gt*.02,1.7));c*=1.-gc*smoothstep(.50,.55,cl)*smoothstep(12.,34.,-vP.z);
         float d=vL.y;c=mix(c,gd*1.12,smoothstep(-.42,-.30,d+(b-.5)*.2)*.8);if(d>0.){float r=fbm(vec2(q.x*.35+gt*.25,q.y*2.6));c=gw*mix(.74,1.,smoothstep(.0,.7,d));c=mix(c,vec3(1.),step(.64,r)*.55);}
+        if(sn.x<999.){float s=smoothstep(-.5,.5,vP.y-sn.x+(a-.5)*5.+(b-.5)*1.6);c=mix(c,mix(sc*.86,sc,smoothstep(.42,.5,a))*mix(1.,.82,smoothstep(.8,.6,nl)),s);}
         diffuseColor.rgb=c;`,
       },
     )(new THREE.MeshLambertMaterial({ color: '#fff' })),
     root = new THREE.Group(),
     ground = new THREE.Mesh(g, m);
-  // the water lies flat
-  for (let i = 0; i < a.length / 2; i++) if (a[i * 2 + 1] > 0) p[i * 3 + 1] = L.level;
   ground.receiveShadow = true;
   root.add(ground);
   // larches high on the slopes: nothing tells better how far away a hill is
+  let t = null;
   if (o.trees !== 0) {
-    const R = dice(77),
-      list = [];
-    for (let i = 0; i < 40000 && list.length < (o.trees ?? 4200); i++) {
-      const x = (R() - 0.5) * 260,
-        z = -78 - R() * 88,
-        y = L.h(x, z);
-      if (
-        noise(x * 0.045 + 9, z * 0.05) * 0.75 + noise(x * 0.16, z * 0.17) * 0.25 < 0.53 ||
-        y < 1 ||
-        y > 15 + 9 * noise(x * 0.09, z * 0.09)
-      )
-        continue;
-      list.push([x, y, z, 0.95 + R() * 0.95]);
-    }
-    const cone = mergeGeometries([0, 1, 2].map((k) => new THREE.ConeGeometry(0.42 - k * 0.11, 0.62, 5).translate(0, 0.42 + k * 0.27, 0))),
-      t = new THREE.InstancedMesh(cone, new THREE.MeshLambertMaterial({ color: pal.forest, flatShading: true }), list.length),
+    const forest =
+        had?.forest ||
+        (() => {
+          const R = dice(77),
+            list = [];
+          for (let i = 0; i < 40000 && list.length < (o.trees ?? 4200); i++) {
+            const x = (R() - 0.5) * 260,
+              z = -78 - R() * 88,
+              y = L.h(x, z);
+            if (
+              noise(x * 0.045 + 9, z * 0.05) * 0.75 + noise(x * 0.16, z * 0.17) * 0.25 < 0.53 ||
+              y < 1 ||
+              y > 15 + 9 * noise(x * 0.09, z * 0.09)
+            )
+              continue;
+            list.push([x, y, z, 0.95 + R() * 0.95]);
+          }
+          return list;
+        })(),
+      list = forest;
+    const cone =
+        had?.cone ||
+        mergeGeometries([0, 1, 2].map((k) => new THREE.ConeGeometry(0.42 - k * 0.11, 0.62, 5, 1, true).translate(0, 0.42 + k * 0.27, 0))),
       q = new THREE.Object3D();
+    t = new THREE.InstancedMesh(cone, new THREE.MeshLambertMaterial({ color: pal.forest, flatShading: true }), list.length);
     list.forEach(([x, y, z, s], i) => {
       q.position.set(x, y - 0.2, z);
       q.rotation.y = x;
@@ -343,8 +375,25 @@ export function land(L, o = {}) {
     });
     t.frustumCulled = false;
     root.add(t);
-  }
-  return { root, h: (x, z) => L.h(x, z), sun, pal, step: (t) => (u.gt.value = t) };
+    KEPT.get(L)[key] = { g, forest: list, cone };
+  } else KEPT.get(L)[key] = { g };
+  const names = { ga: 'grass', gb: 'patch', gd: 'earth', gs: 'shade', gk: 'rock', gw: 'water' };
+  return {
+    root,
+    h: (x, z) => L.h(x, z),
+    sun,
+    pal,
+    step: (time) => (u.gt.value = time),
+    /** the colours k of the way from one day to another */
+    tone(A, B, k) {
+      const a = { ...DAY, ...A },
+        b = { ...DAY, ...B };
+      for (const [n, q] of Object.entries(names)) u[n].value.set(a[q]).lerp(_c.set(b[q]), k);
+      u.gc.value = mix(a.cloud, b.cloud, k);
+      t?.material.color.set(a.forest).lerp(_c.set(b.forest), k);
+    },
+    dispose: () => t?.dispose(),
+  };
 }
 /** blades and plumes where the camera can see them. from: [x, z] of the eye, to: a point it looks at, wide: half of the angle (radians) */
 export function grass(L, G, o = {}) {
@@ -370,10 +419,11 @@ export function grass(L, G, o = {}) {
       ga: { value: C(G.pal.blade[0]) },
       gb: { value: C(G.pal.blade[1]) },
     },
+    tip = { value: C(G.pal.plume) },
     root = new THREE.Group(),
     make = (list, plume) => {
-      const S = plume ? 7 : 3,
-        B = plume ? 9 : 5,
+      const S = plume ? (o.lean ? 5 : 7) : o.lean ? 2 : 3,
+        B = plume ? (o.lean ? 6 : 9) : o.lean ? 4 : 5,
         pos = [],
         nor = [],
         idx = [];
@@ -382,12 +432,15 @@ export function grass(L, G, o = {}) {
           k = pos.length / 3;
         for (let j = 0; j <= S; j++) {
           const v = j / S,
-            w = plume ? 0.004 + 0.011 * Math.sin(Math.min(1, v * 1.15) * 2.8) * smooth(0.25, 0.6, v) : 0.0085 * (1 - v * 0.96);
+            w = plume
+              ? 0.004 + 0.011 * Math.sin(Math.min(1, v * 1.15) * 2.8) * smooth(0.25, 0.6, v)
+              : (o.lean ? 0.0125 : 0.0085) * (1 - v * 0.96);
           for (const s of [-1, 1]) {
             pos.push(s * w, v, a);
             nor.push(0, 1, 0);
           }
-          if (j) idx.push(k + j * 2 - 2, k + j * 2 - 1, k + j * 2, k + j * 2 - 1, k + j * 2 + 1, k + j * 2);
+          if (j === S) idx.push(k + j * 2 - 2, k + j * 2 - 1, k + j * 2);
+          else if (j) idx.push(k + j * 2 - 2, k + j * 2 - 1, k + j * 2, k + j * 2 - 1, k + j * 2 + 1, k + j * 2);
         }
       }
       const g = new THREE.InstancedBufferGeometry(),
@@ -436,11 +489,12 @@ export function grass(L, G, o = {}) {
         )(new THREE.MeshLambertMaterial({ color: '#fff', side: THREE.DoubleSide })),
       );
       if (plume) {
-        const own = { ...u, gb: { value: C(G.pal.plume) } },
+        const own = { ...u, gb: tip },
           was = m.material.onBeforeCompile;
         m.material.onBeforeCompile = (q) => (was(q), Object.assign(q.uniforms, own));
       }
       m.material.customProgramCacheKey = () => 'steppe' + plume;
+      m.userData.shared = true;
       m.frustumCulled = false;
       m.receiveShadow = true;
       root.add(m);
@@ -451,7 +505,18 @@ export function grass(L, G, o = {}) {
     false,
   );
   if (plumes) make(spots(plumes, first, reach * 0.6, 1.5, (x, z, d) => noise(x * 0.42 + 4, z * 0.42) > 0.56 - (o.more || 0) && open(x, z, 0.12)), true); // prettier-ignore
-  return { root, step: (t, w) => ((u.gt.value = t), (u.gw.value = w)) };
+  return {
+    root,
+    step: (t, w) => ((u.gt.value = t), (u.gw.value = w)),
+    tone(A, B, k) {
+      const a = { ...DAY, ...A },
+        b = { ...DAY, ...B };
+      u.ga.value.set(a.blade[0]).lerp(_c.set(b.blade[0]), k);
+      u.gb.value.set(a.blade[1]).lerp(_c.set(b.blade[1]), k);
+      tip.value.set(a.plume).lerp(_c.set(b.plume), k);
+    },
+    dispose: () => root.children.forEach((m) => (m.geometry.dispose(), m.material.dispose())),
+  };
 }
 
 // ---------- cloth: one upper edge is held, the rest hangs, or lies on the wind
@@ -686,6 +751,7 @@ export function plume({ path, wide, color = ['#f4eee2', '#c9c2c4'], alpha = 0.85
     );
   m.frustumCulled = false;
   m.renderOrder = 3;
+  m.userData.own = true;
   const root = new THREE.Group();
   root.add(m);
   return {
@@ -845,7 +911,7 @@ const mane = (a, color, o) => {
       return f;
     });
   a.view.scene.add(H.m);
-  return { step: H.step, dispose: () => (H.m.removeFromParent(), H.m.geometry.dispose(), H.m.material.dispose()) };
+  return { m: H.m, step: H.step, dispose: () => (H.m.removeFromParent(), H.m.geometry.dispose(), H.m.material.dispose()) };
 };
 /** one horse of a herd: the body of the game's own horse, with nothing on it. o.do: a clip, o.f: its frame, o.head: 1 grazes, o.size, o.tack: 1 saddled */
 export function horse(view, coat, o = {}) {
@@ -884,7 +950,8 @@ export function horse(view, coat, o = {}) {
   return {
     root: a.root,
     a,
-    step(t, w) {
+    locks: locks?.m,
+    step(t, w, see = view) {
       const f = (o.f || 0) + (o.go ? t * 60 * (o.rate || 1) : 0);
       a.play(o.do || 'idle', f, 1);
       a.root.position.set(o.x || 0, o.y || 0, o.z || 0);
@@ -907,10 +974,309 @@ export function horse(view, coat, o = {}) {
       a.look.smear.value = 0;
       if (locks) {
         a.root.updateMatrixWorld(true);
-        locks.step(t, w, view, size);
+        locks.step(t, w, see, size);
       }
     },
     dispose: () => (a.dispose(), locks?.dispose()),
+  };
+}
+// ---------- a whole herd in two draw calls
+// The game's horse, without a saddle, with fewer corners, in 33 moments: sixteen of the gallop, twelve of the trot, and five of standing about.
+// They are worked out once and kept in a texture; every horse of the herd is an instance that is somewhere between two or three of them.
+const HERD = {}; // by how fine it is
+const WIDE = 1024;
+const BAKE = {}; // what is being worked out just now: { work, drop }
+/** the 33 moments, at once. If somebody has begun them already (prepare), only what is left */
+const moments = (view, step) => {
+  while (!HERD[step]) start(view, step).work.next();
+  return HERD[step];
+};
+const start = (view, step) => {
+  if (!BAKE[step]) {
+    const job = (BAKE[step] = {});
+    job.work = bake(view, step, job);
+  }
+  return BAKE[step];
+};
+/** the herd in small pieces, a few milliseconds each: js/cine.js does one between two frames, long before the picture is needed */
+export function* prepare(view, steps = [0.055, 0.028]) {
+  for (const s of steps)
+    while (!HERD[s]) {
+      start(view, s).work.next();
+      yield;
+    }
+}
+function* bake(view, step, job) {
+  const o = { do: 'gallop', f: 0, x: 0, y: 0, z: 0, ry: 0 },
+    T = horse(view, 'bay', o);
+  job.drop = () => T.dispose();
+  T.a.root.visible = T.locks.visible = false;
+  const a = T.a,
+    part = { coat: 0, cream: 1, point: 1, mane: 2, hoof: 3, eye: 4 },
+    eye = { camP: V(40, 1, 0.2) },
+    see = Object.assign(Object.create(view), eye),
+    src = [],
+    kept = [],
+    idx = [];
+  a.model.traverse((m) => m.isSkinnedMesh && !m.userData.ink && part[m.material.name] !== undefined && m.visible && src.push(m));
+  // corners that share a cell of `step` metres become one
+  src.forEach((m, k) => {
+    const p = m.geometry.attributes.position,
+      cell = new Map(),
+      to = new Int32Array(p.count),
+      tiny = /eye|hoof/.test(m.material.name) ? 0.75 : 1;
+    for (let i = 0; i < p.count; i++) {
+      const q = [p.getX(i), p.getY(i), p.getZ(i)].map((v) => Math.round(v / (step * tiny))).join();
+      if (!cell.has(q)) (cell.set(q, kept.length), kept.push([k, i]));
+      to[i] = cell.get(q);
+    }
+    const I = m.geometry.index;
+    for (let i = 0; i < I.count; i += 3) {
+      const t = [0, 1, 2].map((j) => to[I.getX(i + j)]);
+      if (t[0] !== t[1] && t[1] !== t[2] && t[0] !== t[2]) idx.push(...t);
+    }
+  });
+  const body = kept.length,
+    LK = T.locks.geometry,
+    half = LK.attributes.position.count / 2; // the outline of the mane is left out
+  for (let i = 0; i < half; i++) kept.push([-1, half + i]);
+  const li = LK.index.array;
+  for (let i = li.length / 2; i < li.length; i++) idx.push(body + li[i] - half);
+  const n = kept.length,
+    F = 33,
+    rows = Math.ceil(n / WIDE),
+    D = new Float32Array(WIDE * rows * F * 4),
+    v = V(),
+    nor = new THREE.BufferGeometry(),
+    P = new Float32Array(n * 3);
+  nor.setAttribute('position', new THREE.BufferAttribute(P, 3));
+  nor.setIndex(idx);
+  yield;
+  for (let f = 0; f < F; f++) {
+    yield;
+    const still = f >= 28;
+    Object.assign(o, still ? { do: 'idle', f: 40 + f * 31 } : f < 16 ? { do: 'gallop', f: f * 3 } : { do: 'trot', f: (f - 16) * 3.5 });
+    Object.assign(o, { head: [0, -0.12, 0.95, 0, 0.95][f - 28] || 0, look: [0, 0.55, 0.1, 0.1, 0][f - 28] || 0 });
+    a.resetDyn = 2;
+    T.step(f * 0.37, still && f < 31 ? 0 : 0.55, see);
+    a.root.updateMatrixWorld(true);
+    kept.forEach(([k, i], j) => {
+      if (k < 0) v.fromBufferAttribute(LK.attributes.position, i);
+      else (src[k].getVertexPosition(i, v), v.applyMatrix4(src[k].matrixWorld));
+      v.toArray(P, j * 3);
+    });
+    nor.attributes.position.needsUpdate = true;
+    nor.computeVertexNormals();
+    const N = nor.attributes.normal,
+      at = f * rows * WIDE * 4;
+    for (let j = 0; j < n; j++) {
+      D.set([P[j * 3], P[j * 3 + 1], P[j * 3 + 2]], at + j * 4);
+      const L = Math.hypot(N.getX(j), N.getY(j), N.getZ(j)) || 1; // three numbers of eight bits in one
+      D[at + j * 4 + 3] = [N.getX(j), N.getY(j), N.getZ(j)].reduce((s, q) => s * 256 + Math.round((q / L) * 127 + 128), 0);
+    }
+  }
+  const g = new THREE.BufferGeometry(),
+    col = new Float32Array(n * 3).fill(0.9),
+    kind = new Float32Array(n * 3);
+  kept.forEach(([k], j) => (kind[j * 3] = k < 0 ? 2 : part[src[k].material.name]));
+  g.setAttribute('position', new THREE.BufferAttribute(kind, 3)); // which part of a horse a corner is; where it is stands in the texture
+  g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3));
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.setIndex(idx);
+  const tex = new THREE.DataTexture(D, WIDE, rows * F, THREE.RGBAFormat, THREE.FloatType);
+  tex.needsUpdate = true;
+  T.dispose();
+  nor.dispose();
+  delete BAKE[step];
+  HERD[step] = { g, tex, rows, dispose: () => (g.dispose(), tex.dispose()) };
+}
+const HERD_V = (rows) => `attribute vec4 hA;attribute vec2 hB;uniform highp sampler2D hT;varying float hK;
+  vec4 hAt(float f){int i=gl_VertexID;return texelFetch(hT,ivec2(i%${WIDE},int(f+.5)*${rows}+i/${WIDE}),0);}
+  vec3 hN(float w){vec3 q=vec3(floor(w/65536.),mod(floor(w/256.),256.),mod(w,256.));return (q-128.)/127.;}`,
+  HERD_M = `vec4 a0=hAt(hA.x),a1=hAt(hA.y),b0=hAt(hB.x);vec3 herdP=mix(mix(a0.xyz,a1.xyz,hA.z),b0.xyz,hB.y),herdN=normalize(mix(hN(a0.w),hN(b0.w),step(.5,hB.y)));hK=position.x;`;
+/** list: [{ coat, x, z, ry, size, graze }]. T.v is how fast they go, in metres a second: above 4 they gallop, below 0.5 they stand.
+ *  o.close: with all the corners it needs near the eye. o.from, o.to: along x, whoever has gone past `to` comes in again at `from` */
+export function herd(view, G, list, o = {}) {
+  const H = moments(view, o.close ? 0.028 : 0.055),
+    n = list.length,
+    root = new THREE.Group(),
+    A = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4),
+    B = new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2),
+    g = new THREE.BufferGeometry(),
+    coats = [0, 1, 2].map((k) => {
+      const q = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3);
+      list.forEach((l, i) => {
+        const c = COATS[l.coat][k] || ['#8a4a26', '#2a1c1a', '#1c1416'][k];
+        _c.set(c).multiplyScalar(0.9 + 0.2 * hash(i, k)).toArray(q.array, i * 3); // prettier-ignore
+      });
+      return q;
+    });
+  for (const k of ['position', 'normal', 'color']) g.setAttribute(k, H.g.attributes[k]);
+  g.setIndex(H.g.index);
+  g.setAttribute('hA', A);
+  g.setAttribute('hB', B);
+  coats.forEach((q, i) => g.setAttribute('hC' + i, q));
+  const m = new THREE.InstancedMesh(g, stuff('#ffffff', 'coat'), n);
+  root.add(m);
+  const lk = toonify(root, o.ink ?? 0.008),
+    line = m.children[0],
+    follow = (mat, key) => {
+      const was = mat.onBeforeCompile;
+      mat.onBeforeCompile = (q, R) => {
+        was.call(mat, q, R);
+        q.uniforms.hT = { value: H.tex };
+        q.vertexShader = q.vertexShader
+          .replace('void main() {', `${HERD_V(H.rows)}\nattribute vec3 hC0,hC1,hC2;varying vec3 hC;void main() {${HERD_M}\nhC=hK<.5?hC0:hK<1.5?hC1:hK<2.5?hC2:hK<3.5?vec3(.035,.02,.015):vec3(.004);`)
+          .replace('#include <beginnormal_vertex>', 'vec3 objectNormal=herdN;')
+          .replace('position + normal * inkW', 'herdP + herdN * inkW * step(hK, 1.5)')
+          .replace('#include <begin_vertex>', 'vec3 transformed=herdP;'); // prettier-ignore
+        q.fragmentShader = q.fragmentShader
+          .replace('#include <common>', '#include <common>\nvarying vec3 hC;varying float hK;')
+          .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb*=hC;');
+      };
+      mat.customProgramCacheKey = () => 'herd' + key + H.rows;
+      return mat;
+    };
+  follow(m.material, 'body');
+  follow(lk.ink, 'ink');
+  line.removeFromParent();
+  const ink = new THREE.InstancedMesh(g, lk.ink, n),
+    blob = new THREE.InstancedMesh(
+      new THREE.CircleGeometry(1, 16).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: o.shade || '#2c2a18', transparent: true, opacity: 0.42, depthWrite: false }),
+      n,
+    );
+  ink.instanceMatrix = m.instanceMatrix;
+  m.castShadow = false;
+  if (o.ink !== 0) root.add(ink);
+  root.add(blob);
+  for (const q of [m, ink, blob]) ((q.frustumCulled = false), q.instanceMatrix.setUsage(THREE.DynamicDrawUsage));
+  const q = new THREE.Object3D(),
+    all = list.map((l, i) => ({ ...l, i, h: hash(i, 7), d: hash(i, 3) * 9, x0: l.x, z0: l.z, v: 0 }));
+  let last = null;
+  const T = {
+    root,
+    all,
+    v: 0,
+    step(t, w) {
+      const dt = last === null ? 0 : Math.min(0.1, Math.max(0, t - last));
+      last = t;
+      for (const l of all) {
+        const i = l.i,
+          want = T.v * (0.93 + 0.14 * l.h);
+        l.v += (want - l.v) * (dt ? Math.min(1, dt * (want < l.v ? 1.3 + l.h : 1.1 + l.h)) : 1); // nobody stops at once, and not all together
+        const v = l.v,
+          s = l.size || 1;
+        l.d += v * dt;
+        l.x += Math.sin(l.ry) * v * dt;
+        l.z += Math.cos(l.ry) * v * dt;
+        if (o.to !== undefined) {
+          const back = o.from - o.to;
+          if ((l.x - o.to) * Math.sign(back) < 0) ((l.x += back), (l.z = l.z0)); // out of the picture, and in again on the other side
+        }
+        const ga = ((l.d / (2.52 * s)) % 1) * 16,
+          tr = ((l.d / (2 * s)) % 1) * 12,
+          // standing: the head goes up, or down into the grass, and slowly back
+          own = w > 0.5 ? (l.graze ? 32 : 31) : l.graze ? 30 : 28 + (l.h > 0.5 ? 1 : 0),
+          sway = 0.5 + 0.5 * Math.sin(t * 0.5 + l.h * 40);
+        if (v > 3.6) {
+          A.setXYZ(i, Math.floor(ga), (Math.floor(ga) + 1) % 16, ga % 1);
+          B.setXY(i, 16 + (Math.round(tr) % 12), 1 - smooth(3.6, 5.2, v));
+        } else if (v > 0.45) {
+          A.setXYZ(i, 16 + Math.floor(tr), 16 + ((Math.floor(tr) + 1) % 12), tr % 1);
+          B.setXY(i, own, 1 - smooth(0.4, 1.8, v));
+        } else {
+          A.setXYZ(i, own, l.graze ? own : w > 0.5 ? 29 : 28 + (own === 28 ? 1 : 0), sway * 0.55);
+          B.setXY(i, own, clamp((0.45 - v) / 0.45) * 0);
+        }
+        const y = G.h(l.x, l.z),
+          e = 0.6,
+          rise = Math.atan2(
+            G.h(l.x - Math.sin(l.ry) * e, l.z - Math.cos(l.ry) * e) - G.h(l.x + Math.sin(l.ry) * e, l.z + Math.cos(l.ry) * e),
+            2 * e,
+          );
+        q.position.set(l.x, y - 0.02, l.z);
+        q.rotation.set(rise * 0.8, l.ry, 0, 'YXZ');
+        q.scale.setScalar(s);
+        q.updateMatrix();
+        m.setMatrixAt(i, q.matrix);
+        q.position.y = y + 0.04;
+        q.rotation.set(rise, l.ry, 0, 'YXZ');
+        q.scale.set(0.42 * s, 1, 1.05 * s);
+        q.updateMatrix();
+        blob.setMatrixAt(i, q.matrix);
+      }
+      A.needsUpdate = B.needsUpdate = m.instanceMatrix.needsUpdate = blob.instanceMatrix.needsUpdate = true;
+    },
+    dispose() {
+      for (const k of ['position', 'normal', 'color']) g.deleteAttribute(k); // those are kept for the next herd
+      g.setIndex(null);
+      g.dispose();
+      for (const k of [m, ink, blob]) k.dispose();
+      blob.geometry.dispose();
+    },
+  };
+  return T;
+}
+/** white banners in eight draw calls, however many there are: [[x, z, size, turn], ...] */
+export function banners(view, G, list, ink = 0.007) {
+  const src = view.props.tug_white,
+    root = new THREE.Group(),
+    hair = [],
+    rest = [];
+  src.updateMatrixWorld(true);
+  const inv = src.matrixWorld.clone().invert();
+  src.traverse((o) => {
+    if (!o.isMesh) return;
+    o.geometry.computeBoundingBox();
+    const b = o.geometry.boundingBox,
+      m = new THREE.InstancedMesh(o.geometry, o.material, list.length);
+    m.userData.local = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
+    (b.min.y > 1.9 && b.min.y < 2.1 ? hair : rest).push(m);
+    root.add(m);
+  });
+  const lk = toonify(root, ink || 0.007),
+    lines = [];
+  lk.materials.forEach((m) => m.color.multiplyScalar(0.92));
+  for (const m of [...hair, ...rest]) {
+    const was = m.children[0];
+    if (!was) continue;
+    was.removeFromParent();
+    m.frustumCulled = false;
+    if (!ink) continue;
+    const l = new THREE.InstancedMesh(m.geometry, lk.ink, list.length);
+    l.instanceMatrix = m.instanceMatrix;
+    l.frustumCulled = m.frustumCulled = false;
+    root.add(l);
+    lines.push(l);
+  }
+  const q = new THREE.Object3D(),
+    M = new THREE.Matrix4(),
+    N = new THREE.Matrix4(),
+    at = list.map(([x, z, k = 1, ry = 0]) => {
+      q.position.set(x, G.h(x, z) - 0.08, z);
+      q.rotation.set(0, ry, 0);
+      q.scale.setScalar(k);
+      q.updateMatrix();
+      return q.matrix.clone();
+    });
+  for (const m of rest) at.forEach((a, i) => m.setMatrixAt(i, N.multiplyMatrices(a, m.userData.local)));
+  return {
+    root,
+    step(t, w) {
+      at.forEach((a, i) => {
+        const [x, z, , ry = 0] = list[i],
+          ph = x * 1.7 + z,
+          k = w * (0.75 + 0.22 * Math.sin(t * 5 + ph) + 0.1 * Math.sin(t * 11 + ph * 2)),
+          c = k * Math.cos(ry),
+          n = k * Math.sin(ry),
+          up = Math.min(0.35, k * 0.3);
+        M.set(1, -c, 0, 3.16 * c, 0, 1 - up, 0, 3.16 * up, 0, -n, 1, 3.16 * n, 0, 0, 0, 1);
+        for (const m of hair) m.setMatrixAt(i, N.multiplyMatrices(a, M).multiply(m.userData.local));
+      });
+      for (const m of hair) m.instanceMatrix.needsUpdate = true;
+    },
+    dispose: () => [...hair, ...rest, ...lines].forEach((m) => m.dispose()),
   };
 }
 let SHEEP;
@@ -985,6 +1351,7 @@ const beast = (bones, skins, ink) => {
     g.setAttribute('skinIndex', new THREE.BufferAttribute(I, 4));
     g.setAttribute('skinWeight', new THREE.BufferAttribute(W, 4));
     const m = new THREE.SkinnedMesh(g, stuff(color, kind));
+    m.userData.own = true;
     root.add(m);
     m.bind(sk);
   }
@@ -1040,14 +1407,25 @@ export function dog(o = {}) {
     ),
     { B } = T,
     y0 = B.hip.position.y,
-    set = (n, x, y = 0, z = 0) => B[n].rotation.set(x, y, z);
+    // at rest everything goes where it belongs a little at a time
+    set = (n, x, y = 0, z = 0) => {
+      const q = B[n].rotation;
+      q.set(q.x + (x - q.x) * soon, q.y + (y - q.y) * soon, q.z + (z - q.z) * soon);
+    };
+  let soon = 1;
+  let gone = 0;
+  T.o = o;
+  /** how many strides it has run: whoever moves it says so, and its feet do not slide */
+  T.at = (n) => (gone = n);
   T.step = (t, w = 0) => {
     const run = o.do === 'run',
       lie = o.do === 'lie',
-      f = ((o.f || 0) + (o.pace ? t * o.pace : 0)) * 6.2832,
+      f = ((o.f || 0) + (o.pace ? t * o.pace : 0) + gone) * 6.2832,
       c = Math.cos(f), // 1: stretched out, -1: gathered under itself
       late = Math.cos(f - 0.55),
       fl = Math.sin(t * 11) * 0.5 + 0.5;
+    soon = run || !T.been ? 1 : 0.13;
+    T.been = 1;
     if (run) {
       B.hip.position.y = y0 + 0.075 + 0.05 * Math.cos(f * 2 + 0.5);
       set('hip', 0.1 - 0.24 * late); // the back opens and closes like a bow
@@ -1081,11 +1459,12 @@ export function dog(o = {}) {
       set('jaw', 0.35 + 0.15 * late, 0.5);
     } else {
       const br = Math.sin(t * (lie ? 1.6 : 5)) * 0.012;
-      B.hip.position.y = lie ? 0.17 : y0;
+      B.hip.position.y += ((lie ? 0.17 : y0) - B.hip.position.y) * soon;
       set('hip', lie ? 0.02 : 0);
       set('chest', br - (lie ? 0.05 : 0));
       set('neck', o.up ? -0.35 : lie ? 0.05 : 0);
       set('head', o.up ? -0.25 : 0, (o.look || 0) + 0.1 * Math.sin(t * 0.4));
+      if (!lie) for (const n of ['fL', 'fl', 'fR', 'fr', 'bL', 'bl', 'bh', 'bR', 'br', 'bg']) set(n, 0);
       if (lie) {
         for (const n of ['fL', 'fR']) set(n, -1.35);
         for (const n of ['fl', 'fr']) set(n, -0.12);
@@ -1109,6 +1488,7 @@ export function birds(list, color = '#3a3038', o = {}) {
   g.setAttribute('position', new THREE.BufferAttribute(P, 3));
   const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide }));
   m.frustumCulled = false;
+  m.userData.own = true;
   const root = new THREE.Group(),
     dir = o.dir ?? -1; // which way they fly along x
   root.add(m);
@@ -1401,11 +1781,16 @@ export function steppe(s, o = {}) {
       return T;
     },
     grass: (q) => S.put(grass(L, G, q)),
+    /** the light of the ground, k of the way from one set of colours to another */
+    tone: (A, B, k) => all.forEach((T) => T.tone?.(A, B, k)),
+    /** and how much colour people and things have lost, 0 to 1 */
+    drain: (k) => (toonUniforms.drain.value = k),
     all,
   };
   s.tick.push(() => all.forEach((T) => T.step(s.life, s.wind ?? 1, s.view)));
   (s.undo ??= []).push(() => {
-    all.forEach((T) => T.dispose?.());
+    all.forEach((T) => (T.dispose?.(), T.root?.traverse((m) => m.userData.own && m.geometry.dispose())));
+    toonUniforms.drain.value = 0;
     hid.forEach((m) => (m.visible = true));
     [st.off, st.aim, cam.far, cam.left, cam.right, cam.top, cam.bottom] = was;
     if (o.map) {
