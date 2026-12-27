@@ -1371,6 +1371,7 @@ export class Fight {
       if (!q.dead && q.gap <= 0 && T && q.t >= (q.from ?? 0) && q.t <= (q.to ?? 999)) {
         const dir = q.vx ? Math.sign(q.vx) : o.x >= q.o.x ? 1 : -1;
         this.hit(q.o, o, q.m, o.x - dir * 0.15, Math.max(0.2, Math.min(T[0][3], q.y)), dir, true);
+        if (q.link && q.o.state === 'attack' && q.o.move === q.solo && /^(hit|launch)$/.test(o.state)) q.o.contact = q.o.f; // as if a hand had struck
         q.gap = q.every ?? 10;
         if (--q.hits <= 0) q.dead = true;
       }

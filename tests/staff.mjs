@@ -216,8 +216,15 @@ if (process.argv[2] === 'show') {
     for (const gap of [0.8, 1.6, 2.6]) say(`${s} from ${gap}`, measure(script([s], gap).rows));
   for (const s of ['lp hp s2', 'lp lk hp hk s1', 'lp lk hp hk 2hk s2', '2lk 2lp hp hk s2', 'hp hk s1 2hp', 'lp lp lp', 'lk lk lk'])
     say(s, measure(script(s.split(' ')).rows));
-  for (const op of ['khuder', 'nomin', 'salkhi', 'mangas']) {
-    const F = new Fight('suren', op, FR, { seed: 5 }),
+  for (const [op, seed] of [
+    ['khuder', 5],
+    ['nomin', 5],
+    ['salkhi', 5],
+    ['mangas', 5],
+    ['nomin', 977], // here somebody got up in the middle of her long thrust
+    ['zairan', 4885],
+  ]) {
+    const F = new Fight('suren', op, FR, { seed }),
       ai = [new AI(0, F, 0.86), new AI(1, F, 0.86)],
       rows = [];
     kit.staff.cut();
