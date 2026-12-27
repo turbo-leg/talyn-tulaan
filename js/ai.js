@@ -713,6 +713,7 @@ export class AI {
       return null;
     }
     if (r > K.combo) return null;
+    if (this.lv < 0.35 && p.combo > 2) return null; // on Easy nobody has to watch a long one
     const rest = o.hp * 1.05;
     if (
       this.goal &&
