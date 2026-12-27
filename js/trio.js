@@ -6,8 +6,8 @@ const SIDE = Math.PI / 2, // looking along the line of the fight
   mix = (a, b, t) => a + (b - a) * t,
   /** where they wait, seen from Шалав: behind him, into the picture, how far they turn to us, steps for each run */
   HOME = {
-    lags: { x: -1.0, z: -1.35, yaw: 0.5 },
-    zalt: { x: -1.75, z: -1.8, yaw: 0.35 },
+    lags: { x: -1.2, z: -1.35, yaw: 0.5 },
+    zalt: { x: -2.0, z: -1.75, yaw: 0.35 },
   },
   /** the great super, from where Шалав stands: [frame, x, z, turned to us, which way (1 as he does)]. Between two of them they walk */
   LIFT = {

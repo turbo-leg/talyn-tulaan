@@ -226,11 +226,11 @@ export const SHALAV = {
   own: ['Shalav', 'Шалав'], // his own name, without the other two
   title: ['There are three of us', 'Бид гурав шүү'],
   style: ['Three brothers', 'Ах дүү гурав'],
-  color: '#b5322c',
+  color: '#c98a2e',
   stage: 'naadam',
-  hp: 950,
+  hp: 890,
   w: 0.25,
-  h: 1.55,
+  h: 1.65,
   walk: 0.042,
   jump: 0.058,
   dash: 0.116,
@@ -271,17 +271,17 @@ export const SHALAV = {
     clp: { dmg: 26 },
     lk: { dmg: 34 },
     clk: { dmg: 29 },
-    hp: { dmg: 58, adv: [3, 8, 0.045] },
+    hp: { dmg: 53, adv: [3, 8, 0.045] },
     hk: { dmg: 68, adv: [5, 10, 0.03] },
     chp: { dmg: 62 },
-    chk: { dmg: 58 },
+    chk: { dmg: 53 },
     jp: { dmg: 40 },
-    jk: { dmg: 58 },
+    jk: { dmg: 53 },
     s1: {
       name: ['Lags!', 'Лагс!'],
       d: [
-        'Lags runs in, trips over his own hem and arrives belly first. It throws them up. One blow does not stop him, two do.',
-        'Лагс гүйж ирээд хормойдоо тээглэж, гэдсээрээ мөргөнө. Өрсөлдөгчийг дээш хөөргөнө. Нэг цохилт түүнийг зогсоохгүй, хоёр цохилт зогсооно.',
+        'Lags runs in, trips over his own boots and arrives belly first. It throws them up. One blow does not stop him, two do.',
+        'Лагс гүйж ирээд гуталдаа бүдэрч, гэдсээрээ мөргөнө. Өрсөлдөгчийг дээш хөөргөнө. Нэг цохилт түүнийг зогсоохгүй, хоёр цохилт зогсооно.',
       ],
       call: 'bump',
       tick: call('bump'),
@@ -364,8 +364,8 @@ export const SHALAV = {
 };
 /** the other two have no moves of their own: they are asked (ACT) */
 export const HELPERS = {
-  lags: { name: ['Lags', 'Лагс'], color: '#7a5a34', h: 1.25 },
-  zalt: { name: ['Zalt', 'Зальт'], color: '#3d5a78', h: 2.0 },
+  lags: { name: ['Lags', 'Лагс'], color: '#5b7f94', h: 1.94 },
+  zalt: { name: ['Zalt', 'Зальт'], color: '#5f7a3c', h: 1.79 },
 };
 export const CINE_SHALAV = {
   // up over three heads; an argument about who has which end; nobody has any end; and then three boots
