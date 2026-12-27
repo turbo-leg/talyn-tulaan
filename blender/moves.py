@@ -3,7 +3,7 @@ Axes for targets: F forward (toward the opponent), S character's left, U up. Han
 feet in leg lengths from the ground under the hips. Angles are (yaw toward camera, lean forward, roll) in degrees.
 Every clip runs at 60 fps, so clip frames ARE the game's frame data (exported to assets/frames.json)."""
 import bpy, math, json, os, sys, numpy as np
-import outcome, vic, dolgor, suren, erkhem, zairan
+import outcome, vic, dolgor, suren, erkhem, zairan, untangle
 R_=np.radians
 def Rz(a): c,s=math.cos(R_(a)),math.sin(R_(a)); return np.array([[c,-s,0],[s,c,0],[0,0,1.]])
 def Rx(a): c,s=math.cos(R_(a)),math.sin(R_(a)); return np.array([[1.,0,0],[0,c,-s],[0,s,c]])
@@ -114,17 +114,22 @@ class Rig:
             Dt,Ds,T=s.ik(J['HJ']*m,J['K']*m,J['AN']*m,HJ,tg,kp,np.array((0,-1.,0)))
             D['thigh_'+n]=Dt;D['shin_'+n]=Ds; D['foot_'+n]=slerp(ft,Ds@Rx(float(p[k+'fr'][1])),float(p[k+'fs'])) if p[k+'fs']>0 else ft
         return hp,D
-    def bake(s,name,track,step=2):
-        rig=s.c.rig; rig.animation_data_create(); act=bpy.data.actions.new(name); act.use_fake_user=True; rig.animation_data.action=act
-        n=len(track)-1; fs=sorted(set(list(range(0,n,step))+[n])); last={}
+    def solve(s,name,track,step=2,h=None):
+        """the frames that get keys: where the hips are, how every bone is turned, and what else the rig wants to remember. Nothing goes through anything"""
+        n=len(track)-1; fs=sorted(set(list(range(0,n,step))+[n])); P={}; L={}; told=[]
+        for f in fs: P[f]=s.pose(track[f]); L[f]=dict(getattr(s,'last',{}))
+        if s.c.name not in('khaan','boy'): untangle.clear(s.solid,name,fs,P,6 if name=='crouch' else h,report=told,pin={q:[float(track[f].get(q.lower()+'ak',0)) for f in fs] for q in 'LR'})
+        return fs,P,L,told
+    def bake(s,name,fs,P,L):
+        rig=s.c.rig; rig.animation_data_create(); act=bpy.data.actions.new(name); act.use_fake_user=True; rig.animation_data.action=act; last={}
         for f in fs:
-            hp,D=s.pose(track[f])
+            hp,D=P[f]
             for b,d in D.items():
                 pb=rig.pose.bones[b]; par=s.rest[b][2]; Rb=s.RB[b]; B=Rb.T@(D[par].T if par else np.eye(3))@d@Rb; q=q_from(B)
                 if b in last and q.dot(last[b])<0: q.negate()
                 last[b]=q.copy(); pb.rotation_mode='QUATERNION'; pb.rotation_quaternion=q; pb.keyframe_insert('rotation_quaternion',frame=f,group=b)
                 if b=='hips': pb.location=(s.RB['hips'].T@(hp-s.rest['hips'][0])).tolist(); pb.keyframe_insert('location',frame=f,group=b)
-            if 'pole' in D: s.key(f)
+            if 'pole' in D: s.last=L[f]; s.key(f)
         act.frame_range  # evaluated range == clip length
 
 # ------------------------------------------------------------------ the move list
@@ -233,7 +238,7 @@ def clips(name):
         stomp=X(hp=(0,0,.02),h=(50,-6,0),c=(56,-10,0),n=(10,6,0),rf=(.32,-.15,.72),rfr=(40,-15),lf=(-.05,.05,0),lh=(.3,.7,.35),rh=(.1,-.8,.35))
         clip('s1',[(0,{},'l'),(11,stomp,'s'),(17,X(hp=(.1,0,-.26),h=(20,16,0),c=(20,36,0),n=(6,10,0),rf=(.5,-.12,0),rfr=(20,0),lf=(-.36,.08,0),lh=(.5,.6,-.5),rh=(.5,-.5,-.5)),'x'),(26,X(hp=(.1,0,-.26),h=(20,16,0),c=(20,34,0),n=(6,10,0),rf=(.5,-.12,0),rfr=(20,0),lf=(-.36,.08,0),lh=(.5,.6,-.5),rh=(.5,-.5,-.5)),'l'),(42,{},'s')],42,(17,3))
         ram=X(hp=(.18,0,-.26),h=(74,14,0),c=(98,26,-14),n=(30,10,0),lh=(.05,-.45,-.35),rh=(.0,.35,-.35),lf=(.62,.05,.03),rf=(-.62,-.05,.03),rfr=(70,20),le=(1,.2,-.2))
-        clip('s2',[(0,{},'l'),(8,X(hp=(-.12,0,-.26),c=(70,24,0),lf=(.3,.05,0)),'s'),(12,ram,'x'),(18,{**ram,'lf':(.3,.05,.1),'rf':(-.25,-.05,.12)},'s'),(24,ram,'s'),(28,ram,'l'),(46,{},'s')],46,(10,16))
+        clip('s2',[(0,{},'l'),(8,X(hp=(-.12,0,-.26),c=(70,24,0),lf=(.3,.05,0)),'s'),(12,ram,'x'),(18,{**ram,'lf':(.3,.05,.1),'rf':(-.25,-.05,.12)},'s'),(24,ram,'s'),(28,ram,'l'),(37,X(hp=(.06,0,-.22),h=(54,11,0),c=(62,22,-6),n=(18,6,0),rh=(.10,-.86,-.24),re=(-.6,-.8,-.2),lh=(.52,-.10,-.26)),'s'),(46,{},'s')],46,(10,16))
         clip('s3',[(0,{},'l'),(7,X(hp=(.16,0,-.24),h=(6,20,0),c=(0,34,0),lh=(.88,.2,.0),rh=(.88,-.2,.0),lf=(.56,.06,0)),'x'),(11,X(hp=(.16,0,-.24),h=(6,20,0),c=(0,34,0),lh=(.8,-.15,.0),rh=(.8,.15,.0),lf=(.56,.06,0)),'s'),(40,{},'s')],40,(7,4))
         lift=X(hp=(0,0,.02),h=(10,-8,0),c=(0,-14,0),n=(0,-20,0),lh=(.10,.10,.93),rh=(.10,-.10,.93),lf=(.26,.14,0),rf=(-.24,-.16,0))
         clip('grab',[(0,X(hp=(.14,0,-.24),h=(6,20,0),c=(0,34,0),lh=(.7,-.1,-.1),rh=(.7,.1,-.1),lf=(.5,.06,0)),'l'),(12,X(hp=(.06,0,-.36),h=(6,24,0),c=(0,40,0),lh=(.6,-.05,-.4),rh=(.6,.05,-.4),lf=(.4,.1,0)),'s'),(26,lift,'o'),(38,{**lift,'hp':(0,0,.05)},'l'),(46,X(hp=(.08,0,-.34),h=(0,28,0),c=(0,56,0),n=(0,24,0),lh=(.6,.1,-.7),rh=(.6,-.1,-.7),lf=(.42,.14,0),rf=(-.4,-.14,0)),'i'),(58,X(hp=(.08,0,-.34),h=(0,28,0),c=(0,56,0),n=(0,24,0),lh=(.6,.1,-.7),rh=(.6,-.1,-.7),lf=(.42,.14,0),rf=(-.4,-.14,0)),'l'),(76,{},'s')],76)
@@ -307,7 +312,7 @@ def clips(name):
         iai=X(hp=(-.05,0,-.34),h=(60,14,0),c=(84,26,0),n=(10,10,0),rh=(-.1,.45,-.55),wR=(-.95,.2,-.2),lh=(.2,-.1,-.6),lf=(.46,.05,0),rf=(-.46,-.08,0),re=(-.6,-.8,.1)); thru=cut(hp=(.16,0,-.36),c=(-40,16,0),rh=(.62,-.7,.05),wR=(.75,-.65,.05),lf=(.74,.05,0),rf=(-.70,-.06,.06))
         clip('sup3',[(0,{},'l'),(7,iai,'s'),(9,iai,'l'),(11,thru,'x'),(18,thru,'l'),(48,{},'s')],48,(10,5))
         kn=X(hp=(0,0,-.44),h=(20,8,0),c=(24,14,0),n=(16,14,0),lf=(.40,.08,0),rf=(-.34,-.08,.04),rfr=(20,46),wRk=1)
-        clip('cine',[(0,thru,'l'),(14,{**thru,'hp':(.12,0,-.42)},'s'),(40,{**kn,'rh':(.55,-.5,-.1),'wR':(.8,-.5,.1),'lh':(.2,.3,-.5)},'s'),(62,{**kn,'rh':(.45,-.1,.35),'wR':(-.05,0,1),'lh':(.4,.0,.0),'c':(24,6,0),'n':(16,4,0)},'s'),(86,{**kn,'rh':(.45,-.1,.35),'wR':(-.05,0,1),'lh':(.4,.0,.0),'c':(24,6,0),'n':(16,4,0)},'l'),(100,{**kn,'rh':(.1,.30,-.45),'wR':(-.9,.3,-.3),'lh':(.15,.0,-.5)},'s'),(103,{**kn,'rh':(.0,.34,-.55),'wR':(-.93,.3,-.2),'lh':(.10,.0,-.55),'n':(16,22,0)},'x'),(128,{**kn,'rh':(.0,.34,-.55),'wR':(-.93,.3,-.2),'lh':(.10,.0,-.55),'n':(16,22,0)},'l'),(168,X(hp=(0,0,0),h=(56,0,0),c=(60,0,0),n=(50,4,0),rh=(.1,.2,-.6),wR=(-.9,.2,-.3),lh=(.2,.2,-.7),lf=(.16,.06,0),rf=(-.16,-.06,0)),'s')],168)
+        clip('cine',[(0,thru,'l'),(14,{**thru,'hp':(.12,0,-.42)},'s'),(40,{**kn,'rh':(.55,-.5,-.1),'wR':(.8,-.5,.1),'lh':(.2,.3,-.5)},'s'),(62,{**kn,'rh':(.45,-.1,.35),'wR':(-.05,0,1),'lh':(.4,.0,.0),'c':(24,6,0),'n':(16,4,0)},'s'),(86,{**kn,'rh':(.45,-.1,.35),'wR':(-.05,0,1),'lh':(.4,.0,.0),'c':(24,6,0),'n':(16,4,0)},'l'),(100,{**kn,'rh':(.1,.30,-.45),'wR':(-.9,.3,-.3),'lh':(.15,.0,-.5)},'s'),(103,{**kn,'rh':(.0,.34,-.55),'wR':(-.93,.3,-.2),'lh':(.10,.0,-.55),'n':(16,22,0)},'x'),(128,{**kn,'rh':(.0,.34,-.55),'wR':(-.93,.3,-.2),'lh':(.10,.0,-.55),'n':(16,22,0)},'l'),(168,X(hp=(0,0,0),h=(56,0,0),c=(60,0,0),n=(50,4,0),rh=(.1,.2,-.6),wR=(-.9,.2,-.3),lh=(.2,.2,-.7),lf=(.16,.06,0),rf=(-.16,-.06,0)),'s')],168,extra=(lambda go:lambda f,p:go(float(np.interp(f,(84,97,101,103,168),(58,92,128,148,170))),p,True) if f>84 else None)(vic.noto()))
     if name=='tselmeg':
         ring=X(hp=(0,0,.04),h=(46,0,0),c=(50,-6,0),n=(16,-14,0),lh=(.15,.75,.6),rh=(.05,-.8,.6),wR=(0,-.5,1),wRk=1,lf=(.12,.05,.02),rf=(-.14,-.05,.02),lfr=(18,20),rfr=(40,20))
         clip('sup1',[(0,{},'l'),(6,X(hp=(0,0,-.30),c=(44,30,0),lh=(.4,-.1,-.5),rh=(.4,.1,-.5)),'s'),(9,ring,'x'),(24,ring,'l'),(44,{},'s')],44,(9,12))
@@ -329,9 +334,18 @@ def clips(name):
     if name=='zairan': zairan.fight(clip,st,lie)
     return st,C,FD
 
+JOB=None
+def job(n): return JOB(n)
 def animate(c):
     r=(suren.make_rig(sys.modules[__name__]) if c.name=='suren' else Rig)(c); st,C,FD=clips(c.name)
-    for n,(keys,total,extra,base) in C.items(): r.bake(n,life(c.name,n,solve_track(base,keys,total,extra),FD[n],c.name in('khuder','mangas')),1 if FD[n].get('s') is not None or (c.name=='suren' and n in suren.FORMS) else 2)      # four metres of wood on a turn: every frame of it is written
+    global JOB
+    def JOB(n):      # four metres of wood on a turn: every frame of it is written
+        keys,total,extra,base=C[n]; return r.solve(n,life(c.name,n,solve_track(base,keys,total,extra),FD[n],c.name in('khuder','mangas')),1 if FD[n].get('s') is not None or (c.name=='suren' and (n in suren.FORMS or keys[-1][0]<=48)) else 2,h=FD[n].get('h'))
+    r.solid=untangle.Body(c,r.rest); r.told=[]
+    import multiprocessing as mp
+    with mp.get_context('fork').Pool(int(os.environ.get('JOBS',2))) as pool:
+        for n,(fs,P,L,told) in zip(C,pool.imap(job,C)): r.bake(n,fs,P,L); r.told+=told
+    for q in sorted(r.told,key=lambda q:-q[1]): print('  %-12s %5.1f cm deep -> %4.1f'%(q[0],q[1]*100,q[2]*100))
     c.rig.animation_data.action=bpy.data.actions['idle']; bpy.context.scene.frame_end=160
     f=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','assets','frames.json'); d=json.load(open(f)) if os.path.exists(f) else {}
     J=c.J; AD=(J['E']-J['S'])/np.linalg.norm(J['E']-J['S']); g=J['W']+AD*.07; mR=np.array((-1,1,1.)); up=-AD*mR; gr=g*mR
@@ -340,4 +354,5 @@ def animate(c):
     if c.name=='suren': FD['_pts'].update(suren.points(J))
     if c.name=='erkhem': FD['_pts'].update(erkhem.points(J))
     if c.name=='zairan': FD['_pts'].update(zairan.points(J))
+    if c.name not in('khaan','boy'): import solid; FD['_body']=solid.bars(r.solid)
     d[c.name]=FD; json.dump(d,open(f,'w'))

@@ -1,3 +1,4 @@
+import os; os.environ.setdefault("OPENBLAS_NUM_THREADS","1"); os.environ.setdefault("OMP_NUM_THREADS","2")
 import sys,os,time; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import chars, shade, horse
 try: import moves
