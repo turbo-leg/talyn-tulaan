@@ -173,6 +173,7 @@ function show(id) {
     G.coach = null;
     room.close();
     tipsStart(false);
+    keysOfTwo(false);
   }
   $$('.scr').forEach((e) => e.classList.toggle('on', e.id === id));
   $('#corner').classList.toggle('on', id !== 'hud' && id !== 'load' && id !== 'cut' && id !== 'win' && id !== 'arena');
@@ -356,7 +357,8 @@ const sel = new Select({
 });
 
 // ---------- cutscenes: a list of shots, each with a set, a camera move and maybe a spoken line
-let cut = null;
+let cut = null,
+  rush = 0; // somebody has pressed Skip in the story: that means "to the fight", past every scene on the way there. Whatever asks them something still stops it
 const fade = (on) => $('#fade').classList.toggle('on', on);
 function play(shots, done) {
   show('cut');
@@ -454,7 +456,9 @@ function endCut(whole) {
   $('#cutS').innerHTML = '';
   $('#cutT').innerHTML = '';
   $('#cutB').style.visibility = 'hidden';
+  rush = whole ? 0 : 1;
   d?.(whole);
+  rush = 0;
 }
 /** somebody presses: the next line; or, while the fighters show themselves, straight on to the fight */
 function press() {
@@ -524,6 +528,18 @@ function opening(done, extra = []) {
   snd.music(G.p.includes('mangas') ? 'boss' : 'title');
   const place = { title: placeName() },
     by = staged(cast(), quiet);
+  const go = (whole) => {
+    done();
+    if (G.screen !== 'hud') return; // skipped in developer mode
+    if (by.enter.length) {
+      // they have come already: no second arrival, and "Fight" follows sooner
+      view.entered();
+      F.opt.intro ??= 58;
+    }
+    if (whole) view.matched = 1;
+    if (by.veil) view.stage.ease(by.veil);
+  };
+  if (rush && S) return go(false);
   play(
     [
       ...extra,
@@ -536,17 +552,7 @@ function opening(done, extra = []) {
       ...by.enter.map((q, i) => (quiet && !i ? { ...place, ...q } : q)),
       { dur: by.enter.length ? 0.35 : 1.1, cuts: by.face },
     ],
-    (whole) => {
-      done();
-      if (G.screen !== 'hud') return; // skipped in developer mode
-      if (by.enter.length) {
-        // they have come already: no second arrival, and "Fight" follows sooner
-        view.entered();
-        F.opt.intro ??= 58;
-      }
-      if (whole) view.matched = 1;
-      if (by.veil) view.stage.ease(by.veil);
-    },
+    go,
   );
 }
 function arcade() {
@@ -751,6 +757,7 @@ function chapter() {
   G.p[1] = list[0];
   const shots = a.map(([id, x], j) => tell(id, x, j + (i % 3), j ? '' : chName(i), j ? '' : tx(C.t)));
   snd.music('title');
+  if (rush) return (show('cut'), bannerThen(bout));
   play(shots, () => bannerThen(bout));
 }
 /** the rule of the night, if it has one */
@@ -939,7 +946,29 @@ function night(i) {
   );
 }
 
-// ---------- the fight
+/** two people at one keyboard: each of them sees their own keys, in their own corner, until they have landed two blows */
+let duoLeft = null;
+function keysOfTwo(on) {
+  const e = $('#duo');
+  duoLeft = on ? [2, 2] : null;
+  e.classList.toggle('on', !!on);
+  if (!on) return;
+  const k = (i, a) => `<b class="cap">${padOfPlayer(i) ? '' : keyLabel(i, a, true)}</b>`;
+  e.innerHTML = [0, 1]
+    .map((i) =>
+      padOfPlayer(i)
+        ? '<div></div>'
+        : `<div><b>${t(i ? 'pl2' : 'pl1')}</b><span>${['u', 'l', 'd', 'r'].map((a) => k(i, a)).join('')} ${t('kMove')}</span><span>${k(i, 'lp')}${k(i, 'hp')} ${t('kPunch')} ${k(i, 'lk')}${k(i, 'hk')} ${t('kKick')}</span><span>${k(i, 'sp')} ${t('kSp')} ${k(i, 'th')} ${t('kTh')}</span></div>`,
+    )
+    .join('');
+}
+/** the card of a player goes when that player has understood */
+function duoStep() {
+  if (!duoLeft) return;
+  for (const e of F.events)
+    if (e.type === 'hit' && duoLeft[e.p.idx] > 0 && !--duoLeft[e.p.idx]) $('#duo').children[e.p.idx]?.classList.add('off');
+  if (!(duoLeft[0] + duoLeft[1])) duoLeft = null;
+}
 /** developer mode: the fight is over before it is over */
 function skipFight(won) {
   if (G.mode !== 'story' || (F && G.screen === 'hud' && F.phase === 'end')) return;
@@ -964,6 +993,7 @@ function fight() {
     ...G.coach?.opts,
   });
   tipsStart(!G.coach && !G.demo && G.mode !== 'train' && G.mode !== 'two');
+  keysOfTwo(G.mode === 'two' && !touch);
   if (!G.coach && !G.demo) store.set('hero', G.p[0]); // who stands on the home page
   view.cheerer(G.mode === 'story' && G.S.flags.boy === 'yes');
   if (fallen()) cine.lay('mangas');
@@ -1948,6 +1978,7 @@ function tick() {
     boxLegend(G.boxes);
   }
   view.events(F, onEvent);
+  duoStep();
   out.tick(F);
   if (F.phase === 'ko') cries.tick();
   if (F.phase === 'over') roundOver();

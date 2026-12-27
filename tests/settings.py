@@ -51,7 +51,7 @@ def defeat(pg):
     pg.wait_for_timeout(500); a = btn(); push(pg, 'Difficulty'); z = btn(); lv = ['Easy', 'Normal', 'Hard'][pg.evaluate('TT.G.level')]
     check('after a defeat the difficulty is shown and changes in view', any('Easy' in x for x in a) and lv != 'Easy' and any(lv in x for x in z), (a, lv, z)); pg.evaluate('TT.G.level=1')
 def cutexit(pg):
-    pg.evaluate("()=>{TT.G.mode='story';TT.G.p=['khuder',null];TT.newStory();TT.endCut()}"); pg.wait_for_timeout(60); key(pg, 'm'); q = head(pg)
+    pg.evaluate("()=>{TT.G.mode='story';TT.G.p=['khuder',null];TT.newStory();TT.endCut(true)}"); pg.wait_for_timeout(60); key(pg, 'm'); q = head(pg)
     if q: key(pg, 'ArrowRight', 'Enter')
     check('M leaves a cutscene for the menu, after asking', bool(q) and scr(pg) == 'title', (q, scr(pg))); check('and the story is still saved', pg.evaluate("JSON.parse(localStorage.getItem('tt.saga')).ch") == 0)
 def goon(pg):
