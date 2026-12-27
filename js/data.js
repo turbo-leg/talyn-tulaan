@@ -2099,6 +2099,7 @@ export const T = {
   select: ['Change fighters', 'Дүр солих'],
   moves: ['Moves', 'Мэхүүд'],
   loading: ['Saddling the horses', 'Морьдоо эмээллэж байна'],
+  anyKey: ['Press any button', 'Дурын товч дарна уу'],
   noLoad: ['The fighters could not load. Reload the page to try again.', 'Дүрүүдийг ачаалж чадсангүй. Хуудсаа дахин ачаална уу.'],
   easy: ['Easy', 'Амархан'],
   normal: ['Normal', 'Дунд'],

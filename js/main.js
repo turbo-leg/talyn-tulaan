@@ -30,6 +30,7 @@ import { Select } from './select.js';
 import { Callout } from './callout.js';
 import { Home, ghost } from './home.js';
 import { Cries } from './cries.js';
+import { Tenger } from './tenger.js';
 const $ = (s) => document.querySelector(s),
   $$ = (s) => [...document.querySelectorAll(s)],
   store = {
@@ -2017,6 +2018,7 @@ function frame(now) {
 texts();
 $('#loadT').textContent = t('loading');
 $('#load .hB').innerHTML = ghost();
+const studio = new Tenger(snd.on);
 for (const id of [...ORDER, 'dolgor']) new Image().src = faces[id] = `assets/faces/at_${id}.webp`; // tests/portraits.py takes them
 view
   .load((p) => ($('#load .bar i').style.width = p * 100 + '%'), home.hero())
@@ -2029,6 +2031,9 @@ view
       snd.place(id === 'ger' ? 'home' : id);
     };
     snd.place(view.stage.id);
+    return studio.play(t('anyKey'));
+  })
+  .then(() => {
     title();
     requestAnimationFrame(frame);
   })
