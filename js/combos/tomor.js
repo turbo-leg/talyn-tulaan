@@ -65,6 +65,15 @@ export default [
   },
   {
     g: 'super',
+    n: ['The guard is awake', 'Хишигтэн сэрүүн байна'],
+    s: 'lk hp hk 2hp sup',
+    tip: [
+      'The uppercut lifts them. The riders arrive before they come down. Two bars.',
+      'Доороос дээш цохилт хөөргөнө. Буухаас нь өмнө морьтнууд ирнэ. Хоёр хэсэг хийморь.',
+    ],
+  },
+  {
+    g: 'super',
     n: ['End of the watch', 'Манаа дууслаа'],
     s: 'hp hk s1 sup3',
     tip: ['Three full bars, for about half of their health.', 'Гурван дүүрэн хэсэг. Амийн тал орчмыг авна.'],
