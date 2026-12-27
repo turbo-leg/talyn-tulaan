@@ -2093,6 +2093,7 @@ export const T = {
   again: ['Try again', 'Дахин оролдох'],
   select: ['Change fighters', 'Дүр солих'],
   loading: ['Saddling the horses', 'Морьдоо эмээллэж байна'],
+  noLoad: ['The fighters could not load. Reload the page to try again.', 'Дүрүүдийг ачаалж чадсангүй. Хуудсаа дахин ачаална уу.'],
   easy: ['Easy', 'Амархан'],
   normal: ['Normal', 'Дунд'],
   hard: ['Hard', 'Хэцүү'],

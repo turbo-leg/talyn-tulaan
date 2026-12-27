@@ -273,9 +273,36 @@ function title(keep) {
   home.react(list[0]);
   snd.music('title');
 }
+/** the home page is there before the others are. Whoever is quicker than they are waits for them: later(what) does it when all have arrived */
+let waits = null;
+function later(what) {
+  if (view.full) return what();
+  const first = !waits;
+  waits = what;
+  if (!first) return;
+  const bar = $('#load .bar i'),
+    done = (ok) => {
+      if (!waits) return;
+      const w = waits;
+      waits = view.onFar = null;
+      if (!ok) return ($('#loadT').textContent = t('noLoad'));
+      $('#load').classList.remove('on');
+      w();
+    };
+  $('#loadT').textContent = t('loading');
+  $('#load').classList.add('on');
+  view.onFar = (p) => (bar.style.width = p * 100 + '%');
+  view.onFar(view.far);
+  view.rest.then(
+    () => done(true),
+    () => done(false),
+  );
+}
 function pick(k) {
+  if (waits) return;
   snd.start();
   snd.play('ui_ok');
+  if (k !== 'how' && !view.full) return later(() => pick(k));
   met();
   if (k === 'learn') return openLearn();
   if (k === 'how') return moves(HERO);
@@ -297,6 +324,7 @@ function select() {
   F = null;
   view.F = null;
   view.setActors([]); // the screen brings its own fighters: js/select.js
+  sel.load();
   sel.open();
 }
 const setPick = (id) => sel.pick(id);
@@ -1918,11 +1946,11 @@ function frame(now) {
 texts();
 $('#loadT').textContent = t('loading');
 $('#load .hB').innerHTML = ghost();
+for (const id of [...ORDER, 'dolgor']) new Image().src = faces[id] = `assets/faces/at_${id}.webp`; // tests/portraits.py takes them
 view
-  .load((p) => ($('#load .bar i').style.width = p * 100 + '%'))
+  .load((p) => ($('#load .bar i').style.width = p * 100 + '%'), home.hero())
   .then(() => {
-    faces = view.portraits();
-    sel.load();
+    view.rest.then(() => setTimeout(() => G.screen === 'title' && sel.load(), 400)).catch(() => {}); // the small pictures of the choosing screen need everybody
     snd.voices();
     snd.sounds();
     view.stage.onSet = (id) => {
@@ -1935,9 +1963,7 @@ view
   })
   .catch((e) => {
     console.error(e);
-    $('#loadT').textContent = L
-      ? 'Дүрүүдийг ачаалж чадсангүй. Хуудсаа дахин ачаална уу.'
-      : 'The fighters could not load. Reload the page to try again.';
+    $('#loadT').textContent = t('noLoad');
   });
 window.TT = {
   home,
