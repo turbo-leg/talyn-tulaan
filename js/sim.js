@@ -3,6 +3,7 @@
 import { CHARS, CINE } from './data.js';
 import { hurtParts, hitBoxes, strikes, touch, reachOf } from './body.js';
 import { READ, fold, read } from './punish.js';
+import { HELP, kin, ready, together } from './brothers.js';
 export const WALL = 5.4,
   G = 0.00625,
   ROUND_TIME = 75;
@@ -21,6 +22,7 @@ const DOOR = { every: 420, first: 240 };
 const MAXM = 300,
   GAIN = 1.55,
   RANK = { lp: 1, clp: 1, lk: 1, clk: 1, hp: 2, hk: 2.2, chp: 2.4, chk: 2.6, jp: 1, jk: 2, s1: 3, s2: 3, s3: 3, sup1: 4, sup: 4, sup3: 4 };
+RANK.s4 = 3; // back and Special, for whoever has one
 const FREE = new Set(['idle', 'walkF', 'walkB', 'crouch']);
 
 // shared normals. Where a blow hits is measured from the model (js/body.js); `box` = [x near, x far, y low, y high] in front of the
@@ -116,6 +118,7 @@ class Fighter {
       counted: 0,
       crumple: 0, // folding to the knees (js/punish.js)
       spun: 0, // thrown up by a punish: the picture turns them round
+      bro: this.c.kin ? kin() : null, // whoever has brothers (js/brothers.js)
     });
   }
   get air() {
@@ -248,6 +251,7 @@ export class Fight {
     this.pushApart();
     this.projectiles();
     this.strikes();
+    for (const p of this.p) if (p.bro) together(p, this.other(p), this);
     for (const p of this.p) if (p.state === 'thrown' && !/^(grab|cine)$/.test(this.other(p).state)) this.letGo(p);
     this.settle();
     for (const p of this.p) if (p.ghost > p.hp && p.stun <= 0 && p.state !== 'launch') p.ghost = Math.max(p.hp, p.ghost - 8);
@@ -434,15 +438,16 @@ export class Fight {
       kick = this.has(p, 'lk') || this.has(p, 'hk');
     if (p.meter >= 100) {
       if (this.has(p, 'su')) {
-        const m = down ? 'sup3' : p.dir === 6 || p.dir === 9 ? 'sup' : 'sup1';
+        const m = down ? 'sup3' : p.c.moves.sup && (p.dir === 6 || p.dir === 9) ? 'sup' : 'sup1';
         if (p.meter >= SUP[m].cost) return m;
       }
       if ((punch || kick) && this.motion(p, [2, 3, 6, 2, 3, 6], 50)) {
-        const m = kick ? 'sup3' : this.has(p, 'hp') ? 'sup' : 'sup1';
+        const m = kick ? 'sup3' : p.c.moves.sup && this.has(p, 'hp') ? 'sup' : 'sup1';
         if (p.meter >= SUP[m].cost) return m;
       }
     }
-    if (this.has(p, 'sp')) return down ? 's3' : p.dir === 6 || p.dir === 9 ? 's2' : 's1';
+    if (this.has(p, 'sp'))
+      return down ? 's3' : p.dir === 6 || p.dir === 9 ? 's2' : p.c.moves.s4 && (p.dir === 4 || p.dir === 7) ? 's4' : 's1';
     if (punch || kick) {
       if (this.motion(p, [6, 2, 3], 20)) return 's2';
       if (this.motion(p, [2, 3, 6])) return 's1';
@@ -465,6 +470,11 @@ export class Fight {
     } else {
       p.chain = 0;
       p.used = {};
+    }
+    if (p.bro && p.c.moves[m]?.call && !ready(p)) {
+      this.use(p, 'sp');
+      this.ev('busy', { p });
+      return false;
     }
     if ((m === 's1' || m === 's2' || m === 's3') && this.proj.some((q) => q.o === p && q.solo === m)) {
       this.use(p, 'sp');
@@ -1104,7 +1114,10 @@ export class Fight {
     const sc = Math.max(SUP[A.move] || m.sup ? 0.4 : 0.16, p.scale);
     p.scale *= A.air ? 0.92 : RANK[A.move] === 1 ? 0.93 : special ? 0.88 : 0.9;
     const full = p.st >= STRANDS.max;
-    const dmg = Math.max(1, Math.round(m.dmg * sc * (more?.dmg ?? 1) * (full ? 1.12 : 1) * (p.dmgMul ?? 1)));
+    const dmg = Math.max(
+      1,
+      Math.round(m.dmg * sc * (more?.dmg ?? 1) * (full ? 1.12 : 1) * (1 + HELP.bond * (p.bro?.ev ?? 0)) * (p.dmgMul ?? 1)),
+    );
     if (more?.cut) this.strand(p, more.cut, o);
     else if (counter && (m.heavy || special)) this.strand(p, 1, o);
     if (p.combo === 10 || p.combo === 20) this.strand(p, 1, o);
@@ -1131,6 +1144,7 @@ export class Fight {
       m: A.move,
       trade,
       armour,
+      by: m.by, // a brother, not the fighter himself
     });
     if (more && !projectile) p.stop += more.stop;
     o.stop = Math.max(trade ? o.stop : 0, stop + (more?.stop ?? 0));
@@ -1369,8 +1383,9 @@ export class Fight {
         h = o.hurt(),
         T = h && touch([[q.x - q.w, q.x + q.w, q.y - q.h, q.y + q.h]], h);
       if (!q.dead && q.gap <= 0 && T && q.t >= (q.from ?? 0) && q.t <= (q.to ?? 999)) {
-        const dir = q.vx ? Math.sign(q.vx) : o.x >= q.o.x ? 1 : -1;
+        const dir = q.turn || (q.vx ? Math.sign(q.vx) : o.x >= q.o.x ? 1 : -1);
         this.hit(q.o, o, q.m, o.x - dir * 0.15, Math.max(0.2, Math.min(T[0][3], q.y)), dir, true);
+        q.struck?.(q, this, o.state === 'guard');
         if (q.link && q.o.state === 'attack' && q.o.move === q.solo && /^(hit|launch)$/.test(o.state)) q.o.contact = q.o.f; // as if a hand had struck
         q.gap = q.every ?? 10;
         if (--q.hits <= 0) q.dead = true;

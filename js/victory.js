@@ -275,6 +275,29 @@ export const VIC = {
     draw: erkhemBack,
     fore: erkhemFore,
   },
+  shalav: {
+    at: 112, // arms folded, chin up. He did it all by himself
+    turn: 0,
+    foe: [1.7, -1.3],
+    wind: 0.8,
+    shots: [
+      [0, { T: [0, 1.3, 0], A: 12, E: 0, w: 1.3, h: 1.1 }, { h: 0.95, A: 7 }],
+      [54, { T: [0.05, 0.85, 0], A: -9, E: -5, w: 2.0, h: 2.0 }, { h: 1.85, A: -3 }],
+      [
+        92,
+        { T: [0, 0.98, 0], A: -8, E: -2, w: 1.5, h: 1.55, fov: 36, sx: 0.19, roll: 3, tall: { w: 1.2 } },
+        { h: 1.4, roll: 5, tall: { w: 1.05 } },
+        'in',
+      ],
+    ],
+    beats: [
+      [24, 'cloth', 0.5],
+      [88, 'cloth', 0.6],
+      [108, 'caught', 0.5],
+    ],
+    name: ['The Three Brothers', 'Ах дүү гурав'],
+    pal: { A: '#b5322c', A2: '#8e2420', B: '#1a1212', C: '#c98a2e', P: '#fbf1da' },
+  },
   zairan: {
     at: 112,
     turn: 0,

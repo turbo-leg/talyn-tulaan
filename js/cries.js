@@ -13,6 +13,7 @@ export const CUT = {
   salkhi: ['Salk—', 'Салхи ми—', '[shouts, worried, voice breaking]'],
   suren: ['The banner… st—', 'Туг… уна—', '[strained, holding back pain, falling]'],
   erkhem: ['One mo—', 'Дахиад ү—', '[defiant shout, falling]'],
+  shalav: ['Your fau—', 'Чамаас бо—', '[indignant shout, falling]'],
   zairan: ['My power… wh—', 'Хүч минь… хаа—', '[weak, frightened, losing his breath]'],
 };
 /** which parts of the ordinary recordings are heard, in seconds: up to the broken syllable, without the long pauses. New recordings need new numbers */

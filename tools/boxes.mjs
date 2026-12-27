@@ -7,14 +7,14 @@
 import fs from 'fs';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { CHARS, ORDER } from '../js/data.js';
+import { CHARS, ORDER, NEXT } from '../js/data.js';
 import { NORMALS } from '../js/sim.js';
 import { stretch } from '../js/body.js';
 import OLD from '../assets/boxes.js';
 
 const at = (f) => new URL('../' + f, import.meta.url),
   FRAMES = JSON.parse(fs.readFileSync(at('assets/frames.json')));
-export const IDS = [...ORDER, 'dolgor'];
+export const IDS = [...ORDER, 'dolgor', ...NEXT];
 
 // ---- what is what
 /** things in the hand: they hit, but nobody is hurt by a blow against them */
@@ -63,6 +63,7 @@ const WITH = {
   zairan: { s3: ['aL'], sup3: ['aL'] },
   mangas: { s3: ['aR', 'aL'], sup3: ['aR', 'aL'] },
   dolgor: { jk: ['lL', 'lR'] },
+  shalav: { hk: ['lR'], s2: ['head', 'torso'], sup1: ['aL', 'aR'], sup3: ['aL', 'aR'] },
 };
 const POLE = /^(lp|clp|hp|hk|chp|chk|jp)$/; // Süren's blows with the pole
 /** blows that come up from below */
@@ -82,7 +83,7 @@ function segment(id, bone, mat) {
   if (/^upperarm/.test(bone)) return 'u' + side;
   if (/^thigh/.test(bone)) return 't' + side;
   if (/^(shin|foot|past|hoof)/.test(bone)) return 's' + side;
-  if (/^(head|jaw)/.test(bone)) return id === 'salkhi' || mat === 'face' ? 'head' : null;
+  if (/^(head|jaw)/.test(bone)) return id === 'salkhi' || mat === (id === 'shalav' ? 'skin' : 'face') ? 'head' : null;
   if (/^neck/.test(bone)) return id === 'salkhi' ? (bone === 'neck' ? 'neck0' : 'neck1') : null; // her neck bends in the middle
   if (/^(ear|dock)/.test(bone)) return null;
   return 'torso';
@@ -328,10 +329,10 @@ export async function measure(id) {
   if (id !== 'salkhi') for (const b of launch) b[1] = Math.min(b[1], 0.7);
   for (const k in out) out[k] = out[k].map(cm);
   out.move = {};
-  for (const mv of [...NORMAL, 's1', 's2', 's3', 'sup1', 'sup', 'sup3']) {
+  for (const mv of [...NORMAL, 's1', 's2', 's3', 's4', 'sup1', 'sup', 'sup3']) {
     const m = { ...NORMALS[mv], ...c.moves[mv] },
       F = R.frames[mv];
-    if (!F) continue;
+    if (!F || (!NORMAL.includes(mv) && !c.moves[mv])) continue;
     const [s, a, n] = c.fd?.[mv] || [F.s ?? 0, F.a ?? 0, F.n],
       hits = !m.box && !m.grab && !m.catch && (NORMAL.includes(mv) || !m.tick || WITH[id]?.[mv]),
       mid = P(mv, s + (a >> 1)),

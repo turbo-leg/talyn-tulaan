@@ -2,6 +2,7 @@
 // it guesses, and it makes mistakes. Level 0..1 sets how late, how often it guesses right and how quickly it learns a habit.
 
 import { reachOf, duck } from './body.js';
+import { ACT, ready } from './brothers.js';
 
 /** what a level means: Easy .3, Normal .6, Hard .86; the last chapters of the story go a little beyond */
 function skill(lv) {
@@ -48,6 +49,8 @@ const STYLE = {
   // he does not come to you. He makes the place where you stand a bad place, and waits
   zairan: { want: 1.4, press: 1, zone: 0.8, jump: 0.2, hold: 0.9, back: 1.2, dash: 0.6 },
   mangas: { want: 0.7, press: 1.5, zone: 0.3, jump: 0.6, hold: 1.4, back: 0.2, dash: 1 },
+  // always in somebody's face, and always calling the other two
+  shalav: { want: 0.8, press: 1.6, zone: 0.4, jump: 0.9, hold: 0.6, back: 0.6, dash: 1.5 },
 };
 const BTN = {
   lp: { lp: 1 },
@@ -61,6 +64,7 @@ const BTN = {
   s1: { sp: 1 },
   s2: { dir: 1, sp: 1 },
   s3: { y: -1, sp: 1 },
+  s4: { dir: -1, sp: 1 },
   sup1: { su: 1 },
   sup: { dir: 1, su: 1 },
   sup3: { y: -1, su: 1 },
@@ -74,11 +78,12 @@ const KITS = {};
  *  other's edge, like `gap` in next() */
 function kitOf(p, o) {
   return (KITS[p.id + ' ' + o.id] ??= Object.fromEntries(
-    [...Object.keys(BTN), 'jp', 'jk', ...(p.c.moves.ag ? ['ag'] : [])].map((k) => {
+    [...Object.keys(BTN).filter((k) => k !== 's4' || p.c.moves.s4), 'jp', 'jk', ...(p.c.moves.ag ? ['ag'] : [])].map((k) => {
       const m = p.mv(k),
         { s = LEAVES[p.id + k] ?? 0, a = 0, n = 30 } = p.fd[k] || {},
         adv = m.adv && (Math.min(m.adv[1], s + a) - m.adv[0]) * m.adv[2],
         r = k === 'throw' ? null : reachOf(p, k, o),
+        help = m.call && ACT[m.call],
         shot = !r && !m.grab && !m.catch && k !== 'throw';
       return [
         k,
@@ -87,7 +92,7 @@ function kitOf(p, o) {
           s,
           a,
           n,
-          far: k === 'throw' ? 0.6 + p.c.w : m.catch || m.air ? -9 : m.grab ? m.grab - 0.3 : shot ? 9 : r.far - o.c.w,
+          far: k === 'throw' ? 0.6 + p.c.w : m.catch || m.air ? -9 : m.grab ? m.grab - 0.3 : help ? 1.9 : shot ? 9 : r.far - o.c.w,
           air: r ? r.air - o.c.w : 0, // the same against somebody off the ground
           high: r?.high, // it goes over somebody who crouches
           catch: m.catch, // open hands: only a throw, a low blow or patience is any good
@@ -99,7 +104,7 @@ function kitOf(p, o) {
           drop: p.id + k === 'nomins3', // it comes down from above, where the other one stood
           near: r ? r.near - o.c.w : -9, // a long weapon misses whoever stands inside it
           hold: !!m.grab || k === 'throw',
-          low: m.low,
+          low: m.low || help?.m.low,
           over: m.over || p.id + k === 'nomins3',
           dmg: k === 'throw' ? 130 : (m.dmg || 60) * (m.multi ? 2 : 1) + (m.hold && r ? 110 : 0),
           safe: (m.bs ?? 14) - (n - s), // frames ahead after a block
@@ -345,6 +350,11 @@ export class AI {
       this.strung = 0;
       return gap < this.kit.hp.far - 0.05 ? go(this.lv > 0.5 || this.r() < 0.5 ? 'hp' : 'lk') : X(1);
     }
+    // ---- a brother has them in the air: go and take the rest
+    if (p.bro && p.free && !danger && /^(hit|launch)$/.test(o.state) && p.combo && this.once('join', p.bro.help, 0.25 + 0.75 * K.combo)) {
+      this.q.length = this.cover = this.wait = 0;
+      return gap > this.kit.hp.far - 0.05 ? X(1) : o.y > 1.5 ? X(0) : go(o.state === 'launch' && o.vy < 0 && o.y > 0.7 ? 'chp' : 'hp');
+    }
     if (this.q.length) {
       const s = this.q[0],
         { n, dir = 0, if: test, ...b } = s;
@@ -441,6 +451,12 @@ export class AI {
         continue;
       }
       if (q.kind === 'gate') continue; // nothing comes from there but himself
+      if (q.kind === 'bro') {
+        // somebody comes running: it is his blow that counts, not where he is
+        const eta = q.from - q.t;
+        if (q.t < this.k.delay * 0.5 || eta < -4 || eta > 14 || Math.abs(p.x - q.o.x) > 2.7) continue;
+        return { t: 'shot', key: 'q' + q.id, eta: Math.min(eta, 8), q, drop: 1, turn: q.turn };
+      }
       const dx = p.x - q.x,
         v = q.vx;
       if (q.fuse) {
@@ -541,6 +557,7 @@ export class AI {
       if (!this.once('guard', d.key, a && a !== 'eat' ? K.guard + (1 - K.guard) * 0.5 : Math.min(0.95, K.guard + 0.35 * K.trick * read)))
         return null;
       this.q.length = 0;
+      if (d.turn) return X(this.once('turn', d.key, K.low) ? 1 : -1); // from behind: the other way
       this.cover = 3;
       return this.block(X, o, z);
     }
@@ -694,12 +711,20 @@ export class AI {
     if (p.state === 'jump') return null;
     return go(m);
   }
+  /** which brother to shout for; if nobody can come, his own head */
+  ask(p, w) {
+    return ready(p) ? this.pick(w) : 's2';
+  }
   chain(F, p, o, K) {
     const on = o.state === 'hit' || o.state === 'launch',
       m = p.move,
       r = this.r(),
       cost = 1 + p.winds,
-      end = p.id === 'mangas' || p.id === 'dolgor' || p.id === 'zairan' || (p.id === 'erkhem' && this.r() < 0.5) ? 's3' : 's2';
+      end = p.bro
+        ? this.ask(p, { s1: 1, s3: 0.7 })
+        : p.id === 'mangas' || p.id === 'dolgor' || p.id === 'zairan' || (p.id === 'erkhem' && this.r() < 0.5)
+          ? 's3'
+          : 's2';
     if (p.state === 'jump') {
       if (!on) return null;
       if (o.state !== 'launch') return null; // a jump-in: carry on from the ground
@@ -981,7 +1006,7 @@ export class AI {
         poke: 1.1 + 0.9 * jabs + 0.9 * holds,
         step: (0.9 * S.press + 0.5 * turtle) * (holds > 0.45 ? 0.4 : 1),
         dash: (0.55 * S.dash + 0.4 * turtle) * (holds > 0.45 ? 0.3 : 1), // not into somebody's arms
-        special: p.id === 'nomin' || p.id === 'tselmeg' ? 0.9 : 0.55,
+        special: p.id === 'nomin' || p.id === 'tselmeg' ? 0.9 : p.bro && ready(p) ? 1.8 : 0.55,
         jump: 0.4 * S.jump * (1 - 0.8 * wild) + 1.4 * holds,
         away: 0.35 * S.back * (wall ? 0.2 : 1) + (gap < 1.5 ? 2 : 0) * holds * (wall ? 0.2 : 1),
         guard: (0.5 * K.guard + 0.4 * learn * jabs) * (1 - 0.8 * holds),
@@ -1010,6 +1035,10 @@ export class AI {
           );
           break;
         case 'special':
+          if (p.bro) {
+            this.plan({ n: 2, ...BTN[this.ask(p, { s1: 1, s3: 1, s4: 0.9, s2: 0.2 })] });
+            break;
+          }
           this.plan({
             n: 2,
             ...BTN[

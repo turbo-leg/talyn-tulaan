@@ -7,6 +7,7 @@ import khaan; chars.ALL['khaan']=khaan.khaan
 import suren; chars.ALL['suren']=suren.suren
 import erkhem; chars.ALL['erkhem']=erkhem.erkhem
 import zairan; chars.ALL['zairan']=zairan.zairan
+import brothers; chars.ALL.update(brothers.MODELS)
 for d in('tex','glb_raw'): os.makedirs(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..',d),exist_ok=True)      # not in git
 for n in (sys.argv[1:] or [*chars.ALL,'salkhi']):
     t=time.time(); c=(chars.ALL.get(n) or horse.model)(); c.finish(); shade.shade(c)

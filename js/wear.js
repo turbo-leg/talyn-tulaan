@@ -138,6 +138,7 @@ const TEAR = {
 };
 /** what the small scraps look like: colours of cloth, colours of plates */
 export const RAGS = {
+  shalav: [['#8e2c28', '#5b2a22', '#d9c7a4'], []],
   khuder: [['#c8323a', '#2c56a8', '#ead9a8'], ['#e0a83c']],
   nomin: [
     ['#1f8fb4', '#e8861f', '#f1e8da'],

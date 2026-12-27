@@ -17,6 +17,7 @@ import { Granny } from './dolgor.js';
 import { Keeper } from './suren.js';
 import { Hands } from './erkhem.js';
 import { Hollow } from './zairan.js';
+import { Trio } from './trio.js';
 import { Brute } from './brute.js';
 import { Wear, prepare } from './wear.js';
 import { Presence } from './aura.js';
@@ -156,6 +157,7 @@ export class Actor {
     if (id === 'suren') this.seated(false);
     if (id === 'suren') this.kit = new Keeper(this); // her rope, her pole, and what the ground does
     if (id === 'erkhem') this.kit = new Hands(this); // his hands hold whoever he throws
+    if (id === 'shalav') this.kit = new Trio(this); // the other two
     if (id === 'tomor') this.scab = new Scabbard(this);
     if (id === 'zairan') {
       this.kit = new Hollow(this); // what is in his drum, what comes out of the ground, and his shadow
@@ -418,6 +420,16 @@ const _m1 = M4(),
   _q4 = Q();
 
 const SHOTS = {
+  shalav: [
+    [0, 0.9, 1.0, 4.4, 0.55, 1.0],
+    [14, 1.5, 0.6, 4.6, 0.5, 1.25],
+    [40, 0.5, 1.35, 4.0, 0.5, 1.4], // who has which end?
+    [74, -0.7, 1.15, 4.2, 0.45, 1.35],
+    [106, 0.6, 0.9, 5.2, 0.5, 0.95],
+    [122, 0.3, 1.0, 4.4, 0.35, 1.0],
+    [154, 1.5, 0.6, 5.8, 0.9, 0.85],
+    [178, 1.3, 1.0, 6.4, 1.1, 0.9],
+  ],
   khuder: [
     [0, 0.9, 1.1, 3.2, 0.45, 1.1],
     [18, 1.9, 0.5, 3.4, 0.05, 1.75],
@@ -556,7 +568,7 @@ export class View {
    *  here, `rest` waits for it, and `far` is how far it has come. No other screen may open before that (`later` in js/main.js). */
   async load(onProgress, me = 'suren') {
     const near = [me, ...(me === 'salkhi' ? ['boy'] : []), 'props', 'people'],
-      others = [...ORDER, 'dolgor', 'boy', 'khaan'].filter((n) => !near.includes(n)),
+      others = [...ORDER, ...(ORDER.includes('shalav') ? ['lags', 'zalt'] : []), 'dolgor', 'boy', 'khaan'].filter((n) => !near.includes(n)),
       size = { zairan: 8, suren: 6.6, erkhem: 6, mangas: 5, salkhi: 4.6, tselmeg: 4.5, boy: 2.1, props: 1.7, people: 3 }, // megabytes, about
       sum = (l) => l.reduce((a, n) => a + (size[n] || 3.8) * 1e6, 0),
       got = {},
@@ -566,7 +578,7 @@ export class View {
     const tl = new THREE.TextureLoader();
     this.faces = {};
     for (const c of [...ORDER, 'dolgor', 'boy', 'khaan'])
-      if (c !== 'salkhi')
+      if (!/^(salkhi|shalav)$/.test(c))
         for (const e of ['blink', 'talk', 'shout', 'pain'])
           tl.load(
             `assets/faces/${c}_${e}.webp`,
@@ -1130,7 +1142,13 @@ export class View {
                     : p.state === 'dash' && a.id === 'salkhi' // she is off the ground in two frames
                       ? 3
                       : 7;
-      if (/^(salkhi|dolgor|suren|erkhem|zairan)$/.test(p.id) && F.phase === 'intro' && F.round === 1 && !this.came && F.pt < a.fd.intro.n)
+      if (
+        /^(salkhi|dolgor|suren|erkhem|zairan|shalav)$/.test(p.id) &&
+        F.phase === 'intro' &&
+        F.round === 1 &&
+        !this.came &&
+        F.pt < a.fd.intro.n
+      )
         a.play('intro', F.pt, 6);
       else {
         const own = this.brute.clip(p) || (a.id === 'salkhi' && this.round(a, p));

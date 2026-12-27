@@ -3,7 +3,7 @@ Axes for targets: F forward (toward the opponent), S character's left, U up. Han
 feet in leg lengths from the ground under the hips. Angles are (yaw toward camera, lean forward, roll) in degrees.
 Every clip runs at 60 fps, so clip frames ARE the game's frame data (exported to assets/frames.json)."""
 import bpy, math, json, os, sys, numpy as np
-import outcome, vic, dolgor, suren, erkhem, zairan, untangle
+import outcome, vic, dolgor, suren, erkhem, zairan, brothers, untangle
 R_=np.radians
 def Rz(a): c,s=math.cos(R_(a)),math.sin(R_(a)); return np.array([[c,-s,0],[s,c,0],[0,0,1.]])
 def Rx(a): c,s=math.cos(R_(a)),math.sin(R_(a)); return np.array([[1.,0,0],[0,c,-s],[0,s,c]])
@@ -53,7 +53,7 @@ RIGID={'grab','agH','throwHit','thrown','throw','s3grab',*erkhem.RIGID,*zairan.R
 def life(name,clip,out,fd,big=False):
     n=len(out)-1
     if clip in RIGID or n<10 or (name=='suren' and clip in suren.FORMS): return out
-    loop=clip in('idle','walkF','walkB','stance','knee') or (name in('khaan','suren','erkhem','zairan') and clip in('walk','sit','stand','kneel')); amt=.55 if clip in SOFT_ONLY else 1
+    loop=clip in('idle','walkF','walkB','stance','knee') or (name in('khaan','suren','erkhem','zairan','shalav') and clip in('walk','sit','stand','kneel')) or clip in('run','argue'); amt=.55 if clip in SOFT_ONLY else 1
     src=(out[:-1]*2+out) if loop else out; N=len(src); w=np.ones(N)
     if fd and 's' in fd:
         s0,a0=fd['s'],fd['a']; last=s0+min(a0,8)
@@ -135,11 +135,13 @@ class Rig:
 # ------------------------------------------------------------------ the move list
 def clips(name):
     if name=='khaan': import khaan; STANCE[name]=khaan.STANCE
+    if name in brothers.STANCE: STANCE[name]=brothers.STANCE[name]
     if name in('suren','erkhem','zairan'): STANCE[name]=dict(suren=suren,erkhem=erkhem,zairan=zairan)[name].STANCE
     st=dict(BASE); st.update(STANCE[name]); C={}; FD={}
     big=name in('khuder','mangas'); X=lambda **k:k
     def clip(n,keys,total,fd=None,extra=None,h=None): C[n]=(keys,total,extra,dict(st)); FD[n]=dict(n=total,**({'s':fd[0],'a':fd[1]} if fd else {}),**({'h':h} if h else {}))
     if name=='khaan': khaan.clips(clip); return st,C,FD
+    if name in('lags','zalt'): brothers.helper(name,clip,st); return st,C,FD
     br={'khuder':1.2,'mangas':1.6}.get(name,1)
     def breathe(f,p,T=80):
         a=math.sin(f/T*2*math.pi); b=math.sin(f/T*2*math.pi-.9); p['hp'][2]+=.012*a*br; p['c'][1]+=1.6*b*br; p['lh'][2]+=.018*b; p['rh'][2]+=.02*a; p['c'][0]+=1.5*b
@@ -332,6 +334,7 @@ def clips(name):
     if name=='suren': suren.fight(clip,st,lie)
     if name=='erkhem': erkhem.fight(clip,st,lie)
     if name=='zairan': zairan.fight(clip,st,lie)
+    if name=='shalav': brothers.fight(clip,st,lie)
     return st,C,FD
 
 JOB=None
@@ -354,5 +357,6 @@ def animate(c):
     if c.name=='suren': FD['_pts'].update(suren.points(J))
     if c.name=='erkhem': FD['_pts'].update(erkhem.points(J))
     if c.name=='zairan': FD['_pts'].update(zairan.points(J))
+    if c.name in brothers.STANCE: FD['_pts'].update(brothers.points(J))
     if c.name not in('khaan','boy'): import solid; FD['_body']=solid.bars(r.solid)
     d[c.name]=FD; json.dump(d,open(f,'w'))

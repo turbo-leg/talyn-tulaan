@@ -11,6 +11,7 @@ import tselmeg from './combos/tselmeg.js';
 import salkhi from './combos/salkhi.js';
 import suren from './combos/suren.js';
 import erkhem from './combos/erkhem.js';
+import shalav from './combos/shalav.js';
 import zairan from './combos/zairan.js';
 import mangas from './combos/mangas.js';
 export const GROUP = {
@@ -22,7 +23,7 @@ export const GROUP = {
   counter: ['After a COUNTER', 'COUNTER-ийн дараа'],
   punish: ['After a PUNISH', 'PUNISH-ийн дараа'],
 };
-export const COMBOS = { khuder, nomin, tomor, tselmeg, salkhi, suren, erkhem, zairan, mangas };
+export const COMBOS = { khuder, nomin, tomor, tselmeg, salkhi, suren, erkhem, zairan, mangas, shalav };
 const rank = Object.keys(GROUP);
 for (const l of Object.values(COMBOS)) {
   l.sort((a, b) => rank.indexOf(a.g) - rank.indexOf(b.g));

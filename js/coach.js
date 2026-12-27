@@ -52,6 +52,7 @@ export const STEP = {
   s1: { m: 's1', k: ['sp'], i: { sp: 1 } },
   s2: { m: 's2', k: ['fwd', '+', 'sp'], i: { x: 1, sp: 1 } },
   s3: { m: 's3', k: ['down', '+', 'sp'], i: { y: -1, sp: 1 } },
+  s4: { m: 's4', k: ['back', '+', 'sp'], i: { x: -1, sp: 1 } },
   sup1: { m: 'sup1', k: ['su'], i: { su: 1 } },
   sup: { m: 'sup', k: ['fwd', '+', 'su'], i: { x: 1, su: 1 } },
   sup3: { m: 'sup3', k: ['down', '+', 'su'], i: { y: -1, su: 1 } },
@@ -62,7 +63,23 @@ export const STEP = {
   ag: { m: 'ag', k: ['th'], i: { th: 1 } },
 };
 /** What may follow what without a pause (RANK in sim.js). Anything else is a link: wait until the last blow is over, then press */
-const ORDER = { lp: 1, '2lp': 1, lk: 1, '2lk': 1, hp: 2, hk: 2.2, '2hp': 2.4, '2hk': 2.6, s1: 3, s2: 3, s3: 3, sup1: 4, sup: 4, sup3: 4 },
+const ORDER = {
+    lp: 1,
+    '2lp': 1,
+    lk: 1,
+    '2lk': 1,
+    hp: 2,
+    hk: 2.2,
+    '2hp': 2.4,
+    '2hk': 2.6,
+    s1: 3,
+    s2: 3,
+    s3: 3,
+    s4: 3,
+    sup1: 4,
+    sup: 4,
+    sup3: 4,
+  },
   UP = /^(ap|ak|ag)$/;
 export const linked = (a, b) =>
   UP.test(a) ? !UP.test(b) && b !== 'wind' : !!ORDER[a] && !!ORDER[b] && ORDER[b] <= ORDER[a] && !(ORDER[a] === 1 && ORDER[b] === 1);

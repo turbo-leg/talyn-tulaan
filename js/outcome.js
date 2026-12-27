@@ -338,6 +338,23 @@ const BEATS = {
       [84, 'sub_l', 0.5],
     ],
   },
+  shalav: {
+    win: [
+      [18, 'hey_shalav', 0.9],
+      [26, 'step_grass', 0.7, 'puff'],
+      [46, 'step_grass', 0.7, 'puff'],
+      [66, 'step_grass', 0.7, 'puff'],
+    ],
+    win2: [
+      [32, 'caught', 0.6],
+      [46, 'caught', 0.6],
+      [48, 'hey_shalav', 0.8],
+    ],
+    lose: [
+      [30, 'cloth', 0.5],
+      [58, 'caught', 0.7, 'dust'],
+    ],
+  },
   // his bells have no clappers: what is heard is cloth, and once something breathing in
   zairan: {
     win: [
@@ -395,6 +412,7 @@ const WIDE = {
     dolgor: 1.7,
     suren: 1.75,
     erkhem: 1.95,
+    shalav: 2.6, // the other two are there as well
     zairan: 1.75,
   }, // room their performance needs
   TALL = {
@@ -407,6 +425,7 @@ const WIDE = {
     dolgor: 1.75,
     suren: 2.45,
     erkhem: 2.25,
+    shalav: 2.25,
     zairan: 2.35,
   };
 /** the last blow, seen the way each of them fights: height of the camera, how close, how far to the side, how tilted, how dark, rays of light */

@@ -1,4 +1,5 @@
 // The cast: stats, special moves, story. Text is [English, Mongolian].
+import { SHALAV, HELPERS, CINE_SHALAV } from './brothers.js';
 const near = (o, p) => Math.abs(o.x - p.x);
 export const CHARS = {
   khuder: {
@@ -1986,10 +1987,15 @@ CINE.dolgor = {
     [200, 250],
   ],
 };
+// the three brothers (js/brothers.js)
+Object.assign(CHARS, { shalav: SHALAV, ...HELPERS });
+CINE.shalav = CINE_SHALAV;
 /** Chinggis Khaan speaks in the story only: nobody plays or fights him */
 CHARS.khaan = { name: ['Chinggis Khaan', 'Чингис хаан'], color: '#d9b45b', h: 1.8 };
 /** the order in which they are shown. The story is Süren's, so she comes first; the first one is also who is chosen when nobody has been */
 export const ORDER = ['suren', 'khuder', 'nomin', 'tomor', 'tselmeg', 'salkhi', 'erkhem', 'zairan', 'mangas'];
+/** can fight, but nobody can pick them yet: the new cast is not complete. Add a name to ORDER to put it into the line-up */
+export const NEXT = ['shalav'];
 /** the order in the ids of recordings and scenes ('khuder-suren'). It never changes: a recording is found by its id. Somebody new goes to the end */
 export const IDS = ['khuder', 'nomin', 'tomor', 'tselmeg', 'salkhi', 'suren', 'erkhem', 'zairan', 'mangas'];
 export const STAGES = {
@@ -2206,6 +2212,11 @@ export const T = {
   bxshot: ['From afar', 'Алсын цохилт'],
   bxpush: ['Footing', 'Түлхэлцэх зай'],
   best: ['Longest', 'Хамгийн урт'],
+  together: ['Together', 'Эв'],
+  quarrel: ['Quarrel', 'Хэрүүл'],
+  bond: ['Together!', 'Эвтэй!'],
+  argue: ['Whose fault was that?', 'Хэний буруу вэ?'],
+  peace: ['Friends again', 'Эвлэрлээ'],
   windless: ['No strands left', 'Хялгас дууслаа'],
   nine: ['All nine strands!', 'Есөн хялгас бүгд!'],
   stolen: ['Strand cut', 'Хялгас таслав'],

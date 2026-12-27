@@ -24,6 +24,8 @@ import { where, CHOICES, HOURS } from './places.js';
 import { init, poll, place, keyName } from './coach.js';
 import { openLearn, isNew, met, tipsStart, tipsAfter, tipsOn, setTips } from './tutorial.js';
 import { trialList } from './trials.js';
+import { HELP } from './brothers.js';
+import { saying } from './trio.js';
 import * as room from './labmenu.js';
 import * as arenas from './arena.js';
 import { Select } from './select.js';
@@ -1085,7 +1087,33 @@ const el = {
   pip: $$('.pips'),
   cmb: $$('.cmb'),
   st: $$('.str'),
+  kin: $$('.kin'),
 };
+const KIN = ['shalav', 'lags', 'zalt'];
+/** Эв and Хэрүүл, and the bar that says when somebody can be called; while they quarrel it says how long still */
+function kinHud(p, i, set) {
+  const b = p.bro,
+    e = el.kin[i],
+    dots = [...e.querySelectorAll('i')],
+    bar = e.querySelector('u');
+  set('kin', 1 + L, () => {
+    e.classList.add('on');
+    e.querySelectorAll('span').forEach((q, n) => (q.textContent = t(n ? 'quarrel' : 'together')));
+  });
+  set('ev', b.ev, (v) => dots.slice(0, 3).forEach((q, n) => q.classList.toggle('f', n < v)));
+  set('row', b.shout ? 3 : b.row, (v) => dots.slice(3).forEach((q, n) => q.classList.toggle('r', n < v)));
+  set('shout', !!b.shout, (v) => e.classList.toggle('row', v));
+  const k = b.shout ? b.shout / HELP.shout : b.out ? 0 : Math.max(0, 1 - b.rest / HELP.rest);
+  set('ready', Math.round(k * 40), (v) => {
+    bar.firstChild.style.transform = `scaleX(${v / 40})`;
+    bar.classList.toggle('go', v === 40);
+  });
+  set('pre', F.opt.training ? -1 : saying(F), (v) => {
+    const q = $('#preL');
+    if (v >= 0) q.innerHTML = `<small>${tx(CHARS[KIN[v]].own || CHARS[KIN[v]].name)}</small>${tx(p.c.lines[v])}`;
+    q.classList.toggle('say', v >= 0);
+  });
+}
 function hud() {
   F.p.forEach((p, i) => {
     const s = (hudState[i] ??= {}),
@@ -1120,6 +1148,8 @@ function hud() {
       }
       s.stW = v;
     });
+    if (p.bro) kinHud(p, i, set);
+    else set('kin', 0, () => el.kin[i].classList.remove('on'));
     set('w', p.wins, (v) => [...el.pip[i].children].forEach((e, n) => e.classList.toggle('w', n < v)));
   });
   const c = F.opt.training || F.opt.free || F.clock > 1e6 ? '∞' : Math.max(0, Math.ceil(F.clock / 60));
@@ -1227,6 +1257,27 @@ function onEvent(e) {
       break;
     case 'song':
       for (const k of [0, 1, 2]) snd.play('khuus', 1, X(e), k * 0.42);
+      break;
+    case 'call':
+      snd.play('hey_shalav', e.free ? 0.4 : 0.9, X(e));
+      break;
+    case 'bond':
+      combo(e.p.idx, e.p.combo, t('bond'));
+      snd.play('strand', 0.8, X(e));
+      break;
+    case 'argue':
+      combo(e.p.idx, 0, t('argue'));
+      snd.play('ow_shalav', 0.5, X(e));
+      break;
+    case 'quarrel':
+      announce(t('quarrel') + '!', 900);
+      for (const k of [0, 0.22, 0.4, 0.66]) snd.play('hey_shalav', 0.8, X(e), k);
+      break;
+    case 'peace':
+      combo(e.p.idx, 0, t('peace'));
+      break;
+    case 'shoo':
+      snd.play(e.last ? 'punch_h' : 'punch_l', 0.8, X(e));
       break;
     case 'strand':
       if (e.from) {
@@ -1679,9 +1730,10 @@ function moves(id, back) {
       's1',
       's2',
       's3',
+      ...(CHARS[id].moves.s4 ? ['s4'] : []),
       ...(CHARS[id].moves.ag ? ['ag'] : []),
       'sup1',
-      'sup',
+      ...(CHARS[id].moves.sup ? ['sup'] : []),
       'sup3',
       'throw',
     ],
@@ -1704,7 +1756,7 @@ function moves(id, back) {
     () => {
       const m = CHARS[id].moves,
         mine = device();
-      return `<h2 class="big">${t('how')}</h2>${HANDS[mine]()}<p style="margin-top:10px">${t('block')} ${t('dashT')}</p><h3>${t('moves')}</h3><div class="tabs">${side(4)}${ORDER.map((c) => `<button data-c="${c}" class="${c === id ? 'hot' : ''}" aria-label="${CHARS[c].name[0]}"><img src="${faces[c]}" alt=""></button>`).join('')}${side(5)}</div><h3>${tx(CHARS[id].name)}</h3><div class="mv">${key(tx(m.s1.name), `${btn('sp')}</kbd> ${t('or')} <kbd>↓ ↘ → + ${btn('lp')}`)}${key(tx(m.s2.name), `→ + ${btn('sp')}</kbd> ${t('or')} <kbd>→ ↓ ↘ + ${btn('lp')}`)}${key(tx(m.s3.name), `${D} + ${btn('sp')}</kbd> ${t('or')} <kbd>↓ ↙ ← + ${btn('lp')}`)}${m.ag ? key(tx(m.ag.name), `↑ + ${btn('th')}`) : ''}${key(`${tx(m.sup1.name)} (${t('su')}, ${t('lv')} 1)`, btn('su'))}${key(`${tx(m.sup.name)} (${t('su')}, ${t('lv')} 2)`, `→ + ${btn('su')}`)}${key(`${tx(m.sup3.name)} (${t('su')}, ${t('lv')} 3)`, `↓ + ${btn('su')}`)}</div><p style="margin-top:10px">${t('bars').replaceAll('{su}', btn('su'))}</p><h3>${t('strands')}</h3><p>${t('windT')}</p><h3>${t('reads')}</h3><p>${t('readsT')}</p><h3>${t('routes')}</h3><div class="mv">${ROUTES.map((q) => key(tx(q.n), combo(q.alt?.[id]?.[0] || q.k))).join('')}</div><h3>${t('frames')}: ${tx(CHARS[id].name)}, ${CHARS[id].hp} ${t('health').toLowerCase()}</h3><p>${t('fdT')}</p>${table()}
+      return `<h2 class="big">${t('how')}</h2>${HANDS[mine]()}<p style="margin-top:10px">${t('block')} ${t('dashT')}</p><h3>${t('moves')}</h3><div class="tabs">${side(4)}${ORDER.map((c) => `<button data-c="${c}" class="${c === id ? 'hot' : ''}" aria-label="${CHARS[c].name[0]}"><img src="${faces[c]}" alt=""></button>`).join('')}${side(5)}</div><h3>${tx(CHARS[id].name)}</h3><div class="mv">${key(tx(m.s1.name), `${btn('sp')}</kbd> ${t('or')} <kbd>↓ ↘ → + ${btn('lp')}`)}${key(tx(m.s2.name), `→ + ${btn('sp')}</kbd> ${t('or')} <kbd>→ ↓ ↘ + ${btn('lp')}`)}${key(tx(m.s3.name), `${D} + ${btn('sp')}</kbd> ${t('or')} <kbd>↓ ↙ ← + ${btn('lp')}`)}${m.s4 ? key(tx(m.s4.name), `← + ${btn('sp')}`) : ''}${m.ag ? key(tx(m.ag.name), `↑ + ${btn('th')}`) : ''}${key(`${tx(m.sup1.name)} (${t('su')}, ${t('lv')} 1)`, btn('su'))}${m.sup ? key(`${tx(m.sup.name)} (${t('su')}, ${t('lv')} 2)`, `→ + ${btn('su')}`) : ''}${key(`${tx(m.sup3.name)} (${t('su')}, ${t('lv')} 3)`, `↓ + ${btn('su')}`)}</div><p style="margin-top:10px">${t('bars').replaceAll('{su}', btn('su'))}</p><h3>${t('strands')}</h3><p>${t('windT')}</p><h3>${t('reads')}</h3><p>${t('readsT')}</p><h3>${t('routes')}</h3><div class="mv">${ROUTES.map((q) => key(tx(q.n), combo(q.alt?.[id]?.[0] || q.k))).join('')}</div><h3>${t('frames')}: ${tx(CHARS[id].name)}, ${CHARS[id].hp} ${t('health').toLowerCase()}</h3><p>${t('fdT')}</p>${table()}
     ${Object.keys(HANDS)
       .filter((k) => k !== mine && (k !== 'touch' || touch))
       .map((k) => HANDS[k]())
