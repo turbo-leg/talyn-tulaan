@@ -840,13 +840,22 @@ export const met = () => C.store.set('met', '1');
 
 // ---------- short tips in the first real fights
 const TIP = {
-  ride: ['Your blow landed: {wi} rides the wind back in', 'Цохилт онолоо: {wi} дарж салхиар буцаж давхи'],
-  super: ['Your khiimori is ready: {su}', 'Хийморь дүүрлээ: {su}'],
+  keys: [
+    '{back fwd} walk · {lp hp} punch · {lk hk} kick · {sp} special',
+    '{back fwd} алхах · {lp hp} гараар · {lk hk} хөлөөр цохих · {sp} мэх',
+  ],
+  ride: [
+    'Your blow landed: {wi} rides you back in, for a white hair under your name',
+    'Цохилт онолоо: {wi} дарж буцаж давхи. Нэрийн чинь доорх нэг цагаан хялгас зарцуулна',
+  ],
+  super: ['Khiimori, the blue bar below, is ready: {su}', 'Доорх цэнхэр зурвас, хийморь дүүрлээ: {su}'],
   guard: ['Hold {back}, away from the opponent, to block', 'Хаахын тулд {back}, өрсөлдөгчөөс цааш дар'],
   low: ['That was low: block it with {downback}', 'Доогуур цохилт байлаа: {downback} дарж хаа'],
   gust: ['While you block, {wi} blows them away', 'Хааж байхдаа {wi} дарвал үлээгээд хаяна'],
   throw: ['They keep blocking: walk in and throw, {th}', 'Хаагаад л байна: тулж очоод {th} дарж шид'],
   special: ['{sp} is your special. Try it with a direction', '{sp} бол мэх. Зүгтэй хамт дарж үз'],
+  counter: ['Counter: you hit first, while their blow was only beginning', 'Counter: дөнгөж далайж байхад нь түрүүлж оноолоо'],
+  punish: ['Punish: they missed or were blocked, and you hit back in time', 'Punish: цохилт нь алдсан, хаагдсан даруйд хариуг нь өглөө'],
 };
 const FIGHTS = 6; // after this many fights the tips stay quiet, unless they are switched on in the pause menu
 let tip = null;
@@ -875,8 +884,10 @@ export function tipsAfter() {
   if (F.phase !== 'fight') return;
   if (tip.count !== F.round) Object.assign(tip, { count: F.round, told: 0, hurt: 0, walls: 0, held: 0 });
   const [p, o] = F.p;
-  let want = null;
+  let want = tip.seen.length ? null : 'keys'; // before anything else: what to press. It goes away with the first blow that lands
   for (const e of F.events) {
+    if (tip.now === 'keys' && tip.t > 90 && e.type === 'hit' && e.p === p) tip.t = 90;
+    if (e.type === 'hit' && e.p === p && e.counter) want ??= e.counter;
     if (e.type === 'hit' && e.p === o) {
       tip.hurt++;
       const low = o.move && o.mv(o.move).low;
@@ -898,9 +909,11 @@ export function tipsAfter() {
   if (!tip.sp && F.pt > 900 && p.free) want ??= 'special';
   if (!want || tip.told || tip.seen.includes(want) || !tipsOn()) return;
   tip.told = 1;
-  tip.t = 300;
+  tip.now = want;
+  tip.t = want === 'keys' ? 1200 : 300;
   see(want);
   const e = document.querySelector('#tip');
+  e.classList.toggle('first', want === 'keys');
   e.innerHTML = rich(C.tx(TIP[want]));
   e.classList.add('on');
 }

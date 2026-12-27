@@ -716,7 +716,10 @@ export const BOONS = {
   fat: { t: ['Sheep’s tail', 'Хонины сүүл'], d: ['8% more damage', 'Цохилт 8% хүчтэй болно'] },
   milk: { t: ['Milk offering', 'Цацал'], d: ['Begin with a full part of khiimori', 'Хийморийн нэг хэсэг дүүрэн эхэлнэ'] },
   bone: { t: ['Ankle bone', 'Шагай'], d: ['Strands grow back twice as fast', 'Хялгас хоёр дахин хурдан ургана'] },
-  silk: { t: ['Blue khadag', 'Хөх хадаг'], d: ['The first wind cancel of a combo is free', 'Холбоо цохилтын анхны салхи үнэгүй'] },
+  silk: {
+    t: ['Blue khadag', 'Хөх хадаг'],
+    d: ['The first Wind of a combo costs no strand', 'Холбоо цохилтын анхны Салхи хялгас зарцуулахгүй'],
+  },
 };
 
 /** the night that would have been a fight with yourself: a shadow of the Mangas comes instead */

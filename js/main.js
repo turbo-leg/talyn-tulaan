@@ -3,7 +3,7 @@ import { View, BOXC } from './view.js';
 import { Fight } from './sim.js';
 import { AI } from './ai.js';
 import { reachOf } from './body.js';
-import { Input, keyLabel, touchLabel, device, onDevice, padOfPlayer } from './input.js';
+import { Input, keyLabel, touchLabel, device, onDevice, padOfPlayer, padName, okOf } from './input.js';
 import { promptArt as promptLabel, padArt, side } from './padart.js';
 import * as rumble from './rumble.js';
 import * as settings from './settings.js';
@@ -55,6 +55,8 @@ const view = new View($('#c')),
 view.mouth = () => snd.mouth();
 const cine = new Cine(view, snd);
 const HERO = ORDER[0]; // whose story it is
+const NEW = !['met', 'saga', 'learn', 'level', 'fights'].some((k) => store.get(k, '')); // never been here: begins on Easy, and it stays so until they change it
+if (NEW) store.set('level', 0);
 let faces = {},
   F = null,
   ai = [null, null],
@@ -171,6 +173,7 @@ function show(id) {
     G.coach = null;
     room.close();
     tipsStart(false);
+    keysOfTwo(false);
   }
   $$('.scr').forEach((e) => e.classList.toggle('on', e.id === id));
   $('#corner').classList.toggle('on', id !== 'hud' && id !== 'load' && id !== 'cut' && id !== 'win' && id !== 'arena');
@@ -273,9 +276,36 @@ function title(keep) {
   home.react(list[0]);
   snd.music('title');
 }
+/** the home page is there before the others are. Whoever is quicker than they are waits for them: later(what) does it when all have arrived */
+let waits = null;
+function later(what) {
+  if (view.full) return what();
+  const first = !waits;
+  waits = what;
+  if (!first) return;
+  const bar = $('#load .bar i'),
+    done = (ok) => {
+      if (!waits) return;
+      const w = waits;
+      waits = view.onFar = null;
+      if (!ok) return ($('#loadT').textContent = t('noLoad'));
+      $('#load').classList.remove('on');
+      w();
+    };
+  $('#loadT').textContent = t('loading');
+  $('#load').classList.add('on');
+  view.onFar = (p) => (bar.style.width = p * 100 + '%');
+  view.onFar(view.far);
+  view.rest.then(
+    () => done(true),
+    () => done(false),
+  );
+}
 function pick(k) {
+  if (waits) return;
   snd.start();
   snd.play('ui_ok');
+  if (k !== 'how' && !view.full) return later(() => pick(k));
   met();
   if (k === 'learn') return openLearn();
   if (k === 'how') return moves(HERO);
@@ -297,6 +327,7 @@ function select() {
   F = null;
   view.F = null;
   view.setActors([]); // the screen brings its own fighters: js/select.js
+  sel.load();
   sel.open();
 }
 const setPick = (id) => sel.pick(id);
@@ -326,7 +357,8 @@ const sel = new Select({
 });
 
 // ---------- cutscenes: a list of shots, each with a set, a camera move and maybe a spoken line
-let cut = null;
+let cut = null,
+  rush = 0; // somebody has pressed Skip in the story: that means "to the fight", past every scene on the way there. Whatever asks them something still stops it
 const fade = (on) => $('#fade').classList.toggle('on', on);
 function play(shots, done) {
   show('cut');
@@ -334,12 +366,20 @@ function play(shots, done) {
   $('#cutB').textContent = t('skipAll');
   $('#cutB').style.visibility = '';
   $('#cutM').textContent = t('menu');
-  $('#cutH').textContent = t(touch ? 'hintT' : 'hint');
+  cutHint();
   cut = { shots, i: -1, done, wait: 0 };
   ahead(0);
   cine.begin(shots);
   view.mode = 'cut';
   nextShot();
+}
+/** what to press in a scene, on the device in the hands */
+function cutHint() {
+  const ok = okOf(padOfPlayer(0));
+  $('#cutH').textContent =
+    device() === 'pad'
+      ? t('hintP').replace(/\{(\d)\}/g, (_, n) => padName(+n === 0 ? ok : +n === 1 ? 1 - ok : 9, 0))
+      : t(device() === 'touch' ? 'hintT' : 'hint');
 }
 /** the voices of the next lines are fetched while this one is still speaking */
 const ahead = (i) =>
@@ -416,7 +456,9 @@ function endCut(whole) {
   $('#cutS').innerHTML = '';
   $('#cutT').innerHTML = '';
   $('#cutB').style.visibility = 'hidden';
+  rush = whole ? 0 : 1;
   d?.(whole);
+  rush = 0;
 }
 /** somebody presses: the next line; or, while the fighters show themselves, straight on to the fight */
 function press() {
@@ -486,6 +528,18 @@ function opening(done, extra = []) {
   snd.music(G.p.includes('mangas') ? 'boss' : 'title');
   const place = { title: placeName() },
     by = staged(cast(), quiet);
+  const go = (whole) => {
+    done();
+    if (G.screen !== 'hud') return; // skipped in developer mode
+    if (by.enter.length) {
+      // they have come already: no second arrival, and "Fight" follows sooner
+      view.entered();
+      F.opt.intro ??= 58;
+    }
+    if (whole) view.matched = 1;
+    if (by.veil) view.stage.ease(by.veil);
+  };
+  if (rush && S) return go(false);
   play(
     [
       ...extra,
@@ -498,17 +552,7 @@ function opening(done, extra = []) {
       ...by.enter.map((q, i) => (quiet && !i ? { ...place, ...q } : q)),
       { dur: by.enter.length ? 0.35 : 1.1, cuts: by.face },
     ],
-    (whole) => {
-      done();
-      if (G.screen !== 'hud') return; // skipped in developer mode
-      if (by.enter.length) {
-        // they have come already: no second arrival, and "Fight" follows sooner
-        view.entered();
-        F.opt.intro ??= 58;
-      }
-      if (whole) view.matched = 1;
-      if (by.veil) view.stage.ease(by.veil);
-    },
+    go,
   );
 }
 function arcade() {
@@ -713,6 +757,7 @@ function chapter() {
   G.p[1] = list[0];
   const shots = a.map(([id, x], j) => tell(id, x, j + (i % 3), j ? '' : chName(i), j ? '' : tx(C.t)));
   snd.music('title');
+  if (rush) return (show('cut'), bannerThen(bout));
   play(shots, () => bannerThen(bout));
 }
 /** the rule of the night, if it has one */
@@ -728,6 +773,7 @@ function bannerThen(go) {
       ['menu', () => leave(() => bannerThen(go)), { stay: 1 }],
     ],
   );
+  listen(500);
 }
 function rules() {
   const S = G.S,
@@ -837,6 +883,7 @@ function choice(head, list, done, small) {
     $$('#sheet .ch button').forEach((b) => {
       b.onpointerenter = () => hot(b);
       b.onclick = () => {
+        if (tooSoon()) return;
         snd.play('ui_ok');
         closeSheet();
         done(list[+b.dataset.i].v);
@@ -846,6 +893,7 @@ function choice(head, list, done, small) {
   $('#over').classList.add('on');
   inp.active = false;
   G.sheet();
+  listen(500);
 }
 function finale() {
   const S = G.S,
@@ -898,7 +946,29 @@ function night(i) {
   );
 }
 
-// ---------- the fight
+/** two people at one keyboard: each of them sees their own keys, in their own corner, until they have landed two blows */
+let duoLeft = null;
+function keysOfTwo(on) {
+  const e = $('#duo');
+  duoLeft = on ? [2, 2] : null;
+  e.classList.toggle('on', !!on);
+  if (!on) return;
+  const k = (i, a) => `<b class="cap">${padOfPlayer(i) ? '' : keyLabel(i, a, true)}</b>`;
+  e.innerHTML = [0, 1]
+    .map((i) =>
+      padOfPlayer(i)
+        ? '<div></div>'
+        : `<div><b>${t(i ? 'pl2' : 'pl1')}</b><span>${['u', 'l', 'd', 'r'].map((a) => k(i, a)).join('')} ${t('kMove')}</span><span>${k(i, 'lp')}${k(i, 'hp')} ${t('kPunch')} ${k(i, 'lk')}${k(i, 'hk')} ${t('kKick')}</span><span>${k(i, 'sp')} ${t('kSp')} ${k(i, 'th')} ${t('kTh')}</span></div>`,
+    )
+    .join('');
+}
+/** the card of a player goes when that player has understood */
+function duoStep() {
+  if (!duoLeft) return;
+  for (const e of F.events)
+    if (e.type === 'hit' && duoLeft[e.p.idx] > 0 && !--duoLeft[e.p.idx]) $('#duo').children[e.p.idx]?.classList.add('off');
+  if (!(duoLeft[0] + duoLeft[1])) duoLeft = null;
+}
 /** developer mode: the fight is over before it is over */
 function skipFight(won) {
   if (G.mode !== 'story' || (F && G.screen === 'hud' && F.phase === 'end')) return;
@@ -923,6 +993,7 @@ function fight() {
     ...G.coach?.opts,
   });
   tipsStart(!G.coach && !G.demo && G.mode !== 'train' && G.mode !== 'two');
+  keysOfTwo(G.mode === 'two' && !touch);
   if (!G.coach && !G.demo) store.set('hero', G.p[0]); // who stands on the home page
   view.cheerer(G.mode === 'story' && G.S.flags.boy === 'yes');
   if (fallen()) cine.lay('mangas');
@@ -1394,6 +1465,10 @@ function roundOver() {
   });
   newRound();
 }
+/** after a defeat, for somebody who has never sat down with grandmother */
+const lessonAct = () => (store.get('learn', '') ? [] : [['learn', () => (title(), openLearn())]]),
+  /** what helps after a defeat: an easier opponent, or, when there is none, the lessons. One button, there is no room for more */
+  help = () => (G.level ? [levelAct(-1)] : lessonAct());
 function result(w) {
   if (G.mode === 'story' && !G.demo) {
     G.done = true;
@@ -1411,7 +1486,8 @@ function result(w) {
                 fight();
               },
             ],
-            levelAct(-1),
+            levelAct(G.level ? -1 : 1),
+            ...lessonAct(),
             ['menu', () => title()],
           ],
     );
@@ -1428,36 +1504,41 @@ function result(w) {
     title();
   };
   if (G.demo) return out.finish(w, [['menu', end]]);
-  const acts = me
-    ? w === 0
-      ? [
+  const lost = w && G.mode !== 'two',
+    acts = me
+      ? w === 0
+        ? [
+            [
+              'next',
+              () => {
+                G.step++;
+                G.step >= G.path.length ? ending() : bout();
+              },
+            ],
+          ]
+        : [['again', fight], ...help(), ['menu', () => title()]]
+      : [
+          [lost && G.mode === 'cpu' ? 'again' : 'rematch', fight],
+          ...(lost && G.mode === 'cpu' ? help() : []),
           [
-            'next',
+            'select',
             () => {
-              G.step++;
-              G.step >= G.path.length ? ending() : bout();
+              G.turn = 0;
+              select();
             },
           ],
-        ]
-      : [
-          ['again', bout],
           ['menu', () => title()],
-        ]
-    : [
-        [w && G.mode === 'cpu' ? 'again' : 'rematch', fight],
-        [
-          'select',
-          () => {
-            G.turn = 0;
-            select();
-          },
-        ],
-        ['menu', () => title()],
-      ];
+        ];
   out.finish(w, acts);
 }
+/** Somebody who has been pressing through a scene has not read the question that follows it yet: until they stop for a moment, nothing is
+ *  chosen for them. Not in developer mode, where one runs through the whole story */
+let deaf = 0;
+const listen = (ms) => (deaf = ms && !G.auto && !dev.on() ? performance.now() + ms : 0),
+  tooSoon = () => performance.now() < deaf && !!listen(350);
 function sheet(html, acts, onDraw) {
   let was = 0;
+  listen(0);
   G.nav = null;
   const d = (G.sheet = () => {
     $('#sheet').innerHTML =
@@ -1465,6 +1546,7 @@ function sheet(html, acts, onDraw) {
       `<div class="row">${acts.map(([k, , o], i) => `<button class="btn ${i === was ? 'hot' : ''} ${o?.quiet ? 'quiet' : ''}" data-k="${k}" data-i="${i}">${o?.label?.() ?? t(k)}</button>`).join('')}</div>`;
     $$('#sheet .row button').forEach((b) => {
       b.onclick = () => {
+        if (tooSoon()) return;
         const [, go, o] = acts[+b.dataset.i];
         snd.play('ui_ok');
         was = o?.stay ? +b.dataset.i : 0;
@@ -1612,11 +1694,23 @@ function moves(id, back) {
         return `<tr><td>${nm(m)}</td><td>${q?.s ?? '–'}</td><td>${q?.a ?? '–'}</td><td>${q?.r ?? '–'}</td><td>${sg(q?.hit)}</td><td>${sg(q?.blk)}</td><td>${q?.dmg ?? '–'}</td><td>${q?.reach ? q.reach.toFixed(2) + ' m' : '–'}</td></tr>`;
       },
     ).join('')}</table></div>`;
+  /** what every button does, for each kind of device. The one in the hands stands first of all */
+  const HANDS = {
+    touch: () => `<h3>${t('touchB')}</h3>${keyT(touchLabel)}`,
+    key: () => `<h3>${t('alone')}</h3>${keyT((a) => keyLabel(0, a, false))}${settings.arrowsToo() ? `<p>${t('solo')}</p>` : ''}`,
+    pad: () => `<h3>${t('gamepad')}</h3>${keyT((a) => padArt(a))}`,
+  };
   sheet(
     () => {
-      const m = CHARS[id].moves;
-      return `<h2 class="big">${t('how')}</h2><div class="tabs">${side(4)}${ORDER.map((c) => `<button data-c="${c}" class="${c === id ? 'hot' : ''}" aria-label="${CHARS[c].name[0]}"><img src="${faces[c]}" alt=""></button>`).join('')}${side(5)}</div><h3>${tx(CHARS[id].name)}</h3><div class="mv">${key(tx(m.s1.name), `${btn('sp')}</kbd> ${t('or')} <kbd>↓ ↘ → + ${btn('lp')}`)}${key(tx(m.s2.name), `→ + ${btn('sp')}</kbd> ${t('or')} <kbd>→ ↓ ↘ + ${btn('lp')}`)}${key(tx(m.s3.name), `${D} + ${btn('sp')}</kbd> ${t('or')} <kbd>↓ ↙ ← + ${btn('lp')}`)}${m.ag ? key(tx(m.ag.name), `↑ + ${btn('th')}`) : ''}${key(`${tx(m.sup1.name)} (${t('su')}, ${t('lv')} 1)`, btn('su'))}${key(`${tx(m.sup.name)} (${t('su')}, ${t('lv')} 2)`, `→ + ${btn('su')}`)}${key(`${tx(m.sup3.name)} (${t('su')}, ${t('lv')} 3)`, `↓ + ${btn('su')}`)}</div><p style="margin-top:10px">${t('bars').replaceAll('{su}', btn('su'))}</p><h3>${t('strands')}</h3><p>${t('windT')}</p><h3>${t('reads')}</h3><p>${t('readsT')}</p><h3>${t('routes')}</h3><div class="mv">${ROUTES.map((q) => key(tx(q.n), combo(q.alt?.[id]?.[0] || q.k))).join('')}</div><h3>${t('frames')}: ${tx(CHARS[id].name)}, ${CHARS[id].hp} ${t('health').toLowerCase()}</h3><p>${t('fdT')}</p>${table()}
-    ${device() === 'touch' ? `<h3>${t('touchB')}</h3>${keyT(touchLabel)}` : ''}<h3>${t('alone')}</h3>${keyT((a) => keyLabel(0, a, false))}${settings.arrowsToo() ? `<p style="margin-top:10px">${t('solo')}</p>` : ''}<h3>${t('two')}: ${t('pl1')}</h3>${keyT((a) => keyLabel(0, a, true))}<h3>${t('two')}: ${t('pl2')}</h3>${keyT((a) => keyLabel(1, a, true))}<h3>${t('gamepad')}</h3>${keyT((a) => padArt(a))}<p style="margin-top:14px">${t('block')}</p><p>${t('tips')} ${t('dashT')}</p>`;
+      const m = CHARS[id].moves,
+        mine = device();
+      return `<h2 class="big">${t('how')}</h2>${HANDS[mine]()}<p style="margin-top:10px">${t('block')} ${t('dashT')}</p><h3>${t('moves')}</h3><div class="tabs">${side(4)}${ORDER.map((c) => `<button data-c="${c}" class="${c === id ? 'hot' : ''}" aria-label="${CHARS[c].name[0]}"><img src="${faces[c]}" alt=""></button>`).join('')}${side(5)}</div><h3>${tx(CHARS[id].name)}</h3><div class="mv">${key(tx(m.s1.name), `${btn('sp')}</kbd> ${t('or')} <kbd>↓ ↘ → + ${btn('lp')}`)}${key(tx(m.s2.name), `→ + ${btn('sp')}</kbd> ${t('or')} <kbd>→ ↓ ↘ + ${btn('lp')}`)}${key(tx(m.s3.name), `${D} + ${btn('sp')}</kbd> ${t('or')} <kbd>↓ ↙ ← + ${btn('lp')}`)}${m.ag ? key(tx(m.ag.name), `↑ + ${btn('th')}`) : ''}${key(`${tx(m.sup1.name)} (${t('su')}, ${t('lv')} 1)`, btn('su'))}${key(`${tx(m.sup.name)} (${t('su')}, ${t('lv')} 2)`, `→ + ${btn('su')}`)}${key(`${tx(m.sup3.name)} (${t('su')}, ${t('lv')} 3)`, `↓ + ${btn('su')}`)}</div><p style="margin-top:10px">${t('bars').replaceAll('{su}', btn('su'))}</p><h3>${t('strands')}</h3><p>${t('windT')}</p><h3>${t('reads')}</h3><p>${t('readsT')}</p><h3>${t('routes')}</h3><div class="mv">${ROUTES.map((q) => key(tx(q.n), combo(q.alt?.[id]?.[0] || q.k))).join('')}</div><h3>${t('frames')}: ${tx(CHARS[id].name)}, ${CHARS[id].hp} ${t('health').toLowerCase()}</h3><p>${t('fdT')}</p>${table()}
+    ${Object.keys(HANDS)
+      .filter((k) => k !== mine && (k !== 'touch' || touch))
+      .map((k) => HANDS[k]())
+      .join(
+        '',
+      )}<h3>${t('two')}: ${t('pl1')}</h3>${keyT((a) => keyLabel(0, a, true))}<h3>${t('two')}: ${t('pl2')}</h3>${keyT((a) => keyLabel(1, a, true))}<p style="margin-top:14px">${t('tips')}</p>`;
     },
     [
       ['back', back],
@@ -1640,7 +1734,9 @@ function turnPage(cur, to, d) {
     q = e.getBoundingClientRect(),
     out = (b) => (b.getBoundingClientRect().top - q.bottom + 20) * d > 0 && (b.getBoundingClientRect().bottom - q.top - 20) * d > 0,
     y = e.scrollTop;
-  if (!out(to) && !out(cur)) return false;
+  // a row that always stays in sight: it says nothing about what has been read
+  const row = (b) => b.parentElement.classList.contains('row') && getComputedStyle(b.parentElement).position === 'sticky';
+  if (!out(to) && !out(cur) && !(row(to) && row(cur))) return false;
   e.scrollTop += d * q.height * 0.6;
   return Math.abs(e.scrollTop - y) > 1;
 }
@@ -1666,6 +1762,7 @@ function padNav(k, i, again) {
 onDevice(() => {
   if (inp.grab || G.screen === 'load') return;
   if (G.screen === 'select') sel.draw();
+  if (G.screen === 'cut') cutHint();
   if ($('#over').classList.contains('on') && G.screen !== 'win') G.sheet?.();
 });
 function nav(k) {
@@ -1726,6 +1823,7 @@ addEventListener('keydown', (e) => {
     ArrowRight: 'right',
     KeyD: 'right',
     Enter: 'ok',
+    Space: 'ok',
     Escape: 'esc',
     KeyM: 'menu',
   }[e.code];
@@ -1735,7 +1833,7 @@ addEventListener('keydown', (e) => {
   if (G.screen === 'select' && !$('#over').classList.contains('on') && !(pressed && /^(Enter|Space)$/.test(e.code)) && sel.key(e))
     return e.preventDefault();
   if (!k || e.repeat) return;
-  if (e.code === 'Enter' && pressed) return;
+  if (k === 'ok' && pressed) return;
   if (G.screen !== 'hud' || $('#over').classList.contains('on') || k === 'esc') {
     e.preventDefault();
     nav(k);
@@ -1880,6 +1978,7 @@ function tick() {
     boxLegend(G.boxes);
   }
   view.events(F, onEvent);
+  duoStep();
   out.tick(F);
   if (F.phase === 'ko') cries.tick();
   if (F.phase === 'over') roundOver();
@@ -1918,11 +2017,11 @@ function frame(now) {
 texts();
 $('#loadT').textContent = t('loading');
 $('#load .hB').innerHTML = ghost();
+for (const id of [...ORDER, 'dolgor']) new Image().src = faces[id] = `assets/faces/at_${id}.webp`; // tests/portraits.py takes them
 view
-  .load((p) => ($('#load .bar i').style.width = p * 100 + '%'))
+  .load((p) => ($('#load .bar i').style.width = p * 100 + '%'), home.hero())
   .then(() => {
-    faces = view.portraits();
-    sel.load();
+    view.rest.then(() => setTimeout(() => G.screen === 'title' && sel.load(), 400)).catch(() => {}); // the small pictures of the choosing screen need everybody
     snd.voices();
     snd.sounds();
     view.stage.onSet = (id) => {
@@ -1935,9 +2034,7 @@ view
   })
   .catch((e) => {
     console.error(e);
-    $('#loadT').textContent = L
-      ? 'Дүрүүдийг ачаалж чадсангүй. Хуудсаа дахин ачаална уу.'
-      : 'The fighters could not load. Reload the page to try again.';
+    $('#loadT').textContent = t('noLoad');
   });
 window.TT = {
   home,
