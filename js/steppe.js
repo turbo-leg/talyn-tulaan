@@ -195,6 +195,15 @@ export const CAMP = {
     [-5.6, -16.5, 4.0],
     [4.4, -4.6, 2.0],
   ],
+  peaks: [
+    [-92, -140, 27, 34],
+    [-69, -134, 39, 31],
+    [-59, -128, 30, 20],
+    [-47, -139, 34, 25],
+    [-31, -133, 21, 24],
+    [-14, -142, 15, 24],
+    [96, -150, 17, 40],
+  ],
   h(x, z) {
     let y = (noise(x * 0.3 + 3, z * 0.3) - 0.5) * 0.22 + (noise(x * 0.07, z * 0.07) - 0.5) * 0.9;
     y -= 2.9 * clamp((-6 - z) / 30) * (1 - 0.25 * smooth(-6, -36, z)); // down to the river, never so steep that the valley hides behind the camp
@@ -202,8 +211,17 @@ export const CAMP = {
     const up = smooth(-54, -160, z + 9 * Math.sin(x * 0.03 + 1)),
       r = noise(x * 0.019 + 5.2, z * 0.024 + 2.4),
       q = noise(x * 0.047 + 1, z * 0.05 + 7);
-    y += up * (4 + 40 * r * r + 9 * q * r + 16 * smooth(30, -90, x) + 10 * smooth(40, 110, x));
+    y += up * (3 + 9 * r + 7 * q * r + 9 * smooth(50, 115, x));
     y += 9 * Math.exp(-((x + 21) ** 2 / 420 + (z + 84) ** 2 / 260)); // the hill of the nine
+    // behind it a ridge of bare rock, off to one side: broken tops, and sharp edges that run down from them
+    let top = 0;
+    const wx = x + 9 * (noise(x * 0.09 + 3, z * 0.09) - 0.5) + 3 * (noise(x * 0.31, z * 0.31 + 5) - 0.5);
+    for (const [a, b, H, w] of this.peaks) {
+      const e = Math.hypot((wx - a) * (wx > a ? 1 : 0.82), (z - b) * 0.9) / w;
+      if (e < 1) top = Math.max(top, H * (1 - e) ** 0.86);
+    }
+    const crag = 1 - Math.abs(noise(wx * 0.13 + 8, z * 0.11) * 2 - 1);
+    y += top * (0.8 + 0.34 * crag * crag + 0.1 * noise(x * 0.5, z * 0.5));
     const d = Math.abs(z - this.river(x));
     return y - 1.5 * smooth(11, 5, d) * (1 - up);
   },
@@ -221,6 +239,7 @@ export const DAY = {
   earth: '#b98d5c',
   shade: '#5d6a58',
   water: '#f3dcae',
+  rock: '#97897c',
   forest: '#3d5240',
   blade: ['#6c7430', '#d9c56a'],
   plume: '#fff2d6',
@@ -269,7 +288,7 @@ export function land(L, o = {}) {
   g.setAttribute('up', g.attributes.normal.clone());
   g.attributes.normal.array.fill(0);
   for (let i = 1; i < g.attributes.normal.array.length; i += 3) g.attributes.normal.array[i] = 1; // the light of the slopes is painted, below
-  const u = { ga: { value: C(pal.grass) }, gb: { value: C(pal.patch) }, gd: { value: C(pal.earth) }, gs: { value: C(pal.shade) }, gw: { value: C(pal.water) }, sd: { value: sun }, gt: { value: 0 }, gc: { value: pal.cloud } }, // prettier-ignore
+  const u = { ga: { value: C(pal.grass) }, gb: { value: C(pal.patch) }, gd: { value: C(pal.earth) }, gs: { value: C(pal.shade) }, gk: { value: C(pal.rock) }, gw: { value: C(pal.water) }, sd: { value: sun }, gt: { value: 0 }, gc: { value: pal.cloud } }, // prettier-ignore
     m = paint(
       u,
       (q) =>
@@ -277,9 +296,10 @@ export function land(L, o = {}) {
           .replace('#include <common>', '#include <common>\nattribute vec2 lay;attribute vec3 up;varying vec2 vL;varying vec3 vN,vP;')
           .replace('#include <begin_vertex>', '#include <begin_vertex>\nvL=lay;vN=up;vP=position;')),
       {
-        head: 'varying vec2 vL;varying vec3 vN,vP;uniform vec3 ga,gb,gd,gs,gw,sd;uniform float gt,gc;',
+        head: 'varying vec2 vL;varying vec3 vN,vP;uniform vec3 ga,gb,gd,gs,gw,gk,sd;uniform float gt,gc;',
         color: `vec2 q=vP.xz;float far=smoothstep(18.,70.,-vP.z),a=fbm(q*vec2(.16,.34)),b=fbm(q*vec2(1.6,3.8)+3.);
         vec3 c=mix(gb,ga,smoothstep(.40,.50,a+(b-.5)*.22));c*=.95+.09*step(.5,b);
+        c=mix(c,gk*(.94+.12*step(.5,b)),smoothstep(-.4,.4,vP.y-13.+(a-.5)*16.-6.*(normalize(vN).y-.75))*far);
         float nl=dot(normalize(vN),sd)/max(.2,sd.y),j=(fbm(q*vec2(.22,.5))-.5)*.30*far;
         c=mix(c,mix(c,gs,.72),smoothstep(.80,.70,nl+j)*far);c=mix(c,mix(c,gs*.8,.6),smoothstep(.42,.32,nl+j)*far);c=mix(c,c*1.16+.03,smoothstep(1.30,1.40,nl+j)*far);
         float w=vL.x+(fbm(q*2.6)-.5)*.75;c=mix(c,gd*(.92+.14*step(.5,fbm(q*vec2(3.,8.)))),smoothstep(.36,.48,w)*.9);
@@ -302,7 +322,12 @@ export function land(L, o = {}) {
       const x = (R() - 0.5) * 260,
         z = -78 - R() * 88,
         y = L.h(x, z);
-      if (noise(x * 0.045 + 9, z * 0.05) * 0.75 + noise(x * 0.16, z * 0.17) * 0.25 < 0.53 || y < 1) continue;
+      if (
+        noise(x * 0.045 + 9, z * 0.05) * 0.75 + noise(x * 0.16, z * 0.17) * 0.25 < 0.53 ||
+        y < 1 ||
+        y > 15 + 9 * noise(x * 0.09, z * 0.09)
+      )
+        continue;
       list.push([x, y, z, 0.95 + R() * 0.95]);
     }
     const cone = mergeGeometries([0, 1, 2].map((k) => new THREE.ConeGeometry(0.42 - k * 0.11, 0.62, 5).translate(0, 0.42 + k * 0.27, 0))),
@@ -338,7 +363,13 @@ export function grass(L, G, o = {}) {
       }
       return out;
     },
-    u = { gt: { value: 0 }, gw: { value: 1 }, ga: { value: C(G.pal.blade[0]) }, gb: { value: C(G.pal.blade[1]) } },
+    u = {
+      gt: { value: 0 },
+      gw: { value: 1 },
+      gq: { value: new THREE.Vector3(...(o.burst || [0, 0, 0])) },
+      ga: { value: C(G.pal.blade[0]) },
+      gb: { value: C(G.pal.blade[1]) },
+    },
     root = new THREE.Group(),
     make = (list, plume) => {
       const S = plume ? 7 : 3,
@@ -384,14 +415,15 @@ export function grass(L, G, o = {}) {
             (q.vertexShader = q.vertexShader
               .replace(
                 '#include <common>',
-                `#include <common>\nattribute vec4 ip;attribute vec2 iq;uniform float gt,gw;varying float gv,gr,gg;varying vec2 gp;${NOISE}`,
+                `#include <common>\nattribute vec4 ip;attribute vec2 iq;uniform float gt,gw;uniform vec3 gq;varying float gv,gr,gg;varying vec2 gp;${NOISE}`,
               )
               .replace(
                 '#include <begin_vertex>',
                 `float v=position.y,a=position.z+iq.x*6.3,H=ip.w;vec2 o=vec2(cos(a),sin(a));
               float gust=smoothstep(.34,.66,vn(vec2(ip.x*.22-gt*1.5,ip.z*.16)));gg=gust*gw;
               float bend=gw*(.55+.75*gust+.10*sin(gt*7.+ip.x*2.+iq.x*9.))+(1.-gw)*${plume ? '.0' : '.12'}*sin(iq.x*20.);
-              vec2 lean=vec2(bend,0.)+o*${plume ? '(.20+.62*(1.-gw)*(.7+.6*iq.x))' : '.42'};float l=length(lean)*v*${plume ? '1.15' : '1.'}+.001;
+              vec2 dw=vec2(1.,0.);if(gq.z>0.){vec2 e=ip.xz-gq.xy;dw=normalize(e+.001);bend=min(1.15,gq.z*(.75+.5*gust)*smoothstep(26.,4.,length(e)))*(e.y>0.?1.-.5*smoothstep(2.,6.,e.y):1.);}
+              vec2 lean=dw*bend+o*${plume ? '(.20+.62*(1.-gw)*(.7+.6*iq.x))' : '.42'};float l=length(lean)*v*${plume ? '1.15' : '1.'}+.001;
               vec3 transformed=vec3(ip.x,ip.y,ip.z);transformed.xz+=o*${plume ? '.03' : '.05'}*iq.y+normalize(lean+.0001)*sin(min(l,2.2))/1.3*H*v;transformed.y+=H*v*(${plume ? 'mix(1.-.35*v*v*(1.-gw),1.,gw)*' : ''}cos(min(l,2.2)*.75));
               transformed.xz+=vec2(cos(a+1.57),sin(a+1.57))*position.x*iq.y*${plume ? '1.' : '1.25'};gv=v;gr=iq.x;gp=ip.xz;`,
               )),
@@ -912,28 +944,163 @@ export const sheep = (o = {}) => {
   const S = sheepShape();
   return thing([solid(S.wool, o.color || '#efe4cd', 'fur'), solid(o.graze ? S.down : S.skin, o.face || '#3a2a26', 'coat')], 0.007);
 };
-/** the camp's dog: black, with a tan face and tan legs. o.do: 'stand', 'run' or 'lie'; o.up: the nose in the air */
+/** an animal out of capsules with bones in it. bones: { name: [parent, [x, y, z]] }, skins: [{ parts: [[bone, a, b, ra, rb], ...], color, kind, cell }].
+ *  Every corner of the skin follows the bones of the capsules it is near. Gives back { root, B } with the bones by name */
+const beast = (bones, skins, ink) => {
+  const names = Object.keys(bones),
+    B = {},
+    root = new THREE.Group(),
+    list = names.map((n) => ((B[n] = new THREE.Bone()), (B[n].name = n), B[n]));
+  for (const n of names) {
+    const [p, at] = bones[n],
+      from = p ? bones[p][1] : [0, 0, 0];
+    B[n].position.set(at[0] - from[0], at[1] - from[1], at[2] - from[2]);
+    (p ? B[p] : root).add(B[n]);
+  }
+  root.updateMatrixWorld(true);
+  const sk = new THREE.Skeleton(list),
+    pa = V(),
+    ba = V();
+  for (const { parts, color, kind = 'fur', cell = 0.019, k = 0.04, bump, geo } of skins) {
+    const g = geo.clone(),
+      p = g.attributes.position,
+      I = new Uint16Array(p.count * 4),
+      W = new Float32Array(p.count * 4);
+    for (let i = 0; i < p.count; i++) {
+      const best = {};
+      for (const [b, a, c, r, q = r] of parts) {
+        pa.fromBufferAttribute(p, i).sub(V(...a));
+        ba.set(c[0] - a[0], c[1] - a[1], c[2] - a[2]);
+        const L = ba.lengthSq(),
+          h = L ? clamp(pa.dot(ba) / L) : 0,
+          d = Math.max(0.004, pa.addScaledVector(ba, -h).length() - mix(r, q, h) + 0.012);
+        best[b] = Math.max(best[b] || 0, d ** -2.6);
+      }
+      const L = Object.entries(best)
+          .sort((x, y) => y[1] - x[1])
+          .slice(0, 3),
+        sum = L.reduce((x, y) => x + y[1], 0);
+      L.forEach(([b, w], n) => ((I[i * 4 + n] = names.indexOf(b)), (W[i * 4 + n] = w / sum)));
+    }
+    g.setAttribute('skinIndex', new THREE.BufferAttribute(I, 4));
+    g.setAttribute('skinWeight', new THREE.BufferAttribute(W, 4));
+    const m = new THREE.SkinnedMesh(g, stuff(color, kind));
+    root.add(m);
+    m.bind(sk);
+  }
+  root.userData.lk = toonify(root, ink);
+  return { root, B, sk };
+};
+const DOG = {
+  bones: {
+    hip: [null, [0, 0.52, -0.2]], chest: ['hip', [0, 0.54, 0.04]], neck: ['chest', [0, 0.62, 0.26]], head: ['neck', [0, 0.76, 0.4]],
+    earL: ['head', [0.085, 0.86, 0.38]], earR: ['head', [-0.085, 0.86, 0.38]], jaw: ['head', [0, 0.73, 0.46]],
+    t0: ['hip', [0, 0.6, -0.36]], t1: ['t0', [0, 0.7, -0.5]], t2: ['t1', [0, 0.83, -0.56]],
+    fL: ['chest', [0.09, 0.46, 0.2]], fl: ['fL', [0.095, 0.25, 0.17]], fR: ['chest', [-0.09, 0.46, 0.2]], fr: ['fR', [-0.095, 0.25, 0.17]],
+    bL: ['hip', [0.09, 0.46, -0.24]], bl: ['bL', [0.1, 0.28, -0.17]], bh: ['bl', [0.1, 0.16, -0.3]], bR: ['hip', [-0.09, 0.46, -0.24]], br: ['bR', [-0.1, 0.28, -0.17]], bg: ['br', [-0.1, 0.16, -0.3]],
+  }, // prettier-ignore
+  dark: [
+    ['hip', [0, 0.52, -0.24], [0, 0.53, -0.08], 0.135, 0.145], ['chest', [0, 0.53, -0.02], [0, 0.54, 0.18], 0.155, 0.185], ['neck', [0, 0.62, 0.24], [0, 0.75, 0.36], 0.16, 0.135],
+    ['head', [0, 0.79, 0.4], [0, 0.79, 0.42], 0.126, 0.12], ['head', [0, 0.765, 0.48], [0, 0.755, 0.6], 0.06, 0.042],
+    ['earL', [0.09, 0.86, 0.38], [0.145, 0.74, 0.4], 0.034, 0.036], ['earR', [-0.09, 0.86, 0.38], [-0.145, 0.74, 0.4], 0.034, 0.036],
+    ['t0', [0, 0.58, -0.33], [0, 0.7, -0.5], 0.05, 0.062], ['t1', [0, 0.7, -0.5], [0, 0.83, -0.56], 0.065, 0.064], ['t2', [0, 0.83, -0.56], [0, 0.97, -0.53], 0.062, 0.03],
+    ['fL', [0.09, 0.48, 0.19], [0.095, 0.34, 0.175], 0.078, 0.052], ['fR', [-0.09, 0.48, 0.19], [-0.095, 0.34, 0.175], 0.078, 0.052],
+    ['bL', [0.085, 0.47, -0.23], [0.1, 0.33, -0.18], 0.1, 0.066], ['bR', [-0.085, 0.47, -0.23], [-0.1, 0.33, -0.18], 0.1, 0.066],
+  ], // prettier-ignore
+  tan: [
+    ['head', [0, 0.725, 0.47], [0, 0.72, 0.585], 0.055, 0.04], ['head', [0.05, 0.858, 0.505], [0.05, 0.86, 0.505], 0.019], ['head', [-0.05, 0.858, 0.505], [-0.05, 0.86, 0.505], 0.019],
+    ['fL', [0.095, 0.36, 0.178], [0.095, 0.25, 0.17], 0.05, 0.042], ['fl', [0.095, 0.25, 0.17], [0.095, 0.05, 0.175], 0.042, 0.032], ['fl', [0.095, 0.035, 0.18], [0.095, 0.03, 0.23], 0.036, 0.032],
+    ['fR', [-0.095, 0.36, 0.178], [-0.095, 0.25, 0.17], 0.05, 0.042], ['fr', [-0.095, 0.25, 0.17], [-0.095, 0.05, 0.175], 0.042, 0.032], ['fr', [-0.095, 0.035, 0.18], [-0.095, 0.03, 0.23], 0.036, 0.032],
+    ['bL', [0.1, 0.35, -0.185], [0.1, 0.28, -0.17], 0.062, 0.052], ['bl', [0.1, 0.28, -0.17], [0.1, 0.16, -0.3], 0.05, 0.034], ['bh', [0.1, 0.16, -0.3], [0.1, 0.05, -0.27], 0.034, 0.03], ['bh', [0.1, 0.035, -0.26], [0.1, 0.03, -0.2], 0.036, 0.032],
+    ['bR', [-0.1, 0.35, -0.185], [-0.1, 0.28, -0.17], 0.062, 0.052], ['br', [-0.1, 0.28, -0.17], [-0.1, 0.16, -0.3], 0.05, 0.034], ['bg', [-0.1, 0.16, -0.3], [-0.1, 0.05, -0.27], 0.034, 0.03], ['bg', [-0.1, 0.035, -0.26], [-0.1, 0.03, -0.2], 0.036, 0.032],
+  ], // prettier-ignore
+  nose: [['head', [0, 0.775, 0.632], [0, 0.775, 0.636], 0.024]],
+  tongue: [['jaw', [0.012, 0.705, 0.54], [0.03, 0.655, 0.62], 0.021, 0.02], ['jaw', [0.03, 0.655, 0.62], [0.045, 0.6, 0.615], 0.021, 0.017]], // prettier-ignore
+};
+let KENNEL;
+const flesh = (L, cell, k, bump) => sculpt(L.map((q) => q.slice(1)), cell, k, bump); // prettier-ignore
+/** the camp's dog: black, with a tan face and tan legs. o.do: 'stand', 'run' or 'lie'; o.f: where in its stride (0 to 1), o.pace: strides a second */
 export function dog(o = {}) {
-  const run = o.do === 'run',
-    lie = o.do === 'lie',
-    up = o.up ? 0.12 : 0,
-    y = lie ? 0.17 : run ? 0.5 : 0.52,
-    F = run ? [[0.07, 0.34, 0.16, 0.62], [-0.07, 0.3, 0.2, 0.7]] : lie ? [[0.09, 0.3, 0.05, 0.62], [-0.09, 0.3, 0.05, 0.6]] : [[0.09, 0.28, 0.03, 0.3], [-0.09, 0.28, 0.03, 0.27]], // prettier-ignore
-    B = run ? [[0.07, -0.3, 0.14, -0.66], [-0.07, -0.28, 0.2, -0.56]] : lie ? [[0.16, -0.24, 0.05, 0.02], [-0.14, -0.28, 0.05, 0.0]] : [[0.09, -0.3, 0.03, -0.34], [-0.09, -0.3, 0.03, -0.3]], // prettier-ignore
-    leg = ([x, z, fy, fz]) => [
-      [[x, y - 0.06, z], [x * 1.05, (y + fy) / 2 - 0.02, (z + fz) / 2 + (run ? 0 : 0.03)], 0.075, 0.045],
-      [[x * 1.05, (y + fy) / 2 - 0.02, (z + fz) / 2 + (run ? 0 : 0.03)], [x, fy, fz], 0.045, 0.034],
-      [[x, fy, fz], [x, fy, fz + 0.05], 0.034, 0.028],
-    ],
-    hy = y + 0.3 + (run ? -0.08 : 0),
-    shag = (p) => 0.012 * Math.sin(p.x * 38) * Math.sin(p.y * 31) * Math.sin(p.z * 36);
-  return thing(
-    [
-      solid(sculpt([[[0, y, -0.25], [0, y + 0.02, 0.2], 0.14, 0.185], [[0, y + 0.1, 0.24], [0, hy, 0.4], 0.165, 0.13], [[0, hy + 0.02, 0.42], 0.13], [[0, hy - 0.01 + up * 0.3, 0.48], [0, hy - 0.03 + up * 0.8, 0.58], 0.062, 0.045], [[0.1, hy + 0.08, 0.38], [0.155, hy - 0.05, 0.4], 0.04, 0.034], [[-0.1, hy + 0.08, 0.38], [-0.155, hy - 0.05, 0.4], 0.04, 0.034], ...(lie ? [[[0, y, -0.34], [0.1, 0.07, -0.56], 0.06, 0.06], [[0.1, 0.07, -0.56], [0.3, 0.06, -0.5], 0.06, 0.035]] : [[[0, y + 0.06, -0.34], [0, y + 0.2, -0.47], 0.05, 0.062], [[0, y + 0.2, -0.47], [0.02, y + 0.34, -0.45], 0.062, 0.06], [[0.02, y + 0.34, -0.45], [0.04, y + 0.38, -0.32], 0.06, 0.045], [[0.04, y + 0.38, -0.32], [0.05, y + 0.3, -0.25], 0.045, 0.028]])], 0.019, 0.045, shag), '#2c2326', 'fur'), // prettier-ignore
-      solid(sculpt([[[0, hy - 0.065 + up * 0.3, 0.47], [0, hy - 0.08 + up * 0.8, 0.57], 0.062, 0.045], [[0.05, hy + 0.075, 0.525], 0.02], [[-0.05, hy + 0.075, 0.525], 0.02], ...F.flatMap(leg), ...B.flatMap(leg)], 0.016, 0.03), '#a9713c', 'fur'), // prettier-ignore
-    ],
-    0.007,
-  );
+  const shag = (p) => 0.01 * Math.sin(p.x * 38) * Math.sin(p.y * 31) * Math.sin(p.z * 36);
+  KENNEL ??= [
+    flesh(DOG.dark, 0.019, 0.05, shag),
+    flesh(DOG.tan, 0.016, 0.022),
+    flesh(DOG.nose, 0.011, 0.01),
+    flesh(DOG.tongue, 0.011, 0.02),
+  ];
+  const T = beast(
+      DOG.bones,
+      [
+        { parts: DOG.dark, color: '#2c2326', geo: KENNEL[0] },
+        { parts: DOG.tan, color: '#a9713c', geo: KENNEL[1] },
+        { parts: DOG.nose, color: '#120d10', kind: 'horn', geo: KENNEL[2] },
+        { parts: DOG.tongue, color: '#d8606a', kind: 'skin', geo: KENNEL[3] },
+      ],
+      0.006,
+    ),
+    { B } = T,
+    y0 = B.hip.position.y,
+    set = (n, x, y = 0, z = 0) => B[n].rotation.set(x, y, z);
+  T.step = (t, w = 0) => {
+    const run = o.do === 'run',
+      lie = o.do === 'lie',
+      f = ((o.f || 0) + (o.pace ? t * o.pace : 0)) * 6.2832,
+      c = Math.cos(f), // 1: stretched out, -1: gathered under itself
+      late = Math.cos(f - 0.55),
+      fl = Math.sin(t * 11) * 0.5 + 0.5;
+    if (run) {
+      B.hip.position.y = y0 + 0.075 + 0.05 * Math.cos(f * 2 + 0.5);
+      set('hip', 0.1 - 0.24 * late); // the back opens and closes like a bow
+      set('chest', 0.02 + 0.36 * late);
+      set('neck', 0.16 - 0.16 * late);
+      set('head', -0.22 - 0.04 * late);
+      for (const [a, b, d] of [
+        ['fL', 'fl', 0],
+        ['fR', 'fr', 0.32],
+      ]) {
+        const q = Math.cos(f - d);
+        set(a, -0.15 - 1.12 * q);
+        set(b, 0.12 + 0.95 * Math.max(0, -Math.cos(f - d - 0.9)));
+      }
+      for (const [a, b, h, d] of [
+        ['bL', 'bl', 'bh', 0.1],
+        ['bR', 'br', 'bg', -0.2],
+      ]) {
+        const q = Math.cos(f - d);
+        set(a, 0.1 + 0.98 * q);
+        set(b, 0.05 + 0.4 * Math.max(0, -q) - 0.25 * Math.max(0, q));
+        set(h, 0.1 + 0.75 * Math.max(0, q) - 0.3 * Math.max(0, -q));
+      }
+      // what is loose is a moment late
+      set('t0', -0.35 + 0.3 * late, 0.12 * Math.sin(f));
+      set('t1', -0.55 + 0.3 * Math.cos(f - 1.1), 0.18 * Math.sin(f - 0.5));
+      set('t2', -0.45 + 0.35 * Math.cos(f - 1.7), 0.2 * Math.sin(f - 1));
+      const ear = 1.15 + 0.4 * late + 0.12 * fl;
+      set('earL', ear, 0, 0.55);
+      set('earR', ear + 0.1, 0, -0.55);
+      set('jaw', 0.35 + 0.15 * late, 0.5);
+    } else {
+      const br = Math.sin(t * (lie ? 1.6 : 5)) * 0.012;
+      B.hip.position.y = lie ? 0.17 : y0;
+      set('hip', lie ? 0.02 : 0);
+      set('chest', br - (lie ? 0.05 : 0));
+      set('neck', o.up ? -0.35 : lie ? 0.05 : 0);
+      set('head', o.up ? -0.25 : 0, (o.look || 0) + 0.1 * Math.sin(t * 0.4));
+      if (lie) {
+        for (const n of ['fL', 'fR']) set(n, -1.35);
+        for (const n of ['fl', 'fr']) set(n, -0.12);
+        for (const [a, b, h, s] of [['bL', 'bl', 'bh', 1], ['bR', 'br', 'bg', -1]]) (set(a, -1.2, 0, s * 0.35), set(b, 1.9), set(h, -1.9)); // prettier-ignore
+        (set('t0', -1.5), set('t1', -0.4, 0.6), set('t2', -0.2, 0.6));
+      } else (set('t0', 0, 0.16 * Math.sin(t * 6) * (o.glad || 0)), set('t1', 0, 0.2 * Math.sin(t * 6 - 0.6) * (o.glad || 0)), set('t2', w * 0.3)); // prettier-ignore
+      set('earL', 0, 0, w * 0.35 * fl);
+      set('earR', 0, 0, w * 0.5 * fl);
+      // the mouth is shut: the tongue is in it
+      B.jaw.scale.setScalar(0.01);
+    }
+  };
+  T.step(0, 0);
+  T.dispose = () => T.sk.dispose();
+  return T;
 }
 /** birds far away, in one mesh: [x, y, z, size, how far the beat is] */
 export function birds(list, color = '#3a3038', o = {}) {
@@ -962,6 +1129,68 @@ export function birds(list, color = '#3a3038', o = {}) {
 }
 
 // ---------- what stands about in a camp
+/** what is left standing of a ger when something has put its hand on it: the lattice, the poles of the roof, the ring, and one side of the felt */
+export const wreck = () => {
+  const lat = [],
+    pole = [],
+    R = 3,
+    ring = V(-0.35, 2.55, 0.1);
+  for (let i = 0; i < 40; i++) {
+    const a = (i / 40) * 6.283;
+    if (a > 1.1 && a < 1.75) continue; // the door
+    for (const k of [-1, 1]) {
+      const P = [];
+      for (let j = 0; j <= 4; j++) {
+        const b = a + (k * j * 0.314) / 4;
+        P.push([Math.cos(b) * R, (j / 4) * 1.5, Math.sin(b) * R]);
+      }
+      if (hash(i, k) > 0.12) lat.push(tube(P, 0.02, 4, 4));
+    }
+  }
+  for (let i = 0; i < 30; i++) {
+    const a = (i / 30) * 6.283 + 0.05,
+      out = hash(i, 5) > 0.72 ? 1 : 0; // some have jumped out of the ring
+    pole.push(
+      stick(
+        [Math.cos(a) * R, 1.5, Math.sin(a) * R],
+        out
+          ? [Math.cos(a) * 1.5 + hash(i, 2) - 0.5, 3.0 + hash(i, 3), Math.sin(a) * 1.5 + hash(i, 4) - 0.5]
+          : [ring.x + Math.cos(a) * 0.6, ring.y, ring.z + Math.sin(a) * 0.6],
+        0.034,
+        0.022,
+        6,
+      ),
+    );
+  }
+  const crown = new THREE.TorusGeometry(0.62, 0.07, 8, 26).rotateX(Math.PI / 2 + 0.25).translate(ring.x, ring.y, ring.z);
+  crown.deleteAttribute('uv');
+  const flat = (q) => mergeGeometries(q.map((g) => (g.index ? g.toNonIndexed() : g))),
+    // the felt that is still on it, torn along the edge
+    felt = (y0, r0, x0, z0, y1, r1, x1, z1, a0, a1) => {
+      const g = new THREE.PlaneGeometry(1, 1, 30, 7),
+        p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const u = p.getX(i) + 0.5,
+          v = p.getY(i) + 0.5,
+          a = mix(a0, a1, u) + (u > 0.97 || u < 0.03 ? 0.22 * (noise(v * 9, a0) - 0.5) : 0),
+          t = v - (v > 0.99 ? 0.3 * noise(u * 13, 3) : 0),
+          r = mix(r0, r1, t) + 0.05 * Math.sin(a * 14) * (1 - t);
+        p.setXYZ(i, mix(x0, x1, t) + Math.cos(a) * r, mix(y0, y1, t), mix(z0, z1, t) + Math.sin(a) * r);
+      }
+      g.deleteAttribute('uv');
+      g.computeVertexNormals();
+      return g;
+    };
+  return thing(
+    [
+      solid(flat(lat), '#b9783e', 'wood', { ink: 0 }),
+      solid(flat(pole), '#c8622e', 'wood'),
+      solid(crown, '#b8432e', 'wood'),
+      solid(flat([felt(0, 3.06, 0, 0, 1.55, 3.08, 0, 0, 2.3, 5.4), felt(1.5, 3.14, 0, 0, 2.6, 0.7, ring.x, ring.z, 2.5, 4.9)]), '#e8ddc6', 'cloth', { side: THREE.DoubleSide }), // prettier-ignore
+    ],
+    0.014,
+  );
+};
 /** a two-wheeled cart, its shafts on the ground */
 export const cart = () => {
   const wheel = (z) => {

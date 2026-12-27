@@ -10,6 +10,6 @@ if __name__ == '__main__':
     with sync_playwright() as p:
         b = p.chromium.launch(); q = b.new_page(viewport=dict(width=1920, height=1370))
         q.set_content(f"""<style>*{{margin:0;box-sizing:border-box}}body{{background:#14110f;color:#f6ead2;padding:28px;width:1920px}}.g{{display:grid;grid-template-columns:repeat(3,1fr);gap:28px 22px}}.i{{aspect-ratio:16/9;background-size:cover;position:relative;border-radius:6px}}
-b{{position:absolute;left:0;top:0;background:#c2332a;color:#fff;font:800 34px 'Sofia Sans Semi Condensed';width:54px;height:54px;line-height:54px;text-align:center;border-radius:6px 0 6px 0}}s{{position:absolute;right:10px;bottom:10px;width:36%;aspect-ratio:16/9;background-size:cover;border:3px solid #f6ead2;border-radius:4px}}
+b{{position:absolute;left:0;top:0;background:#c2332a;color:#fff;font:800 34px 'Sofia Sans Semi Condensed';width:54px;height:54px;line-height:54px;text-align:center;border-radius:6px 0 6px 0}}s{{position:absolute;left:66px;top:10px;width:30%;aspect-ratio:16/9;background-size:cover;border:3px solid #f6ead2;border-radius:4px}}
 h2{{font:800 32px/1.15 'Sofia Sans Semi Condensed';margin-top:13px}}h3{{font:600 25px/1.2 'Sofia Sans Semi Condensed';color:#f3c14b;margin-top:4px}}</style><div class=g>{H}</div>""")
         fonts(q); q.wait_for_timeout(600); q.screenshot(path=out, full_page=True, type='jpeg', quality=93); b.close()
